@@ -57,7 +57,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Conventions and gotchas
 
-- Style: K&R, 4-space indent (`astyle --style=kr --indent=spaces=4`). Doxygen comments on headers.
+- Style: K&R, 4-space indent (`astyle --style=kr --indent=spaces=4`). Doxygen comments on headers (`@brief`/`@param`/`@return`/`@throws`; also the helper headers `cliargs.h`, `options.h`, `provenance.h`, which are warning-free under doxygen).
 - Units: fm and fm^-1 (check each function; several are dimensionless internally and rescaled with nu).
 - Code is very print-heavy. Tag your own prints (`[mymarker]`) and grep them (see manual "Code tipz").
 - Known doc errors: thesis Eq. D.37 (qmax sum) is incomplete, see manual; thesis Eq. C.6 gives k+1 not k+3/2 arguments plus factor 2/sqrt(pi) (TODO #44).
