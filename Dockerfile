@@ -6,7 +6,7 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential cmake git libgsl-dev ca-certificates \
+        build-essential cmake git libgsl-dev ca-certificates python3 python3-numpy \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/lca
@@ -23,6 +23,6 @@ RUN mkdir -p build results && cd build \
 
 # the drivers expect ../data/mosh relative to the working directory
 WORKDIR /opt/lca/bin
-ENV PATH="/opt/lca/bin:${PATH}"
+ENV PATH="/opt/lca/bin:${PATH}" PYTHONPATH="/opt/lca/python" LCA_ROOT="/opt/lca"
 VOLUME ["/opt/lca/data/mosh", "/out"]
 CMD ["bash"]

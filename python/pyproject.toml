@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lca"
+version = "0.1.0"
+description = "Thin Python wrapper for the LCA code: run the drivers and read their output (with provenance) into numpy arrays"
+requires-python = ">=3.8"
+dependencies = ["numpy"]
+
+[tool.setuptools]
+packages = ["lca"]

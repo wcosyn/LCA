@@ -1,0 +1,222 @@
+"""Readers for the text output of the LCA drivers.
+
+All files start with ``#`` comment lines. Recognised (old and new files alike):
+
+* ``# provenance: key = value``  (command, A, Z, a, b, qmax, code version, ...), see ``include/provenance.h``
+* legacy lines ``# qmax = 10``, ``# A = 4  Z = 2``, ``# central = 1 tensor = 1 spinisospin = 1``
+* ``# norm = pp nn np_p np_n p n total`` (momentum distributions) / ``# norms ...`` (Wigner distributions)
+
+The rows of the raw driver output are not sorted (threads write in completion order); everything returned here
+is sorted by k (and r).
+"""
+import os
+import re
+import numpy as np
+
+_trap = getattr(np, "trapezoid", None) or np.trapz  # numpy 2 renamed trapz
+
+#: pair channels in the order of the header norm line
+NORM_NAMES = ("pp", "nn", "np_p", "np_n", "p", "n", "total")
+#: column names (after k and, for Wigner, r) in the order of the files
+COLUMNS = ("mf", "corr", "total", "central", "tensor", "spinisospin",
+           "central_tensor", "central_spinisospin", "tensor_spinisospin")
+#: file name code -> channel, with the optional .p/.n suffix
+_PAIRCODES = {"11": "pp", "-1-1": "nn", "-11": "np", "00": "all"}
+#: the seven channels written by `obmd ... iso` / `obwd`
+CHANNELS = ("pp", "nn", "np_p", "np_n", "all_p", "all_n", "all")
+
+_NAME_RE = re.compile(
+    r"^(?P<kind>dens_iso_ob\d*|wigner_iso_ob\d*)"
+    r"(?:\.hard(?P<hard>[01])\.nu(?P<nu>[0-9.eE+-]+?))?"
+    r"\.(?P<pairs>11|-1-1|-11|00)\.(?P<flags>\d{3})\.(?P<name>.+?)\.-1-1-1-1(?:\.(?P<nucleon>[pn]))?(?:_sorted)?$")
+
+
+def parse_filename(path):
+    """Metadata encoded in an output file name: kind, hard (None for old files), nu, pairs, flags, name, nucleon.
+
+    ``channel`` combines pairs and nucleon suffix into one of CHANNELS."""
+    m = _NAME_RE.match(os.path.basename(path))
+    if not m:
+        raise ValueError("not an LCA output file name: %s" % path)
+    d = m.groupdict()
+    d["hard"] = None if d["hard"] is None else d["hard"] == "1"
+    d["nu"] = None if d["nu"] is None else float(d["nu"])
+    pairs = _PAIRCODES[d["pairs"]]
+    d["pairs"] = pairs
+    d["channel"] = pairs if d["nucleon"] is None else "%s_%s" % (pairs, d["nucleon"])
+    d["central"], d["tensor"], d["spinisospin"] = (c == "1" for c in d["flags"])
+    return d
+
+
+def _numbers(text):
+    return [float(x) for x in text.split()]
+
+
+def read_header(path):
+    """Parse the comment header. Returns a dict with ``provenance`` (dict of str), ``params`` (legacy numeric
+    parameters such as qmax, A, Z), ``norms`` (dict pp, nn, np_p, np_n, p, n, total, or {}) and ``timestamp``."""
+    prov, params, norms = {}, {}, {}
+    timestamp = None
+    with open(path) as f:
+        for line in f:
+            if not line.startswith("#"):
+                break
+            body = line[1:].strip()
+            if body.startswith("provenance:"):
+                k, _, v = body[len("provenance:"):].partition("=")
+                prov[k.strip()] = v.strip()
+            elif re.match(r"norms?\b", body):
+                vals = _numbers(body.split("=", 1)[1] if "=" in body else body.split(None, 1)[1])
+                norms = dict(zip(NORM_NAMES, vals))
+            elif re.match(r"\d{4}-\d\d-\d\d", body):
+                timestamp = body
+            else:
+                for k, v in re.findall(r"(\w+)\s*=\s*(-?[0-9.eE+-]+)(?=\s|$|#)", body):
+                    try:
+                        params[k] = int(v) if re.fullmatch(r"-?\d+", v) else float(v)
+                    except ValueError:
+                        pass
+    return {"provenance": prov, "params": params, "norms": norms, "timestamp": timestamp}
+
+
+def _data(path):
+    rows = np.loadtxt(path, comments="#", ndmin=2)
+    if rows.shape[0] == 0:
+        raise ValueError("no data rows in %s" % path)
+    return rows
+
+
+class Distribution:
+    """One-body momentum distribution n(k) of a channel.
+
+    Attributes: ``k`` (fm^-1), the columns as arrays (``mf``, ``corr``, ``total``, ``central``, ``tensor``,
+    ``spinisospin`` and the cross terms), ``norms`` (header norms), ``provenance``, ``params``, ``meta`` (file name info).
+    ``mf`` and ``total`` are divided by the channel norm (``total = mf + corr``)."""
+
+    def __init__(self, k, cols, header, meta=None, path=None):
+        self.k = k
+        self.columns = cols
+        for name, v in cols.items():
+            setattr(self, name, v)
+        self.norms = header["norms"]
+        self.provenance = header["provenance"]
+        self.params = header["params"]
+        self.meta = meta or {}
+        self.path = path
+
+    def integrate(self, column="total", kmax=None):
+        """int 4 pi k^2 f(k) dk (trapezoid on the k grid; the grid of the drivers stops at 4.9 fm^-1)."""
+        k, f = self.k, self.columns[column]
+        if kmax is not None:
+            sel = k <= kmax
+            k, f = k[sel], f[sel]
+        return _trap(4 * np.pi * k ** 2 * f, k)
+
+    def __repr__(self):
+        return "Distribution(%s, %d k points, k=[%g, %g])" % (self.meta.get("channel", self.path), len(self.k), self.k[0], self.k[-1])
+
+
+def read_distribution(path):
+    """Read a momentum distribution file (``dens_iso_ob5.*``); rows are sorted by k."""
+    rows = _data(path)
+    rows = rows[np.argsort(rows[:, 0], kind="stable")]
+    if rows.shape[1] != 1 + len(COLUMNS):
+        raise ValueError("%s: expected %d columns, found %d" % (path, 1 + len(COLUMNS), rows.shape[1]))
+    cols = {name: rows[:, 1 + i] for i, name in enumerate(COLUMNS)}
+    try:
+        meta = parse_filename(path)
+    except ValueError:
+        meta = {}
+    return Distribution(rows[:, 0], cols, read_header(path), meta, path)
+
+
+class Wigner:
+    """Wigner distribution W(k, r) of a channel on a regular (k, r) grid.
+
+    ``k`` (nk), ``r`` (nr, fm) and the columns as arrays of shape (nk, nr). ``mf`` is the *un-normalised* mean field
+    (it integrates to the particle number); the normalised total is ``total = mf / norm + corr`` with the channel norm
+    (``norm`` attribute, taken from the header: pp, nn, np_p, np_n for pair channels; the all-nucleon total for all*)."""
+
+    def __init__(self, k, r, cols, header, meta=None, path=None):
+        self.k, self.r, self.columns = k, r, cols
+        for name, v in cols.items():
+            setattr(self, name, v)
+        self.norms = header["norms"]
+        self.provenance = header["provenance"]
+        self.params = header["params"]
+        self.meta = meta or {}
+        self.path = path
+
+    @property
+    def norm(self):
+        ch = self.meta.get("channel")
+        key = {"all": "total", "all_p": "total", "all_n": "total"}.get(ch, ch)
+        return self.norms.get(key)
+
+    def momentum_distribution(self, column="total"):
+        """int d^3r W(k, r) as a function of k (trapezoid in r). Equals 4 pi n(k) up to the r cut-off of the grid."""
+        trap = _trap
+        return trap(4 * np.pi * self.r ** 2 * self.columns[column], self.r, axis=1)
+
+    def r2_moment(self, column="total"):
+        """<r^2> = int d^3k d^3r r^2 W / int d^3k d^3r W on the grid (biased low by the grid cut-off: ~2% for 4He)."""
+        trap = _trap
+        w = self.columns[column]
+        kk = 4 * np.pi * self.k ** 2
+        num = trap(kk * trap(4 * np.pi * self.r ** 4 * w, self.r, axis=1), self.k)
+        den = trap(kk * trap(4 * np.pi * self.r ** 2 * w, self.r, axis=1), self.k)
+        return num / den
+
+    def __repr__(self):
+        return "Wigner(%s, %d k x %d r)" % (self.meta.get("channel", self.path), len(self.k), len(self.r))
+
+
+def read_wigner(path):
+    """Read a Wigner distribution file (``wigner_iso_ob2.*``) onto a (k, r) grid."""
+    rows = _data(path)
+    if rows.shape[1] != 2 + len(COLUMNS):
+        raise ValueError("%s: expected %d columns, found %d" % (path, 2 + len(COLUMNS), rows.shape[1]))
+    rows = rows[np.lexsort((rows[:, 1], rows[:, 0]))]
+    k = np.unique(rows[:, 0])
+    r = np.unique(rows[:, 1])
+    if len(k) * len(r) != rows.shape[0]:
+        raise ValueError("%s: rows do not form a regular (k, r) grid (%d k x %d r vs %d rows)" % (path, len(k), len(r), rows.shape[0]))
+    cols = {name: rows[:, 2 + i].reshape(len(k), len(r)) for i, name in enumerate(COLUMNS)}
+    try:
+        meta = parse_filename(path)
+    except ValueError:
+        meta = {}
+    return Wigner(k, r, cols, read_header(path), meta, path)
+
+
+def read_norms(path):
+    """Read ``norms.dat`` / ``norms_VMC.dat``. Returns a dict (A, Z) -> dict(pp, nn, np_p, np_n, p, n, total).
+    A ``<path>.provenance`` sidecar, if present, is available through ``read_header``."""
+    out = {}
+    with open(path) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) != 9 or not re.match(r"^\d+$", parts[0]):
+                continue
+            out[(int(parts[0]), int(parts[1]))] = dict(zip(NORM_NAMES, map(float, parts[2:])))
+    return out
+
+
+def load_channels(directory, kind="dens", name=None):
+    """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
+
+    ``kind`` is ``"dens"`` or ``"wigner"``; ``name`` restricts to one nucleus name."""
+    prefix = "dens_iso_ob" if kind == "dens" else "wigner_iso_ob"
+    reader = read_distribution if kind == "dens" else read_wigner
+    res = {}
+    for fn in sorted(os.listdir(directory)):
+        if not fn.startswith(prefix):
+            continue
+        try:
+            meta = parse_filename(fn)
+        except ValueError:
+            continue
+        if name is not None and meta["name"] != name:
+            continue
+        res[meta["channel"]] = reader(os.path.join(directory, fn))
+    return res
