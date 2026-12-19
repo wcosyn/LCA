@@ -15,7 +15,10 @@
  * I think it is worth it to still update this class.
  * Deprecated because it doesn't contain the virtual function with
  * Paircoef* arguments
- * Also isospin is not included.
+ * Central, tensor and spin-isospin correlations are implemented (spin-isospin added later, validated against the
+ * momentum distribution, see test/test_kinenergy.cpp). The isospin flag switches the spin-isospin correlation on.
+ * Pair-based (legacy non-iso) only: no per-isospin-channel (pp/nn/np) result.
+ * Units: results are in hbar^2/(2m) fm^-2, multiply by 20.7498 MeV fm^2 for MeV.
  */
 class kinenergy_ob : public operator_virtual_ob
 {
