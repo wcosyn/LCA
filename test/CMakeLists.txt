@@ -49,7 +49,10 @@ foreach(t test_threej test_recmosh test_shell test_pairs)
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 
-# KNOWN BUG: threej::get() does an unlocked find() on a static unordered_map while other
-# threads insert under a critical section, so Nucleus::makepairs() (OpenMP) segfaults or
-# drops pairs in ~25% of runs with 8 threads. Run the pair tests single-threaded until fixed.
-set_tests_properties(test_pairs PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1")
+# Concurrency regression tests: must run with several threads (a former data race in the
+# shared 3j cache made makepairs segfault/drop pairs in ~25% of 8-thread runs).
+set_tests_properties(test_pairs PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+add_executable(test_threej_threads test_threej_threads.cpp)
+target_link_libraries(test_threej_threads ${LIBS} nmd)
+add_test(NAME test_threej_threads COMMAND test_threej_threads)
+set_tests_properties(test_threej_threads PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
