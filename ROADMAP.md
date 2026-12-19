@@ -2,6 +2,18 @@
 
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
+## Status (update in every PR)
+Last updated with PR "Tests: norms".
+- [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
+- [x] Level 1 unit tests: 3j symbols (`test_threej`), Moshinsky brackets (`test_recmosh`), shell table (`test_shell`), pair counting incl. N or Z = 1 (`test_pairs`). HO normalisation / Fourier transforms (`hoft`, `hotest`) are still print-only programs: **todo**.
+- [x] Level 2 intermediate: link strengths of `Paircoef`/`IsoPaircoef` against an independent recomputation (`test_links`).
+- [x] Level 2 norms: `test_norms` checks the light-nucleus rows of `results/norms.dat` (standard/hard-core correlations) and `results/norms_VMC.dat` (VMC), the mean-field pair counts and the published table (PR "Tests: norms"). Heavier rows (A > 18) are not covered by a unit test (too slow) but were regenerated with the current code, see the PR.
+- [ ] Level 2 rms (np part vs Wigner moment), kinetic energy.
+- [ ] Level 3 end-to-end obmd/obwd regression vs `dens_iso_ob5*`, `wigner_iso_ob2*` (needs trusted reference versions, tolerances, fast parameters).
+- Bugs found by the tests so far: data race in the shared 3j cache (fixed, #4); `Isolinkstrength::operator+` np typo (fixed, #6, unused); `normob_iso` wrote VMC results into `results/norms.dat` regardless of the `hard` flag (fixed in "Tests: norms"; now `norms.dat` = standard/hard-core, `norms_VMC.dat` = VMC, driver gets a usage check); deuteron/3H/3He NaN: the placeholder for the non-existent pp/nn channel was divided by the zero pair weight (inf, then inf*0 = NaN), now set after the division (mean field 1, correlated 0), see the PR.
+- Open observations: `RecMosh` ignores its path argument (static cache keyed on quantum numbers); other statics (`speedy`, `wavefunctionp`) and omp critical sections not audited for races; the driver scales poorly with threads (1.2x at 8 threads for C12).
+- [ ] Documentation (README, manual reorganisation, papers index), argument checking + provenance logging, Python interface, Docker/CI, spectral function: not started (only `normob_iso` has a first usage check).
+
 ## 1. Test suite
 - Add `enable_testing()` + ctest, one test executable per area, assertions with tolerances (no printing-only tests). Light nuclei only (He4, Li/Be9, C12, O16).
 - Level 1, unit: Moshinsky brackets (`recmosh`; unitarity/orthogonality, known closed-form cases, compare with cached `data/mosh`); 3j symbols (`threej`) vs GSL; HO normalization and Fourier transforms (`hoft`, `hotest`); shell filling and pair counting (A(A-1)/2 total, N,Z=1 edge cases, `pairs`).
