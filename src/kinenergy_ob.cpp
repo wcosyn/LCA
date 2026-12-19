@@ -104,7 +104,7 @@ double kinenergy_ob::get_me_corr_right( Pair* pair, void* params )
             int S= coefi->getS();
             int j= coefi->getj();
             int T= coefi->getT();
-            double cen, ten;
+            double cen, ten, iso;
 
             double kin_cm;
             if( N1 == N2 ) {
@@ -200,6 +200,47 @@ double kinenergy_ob::get_me_corr_right( Pair* pair, void* params )
                 }
                 sum+=  norm* ten_sum* ten* vali* valj;
             }
+            if( spinisospin && get_spinisospin_me( l1, l2, S, j, T, &iso ) ) {
+
+                double iso_sum= 0;
+                for( int i= 0; i < n1+1; i++ ) {
+                    double anli=  laguerre_coeff( n1, l1, i );
+                    for( int j= 0; j < n2+1; j++ ) {
+                        double anlj=  laguerre_coeff( n2, l2, j );
+                        for( int lambda= 0; lambda < 11; lambda++ ) {
+                            /*
+                             * Term 1, the cm kin energy
+                             */
+                            double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= get_spinisospin_exp()/nu;
+                            int N= -3-2*i-2*j-lambda-l1-l2;
+                            double power= pow( 1.+aa, 0.5*N);
+                            iso_sum+= 0.5* kin_cm* anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            /*
+                             * Term 2, the rel kin energy
+                             */
+                            if( N1 == N2 ) {
+                                int k= l1;
+                                /* Prefactors WF_2( k_12 ) */
+                                double e= 0.5+get_spinisospin_exp()/nu;
+                                int N= 2*j+l2+lambda;
+                                /* prefactors WF_1( k_12 ) */
+                                double ea= 0.5;
+                                int Na= 2*i+l1;
+
+                                /*  integral WF_1(k_12) WF_2(k_12) k^2 */
+                                double fint=
+                                    ( ea*ea*(k+k*k-N*(N+1)) + e*e*(k+k*k-Na*(Na+1))
+                                      + e*ea*( 3+2*k*(1+k)+ 3*N+ 3*Na+ 2*N*Na) )
+                                    * hiGamma( 1+N+Na)/ pow( sqrt(e+ea), 5+N+Na);
+                                iso_sum+= 0.5* nu* anli* anlj* alambda* fint;
+                            }
+
+                        }
+                    }
+                }
+                sum+=  norm* iso_sum* iso* vali* valj;
+            }
         }
     }
     return sum;
@@ -272,7 +313,7 @@ double kinenergy_ob::get_me_corr_left( Pair* pair, void* params )
                 continue;
             }
 
-            double cen, ten;
+            double cen, ten, iso;
             if( bcentral && get_central_me( l2, l1, S, j, T, &cen ) ) {
                 double cen_sum= 0;
                 double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
@@ -353,6 +394,45 @@ double kinenergy_ob::get_me_corr_left( Pair* pair, void* params )
                 }
                 sum+=  norm* ten_sum* ten* vali* valj;
             }
+            if( spinisospin && get_spinisospin_me( l2, l1, S, j, T, &iso ) ) {
+                double iso_sum= 0;
+                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                for( int i= 0; i < n1+1; i++ ) {
+                    double anli=  laguerre_coeff( n1, l1, i );
+                    for( int j= 0; j < n2+1; j++ ) {
+                        double anlj=  laguerre_coeff( n2, l2, j );
+                        for( int lambda= 0; lambda < 11; lambda++ ) {
+                            double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+
+                            double aa= get_spinisospin_exp()/nu;
+                            int N= -3-2*i-2*j-lambda-l1-l2;
+                            double power= pow( 1.+aa, 0.5*N);
+                            iso_sum+= 0.5* kin_cm* anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+
+                            /*
+                             * Term 2, the rel kin energy
+                             */
+                            if( N1 == N2 ) {
+                                int k= l2;
+                                /* Prefactors WF_2( k_12 ) */
+                                double e= 0.5+get_spinisospin_exp()/nu;
+                                int N= 2*i+l1+lambda;
+                                /* prefactors WF_1( k_12 ) */
+                                double ea= 0.5;
+                                int Na= 2*j+l2;
+
+                                /*  integral WF_1(k_12) WF_2(k_12) k^2 */
+                                double fint=
+                                    ( ea*ea*(k+k*k-N*(N+1)) + e*e*(k+k*k-Na*(Na+1))
+                                      + e*ea*( 3+2*k*(1+k)+ 3*N+ 3*Na+ 2*N*Na) )
+                                    * hiGamma( 1+N+Na)/ pow( sqrt(e+ea), 5+N+Na);
+                                iso_sum+= 0.5* nu* anli* anlj* alambda* fint;
+                            }
+                        }
+                    }
+                }
+                sum+=  norm* iso_sum* iso* vali* valj;
+            }
         }
     }
     return sum;
@@ -430,6 +510,7 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
 
             double expc= get_central_exp()/nu;
             double expt= get_tensor_exp()/nu;
+            double exps= get_spinisospin_exp()/nu;
             double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
 
             double sum= 0;
@@ -440,8 +521,12 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
                 get_central_me( k, l2, S, j, T, &mec2 );
                 get_tensor_me( k, l1, S, j, T, &met1 );
                 get_tensor_me( k, l2, S, j, T, &met2 );
+                double mes1, mes2;
+                get_spinisospin_me( k, l1, S, j, T, &mes1 );
+                get_spinisospin_me( k, l2, S, j, T, &mes2 );
                 double ec= 0.5+get_central_exp()/nu;
                 double et= 0.5+get_tensor_exp()/nu;
+                double es= 0.5+get_spinisospin_exp()/nu;
 
                 for( int i= 0; i < n1+1; i++ ) {
                     double anli=  laguerre_coeff( n1, l1, i );
@@ -475,6 +560,32 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
                                     alambdai= get_tensor_pow( lambdai )/ pow( sqrt(nu), lambdai );
                                     alambdaj= get_central_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
                                     prefactor_sum-= met1* mec2* alambdai* alambdaj* power;
+                                }
+                                if( spinisospin && mes1 && mes2 ) {
+                                    double power= pow(1+ 2*exps, 0.5*N);
+                                    double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                    double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                    prefactor_sum+= mes1* mes2* alambdai* alambdaj* power;
+                                }
+                                if( spinisospin && bcentral ) {
+                                    double power= pow(1+ expc+ exps, 0.5*N);
+                                    double alambdai= get_central_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                    double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                    prefactor_sum-= mec1* mes2* alambdai* alambdaj* power;
+
+                                    alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                    alambdaj= get_central_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                    prefactor_sum-= mes1* mec2* alambdai* alambdaj* power;
+                                }
+                                if( tensor && spinisospin ) {
+                                    double power= pow(1+ exps+ expt, 0.5*N);
+                                    double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                    double alambdaj= get_tensor_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                    prefactor_sum+= mes1* met2* alambdai* alambdaj* power;
+
+                                    alambdai= get_tensor_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                    alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                    prefactor_sum+= met1* mes2* alambdai* alambdaj* power;
                                 }
                                 sum+= 0.5* kin_cm* anli* anlj* prefactor_sum* hiGamma( 3+2*i+2*j+lambdai+lambdaj+l1+l2);
                                 /*
@@ -519,6 +630,50 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
                                               + ec*et*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
                                             / pow( sqrt(ec+et), 5+Ni+Nj);
                                         prefactor_sum-= met1* mec2* alambdai* alambdaj* fint;
+                                    }
+                                    if( spinisospin && mes1 && mes2 ) {
+                                        double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                        double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                        double fint=
+                                            ( es*es*(k+k*k-Nj*(Nj+1)) + es*es*(k+k*k-Ni*(Ni+1))
+                                              + es*es*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
+                                            / pow( sqrt(es+es), 5+Ni+Nj);
+                                        prefactor_sum+= mes1* mes2* alambdai* alambdaj* fint;
+                                    }
+                                    if( spinisospin && bcentral ) {
+                                        // central (index i, exponent ec) with spin-isospin (index j, exponent es), and the reverse
+                                        double alambdai= get_central_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                        double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                        double fint=
+                                            ( ec*ec*(k+k*k-Nj*(Nj+1)) + es*es*(k+k*k-Ni*(Ni+1))
+                                              + ec*es*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
+                                            / pow( sqrt(ec+es), 5+Ni+Nj);
+                                        prefactor_sum-= mec1* mes2* alambdai* alambdaj* fint;
+
+                                        alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                        alambdaj= get_central_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                        fint=
+                                            ( es*es*(k+k*k-Nj*(Nj+1)) + ec*ec*(k+k*k-Ni*(Ni+1))
+                                              + es*ec*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
+                                            / pow( sqrt(es+ec), 5+Ni+Nj);
+                                        prefactor_sum-= mes1* mec2* alambdai* alambdaj* fint;
+                                    }
+                                    if( tensor && spinisospin ) {
+                                        double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                        double alambdaj= get_tensor_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                        double fint=
+                                            ( es*es*(k+k*k-Nj*(Nj+1)) + et*et*(k+k*k-Ni*(Ni+1))
+                                              + es*et*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
+                                            / pow( sqrt(es+et), 5+Ni+Nj);
+                                        prefactor_sum+= mes1* met2* alambdai* alambdaj* fint;
+
+                                        alambdai= get_tensor_pow( lambdai )/ pow( sqrt(nu), lambdai );
+                                        alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
+                                        fint=
+                                            ( et*et*(k+k*k-Nj*(Nj+1)) + es*es*(k+k*k-Ni*(Ni+1))
+                                              + et*es*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj) )
+                                            / pow( sqrt(et+es), 5+Ni+Nj);
+                                        prefactor_sum+= met1* mes2* alambdai* alambdaj* fint;
                                     }
                                     sum+= 0.5* nu* anli* anlj* prefactor_sum* general_factor;
 
