@@ -234,16 +234,12 @@ void Nucleus::maketriplets( int t3 )
                             // Both should never happen in current version of the code
                             if( factor1*factor2*factor3*sum < 1e-6 ) {
                                 delete triplet1;
-                            } else if( sum < 0.99 ) {
-                                totalsum+= sum*factor1*factor2*factor3;
-                                cerr << "CHECK " << __FILE__ << ":" << __LINE__ << " " << sum << endl;
-                                triplets->push_back( triplet1);
-                            }
-                            // If test succesfull, add to list
-                            else {
-                                totalsum+= sum*factor1*factor2*factor3;
+                            } else {
+                                // (totalsum and the triplet list are shared between the threads: update both inside the critical section)
                                 #pragma omp critical(triplets_push_back)
                                 {
+                                    totalsum+= sum*factor1*factor2*factor3;
+                                    if( sum < 0.99 ) cerr << "CHECK " << __FILE__ << ":" << __LINE__ << " " << sum << endl;
                                     triplets->push_back( triplet1);
                                 }
                             }

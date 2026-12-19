@@ -1,4 +1,5 @@
 #include "recmosh.h"
+#include <mutex>
 #include <iomanip>
 
 using std::map;
@@ -11,6 +12,15 @@ using std::ifstream;
 using std::stringstream;
 
 MapRecMosh RecMosh::maprecmosh = MapRecMosh(); //initialise static object (empty map)
+
+/**
+ * Guards the static RecMosh map, the `coefficients` map of every RecMosh and the `used` counters.
+ * getCoefficient() is called concurrently from the OpenMP loops that build pairs (and it may create other RecMosh
+ * objects, e.g. for the permuted n1l1 > n2l2 keys), which used to be a data race on std::map whenever a bracket was not
+ * cached yet. The lock is held only for lookups and insertions, never while a bracket is computed (the computation
+ * recurses into getCoefficient), so a bracket can be computed twice by two threads; the result is the same.
+ */
+static std::mutex mosh_mutex;
 
 RecMosh::RecMosh(const int n1, const int l1, const int n2, const int l2, const std::string& path)
     : n1(n1),
@@ -54,12 +64,14 @@ RecMosh::~RecMosh()
 
 void RecMosh::use()
 {
+    std::lock_guard<std::mutex> lock( mosh_mutex );
     used++;
 //  cout << "USE " << used << endl;
 }
 
 void RecMosh::remove()
 {
+    std::lock_guard<std::mutex> lock( mosh_mutex );
     used--;
     if( used < 1 ) {
         cout << "test" << __FILE__ << __LINE__ << endl;
@@ -146,19 +158,18 @@ double RecMosh::getCoefficient( const int n, const int l, const int N, const int
 
     int key = 100000*n + 10000*l + 1000*N + 100*L + Lambda*10;
 
-    map< int, double >::const_iterator it;
-    it = coefficients.find(key);
-    if( it == coefficients.end()) {
-        double result = calculate(n,l,N,L,n1,l1,n2,l2,Lambda);
-        //if(abs(result)<1.E-10) result=0.;
-        coefficients[key] = result;
-        //if( fabs(result) < 1e-10 ) return 0;
-        return result;
-    } else {
-        double result= it->second;
-        //if( fabs( result ) < 1e-10 ) return 0;
-        return result;
+    {
+        std::lock_guard<std::mutex> lock( mosh_mutex );
+        map< int, double >::const_iterator it = coefficients.find(key);
+        if( it != coefficients.end() ) return it->second;
     }
+    // not cached: compute without holding the lock (calculate() recurses into getCoefficient)
+    const double result = calculate(n,l,N,L,n1,l1,n2,l2,Lambda);
+    {
+        std::lock_guard<std::mutex> lock( mosh_mutex );
+        coefficients.insert( std::make_pair( key, result ) ); // keeps the value if another thread was faster
+    }
+    return result;
 
 }
 
@@ -169,7 +180,8 @@ double RecMosh::getCoefficient( const int n, const int l, const int N, const int
 double RecMosh::calculate( const int n, const int l, const int N, const int L, 
                             const int n1, const int l1, const int n2, const int l2, const int Lambda) const
 {
-    cout << "[recmosh][RecMosh::calculate] new recmosh value calculated " << endl;
+    { std::lock_guard<std::mutex> lock( mosh_mutex ); // (iostream formatting state is not thread safe)
+        cout << "[recmosh][RecMosh::calculate] new recmosh value calculated " << endl; }
 // 	cout << "<(" << n << l << N << L << ")" << Lambda;
 //	cout << "|(0" << l1 << 0 << l2 << ")" << Lambda << "> = " << endl;
 
@@ -347,6 +359,7 @@ double RecMosh::A( const int l1, const int l, const int l2, const int L, const i
  */
 RecMosh& MapRecMosh::get( const int n1, const int l1, const int n2, const int l2, const std::string& path )
 {
+    std::lock_guard<std::mutex> lock( mosh_mutex );
     int key=  n1*1e3+ l1*1e2+ n2*10+ l2;
     map< int, RecMosh* >::iterator it;
     it= maprecmosh.find( key );
