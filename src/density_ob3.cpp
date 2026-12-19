@@ -148,9 +148,9 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
             mf= i0->get( cf0, cf0 )*2/M_PI*sqrt(8)/norm/(A-1);  // we take info from the density_ob_integrand3 objects
         }
 
-        double corr_c= ( ic->get( cf0, cfc )+ icc->get( cfc, cfc ));
-        double corr_t= ( it->get( cf0, cft )+ itt->get( cft, cft ));
-        double corr_s= ( is->get( cf0, cfs )+ iss->get( cfs, cfs ));
+        double corr_c= ( ic->get( cfc, cf0 )+ icc->get( cfc, cfc ));
+        double corr_t= ( it->get( cft, cf0 )+ itt->get( cft, cft ));
+        double corr_s= ( is->get( cfs, cf0 )+ iss->get( cfs, cfs ));
         double corr_ct= ( ict->get( cfc, cft ));
         double corr_cs= ( ics->get( cfc, cfs ));
         double corr_st= ( ist->get( cfs, cft ));
