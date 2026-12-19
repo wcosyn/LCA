@@ -19,7 +19,7 @@ Isolinkstrength Isolinkstrength::operator+(const Isolinkstrength& rhs) const{
     Isolinkstrength result;
     result.pplink=this->pplink+rhs.pplink;
     result.nnlink=this->nnlink+rhs.nnlink;
-    result.nplink=this->pplink+rhs.nplink;
+    result.nplink=this->nplink+rhs.nplink;
 
     return result;
 }
