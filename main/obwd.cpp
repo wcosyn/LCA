@@ -6,6 +6,7 @@
 #include <cassert>
 #include <sstream>
 #include "threej.h"
+#include "cliargs.h"
 
 
 void ob(std::string name, NucleusIso *nuc, bool hard, double a, double b){
@@ -28,20 +29,21 @@ void ob(std::string name, NucleusIso *nuc, bool hard, double a, double b){
 }
 
 int main(int argc,char* argv[]){
-    // if (argc<6){
-    //     std::cerr << "[Error] expected five arguments: " << argc << std::endl;
-    //     std::cerr << "[executable] [A] [Z] [nucleusname] [p/n/all] [pp/nn/np/pn/all]"<< std::endl;
-    //     std::cerr << argv[1] << std::endl;
-    //     std::cerr << std::endl;
-    //     exit(-1);
-    // }
-
-    int A=atoi(argv[1]);
-    int Z=atoi(argv[2]);
-    std::string nucl_name=argv[3];
-    bool hard = atoi(argv[4]);
-    double a = atof(argv[5]);
-    double b = atof(argv[6]);
+    const std::string usage = "obwd A Z name hard(1|hard|hardcore)|soft(0|soft|vmc) [a=45 b=25]\n"
+        "       (run from a directory such that ../data/mosh resolves; output is written to the current directory)";
+    int A, Z; bool hard; double a = 45., b = 25.;
+    std::string nucl_name;
+    try {
+        cli::check_argc(argc, 4, 6);
+        if (argc == 6) throw cli::Error("give either both a and b or neither");
+        A = cli::parse_int(argv[1], "A", 1, 300);
+        Z = cli::parse_int(argv[2], "Z", 0, 300);
+        cli::check_nucleus(A, Z);
+        nucl_name = cli::check_name(argv[3]);
+        hard = cli::parse_hard(argv[4]);
+        if (argc == 7) { a = cli::parse_double(argv[5], "a", 1e-6, 1e3); b = cli::parse_double(argv[6], "b", 0., 1e3); }
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, usage); }
 
     NucleusIso nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,hard,a,b);

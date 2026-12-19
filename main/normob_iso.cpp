@@ -1,3 +1,4 @@
+#include "cliargs.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
 #include "nucleusall.h"
@@ -234,11 +235,16 @@ int main(int argc,char* argv[]){
     // } else {
     //     printf("[FAIL]\n");
     // }
-    if (argc < 3 || atoi(argv[1]) < 1 || atoi(argv[1]) > 19 || (atoi(argv[2]) != 0 && atoi(argv[2]) != 1)) {
-        std::cerr << "[Error] usage: normob_iso [number of nuclei (1-19, from the list in normscalc)] [hard: 1=standard, 0=VMC]" << std::endl;
-        exit(1);
-    }
-    normscalc(atoi(argv[1]), atoi(argv[2]));
+    int nnuclei; bool hard;
+    try {
+        cli::check_argc(argc, 2, 2);
+        nnuclei = cli::parse_int(argv[1], "number of nuclei", 1, 19);
+        hard = cli::parse_hard(argv[2]);
+        cli::check_data_dir();
+        cli::check_dir("results", "results directory", "norms.dat / norms_VMC.dat are written there");
+    } catch (cli::Error& e) { cli::fail(e, "normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]"); }
+    normscalc(nnuclei, hard);
+
 
     // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,"../data/mosh","../data/mosh");
     // std::cout << dd->getCoefficient(0,1,0,3,2) << std::endl;
