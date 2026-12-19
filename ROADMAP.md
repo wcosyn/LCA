@@ -1,0 +1,29 @@
+# Roadmap
+
+Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
+
+## 1. Test suite
+- Add `enable_testing()` + ctest, one test executable per area, assertions with tolerances (no printing-only tests). Light nuclei only (He4, Li/Be9, C12, O16).
+- Level 1, unit: Moshinsky brackets (`recmosh`; unitarity/orthogonality, known closed-form cases, compare with cached `data/mosh`); 3j symbols (`threej`) vs GSL; HO normalization and Fourier transforms (`hoft`, `hotest`); shell filling and pair counting (A(A-1)/2 total, N,Z=1 edge cases, `pairs`).
+- Level 2, intermediate: link strengths / `IsoMatrixElement` sums; pair-sum vs coef-sum agree (noted in TODO as already true for norm, rms); norms vs `results/norms.dat` and `~/Calculations/Momdistr/results/norms*`; rms (np part vs Wigner moment).
+- Level 3, end-to-end: obmd and obwd for He4/C12 compared with stored `dens_iso_ob5*` / `wigner_iso_ob2*` reference files (these are outside the repo; copy a small subset into `test/reference/`); checks: p+n = all, per-isospin normalisation, integral of n(k) equals the norm, Wigner distribution integrates to n(k) and to the density.
+- Need from owner: which reference file versions are trusted, tolerances, and a fast set of parameters (`qmax`, integration precision).
+
+## 2. Documentation
+- Replace README with up-to-date build/run/arguments/data layout (current README is Maarten-era, mentions nonexistent scripts and `new_results2017`).
+- Reorganize `manual/`: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
+- Collect papers with a short index (pair counting, LCA, momdistr).
+
+## 3. Improvements (suggestions)
+- Build: add `lib/` creation, make tests/mains optional, remove `-march=native` from default for portability, guard against empty `build/`; consider C++17.
+- Make data/output paths configurable (CLI/env) instead of hard-coded `../data/mosh`; stop writing into tracked `data/mosh`.
+- Real argument parsing and validation in all `main/*.cpp` (Z>A, argc checks); a shared driver for nucleus + correlation setup, deduplicating `obmd`/`obwd`/`rms_iso`/`normob_iso`.
+- **Argument checking:** a shared helper used by every driver that parses arguments by name or position, checks argc, types and ranges (Z<=A, A,Z>=1, p/n/all and pp/nn/np/all/iso choices, hard in {0,1}, a,b>0, existing data/output dirs), and prints a usage message and exits non-zero on error. Add tests that feed it bad input.
+- **Provenance logging:** every output file gets a header, or a sidecar `.log`/`.json` next to it, recording the executable name, full command line, all resolved parameters (A, Z, hard/soft, a, b, qmax, integration precision, correlation-function variant), date/time, host and thread count, and the git commit hash plus a dirty-tree flag (and the diff if dirty). Embed the version at configure/build time (CMake `git describe --always --dirty` into a generated header) so it is the version that was compiled, not the one checked out later. Reading old outputs should still work (header lines start with `#`).
+- Retire the legacy path: `mainop.cpp`, non-iso operator classes and Ws* code once the iso versions are covered by tests; remove dead `TODO` items.
+- Performance: cache or tabulate 3j symbols (dominant for A>20), better 1D interpolation class in `speedy.cpp`, binary single-file Moshinsky storage (TODO #7), look at integration precision for noisy tails, parallelize over (nA,lA) loops; profile `l=6` shells for Pb208.
+- Replace the global/print-heavy style with a logger and a verbosity flag.
+
+## 4. Spectral function (later)
+- Await papers/method from owner.
+- Planned structure: single-particle strength per shell with widths; correlated strength built from mean-field shell combinations, which requires "unfolding" the current momentum distribution into per-shell-pair contributions (currently summed in `density_*_ob3`; need to keep the (nA,lA,nB,lB) resolution, which `write(..., nA,lA,nB,lB,...)` partly supports); Lorentzian (or similar) energy smearing; sum rules (norm, energy-weighted) as tests.

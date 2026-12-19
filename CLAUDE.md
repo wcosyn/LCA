@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+Guidance for working in this repo. See also `claude_initial.txt` (the owner's original brief) and `ROADMAP.md`.
+
+## What this is
+
+C++11 code for the **Low-order Correlation Operator Approach (LCA)** to nuclear short-range correlations. It computes, for closed/open-shell nuclei with a harmonic-oscillator (HO) mean field plus central/tensor/spin-isospin correlation operators:
+
+- one-body momentum distributions (`obmd`) and Wigner distributions (`obwd`), also per isospin (p, n, all; and per pair type pp/nn/np)
+- norms (`normob*`, `normtb`), rms radii (`rms*`), kinetic energy, pair counting (`pairs`)
+- two-body relative / c.m. momentum distributions (`tbmd_rel`)
+
+Originally Maarten Vanhalst's PhD code (his thesis is the primary reference; the thesis has known errors, see below), restyled and extended by Wim Cosyn. The `_iso_` classes are the newer version that computes all isospin combinations in a single pass.
+
+## Build
+
+```
+cd build && cmake .. && make -j && make install
+```
+
+- Needs GSL, OpenMP, CMake >= 3.6. Default build type is Release (`-march=native -fopenmp`). Other options: `-DCMAKE_BUILD_TYPE=Debug|Profile`, `-DSTATIC_BUILD=yes`.
+- `make install` copies executables to `bin/` and the shared lib `libnmd.so` to `lib/` (rpath is set to `lib/`).
+- All of `src/*.cpp` except the `main*.cpp` files goes into the shared library `nmd` (list in `src/CMakeLists.txt`; new source files must be added there by hand).
+- `make doc` builds Doxygen docs (headers are Doxygen-commented).
+- The build directory is currently empty, nothing has been built in this checkout.
+
+## Running
+
+Executables in `main/` are small single-purpose drivers. **They must be run from a directory such that `../data/mosh` resolves** (the path is hard-coded), conventionally `bin/` or `build/`. They write output into the cwd or a given output dir. Examples (check the `main()` in each file; argument handling is inconsistent and mostly unchecked):
+
+- `obmd A Z name p|n|all pp|nn|np|pn|all|iso hard(1)/soft(0) ...` (see `main/obmd.cpp`)
+- `obwd A Z name hard a b` (Wigner distribution)
+- `normob_iso A Z`, `rms_iso limit`, `pairs A Z`, `tbmd_rel A Z name`
+
+`src/mainop.cpp` (964 lines) is Maarten's legacy all-in-one main (also `mainwswf.cpp`); the `main/` drivers superseded it.
+
+## Layout
+
+- `include/`, `src/`: library (flat, ~50 classes). `main/`: drivers. `test/`: ad-hoc test programs (not a real test suite, no assertions/ctest). `data/mosh/`: cached Moshinsky brackets `recmosh<n><l><N><L>.dat`. `manual/`: LaTeX manual (`manual.tex`, derivations in Maarten's notation, partly disorganized). `TODO`, `pending_issues.txt`: owner's notes and a long DONE log.
+- `results/norms.dat`: only reference output tracked in the repo.
+
+## Architecture (data flow)
+
+1. **Shells / nucleus** (`shell.h`, `nucleus.h`): fill HO shells for given A, Z; `Nucleus` subclasses `NucleusAll/NN/NP/PP` and `NucleusIso` generate all nucleon pairs. A `Pair` is two coupled single-particle states, `Paircoef` / `IsoPairCoef` are the pairs re-expanded in relative (n,l) / c.m. (N,L) HO coordinates (this needs Moshinsky brackets). Pairs sharing coefficients are merged into "coefs" so matrix elements are computed once. Partially filled shells are handled via `Pair::setfnorm`. `Triplet*`/`threebodycoef` are the three-body analogues.
+2. **Moshinsky brackets** (`recmosh.h`): computed by recursion, cached in `data/mosh/*.dat` (written to the `resultdir` passed to `Nucleus`, which is the same dir as the input dir). Pair data in `newcoef.h`.
+3. **Links** (`isolinkstrength`, `IsoMatrixElement`): link strengths between pair coefficients; the iso version carries 4 doubles (pp, nn, np, pn) so one pass yields all isospin channels.
+4. **Operators** (`operator_virtual*.h`): abstract classes with `sum_me_pairs`, `sum_me_coefs`, `sum_me_corr` (mean-field, correlated parts); concrete: `norm_ob`/`norm_iso_ob`, `rms_ob`/`rms_iso_ob`, `kinenergy_ob`, `norm_tb`, `density_ob3`/`density_iso_ob3` (momentum distr.), `wigner_iso_ob3` (Wigner distr.), `density_rel`/`density_td` (two-body).
+5. **Correlation functions** (`correlation_functions.h`): central (hard-core or VMC fit), tensor, spin-isospin; fitted forms and power-expansion coefficients (`get_central_pow` etc.). `fitcode` fits parameters. The parameters `hard`, `a`, `b` select hard/soft central correlation and the HO parameter (nu) / correlation fit params.
+6. **Integrals**: `density_*_integrand*`: radial integrals over relative coordinate with GSL; `speedy.h` interpolation tables; `threej.h`: cached 3j symbols (Rasch & Yu storage scheme, dominant cost for A >~ 20). Wave-function transforms in `wavefunctionp.h`, `wswf`/`wsnucleus*`/`wspair` (Woods-Saxon, a side-branch, `wsexpansion`).
+
+Normalisation: results are normalised so that the (all-isospin) MF + correlated norm is consistent; the `_iso_` outputs also normalise per isospin component (earlier versions did not, see `~/Calculations/Momdistr/results/dens_iso_ob4*` vs `ob5*`: **prefer `ob5*`**).
+
+## Cost / performance
+
+- Light nuclei (He4, C12, O16) run in seconds-minutes; A >~ 20 is dominated by 3j evaluations; heavy nuclei (Pb208, with l=6 shells) take very long. Tests should be limited to light nuclei.
+- OpenMP is used inside the library.
+
+## Conventions and gotchas
+
+- Style: K&R, 4-space indent (`astyle --style=kr --indent=spaces=4`). Doxygen comments on headers.
+- Units: fm and fm^-1 (check each function; several are dimensionless internally and rescaled with nu).
+- Code is very print-heavy. Tag your own prints (`[mymarker]`) and grep them (see manual "Code tipz").
+- Known doc errors: thesis Eq. D.37 (qmax sum) is incomplete, see manual; thesis Eq. C.6 gives k+1 not k+3/2 arguments plus factor 2/sqrt(pi) (TODO #44).
+- Isospin: the correlated part is **not** diagonal in T (manual p.11/p.31), do not assume it. pp/nn are symmetric so `IsoPairCoef` keys use |M_T|.
+- Operator sum convention: the 1/(A-1) factor at the end of `sum_me_*` arises because O(1)+O(2) is computed (norm uses an explicit 2).
+- No input validation: Z > A, N or Z = 1 edge cases, bad argc have all caused silent misbehavior (N or Z = 1 recently fixed).
+- Moshinsky files are written into the data dir at runtime, so runs can modify tracked files in `data/mosh/`.
+- `.gitignore` ignores `results/`, `bin/`, `lib/`; `claude_initial.txt` is untracked.
+
+## Reference material (outside the repo)
+
+- `~/Calculations/Momdistr/results/`: reference output, files `dens_iso_ob{4,5}.<T-selection>.<...>.<Nucleus>...`, `wigner_iso_ob2*`, plus `norms*`, `rms*`. `ob5` = correct per-isospin normalisation (also `_Hard`, `_VMC` variants and `hard0.nu...` fits). `scripts/` has Lua batch + `sort.py`. `ForWimSep2022/` is a snapshot sent to collaborators.
+- `~/writings/Notes/wigner/`: `Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf` (handwritten, read carefully). The rms np-part was checked against the Wigner results (commit c6f6fa8).
+- Papers (Vanhalst / Ryckebusch / Colle / Cosyn) on pair counting, LCA, momentum distributions: owner to point out location.
+
+## Testing status
+
+No automated tests. `test/` has five manual programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) that print values. Planned: a ctest-based suite (see ROADMAP.md).
