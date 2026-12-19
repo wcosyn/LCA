@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
       - name: Build image (tests are run by the job above)
         run: docker build --build-arg RUN_TESTS=0 --build-arg GIT_DESCRIBE="$(git describe --always --dirty)" -t lca .
-      - name: Smoke test: argument checking in the image
+      - name: "Smoke test: argument checking in the image"
         run: |
           set +e
           docker run --rm lca obmd 4 5 He4 all iso hardcore /tmp 2>&1 | tee out.txt
