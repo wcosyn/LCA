@@ -1,3 +1,4 @@
+#include "provenance.h"
 #include "density_iso_ob3.h"
 
 #include "threej.h"
@@ -83,6 +84,7 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
 
     for(int i=0;i<7;i++){
         *(files[i]) << "# " <<  buf << endl;
+        *(files[i]) << provenance::header();
         *(files[i]) << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
         *(files[i]) << "# qmax = " << qmax << endl;
         *(files[i]) << "# nAlA = " << nA << lA << endl;

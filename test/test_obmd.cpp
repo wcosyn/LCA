@@ -14,6 +14,7 @@
 #include "norm_iso_ob.h"
 #include "density_iso_ob3.h"
 #include "isomatrixelement.h"
+#include "provenance.h"
 #include <vector>
 #include <array>
 #include <string>
@@ -120,6 +121,8 @@ int main(int argc, char** argv) {
     const std::string out = mkdtemp(tmpl);
 
     if (which == "He4") {
+        provenance::init(argc, argv);
+        provenance::set("A", 4); provenance::set("Z", 2); provenance::set("name", "He4");
         const double nu = 0.443898;
         run(4, 2, "He4", out);
         const char* sels[] = {"11", "-1-1", "-11", "00"};
@@ -131,6 +134,13 @@ int main(int argc, char** argv) {
         CHECK(pp.ok && nn.ok && npp.ok && npn.ok && all.ok && allp.ok && alln.ok);
         if (!(pp.ok && nn.ok && npp.ok && npn.ok && all.ok && allp.ok && alln.ok)) return 1;
         CHECK(all.row.size() == 50);
+        {   // provenance header (all lines are comments, so load() above was unaffected)
+            std::ifstream in(fname(out, nu, "00", "He4", "").c_str()); std::string l, text;
+            while (std::getline(in, l)) text += l + "\n";
+            CHECK(text.find("# provenance: command = ") != std::string::npos);
+            CHECK(text.find("# provenance: A = 4\n") != std::string::npos);
+            CHECK(text.find("# provenance: code = ") != std::string::npos);
+        }
         CHECK_NEAR(all.row.front()[0], 0.0, 1e-12);
         CHECK_NEAR(all.row.back()[0], 4.9, 1e-9);
 

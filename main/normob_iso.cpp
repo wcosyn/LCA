@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "provenance.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
 #include "nucleusall.h"
@@ -241,9 +242,14 @@ int main(int argc,char* argv[]){
         nnuclei = cli::parse_int(argv[1], "number of nuclei", 1, 19);
         hard = cli::parse_hard(argv[2]);
         cli::check_data_dir();
-        cli::check_dir("results", "results directory", "norms.dat / norms_VMC.dat are written there");
+        cli::check_dir("../results", "results directory", "norms.dat / norms_VMC.dat are written there");
     } catch (cli::Error& e) { cli::fail(e, "normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]"); }
+    provenance::init(argc, argv);
+    provenance::set("number of nuclei", nnuclei);
+    provenance::set("central correlation", hard ? "hard-core (hard=1)" : "VMC (hard=0)");
+    provenance::set("a", 45.); provenance::set("b", 25.);
     normscalc(nnuclei, hard);
+    provenance::write_sidecar(hard ? "../results/norms.dat" : "../results/norms_VMC.dat");
 
 
     // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,"../data/mosh","../data/mosh");
