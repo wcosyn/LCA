@@ -22,11 +22,23 @@
 
 namespace cli {
 
+/**
+ * @brief Exception thrown by all parse/check helpers; the message names the offending argument.
+ */
 struct Error : public std::runtime_error {
+    /** @param m message shown after "[Error]" by fail() */
     explicit Error(const std::string& m) : std::runtime_error(m) {}
 };
 
-/// integer in [lo, hi]; `what` names the argument in the error message
+/**
+ * @brief Parse a strict integer in [lo, hi].
+ * @param s token to parse (the whole token must be an integer)
+ * @param what name of the argument, used in the error message
+ * @param lo smallest allowed value
+ * @param hi largest allowed value
+ * @return the parsed value
+ * @throws Error if s is not an integer or lies outside [lo, hi]
+ */
 inline int parse_int(const std::string& s, const std::string& what, int lo, int hi) {
     char* end = 0; errno = 0;
     const long v = std::strtol(s.c_str(), &end, 10);
@@ -35,7 +47,15 @@ inline int parse_int(const std::string& s, const std::string& what, int lo, int 
     return int(v);
 }
 
-/// finite real number in [lo, hi]
+/**
+ * @brief Parse a finite real number in [lo, hi].
+ * @param s token to parse (the whole token must be a number)
+ * @param what name of the argument, used in the error message
+ * @param lo smallest allowed value
+ * @param hi largest allowed value
+ * @return the parsed value
+ * @throws Error if s is not a finite number or lies outside [lo, hi]
+ */
 inline double parse_double(const std::string& s, const std::string& what, double lo, double hi) {
     char* end = 0; errno = 0;
     const double v = std::strtod(s.c_str(), &end);
@@ -44,7 +64,14 @@ inline double parse_double(const std::string& s, const std::string& what, double
     return v;
 }
 
-/// one of the given words; returns its index
+/**
+ * @brief Match a token against a list of allowed words.
+ * @param s token to match
+ * @param what name of the argument, used in the error message
+ * @param choices allowed words
+ * @return index of the matching word in choices
+ * @throws Error if s is not in choices (the message lists the choices)
+ */
 inline int parse_choice(const std::string& s, const std::string& what, const std::vector<std::string>& choices) {
     std::string list;
     for (size_t i = 0; i < choices.size(); ++i) {
@@ -54,15 +81,28 @@ inline int parse_choice(const std::string& s, const std::string& what, const std
     throw Error(what + ": '" + s + "' is not one of " + list);
 }
 
-/// central correlation: hard-core ("1", "hard", "hardcore") or VMC ("0", "soft", "vmc"); returns the `hard` flag
+/**
+ * @brief Parse the central-correlation switch as the legacy `hard` flag.
+ * @param s "1", "hard", "hardcore" (hard core) or "0", "soft", "vmc", "VMC" (VMC fit)
+ * @param what name of the argument, used in the error message
+ * @return true for the hard-core correlation, false for VMC
+ * @throws Error if s is none of the accepted words
+ */
 inline bool parse_hard(const std::string& s, const std::string& what = "hard") {
     if (s == "1" || s == "hard" || s == "hardcore") return true;
     if (s == "0" || s == "soft" || s == "vmc" || s == "VMC") return false;
     throw Error(what + ": '" + s + "' is not one of 1|hard|hardcore (standard) or 0|soft|vmc (VMC)");
 }
 
-/// key=value options after the positional arguments. Allowed keys are listed in `allowed`;
-/// a duplicate or unknown key is an error. Returns the map key -> value.
+/**
+ * @brief Parse the key=value options that follow the positional arguments.
+ * @param argv command-line argument vector
+ * @param first index of the first key=value token
+ * @param argc number of command-line arguments
+ * @param allowed the accepted keys
+ * @return map key -> value (still as text)
+ * @throws Error for a token without '=', an unknown key or a key given twice
+ */
 inline std::map<std::string, std::string> parse_keyvalues(char** argv, int first, int argc, const std::vector<std::string>& allowed) {
     std::map<std::string, std::string> m;
     for (int i = first; i < argc; ++i) {
@@ -79,22 +119,47 @@ inline std::map<std::string, std::string> parse_keyvalues(char** argv, int first
     return m;
 }
 
-/// like parse_hard but returning the enum; accepts the same words
+/**
+ * @brief Like parse_hard() but returning the options::Central enum; accepts the same words.
+ * @param s token to parse
+ * @param what name of the argument, used in the error message
+ * @return options::Central::HardCore or options::Central::VMC
+ * @throws Error if s is none of the accepted words
+ */
 inline options::Central parse_central(const std::string& s, const std::string& what = "central correlation") {
     try { return options::parse_central(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
 }
+/**
+ * @brief Parse the correlations= option ("all" or a comma separated subset of central,tensor,spinisospin).
+ * @param s token to parse
+ * @param what name of the argument, used in the error message
+ * @return the selected correlation operators
+ * @throws Error if the list is malformed
+ */
 inline options::Correlations parse_correlations(const std::string& s, const std::string& what = "correlations") {
     try { return options::parse_correlations(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
 }
 
-/// optional run parameters shared by obmd/obwd: either the legacy positional pair `a b`, or key=value
-/// options a=, b=, qmax=, correlations= (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV),
-/// qmax=10, correlations=all.
+/**
+ * @brief Optional run parameters shared by obmd/obwd.
+ *
+ * Given either as the legacy positional pair `a b`, or as key=value options a=, b=, qmax=, correlations=
+ * (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV), qmax=10, correlations=all.
+ */
 struct RunOptions {
-    double a = 45., b = 25.;
-    int qmax = 10;
-    options::Correlations corr;
+    double a = 45.;  ///< HO-parameter fit constant a [MeV]
+    double b = 25.;  ///< HO-parameter fit constant b [MeV]
+    int qmax = 10;   ///< upper limit of the q sum in the correlated terms (see manual, thesis Eq. D.37)
+    options::Correlations corr; ///< correlation operators switched on
 };
+/**
+ * @brief Parse the optional run parameters at the end of a driver command line.
+ * @param argv command-line argument vector
+ * @param first index of the first optional token (may equal argc: all defaults)
+ * @param argc number of command-line arguments
+ * @return the parameters, defaults filled in
+ * @throws Error on a malformed, unknown, repeated or out-of-range option
+ */
 inline RunOptions parse_run_options(char** argv, int first, int argc) {
     RunOptions r;
     if (first >= argc) return r;
@@ -114,38 +179,79 @@ inline RunOptions parse_run_options(char** argv, int first, int argc) {
     return r;
 }
 
-/// physical nucleus: A >= 1, 0 <= Z <= A
+/**
+ * @brief Check that (A, Z) is a physical nucleus: A >= 1, 0 <= Z <= A.
+ * @param A mass number
+ * @param Z proton number
+ * @throws Error if the condition is violated
+ */
 inline void check_nucleus(int A, int Z) {
     if (A < 1) throw Error("A must be >= 1");
     if (Z < 0 || Z > A) throw Error("Z = " + std::to_string(Z) + " must satisfy 0 <= Z <= A = " + std::to_string(A));
 }
 
-/// the name goes into output file names: non-empty, no path separators or whitespace
+/**
+ * @brief Check a nucleus name that goes into output file names: non-empty, no path separators or whitespace.
+ * @param s the name
+ * @param what name of the argument, used in the error message
+ * @return s, unchanged
+ * @throws Error if the name is invalid
+ */
 inline std::string check_name(const std::string& s, const std::string& what = "nucleus name") {
     if (s.empty() || s.find_first_of("/\\ \t") != std::string::npos) throw Error(what + ": '" + s + "' must be non-empty without '/' or whitespace");
     return s;
 }
 
+/**
+ * @brief Test whether a path is an existing directory.
+ * @param p path
+ * @return true if p exists and is a directory
+ */
 inline bool dir_exists(const std::string& p) {
     struct stat st;
     return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+/**
+ * @brief Require an existing directory.
+ * @param p path
+ * @param what name of the argument, used in the error message
+ * @param hint optional advice appended to the message
+ * @throws Error if p is not a directory
+ */
 inline void check_dir(const std::string& p, const std::string& what, const std::string& hint = "") {
     if (!dir_exists(p)) throw Error(what + ": directory '" + p + "' does not exist" + (hint.empty() ? "" : " (" + hint + ")"));
 }
 
-/// the Moshinsky cache; the drivers use the hard-coded relative path
+/**
+ * @brief Require the Moshinsky cache directory; the drivers use the hard-coded relative path.
+ * @param p path of the cache (default "../data/mosh")
+ * @throws Error if it does not exist
+ */
 inline void check_data_dir(const std::string& p = "../data/mosh") {
     check_dir(p, "Moshinsky data", "run from a directory such that ../data/mosh resolves, e.g. bin/");
 }
 
+/**
+ * @brief Check the number of positional arguments.
+ * @param argc argc as passed to main() (the program name is not counted)
+ * @param minargs minimum number of arguments
+ * @param maxargs maximum number of arguments
+ * @throws Error if outside [minargs, maxargs]
+ */
 inline void check_argc(int argc, int minargs, int maxargs) {
     const int n = argc - 1;
     if (n < minargs) throw Error("expected at least " + std::to_string(minargs) + " arguments, got " + std::to_string(n));
     if (n > maxargs) throw Error("expected at most " + std::to_string(maxargs) + " arguments, got " + std::to_string(n));
 }
 
+/**
+ * @brief Report a command-line error and terminate.
+ *
+ * Prints "[Error] <message>" and the usage line to std::cerr, then exits with status 2.
+ * @param e the error caught in the driver
+ * @param usage usage line of the driver
+ */
 [[noreturn]] inline void fail(const Error& e, const std::string& usage) {
     std::cerr << "[Error] " << e.what() << std::endl << "usage: " << usage << std::endl;
     std::exit(2);

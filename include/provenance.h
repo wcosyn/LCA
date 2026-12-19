@@ -15,26 +15,47 @@
 
 namespace provenance {
 
-/// remember the executable name and the full command line
+/**
+ * @brief Remember the executable name and the full command line.
+ * @param argc argument count of main()
+ * @param argv argument vector of main()
+ */
 void init(int argc, char** argv);
 
-/// record a resolved parameter (later calls with the same key overwrite)
+/**
+ * @brief Record a resolved parameter; a later call with the same key overwrites.
+ * @param key parameter name
+ * @param value its value (overloads for text, double, int, bool and C strings)
+ */
 void set(const std::string& key, const std::string& value);
+/** @overload */
 void set(const std::string& key, double value);
+/** @overload */
 void set(const std::string& key, int value);
+/** @overload */
 void set(const std::string& key, bool value);
+/** @overload */
 inline void set(const std::string& key, const char* value) { set(key, std::string(value)); }
 
-/// "# ..." lines (each terminated by a newline): command line, parameters, version, host, date, threads
+/**
+ * @brief Header block for an output file.
+ * @return "# ..." lines, each terminated by a newline: command line, parameters, version, host, date, threads
+ */
 std::string header();
 
-/// write header() to `<file>.provenance` (for outputs that must stay free of comment lines)
+/**
+ * @brief Write header() to `<file>.provenance`, for outputs that must stay free of comment lines.
+ * @param file path of the output the sidecar belongs to
+ */
 void write_sidecar(const std::string& file);
 
-/// "<describe> (<clean|dirty>)", e.g. "a735fed (clean)"
+/**
+ * @brief Code version baked in at build time.
+ * @return "<describe> (<clean|dirty>)", e.g. "a735fed (clean)"
+ */
 std::string version();
 
-/// forget everything recorded (for tests)
+/** @brief Forget everything recorded (for tests). */
 void reset();
 
 }
