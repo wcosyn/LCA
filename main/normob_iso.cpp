@@ -246,7 +246,7 @@ int main(int argc,char* argv[]){
     } catch (cli::Error& e) { cli::fail(e, "normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]"); }
     provenance::init(argc, argv);
     provenance::set("number of nuclei", nnuclei);
-    provenance::set("central correlation", hard ? "hard-core (hard=1)" : "VMC (hard=0)");
+    provenance::set("central correlation function", options::name(hard ? options::Central::HardCore : options::Central::VMC));
     provenance::set("a", 45.); provenance::set("b", 25.);
     normscalc(nnuclei, hard);
     provenance::write_sidecar(hard ? "../results/norms.dat" : "../results/norms_VMC.dat");

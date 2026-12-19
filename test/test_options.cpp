@@ -1,0 +1,59 @@
+// Unit test of the named options (include/options.h) and the key=value parsing in include/cliargs.h.
+#include "check.h"
+#include "cliargs.h"
+#include "options.h"
+
+template <class F> static bool throws(F f) { try { f(); } catch (cli::Error&) { return true; } catch (std::invalid_argument&) { return true; } return false; }
+
+int main() {
+    using namespace options;
+    // enums <-> names, legacy numeric forms
+    CHECK(parse_central("hardcore") == Central::HardCore && parse_central("hard") == Central::HardCore && parse_central("1") == Central::HardCore);
+    CHECK(parse_central("vmc") == Central::VMC && parse_central("soft") == Central::VMC && parse_central("0") == Central::VMC);
+    CHECK(throws([] { parse_central("2"); }));
+    CHECK(std::string(name(Central::HardCore)) == "hardcore" && std::string(name(Central::VMC)) == "vmc");
+    CHECK(is_hard(Central::HardCore) && !is_hard(Central::VMC));
+    CHECK(int(Nucleon::Proton) == 1 && int(Nucleon::Neutron) == -1 && int(Nucleon::All) == 0); // legacy isospin projection t
+    CHECK(parse_nucleon("p") == Nucleon::Proton && parse_nucleon("n") == Nucleon::Neutron && parse_nucleon("all") == Nucleon::All);
+    CHECK(throws([] { parse_nucleon("proton"); }));
+    CHECK(parse_pairs("pn") == Pairs::NP && parse_pairs("np") == Pairs::NP && parse_pairs("iso") == Pairs::Iso && parse_pairs("pp") == Pairs::PP);
+    CHECK(throws([] { parse_pairs("xx"); }));
+    CHECK(std::string(name(Pairs::NN)) == "nn" && std::string(name(Nucleon::Proton)) == "p");
+
+    // correlations
+    Correlations c = parse_correlations("all");
+    CHECK(c.central && c.tensor && c.spinisospin);
+    c = parse_correlations("central");
+    CHECK(c.central && !c.tensor && !c.spinisospin);
+    c = parse_correlations("spinisospin,central");
+    CHECK(c.central && !c.tensor && c.spinisospin);
+    CHECK(throws([] { parse_correlations("tensor"); }));       // tensor needs central
+    CHECK(throws([] { parse_correlations("central,foo"); }));
+    CHECK(throws([] { parse_correlations(""); }));
+    CHECK(describe(Correlations(true, true, true)) == "central,tensor,spinisospin");
+    CHECK(describe(Correlations(true, false, true), "vmc") == "central(vmc),spinisospin");
+
+    // key=value run options
+    {
+        char* argv[] = {(char*)"x", (char*)"qmax=7", (char*)"correlations=central,tensor", (char*)"a=40.5"};
+        cli::RunOptions r = cli::parse_run_options(argv, 1, 4);
+        CHECK(r.qmax == 7 && r.a == 40.5 && r.b == 25. && r.corr.central && r.corr.tensor && !r.corr.spinisospin);
+    }
+    { // defaults
+        char* argv[] = {(char*)"x"};
+        cli::RunOptions r = cli::parse_run_options(argv, 1, 1);
+        CHECK(r.qmax == 10 && r.a == 45. && r.b == 25. && r.corr.spinisospin);
+    }
+    { // legacy positional a b
+        char* argv[] = {(char*)"x", (char*)"41.3", (char*)"15.6"};
+        cli::RunOptions r = cli::parse_run_options(argv, 1, 3);
+        CHECK(r.a == 41.3 && r.b == 15.6);
+    }
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"41.3"}; cli::parse_run_options(v, 1, 2); }));              // only one legacy number
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=7", (char*)"qmax=8"}; cli::parse_run_options(v, 1, 3); })); // duplicate
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"foo=1"}; cli::parse_run_options(v, 1, 2); }));             // unknown
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=0"}; cli::parse_run_options(v, 1, 2); }));            // range
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=7", (char*)"45"}; cli::parse_run_options(v, 1, 3); })); // mixed
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"correlations=tensor"}; cli::parse_run_options(v, 1, 2); }));
+    return test_report();
+}

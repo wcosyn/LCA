@@ -17,6 +17,8 @@
 #include <cerrno>
 #include <cmath>
 #include <sys/stat.h>
+#include <map>
+#include "options.h"
 
 namespace cli {
 
@@ -57,6 +59,59 @@ inline bool parse_hard(const std::string& s, const std::string& what = "hard") {
     if (s == "1" || s == "hard" || s == "hardcore") return true;
     if (s == "0" || s == "soft" || s == "vmc" || s == "VMC") return false;
     throw Error(what + ": '" + s + "' is not one of 1|hard|hardcore (standard) or 0|soft|vmc (VMC)");
+}
+
+/// key=value options after the positional arguments. Allowed keys are listed in `allowed`;
+/// a duplicate or unknown key is an error. Returns the map key -> value.
+inline std::map<std::string, std::string> parse_keyvalues(char** argv, int first, int argc, const std::vector<std::string>& allowed) {
+    std::map<std::string, std::string> m;
+    for (int i = first; i < argc; ++i) {
+        const std::string t = argv[i];
+        const size_t eq = t.find('=');
+        if (eq == std::string::npos || eq == 0) throw Error("option '" + t + "' is not of the form key=value");
+        const std::string k = t.substr(0, eq);
+        bool ok = false; std::string list;
+        for (size_t j = 0; j < allowed.size(); ++j) { ok = ok || allowed[j] == k; list += (j ? ", " : "") + allowed[j]; }
+        if (!ok) throw Error("unknown option '" + k + "'; allowed: " + list);
+        if (m.count(k)) throw Error("option '" + k + "' given twice");
+        m[k] = t.substr(eq + 1);
+    }
+    return m;
+}
+
+/// like parse_hard but returning the enum; accepts the same words
+inline options::Central parse_central(const std::string& s, const std::string& what = "central correlation") {
+    try { return options::parse_central(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
+}
+inline options::Correlations parse_correlations(const std::string& s, const std::string& what = "correlations") {
+    try { return options::parse_correlations(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
+}
+
+/// optional run parameters shared by obmd/obwd: either the legacy positional pair `a b`, or key=value
+/// options a=, b=, qmax=, correlations= (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV),
+/// qmax=10, correlations=all.
+struct RunOptions {
+    double a = 45., b = 25.;
+    int qmax = 10;
+    options::Correlations corr;
+};
+inline RunOptions parse_run_options(char** argv, int first, int argc) {
+    RunOptions r;
+    if (first >= argc) return r;
+    std::string t = argv[first];
+    if (t.find('=') == std::string::npos) { // legacy: a b
+        if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=)");
+        r.a = parse_double(argv[first], "a", 1e-6, 1e3);
+        r.b = parse_double(argv[first + 1], "b", 0., 1e3);
+        return r;
+    }
+    const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, {"a", "b", "qmax", "correlations"});
+    std::map<std::string, std::string>::const_iterator it;
+    if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
+    if ((it = m.find("b")) != m.end()) r.b = parse_double(it->second, "b", 0., 1e3);
+    if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
+    if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
+    return r;
 }
 
 /// physical nucleus: A >= 1, 0 <= Z <= A
