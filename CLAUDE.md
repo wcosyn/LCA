@@ -61,6 +61,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - Units: fm and fm^-1 (check each function; several are dimensionless internally and rescaled with nu).
 - Code is very print-heavy. Tag your own prints (`[mymarker]`) and grep them (see manual "Code tipz").
 - Known doc errors: thesis Eq. D.37 (qmax sum) is incomplete, see manual; thesis Eq. C.6 gives k+1 not k+3/2 arguments plus factor 2/sqrt(pi) (TODO #44).
+- Wigner files (`wigner_iso_ob2*`): `mf` is un-normalised, `total` = `mf`/norm + `corr` (norms in the `# norms` header); obmd files already divide mf by the norm.
 - Isospin: the correlated part is **not** diagonal in T (manual p.11/p.31), do not assume it. pp/nn are symmetric so `IsoPairCoef` keys use |M_T|.
 - Operator sum convention: the 1/(A-1) factor at the end of `sum_me_*` arises because O(1)+O(2) is computed (norm uses an explicit 2).
 - Nuclei with Z=1 or N=1 have no pp or nn pairs; that channel's norm is a placeholder (mean field 1, correlated 0) set in `operator_virtual_iso_ob::sum_me_coefs/corr`. `normob_iso [nuclei 1-19] [hard 1|0]` writes `results/norms.dat` (standard, hard=1) or `results/norms_VMC.dat` (VMC, hard=0); the two tables are reproduced exactly by the current code and checked by `test_norms` for A <= 18.
@@ -88,4 +89,4 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Testing status
 
-`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `test_obwd He4` (~15 s), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (rms vs Wigner moment, mf-column normalisation of the Wigner files).
+`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `test_obwd He4` (~15 s), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (rms np part vs Wigner moment).

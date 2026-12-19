@@ -8,6 +8,7 @@
 //     - symmetric 4He: pp = nn and np.p = np.n,
 //     - the r-integral of W is the momentum distribution: int 4 pi r^2 W(k,r) dr = 4 pi n(k) for the
 //       correlated and total columns (n(k) from the obmd regression pin test/reference/obmd_He4_00.txt),
+//     - column convention total = mf/norm + corr (mf integrates to norm * 4 pi n_mf),
 //     - file relations 00.p = 11 + (-11).p, ...
 // Output goes to a temporary directory, never into the repository.
 #include "check.h"
@@ -158,6 +159,15 @@ int main(int argc, char** argv) {
             CHECK_NEAR(f[4].row[i][c], f[5].row[i][c] + f[6].row[i][c], 3e-3 * colmax(f[4], c));
         }
 
+    // column convention: mf is the un-normalised mean field (integrates to the particle number), total = mf/norm + corr
+    // with the channel norm from the header (pp, nn, np.p, np.n, 00.p, 00.n, 00 -> header entries 0, 1, 2, 3, 4, 5, 6)
+    const int normidx[7] = {0, 1, 2, 3, 4, 5, 6};
+    for (int j = 0; j < 7; ++j)
+        for (size_t i = 0; i < f[j].row.size(); ++i) {
+            const Row& r = f[j].row[i];
+            CHECK_NEAR(r[2] / f[j].norm[normidx[j] == 4 || normidx[j] == 5 ? 6 : normidx[j]] + r[3], r[4], 3e-3 * colmax(f[j], 4));
+        }
+
     // marginal: int d^3r W(k,r) = n(k); correlated and total columns, where n(k) is not tiny
     // (the r grid ends at 3.9 fm; the observed ratio is 4 pi to 0.4%)
     std::ifstream pin((std::string(REFERENCE_DIR) + "/obmd_He4_00.txt").c_str());
@@ -175,6 +185,7 @@ int main(int argc, char** argv) {
         ++tested;
         CHECK_NEAR(rint(f[4], n[i][0], 4) / (4 * M_PI * n[i][3]), 1.0, 6e-3);
         CHECK_NEAR(rint(f[4], n[i][0], 3) / (4 * M_PI * n[i][2]), 1.0, 6e-3);
+        CHECK_NEAR(rint(f[4], n[i][0], 2) / (4 * M_PI * n[i][1] * f[4].norm[6]), 1.0, 6e-3); // mf is not divided by the norm
     }
     CHECK(tested > 20);
 
