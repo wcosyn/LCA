@@ -42,7 +42,7 @@ endif(STATIC_BUILD)
 
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_shell test_pairs)
+foreach(t test_threej test_recmosh test_shell test_pairs test_links)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
@@ -56,3 +56,4 @@ add_executable(test_threej_threads test_threej_threads.cpp)
 target_link_libraries(test_threej_threads ${LIBS} nmd)
 add_test(NAME test_threej_threads COMMAND test_threej_threads)
 set_tests_properties(test_threej_threads PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+set_tests_properties(test_links PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
