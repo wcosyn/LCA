@@ -35,7 +35,7 @@ Decisions needed from the owner:
 - papers / method for the spectral function (section 4); location of the papers for the index (section 2).
 
 Open work, roughly in order of value:
-1. Tests still missing (HO helpers and the correlation-function fits are now covered by `test_ho`): the `Ws*` Woods-Saxon side branch, `density_td`/`density_angle` (`density_rel`/`tbmd_rel` now covered by `test_tbmd_rel`), heavier nuclei (A > 18) beyond the one-off table check (the `obmd` p / n and pp/nn/np legacy modes are now covered by `test_obmd_legacy`).
+1. Tests still missing (HO helpers and the correlation-function fits are now covered by `test_ho`): the `Ws*` Woods-Saxon side branch, `density_td`/`density_angle` (`density_rel`/`tbmd_rel` now covered by `test_tbmd_rel`), (heavier nuclei: see `test_norms_heavy`; the `obmd` p / n and pp/nn/np legacy modes are now covered by `test_obmd_legacy`).
 2. Argument checking / provenance gaps: provenance for `rms_iso`, `pairs` (print only), legacy `density_ob3`, recording qmax/integration precision/correlation-function variant and the diff when dirty, JSON sidecar, `--version` flag; configurable data/output paths instead of the hard-coded `../data/mosh`.
 3. Named options, remaining part: library constructors and `Nucleus*`/operator classes still take bool/int (`hard`, `t`), output file names keep the historical form, other drivers keep positional arguments.
 4. Documentation: manual reorganisation (theory / code guide / thesis errors, include the two handwritten derivations), papers index; TODO / `pending_issues.txt` cleanup.
