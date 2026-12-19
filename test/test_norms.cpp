@@ -82,6 +82,10 @@ int main() {
     const Table standard = read_table(std::string(RESULTS_DIR) + "/norms.dat");
     const Table vmc = read_table(std::string(RESULTS_DIR) + "/norms_VMC.dat");
     CHECK(standard.size() >= 6 && vmc.size() >= 6);
+    if (standard.size() < 6 || vmc.size() < 6) {
+        std::cerr << "cannot read " << RESULTS_DIR << "/norms.dat and norms_VMC.dat (tracked reference tables)" << std::endl;
+        return test_report();
+    }
 
     // J. Phys. G 42 055104 table (hard core), as quoted in main/normob_iso.cpp: total norm and the
     // pair-weighted pp, nn, np(p) contributions of (mean field + correlations) for 4He, 9Be, 12C, 16O

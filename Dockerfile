@@ -1,0 +1,28 @@
+# Reproducible build of the LCA code. Build:   docker build -t lca .
+# Skip the test run during the build:          docker build --build-arg RUN_TESTS=0 -t lca .
+# Run (data cache and output on volumes):
+#   docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 He4 all iso hardcore /out
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake git libgsl-dev ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/lca
+COPY . /opt/lca
+# git metadata is not part of the build context (.dockerignore): record the version via
+#   docker build --build-arg GIT_DESCRIBE=$(git describe --always --dirty) ...
+ARG RUN_TESTS=1
+ARG GIT_DESCRIBE=unknown
+# NMD_NATIVE=OFF: no -march=native, so the image runs on any x86-64 machine
+RUN mkdir -p build results && cd build \
+    && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_GIT_FALLBACK="$GIT_DESCRIBE" .. \
+    && make -j"$(nproc)" && make install \
+    && if [ "$RUN_TESTS" = "1" ]; then OMP_NUM_THREADS=4 ctest --output-on-failure --timeout 900; fi
+
+# the drivers expect ../data/mosh relative to the working directory
+WORKDIR /opt/lca/bin
+ENV PATH="/opt/lca/bin:${PATH}"
+VOLUME ["/opt/lca/data/mosh", "/out"]
+CMD ["bash"]

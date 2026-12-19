@@ -27,7 +27,7 @@ Last updated with PR "Tests: kinetic energy".
 - Need from owner: which reference file versions are trusted, tolerances, and a fast set of parameters (`qmax`, integration precision).
 
 ## 2. Documentation
-- Replace README with up-to-date build/run/arguments/data layout (current README is Maarten-era, mentions nonexistent scripts and `new_results2017`).
+- [x] README rewritten (build, drivers and arguments, output files and column conventions, layout, Docker/CI, tests). The manual reorganisation below is still open.
 - Reorganize `manual/`: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
 - Collect papers with a short index (pair counting, LCA, momdistr).
 
@@ -44,7 +44,7 @@ Last updated with PR "Tests: kinetic energy".
 
 ## 3b. Python interface and portability
 - **Python interface:** expose the library to Python so calculations can be scripted and results analysed without parsing text files. Suggested order: (1) a thin Python package that runs the drivers and reads their outputs (momentum/Wigner distributions, norms, rms) into numpy arrays together with the provenance header, which is cheap and works now; (2) real bindings (pybind11 or nanobind) around a cleaned-up API: build a nucleus, choose correlation functions/parameters, compute norms, `obmd`, `obwd`, rms, return arrays. This depends on the argument-checking and logging work above (a driver-independent core function per quantity instead of logic inside `main()`), on the thread-safety audit (calls from Python must be reentrant, no static state that survives between calls, a `nucleus`/cache object with a clear lifetime), and on replacing hard-coded `../data/mosh` paths with configurable ones. The later spectral-function work would then be prototyped on top of this interface.
-- **Docker image for portability:** a Dockerfile (Ubuntu base with a compiler, CMake, GSL, OpenMP, optionally doxygen/python) that builds the code, runs `ctest`, and provides the executables with `data/` and an output volume mounted, so results are reproducible on other machines/clusters (Apptainer/Singularity for HPC). Pin the compiler/GSL versions and drop `-march=native` from the image build (see Build item). Record the image tag/digest in the provenance log. Add the same build+ctest steps as a GitHub Actions workflow, so PRs get a CI check (there is none today).
+- **Docker image and CI (done in PR "README, Docker, CI", unverified until the CI run):** `Dockerfile` (ubuntu 24.04, build-essential, cmake, libgsl-dev; portable build with `-DNMD_NATIVE=OFF`, optional ctest during the build via `RUN_TESTS`, version passed with `GIT_DESCRIBE`, volumes for the Moshinsky cache and output) and `.github/workflows/ci.yml` (build + install + ctest on every push/PR, check that the tests leave tracked files unchanged, build the Docker image and smoke-test the argument checking in it). The Dockerfile steps were emulated locally in a git-less copy (no docker available on the dev machine): all 40 tests pass. Still to do: pin the compiler/GSL versions, record the image tag/digest in the provenance log, Apptainer/Singularity recipe for HPC, Python in the image once the interface exists.
 
 ## 4. Spectral function (later)
 - Await papers/method from owner.
