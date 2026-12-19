@@ -38,4 +38,13 @@ if(STATIC_BUILD)
 	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 endif(STATIC_BUILD)
-	
+
+
+# ---- automated tests (run with `ctest` in the build dir) ----
+# Fast unit tests only; they must run in seconds on light nuclei.
+foreach(t test_threej test_recmosh)
+    add_executable(${t} ${t}.cpp)
+    target_link_libraries(${t} ${LIBS} nmd)
+    target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+    add_test(NAME ${t} COMMAND ${t})
+endforeach()
