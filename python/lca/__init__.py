@@ -6,9 +6,9 @@ Reading (``lca.io``): momentum distributions, Wigner distributions and norm tabl
 Running (``lca.run``): call the ``obmd``/``obwd``/``normob_iso`` executables in a scratch sandbox and
 return the parsed results.
 """
-from .io import (Distribution, Wigner, read_distribution, read_wigner, read_norms, read_header,
+from .io import (Distribution, Wigner, read_distribution, read_wigner, read_norms, read_rms, RMS_COLUMNS, read_header,
                  parse_filename, load_channels, CHANNELS)
 from .run import Runner, run_obmd, run_obwd, find_root
 
-__all__ = ["Distribution", "Wigner", "read_distribution", "read_wigner", "read_norms", "read_header",
+__all__ = ["Distribution", "Wigner", "read_distribution", "read_wigner", "read_norms", "read_rms", "RMS_COLUMNS", "read_header",
            "parse_filename", "load_channels", "CHANNELS", "Runner", "run_obmd", "run_obwd", "find_root"]

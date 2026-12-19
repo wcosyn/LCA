@@ -202,6 +202,25 @@ def read_norms(path):
     return out
 
 
+#: column names of the rms table written by rms_calc (rms radii in fm; all nucleons, protons, neutrons, neutron-proton difference "s")
+RMS_COLUMNS = ("allIPM", "allLCA", "allLCA2", "allLCA3", "pIPM", "pLCA1", "pLCA2", "pLCA3",
+               "nIPM", "nLCA1", "nLCA2", "nLCA3", "sIPM", "sLCA1", "sLCA2", "sLCA3")
+
+
+def read_rms(path):
+    """Read the table written by ``rms_calc`` (``rms4.txt``). Returns {(label, A, Z): {column: value}} with the labels
+    hard, soft, MFfit, MFfitcorr, hardfit, hardfitcorr, softfit, softfitcorr (parameter sets, see main/rms_calc.cpp).
+    IPM = mean field, LCA/LCA2/LCA3 = the three definitions of the correlated radius (they differ at the 1e-3 level)."""
+    out = {}
+    with open(path) as f:
+        for line in f:
+            parts = line.split()
+            if line.startswith("#") or len(parts) != 3 + len(RMS_COLUMNS):
+                continue
+            out[(parts[0], int(parts[1]), int(parts[2]))] = dict(zip(RMS_COLUMNS, map(float, parts[3:])))
+    return out
+
+
 def load_channels(directory, kind="dens", name=None):
     """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
 

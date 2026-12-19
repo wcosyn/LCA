@@ -1,3 +1,5 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
 #include "nucleusall.h"
@@ -14,7 +16,12 @@
 
 int main(int argc,char* argv[]){
 
-    int limit=atoi(argv[1]);
+    int limit;
+    try {
+        cli::check_argc(argc, 1, 1);
+        limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, "rms [number of nuclei 1-11]   (legacy pair-based version; see rms_iso)"); }
 
     int A[11] = {4,9,12,16,27,40,48,56,108,197,208};
     int Z[11] = {2,4,6,8,13,20,20,26,47,79,82};

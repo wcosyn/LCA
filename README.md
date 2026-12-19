@@ -42,7 +42,8 @@ new ones are written to it. Every driver checks its arguments and prints a usage
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
-`rms_calc`, `rms`, `normob`, `tbmd_rel`, `fitcode` have no argument checking yet.)
+Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the legacy
+pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too, but `tbmd_rel` currently aborts, see ROADMAP.)
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
@@ -114,7 +115,7 @@ wig["pp"].momentum_distribution()                   # int d^3r W(k, r)
 ```
 
 Existing output (also the reference files in `test/reference/`) is read with `lca.read_distribution(path)`,
-`lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
+`lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.read_rms(path)` (`Runner.rms_calc(n)` runs `rms_calc`), `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
 decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The root of the installation is taken from
 `LCA_ROOT` or from the location of the package. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
 `python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`); bindings to the C++ library itself are on the roadmap.

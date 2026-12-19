@@ -3,7 +3,46 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated with PR "Tests: kinetic energy".
+Last updated with PR "Remaining drivers" (after #17; PR numbers are the merged GitHub PRs).
+
+### Done
+| PR | what |
+|---|---|
+| #1, #5 | `CLAUDE.md` (survey, architecture, gotchas, workflow) and this roadmap |
+| #2 | ctest infrastructure; unit tests for 3j symbols and Moshinsky brackets |
+| #3 | tests: shell table, pair counting |
+| #4 | fix: data race in the shared 3j cache (segfaults / lost pairs with OpenMP), threaded regression test |
+| #6 | tests: link strengths; fix `Isolinkstrength::operator+` |
+| #7 | tests: norms; `results/norms.dat` = standard, `norms_VMC.dat` = VMC (all 19 rows reproduce the 2019 tables exactly); fix deuteron/3H/3He NaN |
+| #8 | tests: rms radii |
+| #9 | tests: kinetic energy (`kinenergy_ob` revived) |
+| #10 | tests: `obmd` (4He structure and sum rules, 12C vs `dens_iso_ob5` reference) |
+| #11 | tests: `obwd` (4He vs 2018 `wigner_iso_ob2` reference; 12C checked by hand), Wigner column convention documented |
+| #12 | test: rms np part vs the Wigner r^2 moment |
+| #13 | argument checking (`include/cliargs.h`) for `obmd`, `obwd`, `pairs`, `rms_iso`, `normob_iso` + 20 bad-input tests |
+| #14 | provenance logging (command, parameters, git version + dirty flag baked in at build time) in `obmd`/`obwd` headers, `norms*.dat.provenance` sidecars |
+| #15 | named (enum-style) options: `hardcore\|vmc`, `correlations=`, `qmax=`, key=value options for `obmd`/`obwd` |
+| #16 | README rewrite, Dockerfile, GitHub Actions CI (build + install + ctest + Docker build), `-DNMD_NATIVE=OFF` |
+| #17 | Python wrapper `python/lca` (readers + sandbox runner) |
+| this PR | argument checking for the remaining drivers (`rms_calc`, `rms`, `normob`, `tbmd_rel`, `normtb`, `fitcode`), provenance sidecar for `rms_calc`, `read_rms` / `Runner.rms_calc` in Python; this status section |
+
+### To do
+Decisions needed from the owner:
+- which of the LCA / LCA2 / LCA3 all-nucleon rms definitions to keep (they differ at 1e-3 for N != Z);
+- `kinenergy_ob`: implement spin-isospin (iso version) or drop it and take T from n(k) / Wigner integrals;
+- papers / method for the spectral function (section 4); location of the papers for the index (section 2).
+
+Open work, roughly in order of value:
+1. Tests still missing: HO normalisation / Fourier transforms (`hoft`, `hotest`, still print-only), the `Ws*` Woods-Saxon side branch, `density_rel`/`density_td`/`tbmd_rel` (the driver aborts at "obsolete function": same `getCoeff` migration as done for `kinenergy_ob`), heavier nuclei (A > 18) beyond the one-off table check, `obmd` p / n-only legacy modes.
+2. Argument checking / provenance gaps: provenance for `rms_iso`, `pairs` (print only), legacy `density_ob3`, recording qmax/integration precision/correlation-function variant and the diff when dirty, JSON sidecar, `--version` flag; configurable data/output paths instead of the hard-coded `../data/mosh`.
+3. Named options, remaining part: library constructors and `Nucleus*`/operator classes still take bool/int (`hard`, `t`), output file names keep the historical form, other drivers keep positional arguments.
+4. Documentation: manual reorganisation (theory / code guide / thesis errors, include the two handwritten derivations), papers index; TODO / `pending_issues.txt` cleanup.
+5. Python: real bindings (pybind11 / nanobind) around a driver-independent core API, which needs the thread-safety audit of `speedy` / `wavefunctionp`, no static state between calls; pip packaging.
+6. Docker/CI: pin compiler and GSL versions, record the image digest in the provenance, Apptainer recipe, publish the image.
+7. Code health: retire the legacy path (`mainop.cpp`, non-iso operator classes), logger with verbosity flag, 3j / `speedy` performance work, C++17.
+8. Spectral function (section 4), after the owner provides the method.
+
+### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
 - [x] Level 1 unit tests: 3j symbols (`test_threej`), Moshinsky brackets (`test_recmosh`), shell table (`test_shell`), pair counting incl. N or Z = 1 (`test_pairs`). HO normalisation / Fourier transforms (`hoft`, `hotest`) are still print-only programs: **todo**.
 - [x] Level 2 intermediate: link strengths of `Paircoef`/`IsoPaircoef` against an independent recomputation (`test_links`).
@@ -17,7 +56,6 @@ Last updated with PR "Tests: kinetic energy".
 - **Resolved (obwd column convention):** the Wigner `mf` column is the un-normalised mean field (integrates to norm x 4 pi n_mf(k)); `total` = `mf`/norm + `corr` with the channel norm from the `# norms` header (pp, nn, np_p, np_n; 00 files use the all-nucleon total, 4He residual 1e-3 from the 4-digit output). The obmd `mf` column is already divided by the norm. Tested in `test_obwd`.
 - Bugs found by the tests so far: data race in the shared 3j cache (fixed, #4); `Isolinkstrength::operator+` np typo (fixed, #6, unused); `normob_iso` wrote VMC results into `results/norms.dat` regardless of the `hard` flag (fixed in "Tests: norms"; now `norms.dat` = standard/hard-core, `norms_VMC.dat` = VMC, driver gets a usage check); deuteron/3H/3He NaN: the placeholder for the non-existent pp/nn channel was divided by the zero pair weight (inf, then inf*0 = NaN), now set after the division (mean field 1, correlated 0), see the PR.
 - Open observations: `density_rel`/`density_td` (two-body distributions, `tbmd_rel`) call the same obsolete `Pair::getCoeff(i,&coef,&norm)` overload and would exit (not tested, probably unused since the restructuring); the all-nucleon LCA rms is defined in three slightly different ways in `rms_calc.cpp` (LCA, LCA2, LCA3 columns; they differ at the 1e-3 level for N != Z, e.g. 9Be 2.2126 / 2.2122 / 2.2139 fm); the test pins all three but which one is the "right" definition should be decided and the others dropped; `RecMosh` ignores its path argument (static cache keyed on quantum numbers); other statics (`speedy`, `wavefunctionp`) and omp critical sections not audited for races; the driver scales poorly with threads (1.2x at 8 threads for C12).
-- [ ] Documentation (README, manual reorganisation, papers index), argument checking + provenance logging, Python interface, Docker/CI, spectral function: not started (only `normob_iso` has a first usage check).
 
 ## 1. Test suite
 - Add `enable_testing()` + ctest, one test executable per area, assertions with tolerances (no printing-only tests). Light nuclei only (He4, Li/Be9, C12, O16).
@@ -36,7 +74,7 @@ Last updated with PR "Tests: kinetic energy".
 - Make data/output paths configurable (CLI/env) instead of hard-coded `../data/mosh`; stop writing into tracked `data/mosh`.
 - Real argument parsing and validation in all `main/*.cpp` (Z>A, argc checks); a shared driver for nucleus + correlation setup, deduplicating `obmd`/`obwd`/`rms_iso`/`normob_iso`.
 - **Named (enum) options (partly done, PR "Named options"):** `include/options.h` + `src/options.cpp`: `Central {HardCore, VMC}`, `Nucleon {Neutron=-1, All=0, Proton=1}`, `Pairs {PP, NN, NP, All, Iso}`, `Correlations {central, tensor, spinisospin}` with name/parse/describe helpers; old numeric forms (`1`/`0`, `hard`/`soft`) still accepted. `obmd`/`obwd`: `hardcore|vmc` replaces `1|0`, and the optional trailing arguments are key=value (`a=`, `b=`, `qmax=`, `correlations=all|central,tensor,spinisospin`), the legacy positional `a b` still works. The correlation operators and `qmax` were hard-coded before; now selectable (tensor requires central; non-default correlations only in the iso mode). Output headers get `# correlations = central(hardcore),tensor,spinisospin` and the provenance lines use the names. Output file names are unchanged (`hard1`, `.111.`, `-1-1-1-1`) so existing reference files and scripts keep working. Still to do: library constructors and `Nucleus*`/operator classes still take bool/int (`hard`, `t`); renaming files/the `t` argument; other drivers (`rms_*`, `normob*`, `tbmd_rel`); `--central=` style long options.
-- **Argument checking (partly done, PR "Argument checking"):** `include/cliargs.h` (header-only, throws `cli::Error`, `cli::fail` prints `[Error] ...` + usage and exits 2) is used by `obmd`, `obwd`, `pairs`, `rms_iso`, `normob_iso`: strict number parsing, A >= 1 and 0 <= Z <= A, choice lists, `hard` accepts `1|hard|hardcore` and `0|soft|vmc`, `a`,`b` optional (default 45, 25) and range-checked, name without `/`, output dir and `../data/mosh` must exist, argc bounds. Tested by `test_cliargs` (unit) and 25 `cli_*` ctest cases (label `cli`) that feed the drivers bad input. Still to do: `rms_calc`, `rms`, `normob`, `normtb`, `tbmd_rel`, `fitcode` and the legacy mains; a shared driver that also builds the nucleus/correlation setup; configurable data/output paths (the `../data/mosh` check is still the hard-coded path); the enum-style named options (item above), of which `hard` is a first step.
+- **Argument checking (done for all drivers, PRs "Argument checking" and "Remaining drivers"):** `include/cliargs.h` (header-only, throws `cli::Error`, `cli::fail` prints `[Error] ...` + usage and exits 2) is used by every driver: `obmd`, `obwd`, `pairs`, `rms_iso`, `normob_iso`, `rms_calc`, `rms`, `normob`, `tbmd_rel`, `normtb`, `fitcode`. Strict number parsing, A >= 1 and 0 <= Z <= A, choice lists, `hardcore|vmc` (also `hard|soft|1|0`), `a`,`b` optional (default 45, 25) and range-checked, name without `/`, output dir and `../data/mosh` must exist, argc bounds. Tested by `test_cliargs`, `test_options` and 37 `cli_*` ctest cases (label `cli`) that feed the drivers bad input. Still to do: a shared driver that also builds the nucleus/correlation setup; configurable data/output paths (the `../data/mosh` check is still the hard-coded path). Note `tbmd_rel` validates its arguments but then aborts in `density_rel` (obsolete `getCoeff` overload).
 - **Provenance logging (partly done, PR "Provenance logging"):** `include/provenance.h` / `src/provenance.cpp`: drivers call `provenance::init(argc, argv)` and `provenance::set(key, value)` for the resolved parameters (defaults filled in); `density_iso_ob3::write` and `wigner_iso_ob3::write` put `# provenance: ...` lines (command line, A, Z, name, nucleon/pair type, central correlation, a, b, output dir, git describe + clean/dirty + commit + branch, build type/compiler, date, host, OpenMP threads) at the top of every output file (all comment lines, existing readers unaffected); `normob_iso` writes `results/norms*.dat.provenance` next to the tables (kept comment-free). The git state is generated at build time by `cmake/GitVersion.cmake` on every `make` (tracked files only for the dirty flag; untracked scratch files are ignored). Tested by `test_provenance` and a header check in `test_obmd_He4`. Still to do: `rms_iso`/`rms_calc`/`pairs` outputs, `density_ob3` (legacy), recording qmax/integration precision/correlation-function variant and the diff when dirty, a JSON sidecar, a `--version` flag in the drivers. Note the command line is recorded verbatim, including absolute paths, which matters when files are shared.
 - Retire the legacy path: `mainop.cpp`, non-iso operator classes and Ws* code once the iso versions are covered by tests; remove dead `TODO` items.
 - Performance: cache or tabulate 3j symbols (dominant for A>20), better 1D interpolation class in `speedy.cpp`, binary single-file Moshinsky storage (TODO #7), look at integration precision for noisy tails, parallelize over (nA,lA) loops; profile `l=6` shells for Pb208.

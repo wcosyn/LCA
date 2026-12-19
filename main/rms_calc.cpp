@@ -1,3 +1,5 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include <iostream>
 #include <fstream>
 #include <iomanip>  
@@ -65,7 +67,15 @@ void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myf
 
 int main(int argc,char* argv[]){
 
-    int limit=atoi(argv[1]);
+    int limit;
+    try {
+        cli::check_argc(argc, 1, 1);
+        limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, "rms_calc [number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb]\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves"); }
+    provenance::init(argc, argv);
+    provenance::set("number of nuclei", limit);
+    provenance::set("a, b", "45, 25 for hard/soft; the fitted parameter sets are listed in the source (main/rms_calc.cpp)");
 
     int A[11] = {4,9,12,16,27,40,48,56,108,197,208};
     int Z[11] = {2,4,6,8,13,20,20,26,47,79,82};
@@ -141,6 +151,7 @@ int main(int argc,char* argv[]){
 
     }
     myfile.close();
+    provenance::write_sidecar("rms4.txt");
     return 0;
 
 }
