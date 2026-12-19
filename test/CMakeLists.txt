@@ -58,3 +58,11 @@ add_test(NAME test_threej_threads COMMAND test_threej_threads)
 set_tests_properties(test_threej_threads PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 set_tests_properties(test_links PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 set_tests_properties(test_kinenergy PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+
+# obmd: He4 is fast; C12 (~30 s with 8 threads) is compared with the dens_iso_ob5 reference files
+add_executable(test_obmd test_obmd.cpp)
+target_link_libraries(test_obmd ${LIBS} nmd)
+target_compile_definitions(test_obmd PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
+add_test(NAME test_obmd_He4 COMMAND test_obmd He4)
+add_test(NAME test_obmd_C12 COMMAND test_obmd C12)
+set_tests_properties(test_obmd_He4 test_obmd_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
