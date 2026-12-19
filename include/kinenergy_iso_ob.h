@@ -31,12 +31,13 @@
  * Per-channel values: pp (nn) is the kinetic energy carried by the pp (nn) pairs, np_p (np_n) the kinetic energy of the proton
  * (neutron) of the np pairs.
  *
- * <b>Limitation (np_p versus np_n).</b> The difference between the proton and the neutron kinetic energy in an np pair,
+ * <b>Proton versus neutron in np pairs.</b> The kinetic energy of the proton of an np pair differs from that of the neutron by
  * \f$ \langle \mathbf{P}\cdot\mathbf{p} \rangle \f$ (the analogue of the \f$ 2\mathbf{R}\cdot\mathbf{r} \f$ term in
- * rms_iso_ob), couples isospin T=0 and T=1 pair states and is NOT implemented here (neither is it in kinenergy_ob). Pair
- * coefficients with different T therefore give zero, and np_p = np_n = half of the np total. This is exact for N = Z nuclei
- * (p and n are equivalent) and for pp, nn, and for the sum np_p + np_n; for N != Z the split of the np contribution between
- * proton and neutron is approximate.
+ * rms_iso_ob), which couples isospin T=0 and T=1 pair states. It is implemented (cross_me(), for the mean field and for the left, right and
+ * both correlated terms with central, tensor and spin-isospin correlations), so np_p != np_n for N != Z; for N = Z the two are equal. Checks
+ * (test_kinenergy_iso): for the mean field protons pp + np_p = \f$ \nu\sum_Z (2n+l+3/2) \f$ and neutrons nn + np_n likewise (exact, also
+ * for N != Z), and for 9Be the per-channel T of the correlated part agrees with \f$ \int k^4 n(k) / \int k^2 n(k) \f$ of the channel
+ * momentum distributions (density_iso_ob3) up to the tail beyond the k = 14.9 fm^-1 grid used for the check.
  *
  * @see kinenergy_ob legacy pair based implementation, used to validate this class
  * @see rms_iso_ob similar operator
@@ -79,7 +80,7 @@ public:
      * @param pc2 right pair coefficient
      * @param params pointer to a kin_ob_params
      * @param link link strength between the two paircoefs (not used here: applied in the sum_me functions)
-     * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$, 0 if the two have different isospin T (see the class description)
+     * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$; for different isospin T only the P.p term (see cross_me())
      */
     virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link);
     /**
@@ -137,6 +138,46 @@ public:
     double ho_kinetic(int n1, int n2, int l) const;
 
 protected:
+    /**
+     * @brief Isospin-changing (T = 0 <-> 1) matrix element of the proton-neutron kinetic energy difference of an np pair
+     *
+     * With \f$ \mathbf{p}_{1,2} = (\mathbf{P} \pm \mathbf{p})/\sqrt{2} \f$ the kinetic energy of particle 1 (the proton, as in
+     * rms_iso_ob) is \f$ \tfrac12 (T_1+T_2) + u\,\mathbf{P}\cdot\mathbf{p} \f$ with \f$ u=\hbar^2/2m \f$, and
+     * \f$ \mathbf{P}\cdot\mathbf{p} = -\nabla_R\cdot\nabla_r \f$. The returned value is \f$ 2\,u\,\mathbf{P}\cdot\mathbf{p}
+     * = -2\nu\,\nabla_X\cdot\nabla_x \f$ in oscillator units; the framework (sum_me_coefs / sum_me_corr) multiplies it
+     * with the factors \f$ \pm\tfrac12 \f$ that give the proton (+) and neutron (\f$(-1)^{\Delta T}\f$) parts, exactly as for the
+     * \f$ 2\mathbf{R}\cdot\mathbf{r} \f$ term of rms_iso_ob. The angular algebra is that of rms_iso_ob (each gradient is a rank-1
+     * tensor \f$ C^1 \f$ times a radial operator \f$ D_+ = d/dx - l/x \f$ for \f$ l\to l+1 \f$ and \f$ D_- = d/dx + (l+1)/x \f$ for
+     * \f$ l\to l-1 \f$ acting on the ket, in the correlated case on \f$ f(x) R_{nl}(x) \f$ with the expansion of the correlation
+     * functions; the correlation operators act at the intermediate angular momentum k = j-1, j, j+1).
+     * @param pc1 left pair coefficient
+     * @param pc2 right pair coefficient (different T)
+     * @param corr_bra a correlation operator acts on the bra (<pc1| l^dagger ...)
+     * @param corr_ket a correlation operator acts on the ket (... l |pc2>)
+     * @return [fm^-2] matrix element in units of \f$ \hbar^2/2m \f$, 0 for forbidden angular momentum couplings
+     */
+    double cross_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, bool corr_bra, bool corr_ket );
+    /**
+     * @brief Angular-spin factor of \f$ C^1_R \cdot C^1_r \f$ between two pair coefficients for intermediate relative angular momenta kA, kB
+     * (identical to the angular part of the \f$ \mathbf{R}\cdot\mathbf{r} \f$ branch of rms_iso_ob)
+     * @param pc1 left pair coefficient (quantum numbers j, m_j, L, M_L, S)
+     * @param pc2 right pair coefficient
+     * @param kA relative orbital angular momentum of the bra after the correlation operator
+     * @param kB relative orbital angular momentum of the ket after the correlation operator
+     * @return dimensionless angular factor
+     */
+    double cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int kA, int kB );
+    /**
+     * @brief Radial matrix element \f$ \langle N_A L_A | D | N_B L_B \rangle \f$ of the gradient between cm oscillator states
+     * (dimensionless coordinate, \f$ |L_A-L_B|=1 \f$), including the HO normalisation factors
+     * @param NA bra radial quantum number
+     * @param LA bra orbital angular momentum
+     * @param NB ket radial quantum number
+     * @param LB ket orbital angular momentum
+     * @return radial matrix element, 0 if |LA-LB| != 1
+     */
+    double cross_cm_radial( int NA, int LA, int NB, int LB ) const;
+
     /// recompute the tabulated expansion coefficients and exponents (after a change of nu or hard)
     void init_tables();
 
