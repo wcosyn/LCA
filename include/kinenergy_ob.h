@@ -38,6 +38,13 @@ public:
     virtual double get_me_corr_right( Pair* pair, void* params);
     virtual double get_me_corr_both( Pair* pair, void* params);
 
+    /// Coef-based (Paircoef) versions are NOT implemented for the kinetic energy: they abort with an error.
+    /// Use the pair-based sums sum_me_pairs() / sum_me_corr_pairs() (needed only to make the class concrete).
+    virtual double get_me( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+
 
 };
 
