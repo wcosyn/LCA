@@ -51,6 +51,8 @@ endforeach()
 
 # Concurrency regression tests: must run with several threads (a former data race in the
 # shared 3j cache made makepairs segfault/drop pairs in ~25% of 8-thread runs).
+add_test(NAME test_norms_heavy COMMAND test_norms heavy)
+set_tests_properties(test_norms_heavy PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 set_tests_properties(test_pairs PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 add_executable(test_threej_threads test_threej_threads.cpp)
 target_link_libraries(test_threej_threads ${LIBS} nmd)

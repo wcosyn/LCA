@@ -4,6 +4,9 @@
 //  - all columns of results/norms.dat (standard correlations, hard=1) and results/norms_VMC.dat
 //    (VMC central correlation, hard=0) are reproduced for A <= 18,
 //  - the hard-core results agree with the table in J. Phys. G 42 (2015) 055104 / Vanhalst's thesis.
+//  - `test_norms heavy` repeats the table check for the rows with 19 <= A <= 90 (sd/pf shells, partially filled shells
+//    such as 27Al, 63Cu, 84Kr), ~10 s with 8 threads. The tracked table goes up to 208Pb (6 min for 208Pb, 28 s for 124Xe;
+//    both were reproduced by hand, not part of the suite).
 // Same setup as main/normob_iso.cpp (HO parameter hbar*omega = 45 A^-1/3 - 25 A^-2/3).
 #include "check.h"
 #include "nucleus_iso.h"
@@ -77,10 +80,19 @@ static Table read_table(const std::string& file) {
     return t;
 }
 
-int main() {
-    const int nuclei[][2] = {{2, 1}, {4, 2}, {9, 4}, {12, 6}, {16, 8}, {18, 8}};
+int main(int argc, char** argv) {
+    // `test_norms heavy`: the table rows with 19 <= A <= 90 (about 10 s); default: the light nuclei and the A <= 3 special cases
+    const bool heavy = argc > 1 && std::string(argv[1]) == "heavy";
+    std::vector<std::pair<int, int> > nuclei;
     const Table standard = read_table(std::string(RESULTS_DIR) + "/norms.dat");
     const Table vmc = read_table(std::string(RESULTS_DIR) + "/norms_VMC.dat");
+    if (heavy) {
+        for (const auto& row : standard) if (row.first.first >= 19 && row.first.first <= 90) nuclei.push_back(row.first);
+        CHECK(nuclei.size() >= 6);
+    } else {
+        const int light[][2] = {{2, 1}, {4, 2}, {9, 4}, {12, 6}, {16, 8}, {18, 8}};
+        for (auto& nz : light) nuclei.push_back(std::make_pair(nz[0], nz[1]));
+    }
     CHECK(standard.size() >= 6 && vmc.size() >= 6);
     if (standard.size() < 6 || vmc.size() < 6) {
         std::cerr << "cannot read " << RESULTS_DIR << "/norms.dat and norms_VMC.dat (tracked reference tables)" << std::endl;
@@ -96,19 +108,21 @@ int main() {
         {16, 8, 1.527, 0.319414, 0.319414, 0.443892}};
 
     for (auto& nz : nuclei) {
-        const int A = nz[0], Z = nz[1], N = A - Z;
+        const int A = nz.first, Z = nz.second, N = A - Z;
         std::cout << "[test] A=" << A << " Z=" << Z << std::endl;
         Norm h = compute(A, Z, true), v = compute(A, Z, false);
 
-        // mean field: weighted pair counts, total 1 (precision limited by the 7-digit Moshinsky files)
+        // mean field: weighted pair counts, total 1 (precision limited by the 7-digit Moshinsky files, whose
+        // rounding errors accumulate with the number of terms: ~4e-5 for A = 84)
+        const double mftol = heavy ? 1e-4 : 1e-6;
         for (const Norm* r : {&h, &v}) {
             const IsoMatrixElement mfw = r->mf * r->prenorm;
             const double d = double(A) * (A - 1);
-            CHECK_NEAR(mfw.pp_res, Z * (Z - 1.) / d, 1e-6);
-            CHECK_NEAR(mfw.nn_res, N * (N - 1.) / d, 1e-6);
-            CHECK_NEAR(mfw.np_p_res, double(N) * Z / d, 1e-6);
-            CHECK_NEAR(mfw.np_n_res, double(N) * Z / d, 1e-6);
-            CHECK_NEAR(mfw.pp_res + mfw.nn_res + mfw.np_p_res + mfw.np_n_res, 1., 1e-6);
+            CHECK_NEAR(mfw.pp_res, Z * (Z - 1.) / d, mftol);
+            CHECK_NEAR(mfw.nn_res, N * (N - 1.) / d, mftol);
+            CHECK_NEAR(mfw.np_p_res, double(N) * Z / d, mftol);
+            CHECK_NEAR(mfw.np_n_res, double(N) * Z / d, mftol);
+            CHECK_NEAR(mfw.pp_res + mfw.nn_res + mfw.np_p_res + mfw.np_n_res, 1., mftol);
         }
         // correlations add norm; hard core adds more than VMC
         const double th = ((h.mf + h.corr) * h.prenorm).norm(), tv = ((v.mf + v.corr) * v.prenorm).norm();
@@ -141,6 +155,7 @@ int main() {
     // into (mf+corr)*prenorm for 2H, 3H and 3He.
     const int few[][2] = {{2, 1}, {3, 1}, {3, 2}};
     for (auto& nz : few) {
+        if (heavy) break;
         Norm r = compute(nz[0], nz[1], true);
         const bool nopp = (nz[1] == 1), nonn = (nz[0] - nz[1] == 1);
         const IsoMatrixElement t = r.mf + r.corr, w = t * r.prenorm;
