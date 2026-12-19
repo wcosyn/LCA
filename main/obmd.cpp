@@ -12,6 +12,7 @@
 #include <cassert>
 #include <sstream>
 #include "threej.h"
+#include "cliargs.h"
 
 
 
@@ -63,28 +64,27 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool har
 }
 
 int main(int argc,char* argv[]){
-    if (argc<8){
-        std::cerr << "[Error] expected six arguments: " << argc << std::endl;
-        std::cerr << "[executable] [A] [Z] [nucleusname] [p/n/all] [pp/nn/np/pn/all/iso] [hard=1/soft=0]"<< std::endl;
-        std::cerr << argv[1] << std::endl;
-        std::cerr << std::endl;
-        exit(-1);
-    }
-    std::string isospin = argv[4];
-    bool hard = atoi(argv[6]);
-    int nucl=0;
-    if(!isospin.compare("p")) { nucl=1;}
-    else if(!isospin.compare("n")) { nucl=-1;}
-    else if(!isospin.compare("all")) {nucl=0;}
-    else {std::cerr << "Invalid fourth arguments (isospin): select either p, n or all " << isospin << std::endl; exit(-1); assert(1==0);} 
-
-    std::string pairs = argv[5];
-    int A=atoi(argv[1]);
-    int Z=atoi(argv[2]);
-    std::string nucl_name=argv[3];
-    std::string outputdir=argv[7];
-    double a=atof(argv[8]);
-    double b = atof(argv[9]);
+    const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hard(1|hard|hardcore)|soft(0|soft|vmc) outputdir [a=45 b=25]\n"
+        "       (run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes)";
+    int A, Z, nucl; bool hard; double a = 45., b = 25.;
+    std::string isospin, pairs, nucl_name, outputdir;
+    try {
+        cli::check_argc(argc, 7, 9);
+        if (argc == 9) throw cli::Error("give either both a and b or neither");
+        A = cli::parse_int(argv[1], "A", 1, 300);
+        Z = cli::parse_int(argv[2], "Z", 0, 300);
+        cli::check_nucleus(A, Z);
+        nucl_name = cli::check_name(argv[3]);
+        isospin = argv[4];
+        nucl = cli::parse_choice(isospin, "nucleon type (4th argument)", {"n", "all", "p"}) - 1; // p=1, all=0, n=-1
+        pairs = argv[5];
+        cli::parse_choice(pairs, "pair type (5th argument)", {"pp", "nn", "np", "pn", "all", "iso"});
+        hard = cli::parse_hard(argv[6]);
+        outputdir = argv[7];
+        if (argc == 10) { a = cli::parse_double(argv[8], "a", 1e-6, 1e3); b = cli::parse_double(argv[9], "b", 0., 1e3); }
+        cli::check_dir(outputdir, "output directory");
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, usage); }
 
     if(!pairs.compare("all")&&!isospin.compare("all")){
         NucleusPP  nucpp("../data/mosh","../data/mosh",A,Z); // idem
@@ -171,5 +171,4 @@ int main(int argc,char* argv[]){
         NucleusIso nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
         ob(nucl_name,outputdir,&nuc,hard,a,b);
     }
-    else {std::cerr << "Invalid fifth argument (pairs): select either pp, nn, pn(=np) or all or iso " << pairs << std::endl; exit(-1); assert(1==0);} 
 }

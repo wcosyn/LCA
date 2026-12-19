@@ -28,8 +28,8 @@ cd build && cmake .. && make -j && make install
 
 Executables in `main/` are small single-purpose drivers. **They must be run from a directory such that `../data/mosh` resolves** (the path is hard-coded), conventionally `bin/` or `build/`. They write output into the cwd or a given output dir. Examples (check the `main()` in each file; argument handling is inconsistent and mostly unchecked):
 
-- `obmd A Z name p|n|all pp|nn|np|pn|all|iso hard(1)/soft(0) ...` (see `main/obmd.cpp`)
-- `obwd A Z name hard a b` (Wigner distribution)
+- `obmd A Z name p|n|all pp|nn|np|pn|all|iso hard|soft outputdir [a b]` (see `main/obmd.cpp`; `hard`/`soft` may still be written 1/0; defaults a=45 b=25)
+- `obwd A Z name hard|soft [a b]` (Wigner distribution, written to the cwd)
 - `normob_iso A Z`, `rms_iso limit`, `pairs A Z`, `tbmd_rel A Z name`
 
 `src/mainop.cpp` (964 lines) is Maarten's legacy all-in-one main (also `mainwswf.cpp`); the `main/` drivers superseded it.
@@ -67,7 +67,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - Nuclei with Z=1 or N=1 have no pp or nn pairs; that channel's norm is a placeholder (mean field 1, correlated 0) set in `operator_virtual_iso_ob::sum_me_coefs/corr`. `normob_iso [nuclei 1-19] [hard 1|0]` writes `results/norms.dat` (standard, hard=1) or `results/norms_VMC.dat` (VMC, hard=0); the two tables are reproduced exactly by the current code and checked by `test_norms` for A <= 18.
 - rms: `rms_iso_ob` returns r^2 per channel; `main/rms_calc.cpp` builds three variants of the all-nucleon LCA radius (LCA/LCA2/LCA3) that differ at 1e-3 for N != Z. The mean-field radius is the closed-form HO value with nu = 938 hbar_omega / (197.327)^2 fm^-2, hbar_omega = a A^(-1/3) - b A^(-2/3) (a=45, b=25 MeV default). Order matters in `rms_calc`: `setHard` and `nunorm(a,b[,norm])` carry state between parameter sets.
 - Kinetic energy: only the legacy pair-based `kinenergy_ob` exists (central + tensor correlations, no spin-isospin, no coef-based sums, units hbar^2/2m = 20.7498 MeV fm^2). Real kinetic energies come from integrating n(k) or the Wigner distribution (see `~/Calculations/Momdistr/plots/rms_kin_*.py`). The obsolete overload `Pair::getCoeff(i, Newcoef**, double*)` exits; use `const Newcoef& Pair::getCoeff(i)`.
-- No input validation: Z > A, N or Z = 1 edge cases, bad argc have all caused silent misbehavior (N or Z = 1 recently fixed).
+- Argument checking: `obmd`, `obwd`, `pairs`, `rms_iso`, `normob_iso` validate their command line through `include/cliargs.h` (exit status 2 and an `[Error]` line on bad input; `hard` accepts `1|hard|hardcore` / `0|soft|vmc`; `a b` optional). The other drivers (`rms_calc`, `rms`, `normob`, `normtb`, `tbmd_rel`, `fitcode`) still use unchecked `atoi`: Z > A, bad argc cause silent misbehavior there. Use `cli::` helpers in any new driver.
 - Moshinsky files are written into the data dir at runtime, so runs can modify tracked files in `data/mosh/`.
 - The 3j cache (`threej`) is `thread_local` per OpenMP thread (a shared map was a data race). Other statics (`speedy`, `wavefunctionp`) and omp critical sections have not been audited for races. `RecMosh` caches by (n1,l1,n2,l2) only and ignores its path argument.
 - `.gitignore` ignores `results/`, `bin/`, `lib/`; `claude_initial.txt` is untracked.
@@ -89,4 +89,4 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Testing status
 
-`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `test_obwd He4` (~15 s, also rms np/pp vs Wigner r^2 moment), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (open decisions: LCA rms definition, kinenergy).
+`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `test_cliargs` + 20 `cli_*` driver bad-input cases (`ctest -L cli`), `test_obwd He4` (~15 s, also rms np/pp vs Wigner r^2 moment), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (open decisions: LCA rms definition, kinenergy).
