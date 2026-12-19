@@ -13,6 +13,7 @@
 #include <sstream>
 #include "threej.h"
 #include "cliargs.h"
+#include "provenance.h"
 
 
 
@@ -85,6 +86,12 @@ int main(int argc,char* argv[]){
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
+    provenance::init(argc, argv);
+    provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
+    provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
+    provenance::set("central correlation", hard ? "hard-core (hard=1)" : "VMC (hard=0)");
+    provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
+    provenance::set("output directory", outputdir);
 
     if(!pairs.compare("all")&&!isospin.compare("all")){
         NucleusPP  nucpp("../data/mosh","../data/mosh",A,Z); // idem
