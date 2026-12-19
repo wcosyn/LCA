@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe for the provenance headers
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev
+      - name: Configure
+        run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF ..
+      - name: Build and install   # test binaries load lib/libnmd.so, so install is required before ctest
+        run: cd build && make -j"$(nproc)" && make install
+      - name: Test
+        run: cd build && OMP_NUM_THREADS=4 ctest --output-on-failure --timeout 900
+      - name: Tracked files must be unchanged by the tests
+        run: git status --porcelain --untracked-files=no | tee /dev/stderr | (! grep .)
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build image (tests are run by the job above)
+        run: docker build --build-arg RUN_TESTS=0 --build-arg GIT_DESCRIBE="$(git describe --always --dirty)" -t lca .
+      - name: "Smoke test: argument checking in the image"
+        run: |
+          set +e
+          docker run --rm lca obmd 4 5 He4 all iso hardcore /tmp 2>&1 | tee out.txt
+          grep -q "\[Error\] Z = 5" out.txt

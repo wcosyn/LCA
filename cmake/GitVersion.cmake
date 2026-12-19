@@ -1,7 +1,10 @@
 # Run at build time (every `make`): writes OUT (a .cpp) with the git state of SRC_DIR, only touching OUT
 # when the content changes so that nothing is recompiled needlessly.
-# Variables: SRC_DIR, OUT, GIT_EXECUTABLE, BUILD_TYPE, CXX_FLAGS_INFO
+# Variables: FALLBACK_DESCRIBE (optional, used when SRC_DIR is not a git checkout), SRC_DIR, OUT, GIT_EXECUTABLE, BUILD_TYPE, CXX_FLAGS_INFO
 set(describe "unknown")
+if(FALLBACK_DESCRIBE)
+  set(describe "${FALLBACK_DESCRIBE}")  # no git metadata (e.g. docker build context)
+endif()
 set(hash "unknown")
 set(dirty "unknown")
 set(branch "unknown")

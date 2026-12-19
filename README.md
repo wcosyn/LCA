@@ -1,55 +1,120 @@
+# LCA: Low-order Correlation Operator Approach
 
-## Welcome to the restyled LCA code of Maarten Vanhalst. ##
+C++11 code that computes nuclear short-range-correlation observables of closed- and open-shell nuclei in the
+**Low-order Correlation Operator Approach**: a harmonic-oscillator (HO) mean field dressed with central, tensor and
+spin-isospin correlation operators, expanded to low order. Per isospin channel (pp, nn, np; protons, neutrons, all) it gives
 
+- one-body **momentum distributions** n(k) (`obmd`) and **Wigner distributions** W(k, r) (`obwd`),
+- **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
+- two-body relative / centre-of-mass momentum distributions (`tbmd_rel`, legacy).
 
-1. BUILDING
-=============
+The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and restyled and extended by Wim Cosyn. The `_iso_`
+classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
+`manual/manual.pdf` (partly disorganised; the thesis has known errors, see `CLAUDE.md`). Plans: `ROADMAP.md`.
 
-This project now uses CMake to build and install. Perform the following steps:
+## 1. Build
 
-	- $> cd build;
-	- $> cmake ..
-	- $> make (-j[numOfProcessors])
-	- $> make install
+Requirements: a C++11 compiler with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
 
-[numOfProcessors] is the number of processors you want to use for building, this flag is optional.
+```
+mkdir -p build results && cd build
+cmake ..            # -DCMAKE_BUILD_TYPE=Release|Debug|Profile  -DNMD_NATIVE=OFF (portable binaries)  -DSTATIC_BUILD=yes
+make -j
+make install        # copies the executables to bin/ and libnmd.so to lib/ (the executables find it via rpath)
+ctest               # test suite, see section 5 (needs `make install` first)
+```
 
+`make doc` builds the Doxygen documentation. New source files must be added to `src/CMakeLists.txt` by hand.
+By default the code is compiled with `-march=native`; use `-DNMD_NATIVE=OFF` for binaries that must run on other machines.
 
-If you have doxygen installed you can generate html documentation by doing
+## 2. Running
 
-	- $> cd build;
-	- $> make doc;
+The drivers (`main/`) are small single-purpose programs. **Run them from a directory in which `../data/mosh` resolves**
+(conventionally `bin/`, or a scratch directory containing a `data` symlink); the Moshinsky brackets are cached there, and
+new ones are written to it. Every driver checks its arguments and prints a usage line on error (exit status 2).
 
-The documentation will be generated in the doc/ directory.
+| driver | usage | output |
+|---|---|---|
+| `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin]` | 7 files `dens_iso_ob5.*` for `iso` |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...]` | 7 files `wigner_iso_ob2.*` in the cwd |
+| `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
+| `rms_iso` | `rms_iso [number of nuclei 1-11]` | check against stored radii, printed |
+| `pairs` | `pairs A Z` | pair counting per shell, printed |
 
+(`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
+`rms_calc`, `rms`, `normob`, `tbmd_rel`, `fitcode` have no argument checking yet.)
 
-2. FOLDER INFO
-================
+Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
+hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
+`qmax` is the upper limit of the q sum in the Moshinsky expansion (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
-    - ./src/ contains the source files from and the main (mainop) left behind by Maarten. This is a large main file for all different calculations.
-      It could be more convenient to split this up into executables calculating just one thing, with a suiting filename.
+Example (4He, about 6 s with 8 threads; 12C about 30 s for `obmd`, about 10 min for `obwd`):
 
-    - ./main/ contains smaller source files containing a main. The philosophy is to make small main files dedicated to calculating one thing.
-      (ob momentum distr., tb rel. momentum distr, tb c.m. momentum distr. , ...)
+```
+mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
+OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
+```
 
-    - ./include/ contains the header files
+Cost: light nuclei (4He, 12C, 16O) take seconds to minutes; beyond A ~ 20 the 3j symbols dominate, and heavy nuclei
+(l = 6 shells, 208Pb) take very long for the full momentum grid. Norms alone are cheap.
 
-    - ./data/ contains the data that is used by the executables, such as saved moshinsky brakets in ./data/mosh
+### Output files
 
-    - ./manual/ contains the manual pdf
+`dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
+`11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
+type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). The file names keep this historical form on purpose.
+Each file starts with `#` comment lines: timestamp, **provenance** (full command line, resolved parameters, git
+commit / branch / clean-or-dirty of the compiled code, build, host, threads), the correlation operators, and the norms
+`# norm(s) = pp nn np_p np_n p n total`. Then columns:
 
-    - ./results/ directory for the calculated results. The new results are in ./results/new_results2017/
+- `obmd`: `k [fm^-1]`, mean field, correlated part, total, then the central / tensor / spin-isospin pieces and their cross terms.
+  `mf` and `total` are divided by the channel norm.
+- `obwd`: `k`, `r [fm]`, then the same columns. Here `mf` is the **un-normalised** mean field and
+  `total = mf/norm + corr` with the channel norm from the header; int d^3r W(k, r) = n(k) (x 4 pi).
 
-    - ./scripts/ contains scripts Maarten left behind. I doubt that there will be scripts that will be of much use/compatible with latest version of the code.
-   
-    - ./test/ directory with source file containing a main() written for testing parts of the code
+`normob_iso` writes tables without comment lines and puts the provenance in `<table>.provenance`.
+Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-1) + (-11).n`, `00 = 00.p + 00.n`.
 
-    
+## 3. Layout
 
+```
+include/ src/   library libnmd (flat, ~50 classes; see CLAUDE.md "Architecture" for the data flow)
+main/           drivers
+test/           ctest suite + test/reference/ data
+data/mosh/      cached Moshinsky brackets (grows when new ones are computed)
+manual/         LaTeX manual
+cmake/          build helpers (git version at build time, find modules)
+```
 
-3. CODE CONVENTIONS
-=====================
-For the indentation we adopt the Kernighan & Ritchie style (K&R style) with an indentation with of 4 spaces. With the program "astyle" you can do this with
-    - $> astyle --style=kr --indent=spaces=4 [yourfile.ext]
+Data flow in one paragraph: shells are filled for given A and Z (`shell.h`, `nucleus_iso.h`); all nucleon pairs are built and
+re-expanded in relative and centre-of-mass HO coordinates using Moshinsky brackets (`recmosh.h`); link strengths between
+pair coefficients are computed once and shared (`isolinkstrength`, `IsoMatrixElement`, which carries pp, nn, np_p, np_n);
+operators (`norm_iso_ob`, `rms_iso_ob`, `density_iso_ob3`, `wigner_iso_ob3`) sum matrix elements of the mean-field and
+correlated parts; correlation functions are in `correlation_functions.h`.
 
+## 4. Docker, CI
 
+`Dockerfile` builds the code in an Ubuntu image (portable build, `-DNMD_NATIVE=OFF`) and optionally runs the tests:
+
+```
+docker build -t lca .                          # --build-arg RUN_TESTS=0 to skip ctest, --build-arg GIT_DESCRIBE=$(git describe --always --dirty)
+docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 He4 all iso hardcore /out
+```
+
+The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves); the volume keeps the Moshinsky cache between runs.
+`.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
+files unchanged, and builds the Docker image.
+
+## 5. Tests
+
+`ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
+provenance) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
+kinetic energy operator, and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
+code (reproduced to the printed digits). The full suite takes about one to two minutes with 8 threads; tests that are sensitive
+to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests. Details and
+status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
+
+## 6. Conventions
+
+K&R style with 4 spaces (`astyle --style=kr --indent=spaces=4`); Doxygen comments in the headers; units fm and fm^-1.
+Work happens on branches and pull requests, see `CLAUDE.md` ("Workflow").

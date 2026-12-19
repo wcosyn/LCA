@@ -1,0 +1,11 @@
+.git
+build
+bin
+lib
+doc
+manual
+claude_initial.txt
+# results are written at run time, but the two tracked norm tables are test references
+results/*
+!results/norms.dat
+!results/norms_VMC.dat

@@ -17,6 +17,8 @@ if(NOT CMAKE_BUILD_TYPE)
 set(CMAKE_BUILD_TYPE Release)
 endif()
 
+option(NMD_NATIVE "compile with -march=native (not portable to other CPUs)" ON)
+
 if(NOT STATIC_BUILD)
   set(STATIC_BUILD no)
 endif()
@@ -36,7 +38,11 @@ set(PROFILE_FLAGS ${RELEASE_FLAGS})
 
 if (CMAKE_COMPILER_IS_GNUCXX)
 MESSAGE("--- Found GNU compiler collection")
-  set(RELEASE_FLAGS ${RELEASE_FLAGS} -march=native -mtune=native -pipe -fopenmp)
+  # -march=native makes the binaries machine specific; switch it off (-DNMD_NATIVE=OFF) for images/CI/clusters
+  if(NMD_NATIVE)
+    set(RELEASE_FLAGS ${RELEASE_FLAGS} -march=native -mtune=native)
+  endif()
+  set(RELEASE_FLAGS ${RELEASE_FLAGS} -pipe -fopenmp)
   # set(DEBUG_FLAGS ${DEBUG_FLAGS} -g )
   set(PROFILE_FLAGS ${PROFILE_FLAGS} -g -O3 -fopenmp)
 endif (CMAKE_COMPILER_IS_GNUCXX)

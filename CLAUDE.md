@@ -18,7 +18,7 @@ Originally Maarten Vanhalst's PhD code (his thesis is the primary reference; the
 cd build && cmake .. && make -j && make install
 ```
 
-- Needs GSL, OpenMP, CMake >= 3.6. Default build type is Release (`-march=native -fopenmp`). Other options: `-DCMAKE_BUILD_TYPE=Debug|Profile`, `-DSTATIC_BUILD=yes`.
+- Needs GSL, OpenMP, CMake >= 3.6. Default build type is Release (`-march=native -fopenmp`; `-DNMD_NATIVE=OFF` drops `-march=native` for portable binaries, used by the Dockerfile and CI). Other options: `-DCMAKE_BUILD_TYPE=Debug|Profile`, `-DSTATIC_BUILD=yes`.
 - `make install` copies executables to `bin/` and the shared lib `libnmd.so` to `lib/` (rpath is set to `lib/`).
 - All of `src/*.cpp` except the `main*.cpp` files goes into the shared library `nmd` (list in `src/CMakeLists.txt`; new source files must be added there by hand).
 - `make doc` builds Doxygen docs (headers are Doxygen-commented).
@@ -78,6 +78,8 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - `~/Calculations/Momdistr/results/`: reference output, files `dens_iso_ob{4,5}.<T-selection>.<...>.<Nucleus>...`, `wigner_iso_ob2*`, plus `norms*`, `rms*`. `ob5` = correct per-isospin normalisation (also `_Hard`, `_VMC` variants and `hard0.nu...` fits). `scripts/` has Lua batch + `sort.py`. `ForWimSep2022/` is a snapshot sent to collaborators.
 - `~/writings/Notes/wigner/`: `Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf` (handwritten, read carefully). The rms np-part was checked against the Wigner results (commit c6f6fa8).
 - Papers (Vanhalst / Ryckebusch / Colle / Cosyn) on pair counting, LCA, momentum distributions: owner to point out location.
+
+- CI/Docker: `.github/workflows/ci.yml` runs build + `make install` + `ctest` (and builds the `Dockerfile`) on every push/PR; check the PR's checks before merging. `.dockerignore` keeps `results/norms*.dat` (tracked test references), the build context has no `.git` (version via `GIT_DESCRIBE` build arg). The README is the user-facing doc; keep it in sync (drivers, arguments, output columns).
 
 ## Workflow (how we work in this repo)
 
