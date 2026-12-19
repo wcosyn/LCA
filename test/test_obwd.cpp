@@ -9,12 +9,15 @@
 //     - the r-integral of W is the momentum distribution: int 4 pi r^2 W(k,r) dr = 4 pi n(k) for the
 //       correlated and total columns (n(k) from the obmd regression pin test/reference/obmd_He4_00.txt),
 //     - column convention total = mf/norm + corr (mf integrates to norm * 4 pi n_mf),
+//     - rms: the r^2 moment of W (int d3k d3r r^2 W / int d3k d3r W) in the pp and np channels agrees with rms_iso_ob
+//       (ratio of correlated to mean-field r^2, which cancels the truncation of the r < 3.9 fm, k < 4.9 fm^-1 grid),
 //     - file relations 00.p = 11 + (-11).p, ...
 // Output goes to a temporary directory, never into the repository.
 #include "check.h"
 #include "nucleus_iso.h"
 #include "norm_iso_ob.h"
 #include "wigner_iso_ob3.h"
+#include "rms_iso_ob.h"
 #include "isomatrixelement.h"
 #include <vector>
 #include <array>
@@ -109,12 +112,32 @@ static double rint(const Wig& w, double k, int c) {
     return s;
 }
 
+// <r^2> of W on the (k,r) grid (trapezoid, measure 4 pi k^2 4 pi r^2), column c
+static double r2moment(const Wig& w, int c) {
+    std::vector<double> ks, rs;
+    for (size_t i = 0; i < w.row.size(); ++i) {
+        if (ks.empty() || std::fabs(ks.back() - w.row[i][0]) > 1e-9) ks.push_back(w.row[i][0]);
+        if (std::fabs(w.row[i][0] - w.row[0][0]) < 1e-9) rs.push_back(w.row[i][1]);
+    }
+    std::vector<double> wk(ks.size(), 0.), wr(rs.size(), 0.);
+    for (size_t i = 1; i < ks.size(); ++i) { wk[i] += 0.5 * (ks[i] - ks[i-1]); wk[i-1] += 0.5 * (ks[i] - ks[i-1]); }
+    for (size_t i = 1; i < rs.size(); ++i) { wr[i] += 0.5 * (rs[i] - rs[i-1]); wr[i-1] += 0.5 * (rs[i] - rs[i-1]); }
+    double I0 = 0, I2 = 0;
+    for (size_t i = 0; i < ks.size(); ++i)
+        for (size_t j = 0; j < rs.size(); ++j) {
+            const double v = w.row[i * rs.size() + j][c] * wk[i] * ks[i] * ks[i] * wr[j] * rs[j] * rs[j];
+            I0 += v; I2 += v * rs[j] * rs[j];
+        }
+    return I2 / I0;
+}
+
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "He4";
     if (which != "He4") { std::cerr << "usage: test_obwd He4" << std::endl; return 2; }
     char tmpl[] = "/tmp/test_obwd_XXXXXX";
     const std::string out = mkdtemp(tmpl);
     const double nu = 0.443898;
+    double code_ratio_pp = 0, code_ratio_np = 0;
 
     // same as ob() in main/obwd.cpp
     {
@@ -128,6 +151,15 @@ int main(int argc, char** argv) {
         wigner_iso_ob3 w(&nuc, norm_all, 45., 25., true, true, true, true, 10);
         double mf, corr;
         w.write(out, "He4", mf, corr, -1, -1, -1, -1);
+
+        // rms_iso_ob per channel (same calls as main/rms_calc.cpp): ra = mean field / norm, rca = correlated / norm, per pair weight
+        rms_iso_ob rms(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, true, true, true);
+        rms.nunorm(45., 25., norm_all);
+        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
+        const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
+        // ratio (r^2 of mf+corr) / (r^2 of mf) for the pp (index 0) and np (index 2) channels
+        code_ratio_pp = (ra.getValue(0) + rca.getValue(0)) / (ra.getValue(0) * norm_all.getValue(0));
+        code_ratio_np = (ra.getValue(2) + rca.getValue(2)) / (ra.getValue(2) * norm_all.getValue(2));
     }
 
     const char* sel[] = {"11", "-1-1", "-11", "-11", "00", "00", "00"};
@@ -167,6 +199,17 @@ int main(int argc, char** argv) {
             const Row& r = f[j].row[i];
             CHECK_NEAR(r[2] / f[j].norm[normidx[j] == 4 || normidx[j] == 5 ? 6 : normidx[j]] + r[3], r[4], 3e-3 * colmax(f[j], 4));
         }
+
+    // rms: pp is f[0], np.p is f[2]; mean-field r^2 vs the exact HO value 1.5/nu shows the grid truncation (~2%)
+    const double mf_pp = r2moment(f[0], 2), tot_pp = r2moment(f[0], 4), tot_np = r2moment(f[2], 4), mf_np = r2moment(f[2], 2);
+    CHECK_NEAR(mf_pp, 1.5 / nu, 0.03 * 1.5 / nu);
+    CHECK_NEAR(mf_np, mf_pp, 1e-4); // 4-digit output
+    CHECK_NEAR(tot_pp / mf_pp, code_ratio_pp, 5e-3 * code_ratio_pp);
+    CHECK_NEAR(tot_np / mf_np, code_ratio_np, 5e-3 * code_ratio_np);
+    CHECK_NEAR((tot_np / mf_np) / (tot_pp / mf_pp), code_ratio_np / code_ratio_pp, 2e-3 * code_ratio_np / code_ratio_pp);
+    CHECK(code_ratio_np < code_ratio_pp && code_ratio_pp < 1.0);
+    std::cout << "[test] r2 ratio corr/mf pp: Wigner " << tot_pp / mf_pp << " rms_iso_ob " << code_ratio_pp
+              << ";  np: Wigner " << tot_np / mf_np << " rms_iso_ob " << code_ratio_np << std::endl;
 
     // marginal: int d^3r W(k,r) = n(k); correlated and total columns, where n(k) is not tiny
     // (the r grid ends at 3.9 fm; the observed ratio is 4 pi to 0.4%)
