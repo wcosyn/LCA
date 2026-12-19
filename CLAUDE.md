@@ -63,6 +63,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - Known doc errors: thesis Eq. D.37 (qmax sum) is incomplete, see manual; thesis Eq. C.6 gives k+1 not k+3/2 arguments plus factor 2/sqrt(pi) (TODO #44).
 - Isospin: the correlated part is **not** diagonal in T (manual p.11/p.31), do not assume it. pp/nn are symmetric so `IsoPairCoef` keys use |M_T|.
 - Operator sum convention: the 1/(A-1) factor at the end of `sum_me_*` arises because O(1)+O(2) is computed (norm uses an explicit 2).
+- Nuclei with Z=1 or N=1 have no pp or nn pairs; that channel's norm is a placeholder (mean field 1, correlated 0) set in `operator_virtual_iso_ob::sum_me_coefs/corr`. `normob_iso [nuclei 1-19] [hard 1|0]` writes `results/norms.dat` (standard, hard=1) or `results/norms_VMC.dat` (VMC, hard=0); the two tables are reproduced exactly by the current code and checked by `test_norms` for A <= 18.
 - No input validation: Z > A, N or Z = 1 edge cases, bad argc have all caused silent misbehavior (N or Z = 1 recently fixed).
 - Moshinsky files are written into the data dir at runtime, so runs can modify tracked files in `data/mosh/`.
 - The 3j cache (`threej`) is `thread_local` per OpenMP thread (a shared map was a data race). Other statics (`speedy`, `wavefunctionp`) and omp critical sections have not been audited for races. `RecMosh` caches by (n1,l1,n2,l2) only and ignores its path argument.
@@ -80,8 +81,9 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 2. Before starting the next piece of work, merge the finished PRs first: merge bottom-up, retarget each stacked PR to `master` after its base merges, then `git checkout master && git pull`. Merge only with the full suite green (`cd build && cmake .. && make -j && make install && ctest`).
 3. `make install` is required after a rebuild: test binaries load `lib/libnmd.so` via rpath, so `ctest` otherwise runs against a stale library.
 4. Run drivers from a scratch directory that has `data` and `results` (e.g. symlink `data`, empty `results`), not from `bin/`: they write into `results/` (tracked `results/norms.dat`) and cache files into `data/mosh`. Check `git status` for stray modifications afterwards.
-5. Tests must be deterministic and fast (light nuclei, seconds). Concurrency-sensitive code is tested with several threads (`OMP_NUM_THREADS=8`); a flaky test is a bug to investigate, not to retry. Check that a new test fails when its expectation is perturbed.
+5. Before submitting any PR, update the progress and documentation in the same PR: tick/annotate the items in `ROADMAP.md` (Status section), and update `CLAUDE.md` (testing status, gotchas, workflow) and any other docs the change touches (README/manual when relevant).
+6. Tests must be deterministic and fast (light nuclei, seconds). Concurrency-sensitive code is tested with several threads (`OMP_NUM_THREADS=8`); a flaky test is a bug to investigate, not to retry. Check that a new test fails when its expectation is perturbed.
 
 ## Testing status
 
-`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`. The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (link strengths, norms vs reference, obmd/obwd regression).
+`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`. The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (rms, kinetic energy, obmd/obwd regression).

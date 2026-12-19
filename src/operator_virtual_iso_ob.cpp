@@ -77,11 +77,14 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_corr( void* params )
     // cout << np_p_res << " " <<  norm.getValue(2) << endl;
     // cout << np_n_res << " " <<  norm.getValue(3) << endl;
     
-    //for N=1 or Z=1 nuclei there is no pp or nn
-    if(nucleus->getZ()==1) pp_res=1.;
-    if(nucleus->getN()==1) nn_res=1.;
-    
-    return IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm;
+    IsoMatrixElement result= IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm;
+    // For Z=1 (N=1) nuclei there are no pp (nn) pairs: the pair weight in `norm` is 0 and this channel is 0/0.
+    // Give it a finite placeholder AFTER the division (it used to be set before, which divided 1 by 0 -> inf,
+    // and inf*0 -> NaN in e.g. (mf+corr)*prenorm for the deuteron). Convention: mean-field part 1 (see
+    // sum_me_coefs), correlated part 0, so the channel's total norm is 1 and density/norm = 0 stays finite.
+    if(nucleus->getZ()==1) result.pp_res=0.;
+    if(nucleus->getN()==1) result.nn_res=0.;
+    return result;
 }
 
 
@@ -138,10 +141,12 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs( void* params )
     // cout << np_p_res/(A-1.) << " " <<  norm.getValue(2) << endl;
     // cout << np_n_res/(A-1.) << " " <<  norm.getValue(3) << endl;
     
-    //for N=1 or Z=1 nuclei there is no pp or nn
-    if(nucleus->getZ()==1) pp_res=1.;
-    if(nucleus->getN()==1) nn_res=1.;
-    return IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm/(A-1.);
+    IsoMatrixElement result= IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm/(A-1.);
+    // no pp (nn) pairs for Z=1 (N=1): placeholder norm 1 for the mean-field part, set after the division
+    // by the zero pair weight (see sum_me_corr)
+    if(nucleus->getZ()==1) result.pp_res=1.;
+    if(nucleus->getN()==1) result.nn_res=1.;
+    return result;
  
 }
 

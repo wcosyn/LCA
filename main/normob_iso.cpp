@@ -136,7 +136,13 @@ bool normsRun(int max){
 void normscalc(int max, bool hard){
     int A[19] = {2,4,9,12,16,18,27,40,40,48,56,63,84,108,124,142,184,197,208}; //D,He4,Be9,C12,O16,O18,Al27,Ar40,Ca40,Ca48,Fe56,Cu63, Kr84,Fe108,Xe142,Nd142,W184,Au197,Pb208
     int Z[19] = {1,2,4,6,8,8,13,18,20,20,26,29,36,47,54,60,74,79,82};
-    ofstream file("../results/norms.dat");
+    // standard (hard-core) correlations -> norms.dat, VMC central correlation -> norms_VMC.dat;
+    // the file name must depend on the flag or one table silently overwrites the other
+    ofstream file(hard ? "../results/norms.dat" : "../results/norms_VMC.dat");
+    if (!file) {
+        std::cerr << "[Error] cannot open output file in ../results (run from a directory like bin/ that has ../results)" << std::endl;
+        exit(1);
+    }
     file << std::setw(13) << "A";
     file << std::setw(13) << "Z";
     file << std::setw(13) << "pp norm";
@@ -228,6 +234,10 @@ int main(int argc,char* argv[]){
     // } else {
     //     printf("[FAIL]\n");
     // }
+    if (argc < 3 || atoi(argv[1]) < 1 || atoi(argv[1]) > 19 || (atoi(argv[2]) != 0 && atoi(argv[2]) != 1)) {
+        std::cerr << "[Error] usage: normob_iso [number of nuclei (1-19, from the list in normscalc)] [hard: 1=standard, 0=VMC]" << std::endl;
+        exit(1);
+    }
     normscalc(atoi(argv[1]), atoi(argv[2]));
 
     // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,"../data/mosh","../data/mosh");
