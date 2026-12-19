@@ -183,7 +183,7 @@ double uncorrelatedradialwf(int n, int l, double r, double nu)
 
 double ho_norm( double nu, int n, int l )
 {
-    return ho_norm(n,l)*pow( nu, l/2. + 3.);
+    return ho_norm(n,l)*pow( nu, l/2. + 3./4.);
 }
 
 double ho_norm( int n, int l )
