@@ -47,7 +47,7 @@ public:
     double get( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 );
     double get_sorted( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 );
     static threej threejs;
-    static std::unordered_map< threejobj, double> threejsmap;
+    static thread_local std::unordered_map< threejobj, double> threejsmap;
 
     int triangle_selection_fails(int two_ja, int two_jb, int two_jc);
     int m_selection_fails(int two_ja, int two_jb, int two_jc,
