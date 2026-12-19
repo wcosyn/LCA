@@ -1,3 +1,5 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
 #include "nucleusall.h"
@@ -476,7 +478,15 @@ int main(int argc,char* argv[]){
     // double norm_res = norm_mf+norm_corr;
     // std::cout << norm_mf << " " << norm_corr << std::endl;
 
-    bool succes = normsRun(bool(atoi(argv[1])),bool(atoi(argv[2])),atoi(argv[3]));
+    int coef, pairs, nmax;
+    try {
+        cli::check_argc(argc, 3, 3);
+        coef = cli::parse_int(argv[1], "coef", 0, 1);
+        pairs = cli::parse_int(argv[2], "pairs", 0, 1);
+        nmax = cli::parse_int(argv[3], "number of nuclei", 1, 12);
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, "normob coef(0|1) pairs(0|1) [number of nuclei 1-12]   (legacy pair-based version; see normob_iso)"); }
+    bool succes = normsRun(bool(coef),bool(pairs),nmax);
     printf("[norm] normsRun() ");
     if (succes){
         printf("[OK]  \n");

@@ -69,6 +69,15 @@ class TestReaders(unittest.TestCase):
         self.assertAlmostEqual(t[(4, 2)]["np_p"], 1.3573, places=4)
         self.assertIn((12, 6), t)
 
+    def test_rms_table(self):
+        t = lca.read_rms(os.path.join(REF, "rms4_light.txt"))
+        self.assertEqual(len(t), 32)                       # 8 parameter sets x 4 nuclei
+        he = t[("hard", 4, 2)]
+        self.assertAlmostEqual(he["allIPM"], 1.8382)
+        self.assertAlmostEqual(he["allLCA"], 1.7654)
+        self.assertLess(t[("hard", 9, 4)]["pIPM"], t[("hard", 9, 4)]["nIPM"])   # 9Be: neutron radius larger
+        self.assertEqual(set(he), set(lca.RMS_COLUMNS))
+
     def test_provenance_header(self):
         with tempfile.TemporaryDirectory() as d:
             fn = os.path.join(d, "dens_iso_ob5.hard1.nu0.4.11.111.X1.-1-1-1-1")

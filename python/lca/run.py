@@ -98,6 +98,12 @@ class Runner:
         fn = "norms.dat" if central in ("hardcore", "hard", "1") else "norms_VMC.dat"
         return lio.read_norms(os.path.join(self.workdir, "results", fn))
 
+    def rms_calc(self, nuclei):
+        """Run ``rms_calc <nuclei>`` (first `nuclei` entries of 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb, 1-11) and
+        return {(label, A, Z): {column: rms in fm}}, see ``lca.read_rms``. Takes under a second for the light nuclei."""
+        self._run("rms_calc", [nuclei])
+        return lio.read_rms(os.path.join(self.bindir, "rms4.txt"))
+
     def close(self):
         if self._tmp is not None:
             self._tmp.cleanup()

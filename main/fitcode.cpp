@@ -1,3 +1,5 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include <iostream>
 #include <fstream>
 #include <iomanip>  
@@ -87,7 +89,8 @@ void callback (const size_t iter, void *params, const gsl_multifit_nlinear_works
     gsl_blas_dnrm2(f));
 };
 
-int main (void){
+int main (int argc, char* argv[]){
+    try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "fitcode   (no arguments; fits a, b to the rms data hard-coded in the source)"); }
     const gsl_multifit_nlinear_type *T = gsl_multifit_nlinear_trust;
     gsl_multifit_nlinear_workspace *w;
     gsl_multifit_nlinear_fdf fdf;

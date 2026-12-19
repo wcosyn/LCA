@@ -1,10 +1,13 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include "norm_tb.h"
 #include "nucleusall.h"
 #include <iostream>
 #include "norm_ob.h"
 
-int main()
+int main(int argc, char* argv[])
 {
+    try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "normtb   (no arguments: 12C is hard-coded; legacy)"); }
     int A=12;
     int Z=6;
     Nucleusall nuc(".",".",A,Z);

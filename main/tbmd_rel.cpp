@@ -1,3 +1,5 @@
+#include "cliargs.h"
+#include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
 #include "density_rel.h"
@@ -66,12 +68,15 @@ void tbmd_rel(int A,int Z,std::string name )
 }
 
 int main(int argc,char* argv[]){
-    if (argc!=4){
-        std::cerr << "[Error] expected three arguments:" << std::endl;
-        std::cerr << "[executable] [A] [Z] [nucleusname]"<< std::endl;
-        std::cerr << std::endl;
-        exit(-1);
-    }
-    tbmd_rel( atoi(argv[1]), atoi(argv[2]), argv[3]);
+    int A, Z; std::string name;
+    try {
+        cli::check_argc(argc, 3, 3);
+        A = cli::parse_int(argv[1], "A", 1, 300);
+        Z = cli::parse_int(argv[2], "Z", 0, 300);
+        cli::check_nucleus(A, Z);
+        name = cli::check_name(argv[3]);
+        cli::check_data_dir();
+    } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name   (note: currently aborts with 'obsolete function', see ROADMAP)"); }
+    tbmd_rel( A, Z, name);
     return 0;
 }

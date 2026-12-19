@@ -42,6 +42,17 @@ class TestRun(unittest.TestCase):
         self.assertEqual(a.provenance["qmax"], "6")
         self.assertTrue(np.all(a.spinisospin == 0))
 
+    def test_rms_calc(self):
+        with lca.Runner(threads=2) as r:
+            t = r.rms_calc(2)
+        ref = lca.read_rms(os.path.join(REPO, "test", "reference", "rms4_light.txt"))
+        self.assertEqual(len(t), 16)                       # 8 parameter sets x 2 nuclei
+        for key, row in t.items():
+            for col, v in row.items():
+                self.assertAlmostEqual(v, ref[key][col], delta=1e-4)
+        with self.assertRaises(lca.run.DriverError):
+            lca.Runner(threads=2).rms_calc(0)
+
     def test_norm_table(self):
         with lca.Runner(threads=2) as r:
             t = r.normob_iso(2, "hardcore")
