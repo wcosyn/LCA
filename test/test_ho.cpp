@@ -1,0 +1,186 @@
+// Unit test: harmonic-oscillator helpers of correlation_functions.h.
+//  - hiGamma / binomial against GSL,
+//  - generalised Laguerre coefficients against gsl_sf_laguerre_n,
+//  - radial HO wave functions: orthonormality (nu = 1), shape for nu != 1,
+//  - the closed-form momentum-space expansion used by the integrands (replaces the print-only
+//    test/hoft_test.cpp) against a numerical Hankel transform,
+//  - properties of the fitted correlation functions.
+//
+// KNOWN ISSUE (not tested for, see ROADMAP): ho_norm(nu, n, l) carries a factor nu^(l/2+3) where the
+// normalisation of the radial wave function needs nu^(l/2+3/4), so uncorrelatedradialwf(n,l,r,nu) and
+// WavefunctionP::wf_p are normalised to nu^(9/2) instead of 1 (exact for nu = 1). The production
+// obmd/obwd/rms/norm code uses the dimensionless ho_norm(n,l) and is not affected.
+#include "check.h"
+#include "correlation_functions.h"
+#include <gsl/gsl_integration.h>
+#include <gsl/gsl_sf_bessel.h>
+#include <gsl/gsl_sf_gamma.h>
+#include <gsl/gsl_sf_laguerre.h>
+#include <cmath>
+
+struct Params {
+    int n, l, n2;
+    double nu, k;
+};
+
+static double integrate(double (*f)(double, void*), Params& p, double upper) {
+    gsl_integration_workspace* w = gsl_integration_workspace_alloc(2000);
+    gsl_function F;
+    F.function = f;
+    F.params = &p;
+    double res, err;
+    gsl_integration_qag(&F, 0, upper, 1e-12, 1e-12, 2000, 6, w, &res, &err);
+    gsl_integration_workspace_free(w);
+    return res;
+}
+
+// r^2 R_{n,l}(r) R_{n2,l}(r) at nu = 1
+static double overlap_integrand(double r, void* q) {
+    const Params* p = static_cast<Params*>(q);
+    return r * r * uncorrelatedradialwf(p->n, p->l, r, 1.) * uncorrelatedradialwf(p->n2, p->l, r, 1.);
+}
+
+// properly normalised radial wf for arbitrary nu, built from the nu = 1 function by scaling:
+// R(r; nu) = nu^(3/4) R(sqrt(nu) r; 1)
+static double scaled_wf(int n, int l, double r, double nu) {
+    return std::pow(nu, 0.75) * uncorrelatedradialwf(n, l, std::sqrt(nu) * r, 1.);
+}
+
+// r^2 j_l(k r) R(r; nu)
+static double hankel_integrand(double r, void* q) {
+    const Params* p = static_cast<Params*>(q);
+    return r * r * gsl_sf_bessel_jl(p->l, p->k * r) * scaled_wf(p->n, p->l, r, p->nu);
+}
+
+// Maarten's expression for the power expansion of the momentum-space wave function (D.37 form);
+// returns coefficients of k^(l+2i) times 1/(sqrt(nu^(l+3/2))) etc., see manual "hoft".
+static double ft_closed_form(int n, int l, double nu, double k) {
+    double s = 0;
+    for (int i = 0; i <= n; i++) s += laguerre_coeff(n, l, i) * std::pow(nu, -i) * std::pow(k, l + 2 * i);
+    return std::pow(-1., n) * ho_norm(n, l) * s / std::sqrt(std::pow(nu, l + 1.5)) * std::exp(-k * k / 2. / nu);
+}
+
+// the form used originally (hoft_test.cpp "codeMaarten"), summed over the same powers
+static double ft_maarten(int n, int l, double nu, double k) {
+    const double norm = ho_norm(n, l), pownu = std::sqrt(std::pow(nu, l + 1.5));
+    double s = 0;
+    for (int i = 0; i <= n; i++) {
+        const double anli = laguerre_coeff(n, l, i), f = std::pow(2., i) * anli;
+        for (int hfi = 0; hfi <= i; hfi++) {
+            const double poch = (hfi == i) ? 1. : gsl_sf_poch(l + 1.5 + hfi, i - hfi);
+            const double res = gsl_sf_choose(i, hfi) * poch * f * norm / std::pow(-2 * nu, hfi) / pownu;
+            s += res * std::pow(k, l + 2 * hfi);
+        }
+    }
+    return s * std::exp(-k * k / 2. / nu);
+}
+
+int main() {
+    // hiGamma(two_n) = Gamma(two_n/2)
+    for (int two_n = 1; two_n <= 30; two_n++)
+        CHECK_NEAR(hiGamma(two_n) / gsl_sf_gamma(two_n / 2.), 1., 1e-12);
+
+    // binomial: integer upper argument against GSL, half-integer against Gamma functions
+    for (int n = 0; n <= 12; n++)
+        for (int k = 0; k <= n; k++) CHECK_NEAR(binomial(n, k) / gsl_sf_choose(n, k), 1., 1e-12);
+    for (int n = 0; n <= 6; n++)
+        for (int k = 0; k <= n; k++) {
+            const double x = n + 0.5;
+            const double exact = gsl_sf_gamma(x + 1) / (gsl_sf_gamma(k + 1.) * gsl_sf_gamma(x - k + 1));
+            CHECK_NEAR(binomial(x, k) / exact, 1., 1e-11);
+        }
+
+    // generalised Laguerre polynomial L_n^{l+1/2}(x) = sum_i laguerre_coeff(n,l,i) x^i (dimensionless),
+    // and the dimensionful version is the same with x -> nu x
+    for (int n = 0; n <= 5; n++)
+        for (int l = 0; l <= 4; l++)
+            for (double x : {0.0, 0.3, 1.0, 2.7, 6.0}) {
+                double s = 0, s_nu = 0;
+                const double nu = 0.37;
+                for (int i = 0; i <= n; i++) {
+                    s += laguerre_coeff(n, l, i) * std::pow(x, i);
+                    s_nu += laguerre_coeff(nu, n, l, i) * std::pow(x, i);
+                }
+                const double ref = gsl_sf_laguerre_n(n, l + 0.5, x);
+                CHECK_NEAR(s, ref, 1e-10 * (1. + std::fabs(ref)));
+                CHECK_NEAR(s_nu, gsl_sf_laguerre_n(n, l + 0.5, nu * x), 1e-10 * (1. + std::fabs(ref)));
+            }
+
+    // radial wf at nu = 1: orthonormal in n for each l
+    for (int l = 0; l <= 3; l++)
+        for (int n = 0; n <= 3; n++)
+            for (int n2 = 0; n2 <= 3; n2++) {
+                Params p = {n, l, n2, 1., 0.};
+                CHECK_NEAR(integrate(overlap_integrand, p, 30.), n == n2 ? 1. : 0., 1e-9);
+            }
+    // the node structure: R_{n,l} has n nodes on (0, inf) (check the sign changes)
+    for (int n = 0; n <= 3; n++) {
+        int changes = 0;
+        double prev = uncorrelatedradialwf(n, 1, 1e-3, 1.);
+        for (double r = 0.01; r < 8.; r += 0.01) {
+            const double v = uncorrelatedradialwf(n, 1, r, 1.);
+            if (v * prev < 0) changes++;
+            if (v != 0) prev = v;
+        }
+        CHECK(changes == n);
+    }
+    // the shape for nu != 1 follows r -> sqrt(nu) r; the overall factor is the same for all (n,l) (see KNOWN ISSUE)
+    {
+        const double nu = 0.4;
+        double ratio0 = 0;
+        for (int n = 0; n <= 2; n++)
+            for (int l = 0; l <= 2; l++)
+                for (double r : {0.4, 1.1, 2.3}) {
+                    const double ratio = uncorrelatedradialwf(n, l, r, nu) / scaled_wf(n, l, r, nu);
+                    if (ratio0 == 0) ratio0 = ratio;
+                    CHECK_NEAR(ratio / ratio0, 1., 1e-10);
+                }
+    }
+
+    // momentum space: sqrt(2/pi) int r^2 j_l(kr) R_{nl}(r;nu) dr = (-1)^n N_{nl} (sum_i a_{nli} k^{l+2i} / nu^i)
+    //   / nu^{(l+3/2)/2} exp(-k^2/2nu)  (the closed form used in the integrands)
+    for (double nu : {0.36, 1.0, 1.7})
+        for (int n = 0; n <= 2; n++)
+            for (int l = 0; l <= 3; l++)
+                for (double k : {0.3, 1.2, 2.5}) {
+                    Params p = {n, l, n, nu, k};
+                    const double num = std::sqrt(2. / M_PI) * integrate(hankel_integrand, p, 40. / std::sqrt(nu));
+                    CHECK_NEAR(num, ft_closed_form(n, l, nu, k), 1e-9);
+                    // equivalence of the two analytic forms (what hoft_test.cpp compared)
+                    CHECK_NEAR(ft_maarten(n, l, nu, k), ft_closed_form(n, l, nu, k), 1e-10 * (1. + std::fabs(ft_closed_form(n, l, nu, k))));
+                }
+
+    // correlation functions. f_central = 1 + min_central_fit (the "min_" function is f - 1).
+    CHECK_NEAR(1. + min_central_fit_Hard(0.), 0., 1e-12);            // hard core: f(0) = 0
+    CHECK_NEAR(1. + min_central_fit_VMC(0.), 1. - 0.73544129011098514, 1e-12);
+    for (double r : {5., 7.}) {
+        CHECK_NEAR(min_central_fit_Hard(r), 0., 1e-10);
+        CHECK_NEAR(min_central_fit_VMC(r), 0., 1e-7);
+        CHECK_NEAR(tensor_fit(r), 0., 1e-10);
+        CHECK_NEAR(spinisospin_fit(r), 0., 1e-10);
+    }
+    CHECK_NEAR(tensor_fit(0.), 0., 1e-15);
+    CHECK_NEAR(spinisospin_fit(0.), 0.010367640, 1e-12);
+    // hard core: strongly suppressed below 0.4 fm, then rises towards 1
+    CHECK(1. + min_central_fit_Hard(0.2) < 0.15);
+    CHECK(1. + min_central_fit_Hard(1.0) > 0.7);
+    // the fits are expansions with the tabulated coefficients: spot-check against get_*_pow
+    for (int hard = 0; hard <= 1; hard++)
+        for (double r : {0.3, 0.9, 1.7}) {
+            double s = 0, pw = 1;
+            for (int i = 0; i < 11; i++) { s += get_central_pow(i, hard) * pw; pw *= r; }
+            const double fit = hard ? min_central_fit_Hard(r) : min_central_fit_VMC(r);
+            CHECK_NEAR(fit, -s * std::exp(-get_central_exp(hard) * r * r), 1e-12);
+        }
+    for (double r : {0.3, 0.9, 1.7}) {
+        double st = 0, ss = 0, pw = 1;
+        for (int i = 0; i < 11; i++) { st += get_tensor_pow(i) * pw; ss += get_spinisospin_pow(i) * pw; pw *= r; }
+        CHECK_NEAR(tensor_fit(r), st * std::exp(-get_tensor_exp() * r * r), 1e-12);
+        CHECK_NEAR(spinisospin_fit(r), ss * std::exp(-get_spinisospin_exp() * r * r), 1e-12);
+    }
+    // regression pins (values of the current fits)
+    CHECK_NEAR(min_central_fit_Hard(0.5), -0.199634, 1e-6);
+    CHECK_NEAR(tensor_fit(1.0), -0.038155, 1e-6);
+
+    return test_report();
+}
