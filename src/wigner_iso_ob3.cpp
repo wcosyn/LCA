@@ -414,7 +414,7 @@ double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPairc
                     double mec1, met1, mes1;
                     int mec1_check=get_central_me( kB, lB, mec1 );
                     int met1_check=get_tensor_me( kB, lB, S, jB, TB, met1 );
-                    int mes1_check=get_spinisospin_me( kB, lA, S, TB, mes1 );
+                    int mes1_check=get_spinisospin_me( kB, lB, S, TB, mes1 );
 
                     //k->l1 in master formula
                     for( int k= max( fabs(kB-l), fabs(kA-la)) ; k <= min( kB+l, kA+la ); k++ ) {
