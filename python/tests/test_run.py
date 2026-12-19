@@ -1,0 +1,52 @@
+"""Runs the real drivers (needs `make install`); skipped otherwise. He4 takes a few seconds."""
+import os
+import unittest
+
+import numpy as np
+
+import lca
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+HAVE_BIN = os.path.isfile(os.path.join(REPO, "bin", "obmd")) and os.path.isfile(os.path.join(REPO, "bin", "obwd"))
+
+
+@unittest.skipUnless(HAVE_BIN, "drivers not installed")
+class TestRun(unittest.TestCase):
+    def test_bad_arguments_raise(self):
+        with lca.Runner(threads=2) as r:
+            with self.assertRaises(lca.run.DriverError) as cm:
+                r.obmd(4, 5, "He4")
+            self.assertIn("Z = 5", str(cm.exception))
+
+    def test_obmd_he4_matches_pin(self):
+        with lca.Runner(threads=4) as r:
+            ch = r.obmd(4, 2, "He4", "hardcore")
+        self.assertEqual(set(ch), set(lca.CHANNELS))
+        pin = np.loadtxt(os.path.join(REPO, "test", "reference", "obmd_He4_00.txt"), comments="#")
+        pin = pin[np.argsort(pin[:, 0])]
+        a = ch["all"]
+        np.testing.assert_allclose(a.k, pin[:, 0])
+        for i, name in enumerate(("mf", "corr", "total")):
+            np.testing.assert_allclose(getattr(a, name), pin[:, 1 + i], atol=1e-5 * np.abs(pin[:, 1 + i]).max())
+        self.assertIn("obmd", a.provenance["command"])
+        self.assertEqual(a.provenance["A"], "4")
+        self.assertEqual(a.provenance["central correlation function"], "hardcore")
+        self.assertAlmostEqual(a.norms["total"], 1.32678)
+        self.assertAlmostEqual(a.meta["nu"], 0.443898)
+
+    def test_correlations_option(self):
+        with lca.Runner(threads=4) as r:
+            ch = r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
+        a = ch["all"]
+        self.assertFalse(a.meta["spinisospin"])
+        self.assertEqual(a.provenance["qmax"], "6")
+        self.assertTrue(np.all(a.spinisospin == 0))
+
+    def test_norm_table(self):
+        with lca.Runner(threads=2) as r:
+            t = r.normob_iso(2, "hardcore")
+        self.assertAlmostEqual(t[(4, 2)]["total"], 1.3268, places=4)
+
+
+if __name__ == "__main__":
+    unittest.main()

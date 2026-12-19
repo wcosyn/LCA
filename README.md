@@ -92,7 +92,34 @@ pair coefficients are computed once and shared (`isolinkstrength`, `IsoMatrixEle
 operators (`norm_iso_ob`, `rms_iso_ob`, `density_iso_ob3`, `wigner_iso_ob3`) sum matrix elements of the mean-field and
 correlated parts; correlation functions are in `correlation_functions.h`.
 
-## 4. Docker, CI
+## 4. Python
+
+`python/lca` is a thin wrapper (numpy only, no compiled code): it runs the drivers in a sandbox and reads their output
+(with the provenance header) into numpy arrays. Use it from the repository after `make install`:
+
+```python
+import sys; sys.path.insert(0, "python")          # or: pip install ./python
+import lca
+
+with lca.Runner(threads=8) as r:                    # sandbox in a temp dir, shares data/mosh with the repo
+    mom = r.obmd(4, 2, "He4", "hardcore")           # {"pp", "nn", "np_p", "np_n", "all_p", "all_n", "all"} -> Distribution
+    wig = r.obwd(4, 2, "He4", "hardcore")           # same keys -> Wigner (arrays of shape (nk, nr))
+    norms = r.normob_iso(4, "hardcore")             # {(A, Z): {"pp": ..., "total": ...}}
+
+d = mom["all"]
+d.k, d.mf, d.corr, d.total                          # sorted by k; mf, total divided by the channel norm
+d.integrate("total")                                # int 4 pi k^2 n(k) dk on the grid
+d.norms, d.provenance["code"], d.provenance["command"]
+wig["pp"].momentum_distribution()                   # int d^3r W(k, r)
+```
+
+Existing output (also the reference files in `test/reference/`) is read with `lca.read_distribution(path)`,
+`lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
+decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The root of the installation is taken from
+`LCA_ROOT` or from the location of the package. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
+`python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`); bindings to the C++ library itself are on the roadmap.
+
+## 5. Docker, CI
 
 `Dockerfile` builds the code in an Ubuntu image (portable build, `-DNMD_NATIVE=OFF`) and optionally runs the tests:
 
@@ -105,16 +132,16 @@ The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
 files unchanged, and builds the Docker image.
 
-## 5. Tests
+## 6. Tests
 
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
-provenance) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
+provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
 code (reproduced to the printed digits). The full suite takes about one to two minutes with 8 threads; tests that are sensitive
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests. Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
-## 6. Conventions
+## 7. Conventions
 
 K&R style with 4 spaces (`astyle --style=kr --indent=spaces=4`); Doxygen comments in the headers; units fm and fm^-1.
 Work happens on branches and pull requests, see `CLAUDE.md` ("Workflow").

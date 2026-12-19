@@ -1,0 +1,102 @@
+import os
+import tempfile
+import unittest
+
+import numpy as np
+
+import lca
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REF = os.path.join(REPO, "test", "reference")
+
+
+class TestFilenames(unittest.TestCase):
+    def test_new_style(self):
+        d = lca.parse_filename("dens_iso_ob5.hard1.nu0.443898.-11.111.He4.-1-1-1-1.p")
+        self.assertEqual((d["kind"], d["hard"], d["nu"], d["pairs"], d["channel"], d["name"]),
+                         ("dens_iso_ob5", True, 0.443898, "np", "np_p", "He4"))
+        self.assertTrue(d["central"] and d["tensor"] and d["spinisospin"])
+
+    def test_old_style_and_sorted_suffix(self):
+        d = lca.parse_filename("wigner_iso_ob2.00.110.Ca48.-1-1-1-1.n_sorted")
+        self.assertEqual((d["hard"], d["channel"], d["name"], d["spinisospin"]), (None, "all_n", "Ca48", False))
+
+    def test_all_channels(self):
+        got = {lca.parse_filename("dens_iso_ob5.hard0.nu0.3.%s.111.C12.-1-1-1-1%s" % (p, s))["channel"]
+               for p, s in (("11", ""), ("-1-1", ""), ("-11", ".p"), ("-11", ".n"), ("00", ".p"), ("00", ".n"), ("00", ""))}
+        self.assertEqual(got, set(lca.CHANNELS))
+
+    def test_rejects_other_files(self):
+        with self.assertRaises(ValueError):
+            lca.parse_filename("norms.dat")
+
+
+class TestReaders(unittest.TestCase):
+    def test_momentum_distribution_c12(self):
+        ch = lca.load_channels(os.path.join(REF, "obmd_C12"), "dens", "C12")
+        self.assertEqual(set(ch), set(lca.CHANNELS))
+        pp, np_p, all_p = ch["pp"], ch["np_p"], ch["all_p"]
+        self.assertEqual(len(pp.k), 50)
+        self.assertTrue(np.all(np.diff(pp.k) > 0))                  # sorted although the raw file is not
+        self.assertAlmostEqual(pp.k[-1], 4.9)
+        self.assertAlmostEqual(pp.norms["total"], 1.43494)
+        self.assertAlmostEqual(pp.norms["pp"], 1.30584)
+        self.assertEqual(pp.params["qmax"], 10)
+        self.assertEqual(pp.params["A"], 12)
+        self.assertEqual(pp.params["Z"], 6)
+        # relation between the files: 00.p = 11 + (-11).p (files hold 4-5 digits)
+        np.testing.assert_allclose(all_p.total, pp.total + np_p.total, atol=2e-3 * all_p.total.max())
+        np.testing.assert_allclose(pp.total, pp.mf + pp.corr, atol=1e-2 * pp.total.max())
+        # sum rule int corr / int mf = norm - 1 (grid cut at 4.9 fm^-1: 2%)
+        self.assertAlmostEqual(pp.integrate("corr") / pp.integrate("mf"), pp.norms["pp"] - 1, delta=0.02)
+
+    def test_wigner_he4_subsample(self):
+        ch = lca.load_channels(os.path.join(REF, "obwd_He4"), "wigner", "He4")
+        self.assertEqual(set(ch), set(lca.CHANNELS))
+        w = ch["pp"]
+        self.assertEqual(w.mf.shape, (17, 17))
+        self.assertEqual(w.k[0], 0.0)
+        self.assertAlmostEqual(w.mf[0, 0], 3.402)
+        self.assertAlmostEqual(w.norm, 1.26574)
+        # column convention: total = mf / norm + corr
+        np.testing.assert_allclose(w.total, w.mf / w.norm + w.corr, atol=3e-3 * w.total.max())
+        self.assertAlmostEqual(ch["all"].norm, 1.32678)
+        self.assertEqual(w.momentum_distribution().shape, (17,))
+
+    def test_norms_table(self):
+        t = lca.read_norms(os.path.join(REPO, "results", "norms.dat"))
+        self.assertAlmostEqual(t[(4, 2)]["total"], 1.3268, places=4)
+        self.assertAlmostEqual(t[(4, 2)]["np_p"], 1.3573, places=4)
+        self.assertIn((12, 6), t)
+
+    def test_provenance_header(self):
+        with tempfile.TemporaryDirectory() as d:
+            fn = os.path.join(d, "dens_iso_ob5.hard1.nu0.4.11.111.X1.-1-1-1-1")
+            with open(fn, "w") as f:
+                f.write("# 2026-01-01.00:00:00\n# provenance: command = obmd 4 2 X1 all iso hardcore /out\n"
+                        "# provenance: code = abc1234 clean commit deadbeef branch master\n"
+                        "# qmax = 10\n# A = 4  Z = 2# central = 1    tensor = 1    spinisospin = 1\n"
+                        "# norm = 1 2 3 4 5 6 7\n# k mf\n")
+                for k in (0.2, 0.0, 0.1):                              # unsorted on purpose
+                    f.write(" ".join(str(k * (i + 1)) for i in range(10)) + "\n")
+            dist = lca.read_distribution(fn)
+            self.assertEqual(dist.provenance["command"], "obmd 4 2 X1 all iso hardcore /out")
+            self.assertIn("abc1234", dist.provenance["code"])
+            self.assertEqual(dist.norms["np_n"], 4.0)
+            self.assertEqual(dist.params["central"], 1)
+            np.testing.assert_allclose(dist.k, [0.0, 0.1, 0.2])
+            np.testing.assert_allclose(dist.mf, [0.0, 0.2, 0.4])      # rows were reordered with k
+
+    def test_bad_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            fn = os.path.join(d, "x")
+            with open(fn, "w") as f:
+                f.write("# header only\n1 2 3\n")
+            with self.assertRaises(ValueError):
+                lca.read_distribution(fn)
+            with self.assertRaises(ValueError):
+                lca.read_wigner(fn)
+
+
+if __name__ == "__main__":
+    unittest.main()

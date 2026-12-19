@@ -81,6 +81,8 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 - CI/Docker: `.github/workflows/ci.yml` runs build + `make install` + `ctest` (and builds the `Dockerfile`) on every push/PR; check the PR's checks before merging. `.dockerignore` keeps `results/norms*.dat` (tracked test references), the build context has no `.git` (version via `GIT_DESCRIBE` build arg). The README is the user-facing doc; keep it in sync (drivers, arguments, output columns).
 
+- Python wrapper: `python/lca` (`io.py` readers, `run.py` sandbox runner; numpy only). Its readers encode the output conventions (column names, unsorted raw rows, Wigner `mf` un-normalised); keep them in sync when file formats change (add the new columns/header lines to `io.py` and a test).
+
 ## Workflow (how we work in this repo)
 
 1. Every change goes on its own new branch (never commit to master) and into a pull request.
@@ -92,4 +94,4 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Testing status
 
-`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `test_cliargs`, `test_options`, `test_provenance` + 25 `cli_*` driver bad-input cases (`ctest -L cli`), `test_obwd He4` (~15 s, also rms np/pp vs Wigner r^2 moment), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (open decisions: LCA rms definition, kinenergy).
+`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`, `test_links`, `test_norms`, `test_rms`, `test_kinenergy`, `python_wrapper` (unittest of `python/lca`, needs numpy), `test_cliargs`, `test_options`, `test_provenance` + 25 `cli_*` driver bad-input cases (`ctest -L cli`), `test_obwd He4` (~15 s, also rms np/pp vs Wigner r^2 moment), `test_obmd He4|C12` (ctest names `test_obmd_He4` ~6 s, `test_obmd_C12` ~30 s; they write into a temp dir) (reference data in `test/reference/`). The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (open decisions: LCA rms definition, kinenergy).
