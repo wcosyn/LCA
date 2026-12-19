@@ -16,6 +16,7 @@ set( SRC
 	isopaircoef.cpp
 	isomatrixelement.cpp
 	kinenergy_ob.cpp
+	kinenergy_iso_ob.cpp
 	newcoef.cpp
 	norm_ob.cpp
 	norm_iso_ob.cpp
