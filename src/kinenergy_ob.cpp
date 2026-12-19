@@ -1,5 +1,6 @@
 #include "kinenergy_ob.h"
 #include <iostream>
+#include <cstdlib>
 using std::cout;
 using std::endl;
 using std::cerr;
@@ -55,13 +56,9 @@ double kinenergy_ob::get_me_corr_right( Pair* pair, void* params )
 
     double sum= 0;
     for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
+        const Newcoef* coefi= &pair->getCoeff( ci ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
         for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
+            const Newcoef* coefj= &pair->getCoeff( cj ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
             // The correlation operator keeps S j m_j unchanged
 
             if( coefi->getS() != coefj->getS() ) continue;
@@ -215,13 +212,9 @@ double kinenergy_ob::get_me_corr_left( Pair* pair, void* params )
     double sum= 0;
 
     for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
+        const Newcoef* coefi= &pair->getCoeff( ci ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
         for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
+            const Newcoef* coefj= &pair->getCoeff( cj ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
             // The correlation operator keeps S j m_j unchanged
 
             if( coefi->getS() != coefj->getS() ) continue;
@@ -372,13 +365,9 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
 
     double result= 0;
     for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
+        const Newcoef* coefi= &pair->getCoeff( ci ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
         for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
+            const Newcoef* coefj= &pair->getCoeff( cj ); // (the old getCoeff(i,&coef,&norm) overload is obsolete and exits)
             // The correlation operator keeps S j m_j unchanged
 
             if( coefi->getS() != coefj->getS() ) continue;
@@ -547,4 +536,31 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
 }
 
 
+// The kinetic energy has only been implemented for Pairs. These overloads exist so that the class is
+// concrete (operator_virtual_ob declares them pure virtual); sum_me_coefs()/sum_me() must not be used.
+static double kinenergy_coef_not_implemented( const char* name )
+{
+    cerr << "[kinenergy_ob] " << name << ": the Paircoef version is not implemented, use sum_me_pairs/sum_me_corr_pairs" << endl;
+    exit(1);
+    return 0;
+}
 
+double kinenergy_ob::get_me( Paircoef*, Paircoef*, void*, double )
+{
+    return kinenergy_coef_not_implemented( "get_me" );
+}
+
+double kinenergy_ob::get_me_corr_left( Paircoef*, Paircoef*, void*, double )
+{
+    return kinenergy_coef_not_implemented( "get_me_corr_left" );
+}
+
+double kinenergy_ob::get_me_corr_both( Paircoef*, Paircoef*, void*, double )
+{
+    return kinenergy_coef_not_implemented( "get_me_corr_both" );
+}
+
+double kinenergy_ob::get_me_corr_right( Paircoef*, Paircoef*, void*, double )
+{
+    return kinenergy_coef_not_implemented( "get_me_corr_right" );
+}
