@@ -9,6 +9,9 @@
 #include "nucleusnn.h"
 #include "paircoef.h"
 #include <map>
+#include <new>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 #include <iostream>
 
@@ -79,6 +82,19 @@ static void run(int A, int Z) {
     CHECK(all.get_number_of_paircoefs() > 0);
 }
 
+// Regression: Nucleus::tripletcoefsMade was never initialised, so a Nucleus constructed on dirty heap memory (as happens
+// in a long-running process / on some machines) could believe its triplet coefficients were already made and report
+// none (the 3-body part of tbmd_rel then vanished in a random CI run). Construct on memory filled with 0xFF.
+static void uninitialised_flags() {
+    void* mem = std::malloc(sizeof(Nucleusall));
+    std::memset(mem, 0xFF, sizeof(Nucleusall));
+    Nucleusall* nuc = new (mem) Nucleusall(DATA_MOSH_DIR, "/tmp", 4, 2);
+    CHECK(nuc->get_number_of_tripletcoefs() > 0);
+    CHECK(nuc->get_number_of_paircoefs() > 0);
+    nuc->~Nucleusall();
+    std::free(mem);
+}
+
 int main() {
     // edge cases N=1 or Z=1 (recently fixed), then open-shell and closed-shell nuclei
     run(2, 1);   // 2H: one np pair
@@ -90,5 +106,6 @@ int main() {
     run(12, 6);  // 12C: closed 0p3/2
     run(13, 6);  // 13C: single neutron in 0p1/2
     run(16, 8);  // 16O: closed
+    uninitialised_flags();
     return test_report();
 }

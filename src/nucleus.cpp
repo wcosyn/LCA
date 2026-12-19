@@ -40,6 +40,7 @@ Nucleus::Nucleus( const std::string & iinputdir, const std::string & iresultdir,
     pairsMade= false;
     paircoefsMade= false;
     tripletsMade= false;
+    tripletcoefsMade= false; // (was never initialised: random heap contents made the 3-body parts vanish in some runs)
 
     number_of_pairs= 0;
     number_of_triplets= 0;
@@ -496,6 +497,7 @@ void Nucleus::maketripletcoefs()
     triplets= new vector<Triplet*>();
     triplets->reserve(256);
     tripletsMade= false;
+    tripletcoefsMade= false; // (was never initialised: random heap contents made the 3-body parts vanish in some runs)
 
     tripletcoefsMade= true;
 }
