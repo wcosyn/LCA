@@ -65,6 +65,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - Operator sum convention: the 1/(A-1) factor at the end of `sum_me_*` arises because O(1)+O(2) is computed (norm uses an explicit 2).
 - No input validation: Z > A, N or Z = 1 edge cases, bad argc have all caused silent misbehavior (N or Z = 1 recently fixed).
 - Moshinsky files are written into the data dir at runtime, so runs can modify tracked files in `data/mosh/`.
+- The 3j cache (`threej`) is `thread_local` per OpenMP thread (a shared map was a data race). Other statics (`speedy`, `wavefunctionp`) and omp critical sections have not been audited for races. `RecMosh` caches by (n1,l1,n2,l2) only and ignores its path argument.
 - `.gitignore` ignores `results/`, `bin/`, `lib/`; `claude_initial.txt` is untracked.
 
 ## Reference material (outside the repo)
@@ -73,6 +74,14 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - `~/writings/Notes/wigner/`: `Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf` (handwritten, read carefully). The rms np-part was checked against the Wigner results (commit c6f6fa8).
 - Papers (Vanhalst / Ryckebusch / Colle / Cosyn) on pair counting, LCA, momentum distributions: owner to point out location.
 
+## Workflow (how we work in this repo)
+
+1. Every change goes on its own new branch (never commit to master) and into a pull request.
+2. Before starting the next piece of work, merge the finished PRs first: merge bottom-up, retarget each stacked PR to `master` after its base merges, then `git checkout master && git pull`. Merge only with the full suite green (`cd build && cmake .. && make -j && make install && ctest`).
+3. `make install` is required after a rebuild: test binaries load `lib/libnmd.so` via rpath, so `ctest` otherwise runs against a stale library.
+4. Run drivers from a scratch directory that has `data` and `results` (e.g. symlink `data`, empty `results`), not from `bin/`: they write into `results/` (tracked `results/norms.dat`) and cache files into `data/mosh`. Check `git status` for stray modifications afterwards.
+5. Tests must be deterministic and fast (light nuclei, seconds). Concurrency-sensitive code is tested with several threads (`OMP_NUM_THREADS=8`); a flaky test is a bug to investigate, not to retry. Check that a new test fails when its expectation is perturbed.
+
 ## Testing status
 
-No automated tests. `test/` has five manual programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) that print values. Planned: a ctest-based suite (see ROADMAP.md).
+`ctest` suite in `test/` (`check.h` = tiny CHECK/CHECK_NEAR helper): `test_threej`, `test_threej_threads`, `test_recmosh`, `test_shell`, `test_pairs`. The older print-only programs (`threej_test`, `nucleus_test`, `ho_test`, `newcoef_test`, `hoft_test`) are still there. Next steps are in ROADMAP.md (link strengths, norms vs reference, obmd/obwd regression).
