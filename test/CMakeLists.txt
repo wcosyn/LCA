@@ -75,6 +75,14 @@ target_compile_definitions(test_obwd PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/
 add_test(NAME test_obwd_He4 COMMAND test_obwd He4)
 set_tests_properties(test_obwd_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
+# tbmd_rel (two-body relative momentum distribution): normalisation of mf / 2b / 3b parts
+add_executable(test_tbmd_rel test_tbmd_rel.cpp)
+target_link_libraries(test_tbmd_rel ${LIBS} nmd)
+target_compile_definitions(test_tbmd_rel PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_tbmd_rel_d COMMAND test_tbmd_rel d)
+add_test(NAME test_tbmd_rel_He4 COMMAND test_tbmd_rel He4)
+set_tests_properties(test_tbmd_rel_d test_tbmd_rel_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+
 # Command-line checking of the drivers: bad input must be rejected (exit status 2, "[Error]" message)
 # before any computation starts. Each case is fast; the argument checks run before the data-dir check.
 function(cli_bad_arg_test name)

@@ -76,7 +76,7 @@ int main(int argc,char* argv[]){
         cli::check_nucleus(A, Z);
         name = cli::check_name(argv[3]);
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name   (note: currently aborts with 'obsolete function', see ROADMAP)"); }
+    } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name"); }
     tbmd_rel( A, Z, name);
     return 0;
 }

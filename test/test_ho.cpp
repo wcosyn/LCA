@@ -6,12 +6,11 @@
 //    test/hoft_test.cpp) against a numerical Hankel transform,
 //  - properties of the fitted correlation functions.
 //
-// KNOWN ISSUE (not tested for, see ROADMAP): ho_norm(nu, n, l) carries a factor nu^(l/2+3) where the
-// normalisation of the radial wave function needs nu^(l/2+3/4), so uncorrelatedradialwf(n,l,r,nu) and
-// WavefunctionP::wf_p are normalised to nu^(9/2) instead of 1 (exact for nu = 1). The production
-// obmd/obwd/rms/norm code uses the dimensionless ho_norm(n,l) and is not affected.
+// (ho_norm(nu,n,l) used to carry nu^(l/2+3) instead of nu^(l/2+3/4), so that uncorrelatedradialwf and
+// WavefunctionP::wf_p were normalised to nu^(9/2); fixed together with the tbmd_rel migration, pinned here for nu != 1.)
 #include "check.h"
 #include "correlation_functions.h"
+#include "wavefunctionp.h"
 #include <gsl/gsl_integration.h>
 #include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_gamma.h>
@@ -32,6 +31,20 @@ static double integrate(double (*f)(double, void*), Params& p, double upper) {
     gsl_integration_qag(&F, 0, upper, 1e-12, 1e-12, 2000, 6, w, &res, &err);
     gsl_integration_workspace_free(w);
     return res;
+}
+
+// r^2 R_{n,l}(r;nu)^2
+static double norm_integrand(double r, void* q) {
+    const Params* p = static_cast<Params*>(q);
+    const double w = uncorrelatedradialwf(p->n, p->l, r, p->nu);
+    return r * r * w * w;
+}
+
+// p^2 wf_p(n,l,l,p)^2 for the nu of WavefunctionP::mapwfp
+static double wfp_integrand(double pp, void* q) {
+    const Params* p = static_cast<Params*>(q);
+    const double w = WavefunctionP::wf_p(p->n, p->l, p->l, pp);
+    return pp * pp * w * w;
 }
 
 // r^2 R_{n,l}(r) R_{n2,l}(r) at nu = 1
@@ -124,18 +137,24 @@ int main() {
         }
         CHECK(changes == n);
     }
-    // the shape for nu != 1 follows r -> sqrt(nu) r; the overall factor is the same for all (n,l) (see KNOWN ISSUE)
-    {
-        const double nu = 0.4;
-        double ratio0 = 0;
+    // nu != 1: uncorrelatedradialwf is the nu = 1 function scaled, hence normalised
+    for (double nu : {0.4, 0.9, 1.8})
         for (int n = 0; n <= 2; n++)
-            for (int l = 0; l <= 2; l++)
-                for (double r : {0.4, 1.1, 2.3}) {
-                    const double ratio = uncorrelatedradialwf(n, l, r, nu) / scaled_wf(n, l, r, nu);
-                    if (ratio0 == 0) ratio0 = ratio;
-                    CHECK_NEAR(ratio / ratio0, 1., 1e-10);
-                }
-    }
+            for (int l = 0; l <= 2; l++) {
+                for (double r : {0.4, 1.1, 2.3})
+                    CHECK_NEAR(uncorrelatedradialwf(n, l, r, nu), scaled_wf(n, l, r, nu), 1e-12);
+                Params p = {n, l, n, nu, 0.};
+                CHECK_NEAR(integrate(norm_integrand, p, 40. / std::sqrt(nu)), 1., 1e-9);
+            }
+    // momentum-space wave functions of WavefunctionP (tabulated with step 0.05 and interpolated, hence 5e-3):
+    // int p^2 wf_p^2 dp = 1
+    WavefunctionP::mapwfp.setA(12, 45., 25.);
+    WavefunctionP::mapwfp.setpstep(0.05);
+    for (int n = 0; n <= 1; n++)
+        for (int l = 0; l <= 2; l++) {
+            Params p = {n, l, n, 0., 0.};
+            CHECK_NEAR(integrate(wfp_integrand, p, 12.), 1., 5e-3);
+        }
 
     // momentum space: sqrt(2/pi) int r^2 j_l(kr) R_{nl}(r;nu) dr = (-1)^n N_{nl} (sum_i a_{nli} k^{l+2i} / nu^i)
     //   / nu^{(l+3/2)/2} exp(-k^2/2nu)  (the closed form used in the integrands)

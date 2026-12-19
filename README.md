@@ -43,7 +43,7 @@ new ones are written to it. Every driver checks its arguments and prints a usage
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the legacy
-pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too, but `tbmd_rel` currently aborts, see ROADMAP.)
+pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too. `tbmd_rel A Z name` writes `dens_rel.*` and prints the norms and integrals of the mean-field, two-body and three-body parts, which should agree; 4He takes ~40 s.)
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
