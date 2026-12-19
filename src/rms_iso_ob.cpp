@@ -661,7 +661,7 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
         int mjB= pc2.getmj();
         int S= pc1.getS();
         int TA= pc1.getT();
-        int TB= pc1.getT();
+        int TB= pc2.getT();
 
         double me_R=0;
         double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
