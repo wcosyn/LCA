@@ -3,15 +3,16 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated with PR "Tests: norms".
+Last updated with PR "Tests: rms".
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
 - [x] Level 1 unit tests: 3j symbols (`test_threej`), Moshinsky brackets (`test_recmosh`), shell table (`test_shell`), pair counting incl. N or Z = 1 (`test_pairs`). HO normalisation / Fourier transforms (`hoft`, `hotest`) are still print-only programs: **todo**.
 - [x] Level 2 intermediate: link strengths of `Paircoef`/`IsoPaircoef` against an independent recomputation (`test_links`).
 - [x] Level 2 norms: `test_norms` checks the light-nucleus rows of `results/norms.dat` (standard/hard-core correlations) and `results/norms_VMC.dat` (VMC), the mean-field pair counts and the published table (PR "Tests: norms"). Heavier rows (A > 18) are not covered by a unit test (too slow) but were regenerated with the current code, see the PR.
-- [ ] Level 2 rms (np part vs Wigner moment), kinetic energy.
+- [x] Level 2 rms: `test_rms` (PR "Tests: rms"): mean-field rms of p, n and all nucleons against the closed-form HO result `sum (2n+l+3/2)/nu` computed independently in the test; all 16 columns of the `rms4.txt` rows hard/soft/MFfit/MFfitcorr/hardfit/hardfitcorr/softfit/softfitcorr for 4He, 9Be, 12C, 16O (subset copied to `test/reference/rms4_light.txt`, which also exercises `setHard`/`nunorm` with other oscillator parameters); correlations shrink the radius, hard core more than VMC, p = n for N = Z, n > p for 9Be.
+- [ ] Still open at level 2: rms (np part) vs a Wigner-distribution moment (needs the Wigner test setup), kinetic energy (`kinenergy_ob`).
 - [ ] Level 3 end-to-end obmd/obwd regression vs `dens_iso_ob5*`, `wigner_iso_ob2*` (needs trusted reference versions, tolerances, fast parameters).
 - Bugs found by the tests so far: data race in the shared 3j cache (fixed, #4); `Isolinkstrength::operator+` np typo (fixed, #6, unused); `normob_iso` wrote VMC results into `results/norms.dat` regardless of the `hard` flag (fixed in "Tests: norms"; now `norms.dat` = standard/hard-core, `norms_VMC.dat` = VMC, driver gets a usage check); deuteron/3H/3He NaN: the placeholder for the non-existent pp/nn channel was divided by the zero pair weight (inf, then inf*0 = NaN), now set after the division (mean field 1, correlated 0), see the PR.
-- Open observations: `RecMosh` ignores its path argument (static cache keyed on quantum numbers); other statics (`speedy`, `wavefunctionp`) and omp critical sections not audited for races; the driver scales poorly with threads (1.2x at 8 threads for C12).
+- Open observations: the all-nucleon LCA rms is defined in three slightly different ways in `rms_calc.cpp` (LCA, LCA2, LCA3 columns; they differ at the 1e-3 level for N != Z, e.g. 9Be 2.2126 / 2.2122 / 2.2139 fm); the test pins all three but which one is the "right" definition should be decided and the others dropped; `RecMosh` ignores its path argument (static cache keyed on quantum numbers); other statics (`speedy`, `wavefunctionp`) and omp critical sections not audited for races; the driver scales poorly with threads (1.2x at 8 threads for C12).
 - [ ] Documentation (README, manual reorganisation, papers index), argument checking + provenance logging, Python interface, Docker/CI, spectral function: not started (only `normob_iso` has a first usage check).
 
 ## 1. Test suite
