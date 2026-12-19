@@ -172,9 +172,9 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
             mf= i0.get( cf0, cf0 )/norm*(2./M_PI*sqrt(8)/(A-1));  // we take info from the density_iso_ob_integrand3 objects
         }
 
-        IsoMatrixElement corr_c=  ic.get( cf0, cfc ) + icc.get( cfc, cfc );
-        IsoMatrixElement corr_t=  it.get( cf0, cft ) + itt.get( cft, cft );
-        IsoMatrixElement corr_s= is.get( cf0, cfs )  + iss.get( cfs, cfs );
+        IsoMatrixElement corr_c=  ic.get( cfc, cf0 ) + icc.get( cfc, cfc );
+        IsoMatrixElement corr_t=  it.get( cft, cf0 ) + itt.get( cft, cft );
+        IsoMatrixElement corr_s= is.get( cfs, cf0 )  + iss.get( cfs, cfs );
         IsoMatrixElement corr_ct= ( ict.get( cfc, cft ));
         IsoMatrixElement corr_cs= ( ics.get( cfc, cfs ));
         IsoMatrixElement corr_st= ( ist.get( cfs, cft ));
