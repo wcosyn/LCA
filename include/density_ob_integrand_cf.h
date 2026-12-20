@@ -63,6 +63,22 @@ public:
     double get_value( int k, int l, int nA, int lA, double P );
 
     /**
+     * @brief The grid values get_value(k, l, nA, lA, i) for i = 0 .. grid_size()-1 (cached).
+     *
+     * get_value(P) interpolates linearly between these, so an integral over P can be done exactly per grid cell.
+     * @param k index spherical Bessel function with q momentum
+     * @param l index spherical Bessel function with com momentum
+     * @param nA radial wave function HO quantum number n
+     * @param lA radial wave function HO quantum number l
+     * @return [fm^{3/2}] the chi integral on the P grid (reference valid for the lifetime of this object)
+     */
+    const std::vector<double>& get_grid( int k, int l, int nA, int lA );
+    /// @return number of grid points of the P grid (P = i*get_pstep(), i < grid_size())
+    int grid_size() const { return max; }
+    /// @return [fm^-1] step of the P grid
+    double get_pstep() const { return pstep; }
+
+    /**
      * @brief Reference version of calculate(): adaptive GSL qag (the former implementation), slow.
      *
      * @param k index spherical Bessel function with q momentum
@@ -134,6 +150,8 @@ private:
     std::vector<double> weights;
     /// per k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu))
     std::map< int, std::vector<double> > base;
+    /// cached grid tables of get_grid(), key (k, l, nA, lA) packed
+    std::map< long, std::vector<double> > grids;
     /// per power i: r_n^i
     std::vector< std::vector<double> > rpow;
 

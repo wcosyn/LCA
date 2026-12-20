@@ -76,36 +76,11 @@ public:
 
 
 
-private:
-    /// Mass number
-    int A;
-    /// HO parameter [fm^-2]
-    double nu; 
     /**
-     * @brief Calculate one integral over cm momentum P and cm momentum P' [two integrals factorize].
-     * 
-     * @param r_dimless [] distance argument of Wigner distribution, r/\sqrt{nu} made dimensionless
-     * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, lp in master formula (56) of LCA manual
-     * @param la parameter of the integral, k in master formula (56) of LCA manual
-     * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l'q in master formula (56) of LCA manual
-     * @param l parameter of the integral, k' in master formula (56) of LCA manual
-     * @param k parameter of the integral, l1 in master formula (56) of LCA manual
-     * @param q parameter of the integral, q in master formula (56) of LCA manual
-     * @param index1 power of com momentum P (Laguerre polynomials were expanded!): L+2i
-     * @param index2 power of com momentum P' (Laguerre polynomials were expanded!): L'+2j
-     * @param doic1 object that holds value of a chi integral Eq(55) LCA manual (left correlation operator)
-     * @param doic2 object that holds value of a chi integral Eq(55) LCA manual (right correlation operator)
-     * @return [] double result of the CM integrals with power index of P
-     */
-    double calculate( double r_dimless, int nA, int lA, int la, int nB, int lB, int l, int k, int q, uint index1, uint index2, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
-
-    /**
-     * @brief One of the two factorised radial integrals of calculate(): \f$ \int dX X^{index+2} \chi(X) e^{-X^2/2} j_q(\sqrt{2} r X) \f$.
+     * @brief Reference version of one of the two factorised radial integrals (adaptive GSL qag, slow).
      *
-     * calculate() is the product of two of these (one per side, with the parameters of that side only). Memoising them per get() call
-     * was tried and is not faster (the map costs more than the few repeated integrals save).
+     * \f$ \int dX X^{index+2} \chi(X) e^{-X^2/2} j_q(\sqrt{2} r X) \f$ with the linearly interpolated \f$ \chi(P=X\sqrt{\nu}) \f$. The Wigner
+     * integral of one pair coefficient is the product of two of these (one per side, with the parameters of that side only).
      * @param r_dimless [] distance argument of Wigner distribution, r/\sqrt{nu} made dimensionless
      * @param n radial quantum number of the chi integral
      * @param l angular momentum of the chi integral
@@ -116,7 +91,22 @@ private:
      * @param doic object that holds the chi integral
      * @return [fm^{3/2}] integral value
      */
-    double radial( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );
+    double radial_adaptive( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );
+    /**
+     * @brief Same integral as radial_adaptive(), as a dot product (integration::wigner_fixed).
+     *
+     * The Gauss-Legendre rule per cell of the P grid gives coefficients c_i(r, index, q) (cached per thread, shared by all pair
+     * coefficients and both sides); the integral is sum_i c_i chi(P_i) with the grid values of density_ob_integrand_cf::get_grid().
+     * Parameters as in radial_adaptive().
+     */
+    double radial_fixed( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );
+
+private:
+    /// Mass number
+    int A;
+    /// HO parameter [fm^-2]
+    double nu; 
+
 
     /**
      * @brief The integrand of the integral over cm momentum P.
