@@ -118,7 +118,7 @@ Open work, roughly in order of value:
 ## 2. Documentation
 - [x] README rewritten (build, drivers and arguments, output files and column conventions, layout, Docker/CI, tests). The manual reorganisation below is still open.
 - Reorganize `manual/`: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
-- Collect papers with a short index (pair counting, LCA, momdistr).
+- [x] Papers index: `docs/LITERATURE.md` (lineage, papers, method references, thesis/manual/code map, spectral-function reading list). Colle's PhD thesis not located.
 
 ## 3. Improvements (suggestions)
 - Build: add `lib/` creation, make tests/mains optional, remove `-march=native` from default for portability, guard against empty `build/`; consider C++17.

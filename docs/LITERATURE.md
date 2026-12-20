@@ -1,0 +1,94 @@
+# Literature guide
+
+Which papers, theses and notes stand behind the LCA code, and where each
+ingredient lives in the manual (`manual/manual.tex`) and the code.
+Bibliographic data (journal, arXiv id) were checked against INSPIRE; items
+marked *(unverified)* were not.
+
+## 1. Lineage of the code
+
+| Phase | Who | What |
+|---|---|---|
+| 2011 to 2014 | Maarten Vanhalst (PhD, Ghent, promotor J. Ryckebusch) | Original code: pair states in relative/c.m. HO coordinates, Moshinsky brackets, LCA norms, pair counting, one-body momentum distribution (`mainop.cpp`, pair based `density_ob3`, `norm_ob`, `rms_ob`, `kinenergy_ob`), three-body and Woods-Saxon side branches. |
+| 2014-09 to 2017-09 | Camille Colle | Restructuring (CMake, class layout 2015), the manual (`manual/`, derivations in Maarten's notation, "Rewriting Maartens summations"), tensor-product and Green's-function notes, FSI work for two-nucleon knockout. Jarrick Nys (2014-15) added two-body momentum distributions and helium work. |
+| 2017-11 onward | Wim Cosyn | The `_iso_` classes (all isospin channels in one pass: `IsoPaircoef`, `Isolinkstrength`, `IsoMatrixElement`), Wigner distributions (`wigner_iso_ob3`), rms and kinetic energy (`rms_iso_ob`, `kinenergy_iso_ob`), tests, performance, provenance, Python wrapper. Dylan Jeff (2021) added the `a`, `b` HO parameters and `fitcode`. |
+
+The manual cites only the Vanhalst thesis; everything below is the wider
+context.
+
+## 2. Core papers (LCA and what it was applied to)
+
+| Paper | Content | Where it shows up |
+|---|---|---|
+| Vanhalst, *Quantifying short-range correlations in nuclei*, PhD thesis, Ghent (2013-14) | Master reference: HO two-/three-nucleon states (ch. 2.1), the LCA and its matrix elements (2.2), appendices A (Moshinsky brackets), B (Woods-Saxon), C (correlation functions), D (matrix elements). Chapter 3 reprints the papers below. | Manual sections "Definitions", "Nucleus", "Pair coupling", "Matrix elements", "One body momentum distribution". Known errors: Eq. D.37, Eq. C.6 (see CLAUDE.md, TODO #44). |
+| Ryckebusch, Cosyn, Vanhalst, PRC 83, 054601 (2011), arXiv:1102.0905, *Density dependence of quasifree single-nucleon knockout reactions* | Central/spin-isospin/tensor correlation operators in knockout; origin of the `get_central_pow` style expansions. | `correlation_functions.h` |
+| Vanhalst, Cosyn, Ryckebusch, PRC 84, 031302(R) (2011), arXiv:1105.1038, *Counting the number of correlated pairs in a nucleus* | Pair counting in the LCA, pp/nn/np composition. | `main/pairs.cpp`, `Nucleus*`, `Pair::setfnorm` |
+| Vanhalst, Cosyn, Ryckebusch, PRC 86, 044619 (2012), arXiv:1206.5151, *Quantifying short-range correlations in nuclei* | Mass dependence of correlated pairs, relation to cross-section ratios. | pair counting, `norm_ob`, `results/norms*.dat` |
+| Colle, Cosyn, Ryckebusch, Vanhalst, PRC 89, 024603 (2014), arXiv:1311.1980, *Factorization of exclusive electron-induced two-nucleon knockout* | Two-body (pair) distributions. | `tbmd_rel`, `density_rel`, `norm_tb` |
+| Ryckebusch, Cosyn, Vanhalst, J. Phys. G 42, 055104 (2015), arXiv:1405.3814, *Stylized features of single-nucleon momentum distributions* | **The LCA definition for momentum distributions.** G = S prod(1 + l(i,j)), l = -g_c + f_{sigma tau} sigma.sigma tau.tau + f_{t tau} S_ij tau.tau (Eq. 2, 3); effective operator Omega_eff = G^dagger Omega G expanded to terms linear and quadratic in l (Eqs. 6-12, one-body operator becomes one- plus two-body); normalisation N expanded to the same order (Eq. 15, Table 1 gives N); HO frequency hbar omega = 45 A^{-1/3} - 25 A^{-2/3} MeV (Eq. 16), i.e. the defaults `a=45`, `b=25`; pair states in (r12, R12) coordinates |n l S j m_j, N L M_L, T M_T> (Eqs. 17, 18); hard (Gearhart) central function and VMC spin-isospin/tensor functions (Pieper), the `hardcore|vmc` switch. | `density_iso_ob3` (`get_me`, `get_me_corr_left/right/both` = the terms Omega^{[1]}, Omega^{[1],l}, Omega^{[1],q}), `norm_iso_ob`, `correlation_functions.h`, manual "One body momentum distribution" |
+| Colle, Hen, Cosyn et al, PRC 92, 024604 (2015), arXiv:1503.06050, *Extracting the mass dependence and quantum numbers of short-range correlated pairs from A(e,e'p) and A(e,e'pp) scattering* | Quantum numbers of correlated pairs. | pair quantum numbers, `Pair`, `IsoPaircoef` |
+| Colle, Cosyn, Ryckebusch, PRC 93, 034608 (2016), arXiv:1512.07841, *Final-state interactions in two-nucleon knockout reactions* | FSI (not in this code base, Colle's notes in `~/writings/Notes/Camille_notes/COM_FSI`). | none |
+| Ryckebusch, Cosyn, Stevens, Casert, Nys, PLB 792, 21 (2019), arXiv:1808.09859, *The isospin and neutron-to-proton excess dependence of short-range correlations* | LCA for 14 nuclei A = 4 to 208 including N != Z; pair composition. | `NucleusIso`, `normob_iso`, `results/norms*.dat` |
+| Ryckebusch, Cosyn, Vieijra, Casert, PRC 100, 054620 (2019), arXiv:1907.07259, *Isospin composition of the high-momentum fluctuations in nuclei from asymptotic momentum distributions* | np/pp/nn split of the high-momentum tail; the iso output channels. | `obmd ... iso`, reference `dens_iso_ob5*` |
+| Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, *Phase-space distributions of nuclear short-range correlations* | Wigner distributions w(r,k) in the LCA; kinetic energy and rms radius from w(r,k) (12C, 40Ca, 48Ca; SRC reduce the 48Ca neutron skin by up to 10%). Derivations: `~/writings/Notes/wigner/Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf`. | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob`, `obwd`, `rms_calc` |
+| Cosyn, Ryckebusch, Physics 4 (2022), arXiv:2206.03374 | C(e,e'p) transparencies (proceedings), uses the same nuclear densities. | none |
+| Kolar et al (A1), PRC 110, L061302 (2024); Fomin, Hen, Kahlbow et al, arXiv:2601.09568 | Experiments / review that use LCA densities and pair numbers. | none |
+
+Related Ghent proceedings: arXiv:1210.6175 and arXiv:1308.5583 (mass
+dependence of SRC and the EMC effect); Colle's PhD thesis was not found on
+INSPIRE (look in the Ghent university repository).
+
+## 3. Method references (mathematical machinery)
+
+| Topic | References | Code |
+|---|---|---|
+| Moshinsky / Talmi-Brody transformation brackets | Moshinsky, Nucl. Phys. 13, 104 (1959); Moshinsky and Brody, Nucl. Phys. 17, 16 (1960); Lejeune, CPC 2, 231 (1971); Feng and Tamura, CPC 10, 87 (1975); Buck and Merchant, NPA 600, 387 (1996); Ursescu et al, CPC 173, 140 (2005) (symbolic brackets) | `recmosh.h`, cache `data/mosh/` |
+| Group theory of the HO | Moshinsky, Nucl. Phys. 82, 241 (1966) | `shell.h`, `wavefunctionp.h` |
+| Angular momentum recoupling | Racah, Phys. Rev. 62, 438 (1942); Rasch and Yu (3j storage scheme) | `threej.h` |
+| HO overview, UCOM comparison | `~/writings/Articles/2012 - Pairspaper/Overview.pdf` (Maarten's HO/Moshinsky notes), `UCOMnotes`; Roth, Neff, Feldmeier, Prog. Part. Nucl. Phys. 65, 50 (2010) | manual "Fourier transform of HO wave functions" |
+| Wigner function with SRC (comparison) | Neff, Feldmeier, arXiv:1610.04066 (deuteron) | `wigner_iso_ob3` |
+| Hankel transforms of correlation functions | thesis App. C, manual "Optimizing code" | `density_ob_integrand_cf` |
+
+## 4. Mapping thesis, manual and code
+
+| Topic | Thesis | Manual | Code |
+|---|---|---|---|
+| HO single-particle states, shells | 2.1.1 | Nucleus | `shell.h`, `nucleus*.h` |
+| Two-nucleon states, Moshinsky | 2.1.2, App. A | Pair coupling | `pair.h`, `newcoef.h`, `paircoef.h`, `isopaircoef.h`, `recmosh.h` |
+| Three-nucleon states | 2.1.3 | (short) | `triplet*.h`, `threebodycoef` |
+| Woods-Saxon | 2.1.4, App. B | none | `wswf.h`, `wsnucleus*.h`, `wspair.h` |
+| LCA operator | 2.2.1 | Definitions | `operator_virtual*.h` |
+| LCA matrix elements | 2.2.2, App. D | Matrix elements, One body operators on coupled states | `norm_ob`, `norm_iso_ob`, `density_*_integrand*`, `isolinkstrength.h` |
+| Correlation functions | App. C | Definitions | `correlation_functions.h`, `fitcode` |
+| Momentum distribution | 3.4 | One body momentum distribution | `density_iso_ob3`, `density_ob_integrand_cf` |
+| Two-body distributions | 3.6 | Two-body operators | `density_rel`, `density_td`, `norm_tb` |
+| Wigner, rms, kinetic energy | not in thesis | not in manual, handwritten notes | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
+
+Gaps worth closing: the Wigner/rms/kinetic-energy derivations exist only as
+handwritten notes (ROADMAP section 2); the iso classes (carrying pp, nn, np, pn
+strengths) are described only in the code and README.
+
+## 5. Reading list for the spectral function (not yet used in the code)
+
+Starting points, in the order I would read them for this code base:
+
+1. Ciofi degli Atti, Simula, PRC 53 (1996), nucl-th/9507024: realistic
+   spectral function model (mean field plus correlated part from the n(k)).
+2. Artiles, Sargsian, PRC 94 (2016), arXiv:1606.00468: multinucleon SRC
+   model of spectral functions, the closest to a pair-based picture.
+3. Dickhoff, Barbieri, Prog. Part. Nucl. Phys. 52 (2004), nucl-th/0402034:
+   self-consistent Green's function review; the Dickhoff slides
+   `WimDickhofPreparatory.pdf` (in the OneDrive project folder) and Barbieri's
+   notes in the repo history are the same material.
+4. Rios, Polls, Dickhoff, PRC 89 (2014), arXiv:1312.7307: density and
+   isospin dependence of high-momentum components (SCGF comparison for
+   n(k)).
+5. Benhar, Fabrocini, Fantoni, Nucl. Phys. A 497 (1989): nuclear matter
+   spectral function (correlated basis).
+6. Ryckebusch, Cosyn, Vanhalst (arXiv:1405.3814, section 2) quote spectral-function studies in
+   nuclear matter: the correlated strength is dominated by the 2p1h
+   (A-2 core plus two correlated nucleons) pieces, which is the picture the
+   shell-pair classes of ROADMAP section 4 rely on.
+
+The owner has announced papers/method; this list is only a placeholder until
+those arrive.
