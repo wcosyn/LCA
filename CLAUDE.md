@@ -74,6 +74,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 - `ho_norm(nu,n,l)` was wrong by `nu^(9/4)` (fixed, `test_ho`/`test_tbmd_rel`): the two-body (`density_rel`/`td`/`angle`) results from before this fix were off by `nu^(9/2)` in the mean-field and 2b parts.
 - `Nucleus::tripletcoefsMade` used to be uninitialised (random 3-body failures); a flaky test that fails only on CI is often an uninitialised member: check constructors first.
 - The 3j cache (`threej`) is `thread_local` per OpenMP thread (a shared map was a data race). Audited (see ROADMAP "Race audit"): `RecMosh` is now mutex-protected; `speedy`/`Shell` are read-only after init; `WavefunctionP` maps are only safe in serial loops. Use valgrind helgrind/memcheck on a `-DNMD_NATIVE=OFF` build (native binaries SIGILL under valgrind) and ignore libgomp-internal reports. `RecMosh` caches by (n1,l1,n2,l2) only and ignores its path argument.
+- `Nucleus::getTripletcoef` used to test `pairsMade` (re-accumulating the tripletcoefs, call-order dependent 3b norm); fixed, `test_tbmd_rel` checks it. When a result depends on which getter was called first, compare the `*Made` flag each getter tests.
 - `.gitignore` ignores `results/`, `bin/`, `lib/`; `claude_initial.txt` is untracked.
 
 ## Reference material (outside the repo)

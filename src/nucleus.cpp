@@ -493,7 +493,6 @@ void Nucleus::maketripletcoefs()
     triplets= new vector<Triplet*>();
     triplets->reserve(256);
     tripletsMade= false;
-    tripletcoefsMade= false; // (was never initialised: random heap contents made the 3-body parts vanish in some runs)
 
     tripletcoefsMade= true;
 }
@@ -555,7 +554,7 @@ Triplet* Nucleus::getTriplet( int i )
 
 Tripletcoef* Nucleus::getTripletcoef( int i )
 {
-    if( pairsMade == false ) maketripletcoefs();
+    if( tripletcoefsMade == false ) maketripletcoefs();
     if( i >= number_of_tripletcoefs ) {
         cerr << "get_Tripletcoefs " << i << " index out of range" << endl;
         exit(-1);

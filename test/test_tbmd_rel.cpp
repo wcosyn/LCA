@@ -59,6 +59,15 @@ int main(int argc, char** argv) {
     const double norm_mf = nt.sum_me(&ntp) / norm * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(&ntp) / norm * npairs;
     const double norm_3b = nt.sum_me_3b_corr_coefs(&ntp) / norm * npairs;
+    {
+        // call-order independence: a fresh nucleus asked for the 3b norm FIRST must agree
+        // (getTripletcoef used to test pairsMade, so tripletcoefs were re-accumulated)
+        Nucleusall nuc2(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
+        norm_tb nt2(&nuc2, central, tensor, isospin);
+        norm_tb::norm_tb_params ntp2 = {-1, -1, -1, -1, -1, -1};
+        const double first_3b = nt2.sum_me_3b_corr_coefs(&ntp2) / norm * npairs;
+        CHECK_NEAR(first_3b, norm_3b, 1e-9);
+    }
     CHECK_NEAR(norm_mf, npairs, 1e-9); // closed shells: the mean-field norm is the number of pairs
     CHECK(norm_2b > 0);
 
