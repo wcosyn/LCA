@@ -14,35 +14,16 @@ using std::cerr;
 #include "correlation_functions.h"
 
 //static public variable
-speedy speedy::speedies= speedy( 35, 0.0015 );
+speedy speedy::speedies( 35, 0.0015 );
 
 
 speedy::speedy( int lmax, double delta)
     : lmax( lmax ), delta( delta )
 {
     gsl_set_error_handler_off();
-    lca::logger::debug() << "[Speedy] create bessel " << endl;
     rmax= 60;
     imax= floor( rmax/delta );
     rmax= (imax-1)*delta;
-//  bessel = vector<double> ( (lmax+1)*imax, 0 );
-    bessel.reserve( (lmax+1)*3*imax ); //bessels up to 3 times rmax
-//  cout << bessel.size() << endl;
-    for( int i= 0; i < 3*imax; i++ ) {
-        double array[lmax+1];
-        int status= gsl_sf_bessel_jl_array( lmax, i*delta, array );
-        if( status ) {
-            cerr << "[Speedy] " << __LINE__ << __FILE__ << " errno " << status << endl;
-        }
-//  vector< double >::iterator it= bessel.begin();
-//    cout << i*(lmax+1) << " " << i*(lmax+1)+lmax+1 << endl;
-        bessel.insert( bessel.end(), array, array +lmax+1 );
-//    vector< double > v(array, array + sizeof array / sizeof array[0] );
-//    bessel.push_back( v );
-//  cout << bessel.size() << " " << (i+1)*(lmax+1) <<  endl;
-//  cout << array[3] << " " << bessel.at(i*(lmax+1)+3) << endl;
-    }
-//  cout << bessel.size() << endl;
     lca::logger::debug() << "[Speedy] create exp " << endl;
     neg_exp= vector< double >( imax, 0 );
     gsl_sf_result exp;
@@ -75,6 +56,29 @@ speedy::speedy( int lmax, double delta)
     lca::logger::debug() << "[Speedy] done. Functions discretized and ready to be evaluated trough interpolation " << endl;
 }
 
+void speedy::make_bessel()
+{
+    lca::logger::debug() << "[Speedy] create bessel " << endl;
+//  bessel = vector<double> ( (lmax+1)*imax, 0 );
+    bessel.reserve( (lmax+1)*3*imax ); //bessels up to 3 times rmax
+//  cout << bessel.size() << endl;
+    for( int i= 0; i < 3*imax; i++ ) {
+        double array[lmax+1];
+        int status= gsl_sf_bessel_jl_array( lmax, i*delta, array );
+        if( status ) {
+            cerr << "[Speedy] " << __LINE__ << __FILE__ << " errno " << status << endl;
+        }
+//  vector< double >::iterator it= bessel.begin();
+//    cout << i*(lmax+1) << " " << i*(lmax+1)+lmax+1 << endl;
+        bessel.insert( bessel.end(), array, array +lmax+1 );
+//    vector< double > v(array, array + sizeof array / sizeof array[0] );
+//    bessel.push_back( v );
+//  cout << bessel.size() << " " << (i+1)*(lmax+1) <<  endl;
+//  cout << array[3] << " " << bessel.at(i*(lmax+1)+3) << endl;
+    }
+//  cout << bessel.size() << endl;
+}
+
 speedy::~speedy()
 {
     lca::logger::debug() << "[Speedy] speedy removed" << endl;
@@ -82,6 +86,7 @@ speedy::~speedy()
 
 double speedy::get_bessel( int l, double r )
 {
+    std::call_once( bessel_once, &speedy::make_bessel, this );
     if( r > 3*rmax  ) {
         return gsl_sf_bessel_jl( l, r );
         cerr << "get_bessel r too large " << r << endl;

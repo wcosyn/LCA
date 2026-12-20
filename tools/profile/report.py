@@ -1,9 +1,12 @@
 """Summarise samples.raw written by sprof.cpp: self time by function and source line, and inclusive time by function.
 
-Usage (in the directory with samples.raw, binary built with -g -no-pie -rdynamic): python3 report.py [binary]
+Usage (in the directory with samples.raw, binary built with -g -no-pie -rdynamic): [TOP=n] python3 report.py [binary]
+TOP (default 16) is the number of rows of each table.
 """
 import sys
+import os
 import subprocess,collections
+TOP=int(os.environ.get('TOP','16'))
 BIN=sys.argv[1] if len(sys.argv)>1 else 'obmd_sp'
 rows=[l.split() for l in open('samples.raw')]
 addrs=sorted({a for r in rows for a in r})
@@ -19,8 +22,8 @@ for r in rows:
     for f in set(x[0] for x in fr): incl[f]+=1
 print("samples",N)
 print("self by function")
-for f,c in self_.most_common(16): print("%5.1f%% %s"%(100*c/N,f[:100]))
+for f,c in self_.most_common(TOP): print("%5.1f%% %s"%(100*c/N,f[:100]))
 print("self by line")
-for f,c in selfl.most_common(12): print("%5.1f%% %s"%(100*c/N,f))
+for f,c in selfl.most_common(TOP): print("%5.1f%% %s"%(100*c/N,f))
 print("inclusive")
-for f,c in incl.most_common(16): print("%5.1f%% %s"%(100*c/N,f[:90]))
+for f,c in incl.most_common(TOP): print("%5.1f%% %s"%(100*c/N,f[:90]))

@@ -21,7 +21,8 @@ static void dump() {
     for (int i = 0; i < ns; i++) { for (int j = 0; j < dep[i]; j++) fprintf(f, "%p ", buf[i][j]); fprintf(f, "\n"); }
     fclose(f);
 }
-__attribute__((constructor)) static void start() {
+// priority 101: runs before the static initialisers of the library, which are then sampled too
+__attribute__((constructor(101))) static void start() {
     void* warm[4]; backtrace(warm, 4);
     signal(SIGPROF, handler); atexit(dump);
     struct itimerval t = {{0, 5000}, {0, 5000}}; setitimer(ITIMER_PROF, &t, 0);
