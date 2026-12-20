@@ -22,6 +22,14 @@ MapRecMosh RecMosh::maprecmosh = MapRecMosh(); //initialise static object (empty
  */
 static std::mutex mosh_mutex;
 
+std::string RecMosh::fallbackdir;
+
+void RecMosh::setFallbackDir(const std::string& dir)
+{
+    std::lock_guard<std::mutex> lock(mosh_mutex);
+    fallbackdir= dir;
+}
+
 RecMosh::RecMosh(const int n1, const int l1, const int n2, const int l2, const std::string& path)
     : n1(n1),
       l1(l1),
@@ -116,6 +124,13 @@ void RecMosh::loadFile(  )
 
     name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
     ifstream dataFile ( name.str().c_str(), ifstream::in );
+    if( !dataFile && !fallbackdir.empty() ) {
+        // not in the (writable) cache: try the shipped, read-only directory
+        stringstream alt;
+        alt << fallbackdir << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
+        dataFile.clear();
+        dataFile.open( alt.str().c_str(), ifstream::in );
+    }
     if( !dataFile ) {
         cerr << "[recmosh][RecMosh::loadFile] File " << name.str() << " not found! " << endl;
         dataFile.close();

@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "provenance.h"
 #include <iostream>
 #include <fstream>
@@ -74,6 +75,7 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "rms_calc [number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb]\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves"); }
     provenance::init(argc, argv);
+    paths::setup();
     provenance::set("number of nuclei", limit);
     provenance::set("a, b", "45, 25 for hard/soft; the fitted parameter sets are listed in the source (main/rms_calc.cpp)");
 
@@ -86,7 +88,7 @@ int main(int argc,char* argv[]){
 
     for(int i=0;i<limit;i++){
         double a=45.,b=25.;
-        NucleusIso nuc( "../data/mosh","../data/mosh" , A[i], Z[i] );
+        NucleusIso nuc( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
         int N=A[i]-Z[i];
         norm_iso_ob no( &nuc, IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),
                                                 double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1))), 

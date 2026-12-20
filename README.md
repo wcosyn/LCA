@@ -29,9 +29,18 @@ By default the code is compiled with `-march=native`; use `-DNMD_NATIVE=OFF` for
 
 ## 2. Running
 
-The drivers (`main/`) are small single-purpose programs. **Run them from a directory in which `../data/mosh` resolves**
-(conventionally `bin/`, or a scratch directory containing a `data` symlink); the Moshinsky brackets are cached there, and
-new ones are written to it. Every driver checks its arguments and prints a usage line on error (exit status 2).
+The drivers (`main/`) are small single-purpose programs. By default they expect `../data/mosh` (and `../results` for
+`pairs` / `normob_iso`) to resolve, i.e. run from `bin/` or `build/`; new Moshinsky brackets are written next to the shipped
+ones. The locations can be set with environment variables, so a driver can be run from anywhere without touching the tracked data:
+
+| variable | meaning | default |
+|---|---|---|
+| `LCA_MOSH_DIR` | shipped Moshinsky brackets (`recmosh*.dat`), read only if a separate cache is set | `../data/mosh` |
+| `LCA_CACHE_DIR` | brackets are read here first and new ones written here (created if missing; missing files fall back to `LCA_MOSH_DIR`) | `LCA_MOSH_DIR` |
+| `LCA_RESULTS_DIR` | output directory of `pairs` and `normob_iso` (must exist) | `../results` |
+
+Example: `LCA_MOSH_DIR=$HOME/LCA/data/mosh LCA_CACHE_DIR=/scratch/mosh obmd 4 2 He4 all iso hardcore out`. The resolved
+locations are recorded in the provenance header. Every driver checks its arguments and prints a usage line on error (exit status 2).
 
 | driver | usage | output |
 |---|---|---|
@@ -102,7 +111,7 @@ correlated parts; correlation functions are in `correlation_functions.h`.
 import sys; sys.path.insert(0, "python")          # or: pip install ./python
 import lca
 
-with lca.Runner(threads=8) as r:                    # sandbox in a temp dir, shares data/mosh with the repo
+with lca.Runner(threads=8) as r:                    # sandbox in a temp dir, reads data/mosh of the repo, new brackets go to the sandbox cache
     mom = r.obmd(4, 2, "He4", "hardcore")           # {"pp", "nn", "np_p", "np_n", "all_p", "all_n", "all"} -> Distribution
     wig = r.obwd(4, 2, "He4", "hardcore")           # same keys -> Wigner (arrays of shape (nk, nr))
     norms = r.normob_iso(4, "hardcore")             # {(A, Z): {"pp": ..., "total": ...}}

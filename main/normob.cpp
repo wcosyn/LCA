@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "provenance.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
@@ -87,10 +88,10 @@ bool normsRun(bool coef, bool pairs, int max){
     for (int i=0;i<max;i++){
         double norm_mf=0.,norm_corr=0.;
         bool pass=0;
-        Nucleusall nuc("../data/mosh","../data/mosh",A[i],Z[i]);
-        NucleusPP  nucpp("../data/mosh","../data/mosh",A[i],Z[i]); 
-        NucleusNP  nucnp("../data/mosh","../data/mosh",A[i],Z[i]); 
-        NucleusNN  nucnn("../data/mosh","../data/mosh",A[i],Z[i]); 
+        Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
+        NucleusPP  nucpp(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]); 
+        NucleusNP  nucnp(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]); 
+        NucleusNN  nucnn(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]); 
 
         
         norm_ob nopp(&nucpp);
@@ -470,7 +471,7 @@ bool normsRun(bool coef, bool pairs, int max){
 
 int main(int argc,char* argv[]){
 
-    // Nucleusall nuc("../data/mosh","../data/mosh",40,18);
+    // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);
     // norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0};
     // double norm_mf  = no.sum_me_pairs( &nob );
@@ -486,6 +487,7 @@ int main(int argc,char* argv[]){
         nmax = cli::parse_int(argv[3], "number of nuclei", 1, 12);
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "normob coef(0|1) pairs(0|1) [number of nuclei 1-12]   (legacy pair-based version; see normob_iso)"); }
+    paths::setup();
     bool succes = normsRun(bool(coef),bool(pairs),nmax);
     printf("[norm] normsRun() ");
     if (succes){
@@ -494,11 +496,11 @@ int main(int argc,char* argv[]){
         printf("[FAIL]\n");
     }
 
-    // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,"../data/mosh","../data/mosh");
+    // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,paths::cache_dir(),paths::cache_dir());
     // std::cout << dd->getCoefficient(0,1,0,3,2) << std::endl;
     
 
-    // Nucleusall nuc("../data/mosh","../data/mosh",atoi(argv[1]),atoi(argv[2]));
+    // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),atoi(argv[1]),atoi(argv[2]));
     // printf("[Info]: A,N,Z  is %d,%d,%d\n",nuc.getA(),nuc.getN(),nuc.getZ());
     // int np = nuc.get_number_of_pairs(); // force makepairs() to be called
     // printf("[Info]: number of pairs: %d\n",np);

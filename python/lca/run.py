@@ -1,9 +1,9 @@
 """Run the LCA drivers from Python.
 
-The drivers must be started from a directory in which ``../data/mosh`` resolves and they cache Moshinsky brackets
-there. ``Runner`` therefore works in a sandbox: ``<workdir>/bin`` as the working directory and
-``<workdir>/data`` -> the repository's ``data`` (symlink, so the cache is shared), results in ``<workdir>/out``.
-Nothing is written into the repository tree except new Moshinsky files in ``data/mosh``.
+``Runner`` works in a sandbox: ``<workdir>/bin`` is the working directory, results go to ``<workdir>/out``, and the
+data locations are given to the drivers through the environment (``LCA_MOSH_DIR`` = the repository's ``data/mosh``,
+read only; ``LCA_CACHE_DIR`` = ``<workdir>/cache`` or the ``cache`` argument, where new Moshinsky brackets are written;
+``LCA_RESULTS_DIR`` = ``<workdir>/results``). Nothing is written into the repository tree.
 
 The repository is found through the ``LCA_ROOT`` environment variable or relative to this file
 (``python/lca/run.py`` -> repository root). The code must be built and installed (``make install``).
@@ -29,7 +29,7 @@ class DriverError(RuntimeError):
 
 
 class Runner:
-    def __init__(self, root=None, workdir=None, threads=None):
+    def __init__(self, root=None, workdir=None, threads=None, cache=None):
         self.root = find_root(root)
         self._tmp = None
         if workdir is None:
@@ -39,13 +39,14 @@ class Runner:
         self.bindir = os.path.join(self.workdir, "bin")
         os.makedirs(self.bindir, exist_ok=True)
         os.makedirs(os.path.join(self.workdir, "results"), exist_ok=True)
-        link = os.path.join(self.workdir, "data")
-        if not os.path.exists(link):
-            os.symlink(os.path.join(self.root, "data"), link)
+        self.cache = os.path.abspath(cache or os.path.join(self.workdir, "cache"))
         self.threads = threads
 
     def _run(self, driver, args, cwd=None):
         env = dict(os.environ)
+        env["LCA_MOSH_DIR"] = os.path.join(self.root, "data", "mosh")
+        env["LCA_CACHE_DIR"] = self.cache
+        env["LCA_RESULTS_DIR"] = os.path.join(self.workdir, "results")
         if self.threads:
             env["OMP_NUM_THREADS"] = str(self.threads)
         cmd = [os.path.join(self.root, "bin", driver)] + [str(a) for a in args]
@@ -85,9 +86,6 @@ class Runner:
         # obwd writes to its working directory: use a separate bin dir per run so that runs do not mix
         rundir = os.path.join(outdir, "bin")
         os.makedirs(rundir, exist_ok=True)
-        link = os.path.join(outdir, "data")
-        if not os.path.exists(link):
-            os.symlink(os.path.join(self.root, "data"), link)
         self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations), cwd=rundir)
         return lio.load_channels(rundir, "wigner", name)
 

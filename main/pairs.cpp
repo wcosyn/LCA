@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "nucleusall.h"
 #include "nucleusnp.h"
 #include "nucleuspp.h"
@@ -18,14 +19,15 @@ int main(int argc,char* argv[]){
         Z = cli::parse_int(argv[2], "Z", 0, 300);
         cli::check_nucleus(A, Z);
         cli::check_data_dir();
-        cli::check_dir("../results", "results directory", "Moshinsky files are written there");
-    } catch (cli::Error& e) { cli::fail(e, "pairs A Z   (run from a directory with ../data/mosh and ../results)"); }
+        cli::check_dir(paths::results_dir(), "results directory", "Moshinsky files are written there");
+    } catch (cli::Error& e) { cli::fail(e, "pairs A Z   (run from a directory with ../data/mosh and ../results, or set LCA_MOSH_DIR, LCA_CACHE_DIR, LCA_RESULTS_DIR)"); }
+    paths::setup();
 
-    NucleusPP  nucpp("../data/mosh","../results",A,Z); // idem
-    NucleusNP  nucnp("../data/mosh","../results",A,Z); // idem
-    NucleusNN  nucnn("../data/mosh","../results",A,Z); // idem
+    NucleusPP  nucpp(paths::cache_dir(),paths::results_dir(),A,Z); // idem
+    NucleusNP  nucnp(paths::cache_dir(),paths::results_dir(),A,Z); // idem
+    NucleusNN  nucnn(paths::cache_dir(),paths::results_dir(),A,Z); // idem
 
-    Nucleusall nucall("../data/mosh","../results",A,Z);
+    Nucleusall nucall(paths::cache_dir(),paths::results_dir(),A,Z);
 
     nucpp.printPairs();
     nucnp.printPairs();

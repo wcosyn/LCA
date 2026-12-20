@@ -90,6 +90,7 @@ private:
      * 
      */
     ~RecMosh();
+    static std::string fallbackdir; /*!< read-only directory searched for brackets that are not in the cache folder (empty: none) */
     static MapRecMosh maprecmosh; /*!<map that contains all the RecMosh objects already needed and constructed */
     /**
      * @brief Constructor, private!  Objects are created by invoking createRecMosh which returns a pointer to an object
@@ -107,6 +108,14 @@ private:
      */
     void writeToFile();
 public:
+    /**
+     * @brief Set a read-only directory that is searched when a bracket file is missing in the cache folder.
+     *
+     * New brackets are still written to the cache folder only. Call before constructing nuclei (see paths::setup()).
+     * @param dir directory with `recmosh*.dat` files, empty to disable
+     */
+    static void setFallbackDir(const std::string& dir);
+
     /**
      * @brief returns the appropriate recmosh
      * Use this function if a moshbracket is needed

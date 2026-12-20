@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "provenance.h"
 #include <iostream>
 #include <fstream>
@@ -91,6 +92,7 @@ void callback (const size_t iter, void *params, const gsl_multifit_nlinear_works
 
 int main (int argc, char* argv[]){
     try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "fitcode   (no arguments; fits a, b to the rms data hard-coded in the source)"); }
+    paths::setup();
     const gsl_multifit_nlinear_type *T = gsl_multifit_nlinear_trust;
     gsl_multifit_nlinear_workspace *w;
     gsl_multifit_nlinear_fdf fdf;
@@ -129,7 +131,7 @@ int main (int argc, char* argv[]){
     NucleusIso ** nuc_all = new NucleusIso*[n];
 
     for (i = 0; i < n; i++){
-        nuc_all[i] = new NucleusIso( "../data/mosh","../data/mosh" , A[i], Z[i] );  
+        nuc_all[i] = new NucleusIso( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );  
         int M = A[i]-Z[i];
         IsoMatrixElement prenorm = IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(M)*(M-1)/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)));
         norm_all[i] = new norm_iso_ob(nuc_all[i], prenorm, 45.,25., true);
@@ -138,7 +140,7 @@ int main (int argc, char* argv[]){
         IsoMatrixElement norm_corr = norm_all[i]->sum_me_corr( &nob );
         IsoMatrixElement norm= norm_mf + norm_corr;
 
-        // NucleusIso nuc("../data/mosh","../data/mosh" , A[i], Z[i] );  
+        // NucleusIso nuc(paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );  
         // norm_iso_ob normhere(&nuc, IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(M)*(M-1)/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1))), a,b, true, true, true, true);
         // IsoMatrixElement norm2_mf = normhere.sum_me_coefs( &nob );
         // IsoMatrixElement norm2_corr = normhere.sum_me_corr( &nob );
