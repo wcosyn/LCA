@@ -1,0 +1,106 @@
+\section{Fourier transform of HO wave functions}
+\label{sec:ft_transforms}
+The HO Shr\"odinger equation is given by
+\begin{align*}
+\left( -\frac{\hbar^{2}}{2 m_N} \nabla^{2} + \frac{1}{2} m_N \omega^{2} r^{2} - E  \right) \psi(\vec{r}) = 0
+\end{align*}
+With $\nu = \frac{m_N \omega}{\hbar}$ (units 1/fm$^{2}$) and writing $E$ in units $\hbar \omega$ ($E \rightarrow \hbar \omega E$),
+\begin{align*}
+\left( -\frac{1}{2} \nabla^{2} + \frac{1}{2} \nu^{2} r^{2} - \nu E  \right) \psi(\vec{r}) = 0
+\end{align*}
+With solutions
+\begin{align*}
+	\psi_{n l m}(\vec{r}) = \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu^{l+\frac{3}{2}} \right]^{\frac{1}{2}} r^{l} e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) Y_{l m}(\Omega_{r})
+\end{align*}
+The HO Shr\"odinger equation in momentum space is obtained by using $\hat{\vec{r}} = i \hbar \vec{\nabla}_{\vec{p}}$,
+\begin{align*}
+\left( \frac{p^{2}}{2 m_N} - \frac{1}{2} m_N \hbar^{2} \omega^{2} \nabla^{2} - E  \right) \phi(\vec{p}) = 0 
+\end{align*}
+Defining $\nu' = 1/\nu = \frac{\hbar}{m_N \omega}$ and writing the energy $E$ again in units of $\hbar \omega$ ($E \rightarrow \hbar \omega E$),
+\begin{align*}
+\left(- \frac{1}{2} \frac{\hbar^{2}}{\nu'} \nabla^{2} + \frac{\nu'}{\hbar^{2}} p^{2}  - E  \right) \phi(\vec{p}) = 0 
+\end{align*}
+If we define $\vec{p}$ in units $\hbar$ so that the dimension of $\vec{p}$ becomes $1/$fm we get ($\vec{p} \rightarrow \hbar \vec{p}$),
+\begin{align*}
+\left(- \frac{1}{2} \nabla^{2} + \nu'^{2} p^{2}  - \nu' E  \right) \phi(\vec{p}) = 0 
+\end{align*}
+This has exactly the same form as the Shr\"odinger equation in $r$-space. The solutions are,
+\begin{align*}
+	\phi_{n l m}(\vec{p}) = \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu'^{l+\frac{3}{2}} \right]^{\frac{1}{2}} p^{l} e^{-\frac{\nu' p^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu' p^{2}) Y_{l m}(\Omega_{p})
+\end{align*}
+If you don't believe in the trick $\hat{\vec{r}} = i \hbar \vec{\nabla}_{p}$, we can also show this in a slightly more elaborate way, starting from the $r$-space Shr\"odinger equation and write (we will now explicitly put the $\hbar$'s in the exponents, this is generally omitted) $\psi_{n l m}(\vec{r})$ as $ \frac{1}{(2\pi \hbar)^{\frac{3}{2}}} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r} / \hbar} \phi_{n l m}(\vec{p})$,
+\begin{align*}
+\left( -\frac{1}{2} \nabla^{2} + \frac{1}{2} \nu^{2} r^{2} - \nu E  \right) \frac{1}{(2\pi \hbar)^{\frac{3}{2}}} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r} / \hbar} \phi_{n l m}(\vec{p}) = 0
+\end{align*}
+Noting that $\vec{r} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r} / 
+\hbar} \phi_{n l m}(\vec{p})$ can be written as,
+\begin{align*}
+\vec{r} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} \phi_{n 
+l m}(\vec{p}) &= \frac{\hbar}{i} \int \text{d}^{3} \vec{p} \, \left( 
+\vec{\nabla}_{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} \right) \phi_{n l 
+m}(\vec{p}) \\
+	&= \frac{\hbar}{i} \left[ e^{i \vec{p} \cdot \vec{r}/ \hbar } \phi_{ n l m}(\vec{p}) \right]^{+\infty}_{-\infty} - \frac{\hbar}{i}\int \text{d}^{3} \vec{p} \,  e^{i \vec{p} \cdot \vec{r} / \hbar} \left( \vec{\nabla_{p}} \phi_{n l m}(\vec{p}) \right) \\
+	&= i \hbar \int \text{d}^{3} \vec{p} \,  e^{i \vec{p} \cdot \vec{r} / \hbar} \left( \vec{\nabla_{p}} \phi_{n l m}(\vec{p}) \right)
+\end{align*}
+and $\vec{\nabla} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} 
+\phi_{n l m}(\vec{p}) = \int \textrm{d}^{3} \vec{p} \frac{i}{\hbar} \vec{p} e^{i 
+\vec{p} \cdot \vec{r}} \phi_{n l m}(\vec{p}) $, we get
+\begin{align*}
+\left( -\frac{1}{2} \nabla^{2} + \frac{1}{2} \nu^{2} r^{2} - \nu E  \right) \frac{1}{(2\pi \hbar)^{\frac{3}{2}}} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} \phi_{n l m}(\vec{p}) &= 0 \\
+\Rightarrow \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} \left( \frac{1}{2} \frac{p^{2}}{\hbar^{2}} - \frac{1}{2} \nu^{2} \hbar^{2} \nabla^{2}_{\vec{p}} - \nu E  \right) \phi_{n l m}(\vec{p}) &= 0 \\
+\Rightarrow \int \frac{\text{d}^{3} \vec{r}}{(2\pi)^{3}} e^{-i \vec{p}' \cdot \vec{r}} \int \textrm{d}^{3} \vec{p} e^{i \vec{p} \cdot \vec{r}/ \hbar} \left( \frac{1}{2} \frac{p^{2}}{\hbar^{2}} - \frac{1}{2} \nu^{2} \hbar^{2} \nabla^{2}_{\vec{p}} - \nu E  \right) \phi_{n l m}(\vec{p}) &= \int \frac{\text{d}^{3} \vec{r}}{(2\pi)^{3}} e^{-i \vec{p}' \cdot \vec{r}} 0 \\
+\Rightarrow  \int \textrm{d}^{3} \vec{p} \delta(\vec{p} - \vec{p}^{\, \prime}) \left( \frac{1}{2} \frac{p^{2}}{\hbar^{2}} - \frac{1}{2} \nu^{2} \hbar^{2} \nabla^{2}_{\vec{p}} - \nu E  \right) \phi_{n l m}(\vec{p}) &= 0 \\
+\Rightarrow  \left( \frac{1}{2} \frac{p^{2}}{\hbar^{2}} - \frac{1}{2} \nu^{2} \hbar^{2} \nabla^{2}_{\vec{p}} - \nu E  \right) \phi_{n l m}(\vec{p}) &= 0
+\end{align*}
+We replaced $\vec{p}^{\, \prime}$ with $\vec{p}$ in the last line. Again, redefining $\vec{p}$ in units $\hbar$ so that its dimension becomes $1/$fm instead of MeV/c. We get,
+\begin{align*}
+	\left(-\frac{1}{2}  \nabla^{2}_{\vec{p}} + \frac{1}{2} \frac{1}{\nu^{2}} p^{2} - \frac{1}{\nu} E  \right)  \phi_{n l m}(\vec{p}) &= 0 \\
+\Rightarrow \left(-\frac{1}{2}  \nabla^{2}_{\vec{p}} + \frac{1}{2} \nu'^{2} p^{2} - \nu' E  \right)  \phi_{n l m}(\vec{p}) &= 0
+\end{align*}
+which is exactly what we set out to prove!
+But let us try a even more elaborate way by taking the Fourier transform of the wave function in $r$-space!
+\begin{align*}
+	\phi_{n l m}(\vec{p}) &= \frac{1}{(2 \pi)^{\frac{3}{2}}}\int \text{d}^{3} \vec{r} \, e^{- i \vec{p} \cdot \vec{r}} \psi_{n l m}(\vec{r})\\
+	&= \frac{1}{(2 \pi)^{\frac{3}{2}}} \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu^{l+\frac{3}{2}} \right]^{\frac{1}{2}} \int \text{d}^{3} \vec{r} \,  e^{- i \vec{p} \cdot \vec{r}} r^{l} e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) Y_{l m}(\Omega_{r})
+\end{align*}
+For the sake of conciseness We define $N_{nl} = \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu^{l+\frac{3}{2}} \right]^{\frac{1}{2}}$. We use the plane wave expansion $ e^{- i \vec{p} \cdot \vec{r}} = (4 \pi) \sum_{k m_k} (-i)^{k} j_{k}( p r) Y_{k m_k}^{*}(\Omega_r) Y_{k m_k}(\Omega_p)$.
+\begin{align*}
+	\phi_{n l m}(\vec{p}) &= \frac{1}{(2 \pi)^{\frac{3}{2}}} \int \text{d}^{3} \vec{r} \, e^{- i \vec{p} \cdot \vec{r}} \psi_{n l m}(\vec{r})\\
+	&=  N_{nl} \frac{4 \pi}{(2 \pi)^{\frac{3}{2}}} \sum_{k m_k} (-i)^{k}  Y_{k m_k}(\Omega_p) \int \text{d}r \, r^{2} j_{k}( p r) r^{l}  e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) \int \text{d}^{2} \Omega_{r} \, Y_{k m_k}^{*}(\Omega_r) Y_{l m}(\Omega_{r}) \\
+	&= N_{nl} \sqrt{ \frac{2}{\pi}} (-i)^{l}  Y_{l m}(\Omega_p) \int \text{d}r \, r^{2} j_{l}( p r) r^{l}  e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) 
+\end{align*}
+Using the expansion of the spherical bessel function $j_l(x)$ and the generalized Laguerre polynomials $L_{n}^{l+\frac{1}{2}}(x)$ ,
+\begin{align*}
+	j_l(x) &= \sqrt{ \frac{\pi}{2 x}} J_{l+\frac{1}{2}}(x) = \sqrt{ \frac{\pi}{2 x}} \sum_{k=0}^{\infty} \frac{ (-1)^{k}}{k! \Gamma(k+l+3/2)} \left(\frac{x}{2}\right)^{2k+l+1/2} \\
+	&= \sqrt{ \frac{\pi}{2 x}} J_{l+\frac{1}{2}}(x) = \sqrt{ \frac{\pi}{2 x}} \left( \frac{x}{2} \right)^{l+\frac{1}{2}} e^{-t} \sum_{k=0}^{\infty} \frac{t^k}{\Gamma(k+l+3/2)} L^{l+\frac{1}{2}}_{k}\left( \frac{x^{2}}{4t} \right) \\
+	L_{n}^{l+\frac{1}{2}}(x) &= \sum_{j=0}^{n} (-1)^{j} \left( \begin{array}{c} n + l +1/2 \\ n - j \end{array} \right) \frac{x^j}{j!} = \sum_{j=0}^{n} (-1)^{j} \frac{ \Gamma(n+l+3/2)}{\Gamma(j+l+3/2) (n-j)!} \frac{x^j}{j!}
+\end{align*}
+Making the ``inspired'' choice $t= \frac{p^{2}}{2 \nu}$, we get
+\begin{multline*}
+	\phi_{n l m}(\vec{p}) = N_{nl} (-i)^{l} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{p^{2}}{2 \nu}} 2^{-l-\frac{1}{2}} \sum_{k=0}^{\infty}  \frac{\left( \frac{p^{2}}{2 \nu} \right)^{k}}{\Gamma(k+l+3/2)} \int \text{d}r \, r^{2+2l} L_{k}^{l+\frac{1}{2}} ( \frac{\nu r^{2}}{2} ) e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) 
+\end{multline*}
+Changing the integration variable $r$ to $x= \nu r^{2}$ gives,
+\begin{multline*}
+	\phi_{n l m}(\vec{p}) = N_{nl} (-i)^{l} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{p^{2}}{2 \nu}} 2^{-l-\frac{3}{2}} \nu^{-l-\frac{3}{2}} \\
+	 \sum_{k=0}^{\infty}  \frac{\left( \frac{p^{2}}{2 \nu} \right)^{k}}{\Gamma(k+l+3/2)} \int \text{d}x \, x^{l+\frac{1}{2}}  e^{-\frac{x}{2}} L_{k}^{l+\frac{1}{2}} \left( x/2 \right) L_{n}^{l+\frac{1}{2}}(x) 
+\end{multline*}
+Using the identity (\texttt{Applied Mathematics Letters 16 (2003) 1131-1136, equation (19)}) \footnote{ Remarks on Some Associated Laguerre Integral Results. \\ http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.99.2040\&rep=rep1\&type=pdf }.
+\begin{align*}
+	\int_{0}^{+\infty} \text{d} x \, x^{\alpha} e^{-\sigma x} L_{n}^{\alpha}(\lambda x) L_{k}^{\alpha}( \sigma x) = \frac{\Gamma(\alpha+n+1)}{\sigma^{\alpha+n+1}} \frac{(\sigma - \lambda)^{n-k}}{(n-k)!} \frac{\lambda^{k}}{k!}
+\end{align*}
+With $\alpha = l+1/2, \sigma = 1/2, \lambda = 1$, we get
+\begin{multline*}
+	\phi_{n l m}(\vec{p}) = N_{nl} (-i)^{l} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{p^{2}}{2 \nu}} 2^{-l-\frac{3}{2}} \nu^{-l-\frac{3}{2}} \\
+	 \sum_{k=0}^{\infty}  \frac{\left( \frac{p^{2}}{2 \nu} \right)^{k}}{\Gamma(k+l+3/2)} \frac{\Gamma(n+l+3/2)}{(1/2)^{n+l+3/2}} \frac{\left(-\frac{1}{2}\right)^{n-k}}{(n-k)!} \frac{1}{k!} \\
+	 = N_{nl} (-i)^{l} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{p^{2}}{2 \nu}} \nu^{-l-\frac{3}{2}} \\
+	 (-1)^{n} \sum_{k=0}^{n} \frac{(-1)^{k}}{k!} \left( \frac{p^{2}}{\nu} \right)^{k} \frac{\Gamma(n+l+3/2)}{(n-k)! \Gamma(k+l+3/2)} \\
+	 = \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu^{l+\frac{3}{2}} \right]^{\frac{1}{2}} (-i)^{l} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{p^{2}}{2 \nu}} \nu^{-l-\frac{3}{2}} (-1)^{n} L_{n}^{l+\frac{1}{2}}(\frac{p^{2}}{\nu})
+\end{multline*}
+Note that we have applied a somewhat dirty trick we truncated the sum $\sum_{k=0}^{\infty} \ldots 1/(n-k)! \ldots$ to $ \sum_{k=0}^{n} \ldots 1/(n-k)! \ldots$. The reasoning is that the factorial of a negative integer diverges to $\pm \infty$. Because the negative integer factorial appears in the denominator for $k>n$ we can truncate the sum to $k=n$. With $\nu' = 1/\nu$ and $(-i)^{l}=i^{-l}$ the final solution becomes,
+\begin{align*}
+	\phi_{n l m}(\vec{p}) =  i^{-l} (-1)^{n} \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu'^{l+\frac{3}{2}} \right]^{\frac{1}{2}} p^{l}  Y_{l m}(\Omega_p) e^{-\frac{\nu' p^{2}}{2}} L_{n}^{l+\frac{1}{2}}(\nu'p^{2})
+\end{align*}
+Which is the expected result except for the phase factor $(-i)^{l} (-1)^{n} = i^{2n+3l}$.
+
+
+

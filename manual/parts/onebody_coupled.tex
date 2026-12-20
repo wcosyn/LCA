@@ -1,0 +1,127 @@
+\section{One body operators acting on coupled states}
+For a one body operator sandwiched between antisymmetric $A$-particle states 
+$\ket{ \alpha_1 \alpha_2 \ldots \alpha_A}$ the following identity is valid,
+\begin{align*}
+	\sum_{i=1}^{A} \braket{ \alpha_1 \alpha_2 \ldots \alpha_A | 
+\hat{\mathcal{O}}_{i} | \alpha_1 \alpha_2 \ldots \alpha_A} = A \braket{ 
+\alpha_1 \alpha_2 \ldots \alpha_A | \hat{\mathcal{O}}_{1} | \alpha_1 \alpha_2 
+\ldots \alpha_A}
+\end{align*}
+In particular for two particles,
+\begin{align*}
+	\sum_{i=1}^{2} \braket{ \alpha_1 \alpha_2 | \hat{\mathcal{O}}_{i} | 
+\alpha_1 \alpha_2} = 2 \braket{ \alpha_1 \alpha_2 | \hat{\mathcal{O}}_{1} | 
+\alpha_1 \alpha_2}
+\end{align*}
+We now investigate how this result changes if we let the one-body operator act 
+on coupled states of two particles. 
+
+First, we look at the rms radius operator $r^2$.  We have
+\begin{equation} 
+O(1)+O(2)=\frac{r_1^2+r_2^2}{A}=\frac{(\vec{R}_{12}+\vec{r}_{12})^2}{2A}+\frac{
+(\vec { R } _ { 12 }-\vec{r}_{12})^2}{2A}=\frac{R^2_{12}+r^2_{12}}{A}\,.
+\end{equation}
+
+
+
+Next, we look at the 
+one-body momentum operator $\hat{n}^{[1],i}_{s_1,t_1}(\vec{p}_1)$. The square 
+brackets $[1]$ denote that this is a one-body operator. The number right next 
+to that $i$ symbolizes which particle it acts on. $s,t$ denote the 
+single-particle spin and isospin projections.
+\begin{align*}
+	\hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) &= 
+\hat{n}^{[1]}_{s_1,t_1}(\vec{p}_1) \otimes \mathbb{1} = \ket{\vec{p}_1 s_1 t_1} 
+\bra{ \vec{p}_1 s_1 t_1} \otimes \sum_{s_2,t_2} \int \text{d}^{3} \, 
+\vec{p}_{2} \ket{ \vec{p}_2 s_2 t_2} \bra{ \vec{p}_2 s_2 t_2} \\
+	\hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) &= \mathbb{1} \otimes 
+\hat{n}^{[1]}_{s_1,t_1}(\vec{p}_1) = \sum_{s_2,t_2} \int \text{d}^{3} \, 
+\vec{p}_{2} \ket{ \vec{p}_2 s_2 t_2} \bra{ \vec{p}_2 s_2 t_2} \otimes \ket{ 
+\vec{p}_1 s_1 t_1} \bra{ \vec{p}_1 s_1 t_1} 
+\end{align*}
+We will try to relate $ \braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) | 
+A'}$ to $ \braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'}$. We will see 
+that the naive expectation that these are equal does not hold. This is caused 
+by the fact that we are sandwiching the one-body operator between 
+\textbf{coupled} states and not single-particle states.
+\begin{multline*}
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| A'} = \braket{ A | 
+\mathbb{1} \otimes \hat{n}^{[1]}_{s_1,t_1}(\vec{p}_1) | A'} = \bra{ A } \left( 
+\sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \ket{ \vec{p}_2 s_2 t_2} \bra{ 
+\vec{p}_2 s_2 t_2} \otimes \ket{ \vec{p}_1 s_1 t_1} \bra{ \vec{p}_1 s_1 t_1} 
+\right) \ket{ A' } \\
+	\propto \sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \int 
+\text{d}^{3} \, \vec{r}_{1} \text{d}^{3} \, \vec{r}_{1}^{\,\prime} \text{d}^{3} 
+\vec{r}_{2} \text{d}^{3} \vec{r}_{2}^{\,\prime} \\
+	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S M_S | 
+\frac{1}{2} s_2 \frac{1}{2} s_1 } \braket{ T M_T | \frac{1}{2} t_2 \frac{1}{2} 
+t_1 } \braket{ \vec{r}_{1} | \vec{p}_{2} } \braket{ \vec{r}_{2} | \vec{p}_{1}} 
+\\
+	\braket{ \vec{r}_{1}^{\,\prime} \vec{r}_{2}^{\,\prime} | 
+\widetilde{A}'} \braket{ \frac{1}{2} s_2 \frac{1}{2} s_1 | S' M_S'} \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T' M_T'} \braket{ \vec{p}_2 | 
+\vec{r}_{1}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{2}^{\,\prime}} \\
+\end{multline*}
+Note that we used $\propto$ instead of the equality sign as we omit the 
+LS-coupling for conciseness. This has no influence on the results. 
+$\widetilde{A}$ symbolizes the coupled state without the spin and isospin part 
+(with the LS-coupling omitted), $\widetilde{A} = \ket{ n l m_l N L M_L}$.  
+Using the identity,
+\begin{align*}
+	\braket{ j_1 m_1, j_2 m_2 | J M } &= (-1)^{j_1 + j_2 - J} \braket{ j_2 
+m_2, j_1 m_1 | J M} 
+\end{align*}
+we get
+\begin{multline*}
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| A'}	\propto 
+\sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \int \text{d}^{3} \, 
+\vec{r}_{1} 
+\text{d}^{3} \, \vec{r}_{1}^{\,\prime} \text{d}^{3} \vec{r}_{2} \text{d}^{3} 
+\vec{r}_{2}^{\,\prime} \\
+	(-1)^{  S + S' + T + T'} \\
+	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S M_S | 
+\frac{1}{2} s_1 \frac{1}{2} s_2 } \braket{ T M_T | \frac{1}{2} t_1 \frac{1}{2} 
+t_2 } \braket{ \vec{r}_{1} | \vec{p}_{2} } \braket{ \vec{r}_{2} | \vec{p}_{1}} 
+\\
+	\braket{ \vec{r}_{1}^{\,\prime} \vec{r}_{2}^{\,\prime} | 
+\widetilde{A}'} \braket{ \frac{1}{2} s_1 \frac{1}{2} s_2 | S' M_S'} \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T' M_T'} \braket{ \vec{p}_2 | 
+\vec{r}_{1}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{2}^{\,\prime}} \\
+\end{multline*}
+The part involving the spatial and momentum coordinates is not so 
+straightforward,
+\begin{align*}
+	\int \text{d}^{3}\,\vec{p}_{2} \braket{ \vec{r}_{1} | \vec{p}_{2} } 
+\braket{ \vec{r}_{2} | \vec{p}_{1}} \braket{ \vec{p}_2 | 
+\vec{r}_{1}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{2}^{\,\prime}} &= 
+\delta( \vec{r}_{1} - \vec{r}_{1}^{\,\prime}) e^{i \vec{p}_{1} \cdot ( 
+\vec{r}_{2} - \vec{r}_{2}^{\,\prime})} \\
+	&= \delta \left( \frac{ \vec{R}_{12} - \vec{r}_{12} - 
+\vec{R}_{12}^{\,\prime} + \vec{r}_{12}^{\,\prime}}{\sqrt{2}} \right) e^{ - i 
+\sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime})}
+\end{align*}
+For $\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} $ we would get,
+\begin{align*}
+	\int \text{d}^{3}\,\vec{p}_{2} \braket{ \vec{r}_{1} | \vec{p}_{1} } 
+\braket{ \vec{r}_{2} | \vec{p}_{2}} \braket{ \vec{p}_2 | 
+\vec{r}_{2}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{1}^{\,\prime}} &= 
+\delta( \vec{r}_{2} - \vec{r}_{2}^{\,\prime}) e^{i \vec{p}_{1} \cdot ( 
+\vec{r}_{1} - \vec{r}_{1}^{\,\prime})} \\
+	&= \delta \left( \frac{ \vec{R}_{12} + \vec{r}_{12} - 
+\vec{R}_{12}^{\,\prime} - \vec{r}_{12}^{\,\prime}}{\sqrt{2}} \right) e^{ i 
+\sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime})}
+\end{align*}
+It is easy to see that the difference between $\braket{ A | 
+\hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} $ and $\braket{ A | 
+\hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) | A'} $ concerning the spatial coordinates 
+is a sign flip of $\vec{r}_{12}$ and $\vec{r}_{12}^{\, \prime}$, which can be 
+intuitively understood. So to summarize,
+\begin{align}
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(p_1) | A'} = (-1)^{S+S'+T+T'} 
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) \left[ ( \vec{r}_{12}, 
+\vec{r}_{12}^{\, \prime} ) \rightarrow ( - \vec{r}_{12}, - \vec{r}_{12}^{\, 
+\prime} ) \right] | A'} 
+	\label{eq:ob_mom_12_relation}
+\end{align}
+Yes I agree that this is terrible notation but it should make the main message 
+clear.

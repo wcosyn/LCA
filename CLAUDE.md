@@ -36,7 +36,7 @@ Executables in `main/` are small single-purpose drivers. **By default they need 
 
 ## Layout
 
-- `include/`, `src/`: library (flat, ~50 classes). `main/`: drivers. `test/`: ad-hoc test programs (not a real test suite, no assertions/ctest). `data/mosh/`: cached Moshinsky brackets `recmosh<n><l><N><L>.dat`. `manual/`: LaTeX manual (`manual.tex`, derivations in Maarten's notation, partly disorganized). `TODO`, `pending_issues.txt`: owner's notes and a long DONE log.
+- `include/`, `src/`: library (flat, ~50 classes). `main/`: drivers. `test/`: ad-hoc test programs (not a real test suite, no assertions/ctest). `data/mosh/`: cached Moshinsky brackets `recmosh<n><l><N><L>.dat`. `manual/`: LaTeX manual (`manual.tex`, derivations in Maarten's notation, partly disorganized; `manual_reorg.tex` + `parts/` is the same text reordered into theory / code guide / thesis errors, with new `parts/new_*.tex`; `pdflatex` twice; original kept, edit the parts when fixing the manual). `TODO`, `pending_issues.txt`: owner's notes and a long DONE log.
 - `results/norms.dat`: only reference output tracked in the repo.
 
 ## Architecture (data flow)

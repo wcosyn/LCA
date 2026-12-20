@@ -117,7 +117,7 @@ Open work, roughly in order of value:
 
 ## 2. Documentation
 - [x] README rewritten (build, drivers and arguments, output files and column conventions, layout, Docker/CI, tests). The manual reorganisation below is still open.
-- Reorganize `manual/`: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
+- [~] Reorganize `manual/` (first step done: `manual/manual_reorg.tex` + `manual/parts/`, original `manual.tex` kept; Part I theory, Part II code guide with class overview, Part III thesis errors/open points). Still to do: type out the Wigner / rms / kinetic energy derivations into Part I; split mixed theory/code sections further; iso-version derivation. Original plan: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
 - [x] Papers index: `docs/LITERATURE.md` (lineage, papers, method references, thesis/manual/code map, spectral-function reading list). Colle's PhD thesis not located.
 
 ## 3. Improvements (suggestions)

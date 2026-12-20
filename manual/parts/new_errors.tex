@@ -1,0 +1,36 @@
+\section{Maartens thesis}
+\label{sec:thesis_errors}
+What we found when comparing the thesis with an independent derivation and with the code. Equation numbers are those of the thesis.
+
+\subsection{Eq.~(D.37), the one-body momentum distribution matrix element}
+The matrix element $\braket{A|\hat{n}^{[1],1}_{t_1}(p_1)|A'}$ is derived again in the section on the one body momentum distribution and compared with (D.37) term by term, the parts that are not in (D.37) are red there.
+In short:
+\begin{itemize}
+\item the sums over $l_p$ and $l_q'$ (the $LS$ coupling of the relative orbital momentum) are missing, a single contribution with $l,l'$ is taken, and these are not necessarily the $l,l'$ of the coupled states $\ket{A}$, $\ket{A'}$;
+\item the sums over $t_2$ and over $m_S$ with their $3j$ symbols are missing, and also a factor $\hat{q}^2$;
+\item if the $LS$ coupling was just left out on purpose, there should \emph{not} be a factor $(-1)^{l+l'+m_j+m_{j'}}$, because that phase comes from the $LS$ coupling $3j$ symbol;
+\item $\Pi_{NL}(P_{12})$ is defined with a different sign, $(-1)^{N+N'}$ is hidden in it.
+\end{itemize}
+The sum over $q$ in (D.37) is incomplete because of this; the code follows the derivation of this manual.
+
+\subsection{Eq.~(C.6)}
+Comparing with an explicit calculation we get $k+1$ arguments in the function where the thesis has $k+3/2$, and an overall factor $2/\sqrt{\pi}$ (item 44 of the \texttt{TODO}). The code does not use the thesis form of this integral, but it has not been checked again against a numerical Hankel transform of the fits, so this is still open.
+
+\subsection{The c.m.\ momentum integral in the code}
+\texttt{density\_ob\_integrand3::add} had a double sum with binomial coefficients and Pochhammer symbols (Eq.~(\ref{eq:cm_mom_integral_code_maarten})) that could not be found in appendix C.2. In the end it is equivalent to the simple form of Eq.~(\ref{eq:cm_mom_integral}), the proof is in the manual, and the code was changed to the short form (30 lines to 10).
+
+\subsection{Smaller things}
+\begin{itemize}
+\item In the code $\braket{S|\vec\sigma_1\cdot\vec\sigma_2|S'}$ is written as $4S-3$ instead of $2S(S+1)-3$. The same for $S=0,1$.
+\item \texttt{ho\_norm(nu,n,l)} was wrong by a factor $\nu^{9/4}$. This is fixed. The two-body results (\texttt{density\_rel}, \texttt{density\_td}, \texttt{density\_angle}) from before the fix are off by $\nu^{9/2}$ in the mean-field and two-body parts.
+\item The table of norms on p.\ 97 of the thesis (item 4 in the \texttt{TODO}) has not been compared. The code reproduces its own stored tables \texttt{results/norms.dat} (hard core) and \texttt{norms\_VMC.dat} exactly, checked by \texttt{test\_norms}.
+\end{itemize}
+
+\section{Open points}
+\begin{itemize}
+\item \textbf{rms radius.} For $N\neq Z$ three versions of the all-nucleon LCA radius (\texttt{rms\_calc}: LCA, LCA2, LCA3) differ at the $10^{-3}$ level. Which one is the definition is not decided. The proton and neutron parts are checked against the $r^2$ moment of the Wigner distribution.
+\item \textbf{Kinetic energy.} The operator (\texttt{kinenergy\_iso\_ob}) is validated against $n(k)$, but the $k$ grid of the drivers (0--4.9 fm$^{-1}$) is too short to get $T$ from $n(k)$, it is about 6\% low for $^4$He.
+\item \textbf{Derivations not yet in the manual}: Wigner distribution, rms, kinetic energy (see the introduction).
+\item \textbf{Obsolete isospin projection.} The end of \texttt{manual.tex} (after \texttt{\textbackslash end\{document\}}) has an old, wrong calculation of the isospin projection with $\vec\tau_1\cdot\vec\tau_2$. It is not in this version. The right one is in Sec.\ ``Isospin projection part''.
+\item \textbf{Spectral function.} Not in the code. A design note is in \texttt{ROADMAP.md}.
+\end{itemize}

@@ -1,0 +1,220 @@
+\subsection{norm\_ob : public operator\_virtual\_ob}
+Here we take a look at the calculation of the norm $\mathcal{N}$ (see 
+Eqs.~(\ref{eq:LCA_norm_one_body}),(\ref{eq:LCA_norm_two_body})) in 
+\texttt{norm\_ob.cpp}.
+Note that this class inherits from \texttt{operator\_virtual\_ob}, declaring 
+general one body member functions.
+\begin{itemize}
+	\item \texttt{norm\_ob::get\_me( Pair )}.
+		This calculates the matrix element \textbf{meanfield} matrix 
+element sum:
+		\begin{equation}
+		\frac{2}{A} \sum_{ A B } \hat{\delta}_{t_1,n_A,l_A,n_B,l_B} 
+C_{\alpha_1 \alpha_2}^{A \dagger} C_{\alpha_1 \alpha_2}^{B} \braket{ A|B} = 
+\frac{2}{A} \sum_{A} \hat{\delta}_{t_1,n_A,l_A} \left| C_{\alpha_1 
+\alpha_2}^{A} \right|^{2}
+		\end{equation}
+		for a specific pair $\ket{\alpha_1 \alpha_2}$ passed trough 
+\texttt{Pair}.
+		It is possible to filter on relative quantum numbers on 
+$n_A,l_A,n_B,l_B$, represented by the operator 
+$\hat{\delta}_{t_1,n_A,l_A,n_B,l_B}$. It selects specific contributions 
+\texttt{nAs,lAs,nBs,lBs} to the sum. A value of $-1$ for these variables is 
+interpreted as ``all values allowed''. Trough the bracket $\braket{ A | B }$ we 
+already have $n_A = n_B := n$, $l_A = l_B := l$.
+		\begin{itemize}
+			\item \texttt{if (nAs > -1 \&\& nBs > -1)}
+				This forces $\texttt{nAs} = \texttt{nBs} = n$. 
+So for $\texttt{nAs} \neq \texttt{nBs}$ we will get $0$.
+			\item \texttt{if (nAs == -1 \&\& nBs > -1)}
+				This forces $\texttt{nBs} = n$. Selecting a 
+specific $n = n_A = n_B$ contribution.
+			\item \texttt{if (nAs > -1 \&\& nBs == -1)}
+				This forces $\texttt{nAs} = n$. Selecting a 
+specific $n = n_A = n_B$ contribution.
+			\item \texttt{if (nAs == -1 \&\& nBs == -1)}
+				This makes no restrictions on $n = n_A = n_B$.
+		\end{itemize}
+		The exact same is valid for $l = l_A = l_B$ and 
+\texttt{lAs},\texttt{lBs}.
+		A few examples (\texttt{nAs,lAs,nBs,lBs}):
+		\begin{itemize}
+			\item (\texttt{-1, 2,-1,-1}) : allow all $n = n_A = 
+n_B$ values. Restriction on $l = l_A = l_B = \texttt{2}$.
+			\item (\texttt{-1, 2,-1, 2}) : allow all $n = n_A = 
+n_B$ values. Restriction on $l = l_A = l_B = \texttt{2}$.
+		\end{itemize}
+	As the unrestricted sum $\sum_{ A B } C_{\alpha_1 \alpha_2}^{A \dagger} 
+C_{\alpha_1 \alpha_2}^{B} \braket {A | B } = \sum_{A} | C^{A}_{\alpha_1 
+\alpha_2}|^{2} $ equals 1, the return value of \texttt{get\_me} (for the 
+unrestricted sum) is,
+	\begin{itemize}
+		\item $\frac{2}{A}$ with no restriction on the isospin ( 
+\texttt{norm\_ob::norm\_ob\_params.t = 0})
+		\item $\frac{2}{A}$ for pp-pairs, $\frac{1}{A}$ for pn-pairs 
+and $0$ for nn-pairs for a proton (\texttt{norm\_ob::norm\_ob\_params.t~=~1})
+		\item $0$ for pp-pairs, $\frac{1}{A}$ for pn-pairs and 
+$\frac{2}{A}$ for nn-pairs for a neutron 
+(\texttt{norm\_ob::norm\_ob\_params.t~=-1})
+	\end{itemize}
+	If we sum over all the pairs $ \sum_{\texttt{pair in pairs}} $ 
+\texttt{norm::ob\_get\_me(pair,...)}, we get
+	\begin{itemize}
+		\item $\frac{A(A-1)}{2} \frac{2}{A} = A-1$ with no restriction 
+on the isospin ( \texttt{norm\_ob::norm\_ob\_params.t~=~0})
+		\item $\frac{Z(Z-1)}{2}\frac{2}{A} + NZ \frac{1}{A} + 
+\frac{N(N-1)}{2} 0 = Z \frac{A-1}{A}$ for a proton 
+(\texttt{norm\_ob::norm\_ob\_params.t~=~1})
+		\item $\frac{Z(Z-1)}{2}0 + NZ \frac{1}{A} + \frac{N(N-1)}{2} 
+\frac{2}{A} = N \frac{A-1}{A}$ for a neutron 
+(\texttt{norm\_ob::norm\_ob\_params.t~=-1})
+	\end{itemize}
+	\todo[inline,caption={}]{
+	\textbf{Open shellness not taken into account here. Must be done 
+somewhere else (higher up)...} \\	
+	For closed shell nuclei everything seems fine. For open shells however 
+we get some strange results. For example $^{27}$Al with $13$ protons and $14$ 
+neutrons has an open $1d\frac{5}{2}$ proton shell. Open-shell nuclei are 
+treated 
+as closed shell but the pairs in the open shells get a weight factor. This 
+weight factor however is \textbf{not} present in the method 
+\texttt{norm::ob\_get\_me(pair,...)}. Hence as $A = 27$ but the closed shell 
+equivalent with $A=28$ causes the number of pairs to be $28\cdot 27 /2$ instead 
+of $ 27 \cdot 26 /2$. We get
+	\begin{itemize}
+	\item $ \frac{ 28 \cdot 27}{2} \frac{2}{27} = 28$ ( 
+\texttt{norm\_ob::norm\_ob\_params.t = 0}) 
+	\item $ \frac{ 14 \cdot 13}{2} \frac{2}{27} + \frac{14 \cdot 14 }{27} = 
+\frac{378}{27} = 14 $ (\texttt{norm\_ob::norm\_ob\_params.t~=~1}) \\
+	\item $ \frac{14 \cdot 14 }{27} + \frac{ 14 \cdot 13}{2} \frac{2}{27} = 
+\frac{378}{27} = 14 $ (\texttt{norm\_ob::norm\_ob\_params.t~=-~1}) \\
+	\end{itemize}
+	
+	WIM: Yes $\rightarrow$ all the normalisations are accounted for in the 
+linkstrenghts (summation over paircoefs) or in the 
+\texttt{operator\_virtual\_ob::sum\_me\_pairs} function for the summation over 
+pairs!
+		}
+	\item \texttt{norm\_ob::get\_me\_corr\_right( Pair )}.
+\end{itemize}
+
+\subsection{ density\_ob\_integrand3 }
+Here we look at the file \texttt{density\_ob\_integrand3}. See section 
+\ref{ssec:cm_mom_integral} for more information. The following integral is 
+calculated,
+\begin{align*}
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
+\chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 k'}(p_1,P_{12}) 
+\end{align*}
+The symbols $\chi_{p,nl}^{l_1 k}(p_1,P_{12})$, $\chi_{q,n'l'}^{l_1 
+k'}(p_1,P_{12})$ are calculated in \texttt{density\_ob\_integrand\_cf}. Hence 
+this integrand takes two \texttt{density\_ob\_integrand\_cf*} pointers. 
+Additionally it takes the parameters, 
+$n,l_p,k,n',l_q',k',p_1,\nu,\texttt{index}$ 
+(\texttt{nA,lA,la,nB,lB,l,k,nu,index} in the code). \texttt{index} corresponds 
+to the power of $P_{12}$ in the integrand. This is because the $\Pi^{*}_{N 
+L}(P_{12}) \Pi_{N' L'}(P_{12})$ are expanded in powers of $P_{12}$, again see 
+\ref{ssec:cm_mom_integral} for more details.
+
+\subsubsection{Alternative approach}
+Here we will investigate an alternative approach of calculating the following 
+integral,
+\begin{align}
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
+\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) 
+\label{eq:alt_approach_start}
+\end{align}
+We will try to perform the integral over $P_{12}$ instead of keeping it last.
+The $\chi$ symbols are defined as,
+\begin{align*}
+	\chi_{p,nl}^{kK}(p_1,P) = \int \text{d} r\, r^{2} f_{p}(r) R_{n l}(r) 
+j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+\end{align*}
+Eq.~(\ref{eq:alt_approach_start}) then becomes,
+\begin{multline*}
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
+\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
+ \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) \\
+ \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
+j_{K}(P_{12} r) 
+ \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+r')  j_{K'}(P_{12} r') \, .
+\end{multline*}
+Expanding $\Pi_{NL}(P) = N_{NL} P^{L} e^{-\frac{\nu' P^{2}}{2}} \sum_{i=0}^{N} 
+a_{NL,i} P^{i}$ and isolating the integral over $P_{12}$ results in,
+\begin{multline*}
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
+\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
+ \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+r')   \\
+  N_{NL} N_{N'L'} \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  a_{N'L',j} 
+ \int \text{d} P_{12} \, P_{12}^{2+L+L'+i+j} e^{-\nu' P_{12}^{2}} j_{K}(P_{12} 
+r) j_{K'}(P_{12} r')
+\end{multline*}
+With $j_{l}(x) = \frac{\sqrt{\pi}}{2} \sum_{k=0}^{\infty} \frac{(-1)^{k}}{k! 
+\Gamma(k+l+3/2)} \left( \frac{x}{2} \right)^{2k+l}$ this results in,
+\begin{multline*}
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
+\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
+ \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+r')   \\
+  N_{NL} N_{N'L'} \frac{ \pi}{4}  \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  
+a_{N'L',j} 
+ \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+K+3/2) \Gamma(s'+K'+3/2)}  
+\left( \frac{r}{2} \right)^{2s+K} \left( \frac{r'}{2} \right)^{2s'+K'} \\
+  \int \text{d} P_{12} \, P_{12}^{2+L+L'+i+j+2s+2s'+K+K'} e^{-\nu' P^{2}} \\
+  = \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+r')   \\
+  N_{NL} N_{N'L'} \frac{ \pi}{4}  \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  
+a_{N'L',j} 
+ \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+K+3/2) \Gamma(s'+K'+3/2)}  
+\left( \frac{r}{2} \right)^{2s+K} \left( \frac{r'}{2} \right)^{2s'+K'} \\
+  \frac{1}{2} \Gamma \left( \frac{3+L+L'+i+j+2s+2s'+K+K'}{2} \right) 
+\nu^{\prime \, \frac{3+L+L'+i+j+2s+2s'+K+K'}{2} }
+\end{multline*}
+\subsection{ density\_ob\_integrand\_cf }
+cf probably stands for correlation function. This class calculates integrals of 
+the form
+\begin{align*}
+F_{p_1}(P) = \int dr r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r 
+p_1\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}}
+\end{align*}
+Where $p$ is the one-body momentum and $P$ is the c.m. momentum. This 
+corresponds with the $\chi$ symbols defined below in Eq.~(\ref{eq:chi}).
+\begin{align*}
+	\chi_{p,nl}^{kK}(p_1,P) = \int \text{d} r\, r^{2} f_{p}(r) R_{n l}(r) 
+j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+\end{align*}
+With  $R_{nl}(r) = N_{nl} \nu^{\frac{l + 3/2}{2}} r^{l} e^{-\nu r^{2} /2} 
+L_{n}^{l+1/2}(\nu r^{2})$ and $ \nu = M_N \omega / \hbar $,
+\begin{align*}
+	\chi_{p,nl}^{kK}(p_1,P) = N_{nl} \nu^{\frac{l + 3/2}{2}} \int \text{d} 
+r\, r^{2+l} f_{p}(r)  e^{-\nu r^{2} /2} L_{n}^{l+1/2}(\nu r^{2}) j_{k}( 
+\sqrt{2} p_1 r)  j_{K}(P r)
+\end{align*}
+Expanding the Generalized-Laguerre polynomials gives,
+\begin{align*}
+	\chi_{p,nl}^{kK}(p_1,P) = N_{nl} \nu^{\frac{l + 3/2}{2}} \sum_{i=0}^{n} 
+a_{nl,i} \int \text{d} r\, r^{2+l} f_{p}(r)  e^{-\nu r^{2} /2}  (\nu r^{2})^{i} 
+j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+\end{align*}
+Changing variables $ r \rightarrow r/\sqrt{\nu}$ gives,
+\begin{align*}
+	\chi_{p,nl}^{kK}(p_1,P) =  N_{nl} \nu^{-\frac{3}{4}} \sum_{i=0}^{n} 
+a_{nl,i} \int \text{d} r\, r^{2+l+2i} f_{p}( \nu^{-\frac{1}{2}} r)  e^{-r^{2} 
+/2} j_{k}( \nu^{-\frac{1}{2}} \sqrt{2} p_1 r)  j_{K}(\nu^{-\frac{1}{2}} P r)
+\end{align*}
+This is exactly what is found in \texttt{density\_ob\_integrand\_cf::integrand} 
+and \\ \texttt{density\_ob\_integrand\_cf::get\_value}.
+The integrals are stored in a map where the key field contains the order of the 
+spherical Bessel functions $k,K$ and is calculated as $100k+K$. It is necessary 
+to assume that $ K < 100$.
+The value field contains a two dimensional vector 
+(\texttt{std::vector<std::vector<double>>}).
+The first dimension (index) corresponds with the power of $r$ in the integrand 
+and ranges from $0$ to $2n+l+2$.
+The second dimension (index) corresponds with the different discretized values 
+of $P$.

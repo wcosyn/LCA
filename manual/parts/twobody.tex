@@ -1,0 +1,28 @@
+\section{Two-body operators}
+We now turn our attention to 2-body operators.
+\subsection{norm\_tb : public operator\_virtual}
+Here we take a look at the calculation of the 2-body norm (Eq.~(\ref{eq:LCA_norm_two_body}).
+\texttt{norm\_tb::get\_me} seems to return 
+\begin{align*}
+	\frac{2}{A(A-1)}\sum_{AB} C_{\alpha_1,\alpha_2}^{A\,\dagger} C_{\alpha_1,\alpha_2}^{B} \hat{\delta}_{\alpha_1,\alpha_2}^{A,B}
+\end{align*}
+Whereby the $\hat{\delta}$ operator denotes to possibility to isolate the contributions from specific quantum numbers $n_{\alpha_1} l_{\alpha_1} n_{\alpha_2} l_{\alpha_2} S T$. ($S_{A} = S_{B}$ and $T_{A} = T_{B}$).
+The function \texttt{norm\_tb::sum\_me} inherited from \texttt{operator\_virtual::sum\_me} sums the function \texttt{norm\_tb::get\_me} over the pairs resulting in,
+\begin{align*}
+	\frac{2}{A(A-1)} \sum_{\alpha_1,\alpha_2} \sum_{AB} C_{\alpha_1,\alpha_2}^{A\,\dagger} C_{\alpha_1,\alpha_2}^{B} \hat{\delta}_{\alpha_1,\alpha_2}^{A,B}
+\end{align*}
+In the case of $\hat{\delta}_{\alpha_1,\alpha_2}^{A,B} \equiv 1$ this expression is equal to $ \frac{2}{A(A-1)} \frac{A(A-1)}{2} = 1$.
+
+\texttt{norm\_tb::sum\_me\_corr\_coefs} is inherited from \texttt{operator\_virtual::sum\_me\_corr\_coefs}.
+It performs the summation of Eq.~(\ref{eq:LCA_norm_two_body}, iterating over the \texttt{paircoefs} (a \texttt{paircoef} contains information about the states $\ket{\alpha_1,\alpha_2},\ket{A}$, the coefficient $ C_{\alpha_1,\alpha_2}^{A}= \braket{A | \alpha_1,\alpha_2}$ and all the coupled states $\ket{B}$ with non-zero overlap).
+First the iteration is started over all the \texttt{paircoef}s in a nucleus, then a nested iteration is done to access the coupled states (\texttt{paircoef}s) with non-zero overlap.
+The effect of the correlation operators is calculated with the functions,
+\begin{verbatim}
+    norm_tb::get_me_corr_left
+    norm_tb::get_me_corr_right
+    norm_tb::get_me_corr_both
+\end{verbatim}
+representing the correlation-operator terms $\hat{\wr}^{\dagger}$, $\hat{\wr}$ and $\hat{\wr}^{\dagger} \hat{\wr}$.
+
+
+

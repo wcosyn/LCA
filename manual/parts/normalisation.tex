@@ -1,0 +1,92 @@
+\section{Normalisation}
+Since it sometimes is a bit of a headache keeping track of certain 
+normalisations in various parts of the code.  Here is a (partial, so far have 
+checked one-body operators and the nucleus/pair related classes) overview:
+
+\begin{itemize}
+ \item A \texttt{Pair} object has a \texttt{fnorm} attribute, this is $<1$ 
+for a pair where at least one of the nucleons originates from a partially 
+filled shell.  This is a \textbf{probability} so should only be used to 
+multiply diagonal matrix elements for instance.  If used for a pair bra or ket, 
+take the square root of this number!!!!  In practice, only diagonal pair matrix 
+elements occur, so the norm is sufficient.
+
+\item The various \texttt{Pair:getRelPair()} functions are normalized to the 
+above mentioned norm.  Ok, since we are dealing with diagonal contributions.
+
+\item For a Pair object, when getting the expension coefficients to the coupled 
+states using \texttt{Pair::getCoeff}, the third argument of the function 
+returns the \textbf{square root} of the \texttt{fnorm} variable.  So this is a 
+number that can be used to multiply the pair bra or ket.
+In the new version of the code, this function has been deprecated, since only 
+diagonal pair matrix elements occur and we can do everything with the 
+norm itself.
+
+\item In the \texttt{Nucleus} classes, the map with the coupled states and link 
+strenghts has the normalisations for partially filled shells taken into account 
+in the value of the links.  So if one computes matrix elements by iterating 
+over Paircoefs, everything should be ok norm-wise.
+
+\item If one iterates over the pairs vector in a \texttt{Nucleus} object, 
+partially filled shells are not automatically taken care of and one should 
+weigh the sum with the fnorm attribute of each pair!
+
+\item The various \texttt{Nucleus::getRellPair} functions are normalized to the 
+total number of pairs possible in that certain nucleus ($A(A-1)/2$ for 
+\texttt{Nucleusall}, $NZ$ for \texttt{Nucleusnp} etc.).  Normalisations of 
+partially filled shells are accounted for by the calls to the 
+\texttt{Pair:getRelPair()} functions.
+
+\item The extra factor $1/(A-1)$ in 
+\texttt{operator\_virtual\_ob::sum\_me\_pairs} 
+and \texttt{operator\_virtual\_ob::sum\_me\_coefs} originates from writing the 
+one-body operator as a two body one
+\begin{equation}
+ \frac{1}{A-1}\sum_{i<j=1}^A O(i)+O(j) = \frac{1}{A-1} [\sum_{i} (A-i) 
+O(i)+\sum_j (j-1)O(j)] = \sum_i O(i)\,.
+\end{equation}
+This is not needed in the correlated part as there the correlation functions 
+already make the operator a two-body one.
+When writing the sum $\sum_{i<j}O(i,j)$ as $\frac{A(A-1)}{2} O(1,2)$ due to the 
+symmetry in the Slater determinants + correlation function, the 2 in the 
+denominator ends up in the normalisation of the nas states, a $1/\sqrt{2}$ for 
+the bra and ket.
+
+\item For the normalisation, when iterating over pairs, the partially filled 
+normalisations are accounted for in the \texttt{sum\_xxx} functions provided in 
+the base class \texttt{operator\_virtual\_ob}.
+\item For the OBMD, since it doesn't use the  \texttt{operator\_virtual\_ob} 
+sum functions, the normalisations are accounted for at the end of all the 
+\text{get\_me\_xxx} functions when calling the com integrands 
+\texttt{density\_ob\_integrand3::add} functions.
+
+\item When computing LCA matrix elements, it is important to divide by the 
+appropriate correlated norm.  This can be done with the \texttt{norm} argument 
+in the constructors of the relevant $N$-body operator classes.  When 
+considering isospin dependent quantities (for instance proton and neutron 
+densities) care should be taken how to normalize these quantities.  The correct 
+way is to also calculate the same isospin depedent norm as the operator in the 
+nominator.  And not take the total LCA norm and for a proton quantitiy take 
+$Z/A$ of this number.  For $N=Z$ nuclei this does not make a difference but for 
+asymmetric nuclei it does.  In the latter approach this means that proton and 
+neutron densities are not normalized to $Z, N$ resp. any more.  In the first 
+approach this is still valid (up to truncation errors in the expansions in the 
+algorithm).  
+
+The way this is done in the \texttt{\_iso\_} classes is that results are stored in \texttt{IsoMatrixElement} objects.  These are basically four component vectors with elements corresponding to certain isospin contributions :
+
+\begin{tabular}{cccc}
+0&1&2&3\\
+\hline
+pp&nn&p(n)&n(p)
+\end{tabular}
+\quad where the first nucleon is the one the operator acts on.  Basic operations for vectors (sum, difference, element-wise multiplication and division) are implemented.  \texttt{GetValue(x)} also returns the proton (pp + p(n)) [$x=4$] and neutron (nn+n(p)) [$x=5$] as well as total contribution (sum of all 4 elements) [$x=6$].  For matrix elements calculated in the \texttt{\_iso\_} classes this means that the end result is a four component vector where each of the four individual pieces have been correctly normalised.  The total result is then obtained by \texttt{GetValue(6)}, or the individual proton/neutron pieces by \texttt{GetValue(4),GetValue(5)} rescaled with appropriate $A/Z, A/N$ factors to account of the overall normalisation of the operator.  These would be the ``LCA3'' results in \texttt{rms\_calc} for instance.  
+
+To recover old normalisation results using the new \texttt{\_iso\_} classes, we have to do a bit of extra legwork.  First we recover the \textbf{unnormalized} result by taking out the normalisation by the denominator by multiplying with the ``norm'' \texttt{IsoMatrixElement} object (this is a component-wise multiplication), then we take the total result (summing all components using \texttt{GetValue(6)}) and divide by the total norm value.  These would be the ``LCA2'' results.  For the invidual proton and neutron contributions, the results are then obtained by taking the relevant (proton or neutron) components of the \textbf{unrenormalized} result, dividing by the \textbf{total} norm and then scaling by an appropriate $A/Z,A/N$ factor.
+
+Lastly, the ``LCA1'' results are a bit in between, as the individual proton and neutron contributions are normalized correctly (but the pp, p(n) or nn, n(p) within are not.  Again this is done by taking the \textbf{unrenormalized} result but now dividing it by the appropriate proton and neutron piece only of the norm.  
+
+Note that for the IPM results we also need to work with the unrenormalized vector as in the IPM the denominator is 1 of course.
+
+\end{itemize}
+
