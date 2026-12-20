@@ -52,15 +52,15 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
 
     // LA+LB+2*NA+2*NB+1 is maximum power in P
     const size_t size = LA+LB+2*NA+2*NB+1;
-    IntegralMap::iterator it1 = mapint.find( key );
-    if( it1 == mapint.end() ) {
+    doi3_struct* entry = mapint.find( key );
+    if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
         doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
-        it1= mapint.insert( std::make_pair( key, key_struct ) ).first;
-    } else if( it1->second.pow_values.size() < size ) {
-        it1->second.pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
+        entry= &mapint.insert( key, key_struct );
+    } else if( entry->pow_values.size() < size ) {
+        entry->pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
     }
-    std::vector< IsoMatrixElement >& key_vector = it1->second.pow_values;
+    std::vector< IsoMatrixElement >& key_vector = entry->pow_values;
 
     //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
@@ -86,13 +86,13 @@ void density_iso_ob_integrand3::merge()
     buckets.push_back( IntegralMap() ); // swap in the overflow container as a last bucket
     buckets.back().swap( overflow );
     for( size_t b= 0; b < buckets.size(); b++ ) {
-        for( IntegralMap::iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
-            IntegralMap::iterator target = mapintegrals.find( it->first );
-            if( target == mapintegrals.end() ) {
-                mapintegrals.insert( *it );
+        for( IntegralMap::const_iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
+            doi3_struct* target = mapintegrals.find( it->key );
+            if( !target ) {
+                mapintegrals.insert( it->key, it->value );
             } else {
-                std::vector< IsoMatrixElement >& dst = target->second.pow_values;
-                const std::vector< IsoMatrixElement >& src = it->second.pow_values;
+                std::vector< IsoMatrixElement >& dst = target->pow_values;
+                const std::vector< IsoMatrixElement >& src = it->value.pow_values;
                 if( dst.size() < src.size() ) {
                     dst.resize( src.size(), IsoMatrixElement(0.,0.,0.,0.) );
                 }
@@ -104,6 +104,7 @@ void density_iso_ob_integrand3::merge()
         buckets[b].clear();
     }
     buckets.pop_back();
+    mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
     merged= true;
 }
 
@@ -114,7 +115,7 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
     merge();
 
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
-        const doi3_struct& integral= it->second;
+        const doi3_struct& integral= it->value;
 
         int n1= integral.n1;
         int l1= integral.l1;

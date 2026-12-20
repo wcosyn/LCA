@@ -1,6 +1,7 @@
 #ifndef WIGNER_ISO_OB_INT3_H
 #define WIGNER_ISO_OB_INT3_H
 
+#include "flat_key_map.h"
 #include "wavefunctionp.h"
 #include "density_ob_integrand_cf.h"
 #include <map>
@@ -156,7 +157,7 @@ private:
     /// Key of an integral: nA, lA, la, nB, lB, l, k, q (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
     /// Containers of the integrals
-    typedef std::map< Key, doi3_struct > IntegralMap;
+    typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
 
     /// Move the per-thread containers into mapintegrals (idempotent, thread safe)
     void merge();

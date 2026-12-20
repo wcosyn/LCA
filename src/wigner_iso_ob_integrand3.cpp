@@ -58,14 +58,14 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     // (LA+2NA)*(LB+2NB) is the maximum power in P
     const size_t sizeA = LA+2*NA+1;
     const size_t sizeB = LB+2*NB+1;
-    IntegralMap::iterator it1 = mapint.find( key );
-    if( it1 == mapint.end() ) {
+    doi3_struct* entry = mapint.find( key );
+    if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
         doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ) };
-        it1= mapint.insert( std::make_pair( key, key_struct ) ).first;
+        entry= &mapint.insert( key, key_struct );
     } else {
         // resize the integral values if they are not big enough (other pair coefficients of the same key can have larger N, L)
-        std::vector< std::vector<IsoMatrixElement> >& pv = it1->second.pow_values;
+        std::vector< std::vector<IsoMatrixElement> >& pv = entry->pow_values;
         if( pv.size() < sizeA ) {
             pv.resize( sizeA );
         }
@@ -75,7 +75,7 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
             }
         }
     }
-    std::vector< std::vector<IsoMatrixElement> >& key_vector = it1->second.pow_values;
+    std::vector< std::vector<IsoMatrixElement> >& key_vector = entry->pow_values;
 
     //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
@@ -101,13 +101,13 @@ void wigner_iso_ob_integrand3::merge()
     buckets.push_back( IntegralMap() ); // swap in the overflow container as a last bucket
     buckets.back().swap( overflow );
     for( size_t b= 0; b < buckets.size(); b++ ) {
-        for( IntegralMap::iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
-            IntegralMap::iterator target = mapintegrals.find( it->first );
-            if( target == mapintegrals.end() ) {
-                mapintegrals.insert( *it );
+        for( IntegralMap::const_iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
+            doi3_struct* target = mapintegrals.find( it->key );
+            if( !target ) {
+                mapintegrals.insert( it->key, it->value );
             } else {
-                std::vector< std::vector<IsoMatrixElement> >& dst = target->second.pow_values;
-                const std::vector< std::vector<IsoMatrixElement> >& src = it->second.pow_values;
+                std::vector< std::vector<IsoMatrixElement> >& dst = target->pow_values;
+                const std::vector< std::vector<IsoMatrixElement> >& src = it->value.pow_values;
                 if( dst.size() < src.size() ) {
                     dst.resize( src.size() );
                 }
@@ -124,6 +124,7 @@ void wigner_iso_ob_integrand3::merge()
         buckets[b].clear();
     }
     buckets.pop_back();
+    mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
     merged= true;
 }
 
@@ -135,7 +136,7 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
     const double r_dimless= r*sqrt(nu);
     const double nu32= pow(sqrt(nu),3.);
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
-        const doi3_struct& integral= it->second;
+        const doi3_struct& integral= it->value;
         const vector< vector<IsoMatrixElement> >& key_vector = integral.pow_values;
 
         // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
