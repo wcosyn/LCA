@@ -1,0 +1,17 @@
+\section{Nucleus}
+\subsection{shell.h}
+This class contains the quantum number of a shell $nlj$. It has two (proton \& neutron) static arrays containing all the shells.
+\begin{verbatim}
+	shellsN = [ Shell(n1,l1,j1), Shell(n2,l2,j2), ... ]
+	shellsP = [ Shell(n1,l1,j1), Shell(n2,l2,j2), ... ]
+\end{verbatim}
+These two arrays are initialised and deleted by the static methods \texttt{Shell::initialiseShells}, \texttt{Shell::deleteShells}.
+
+\subsection{nucleus.h}
+First important method here is \texttt{Nucleus::makePairs}. Note that this relies on overloaded virtual functions to function. It iterates over the quantum numbers, $n_1 l_1 j_1 m_{j_1}, n_2 l_2 j_2 m_{j_2}$ and makes a pair for each of these combinations: \texttt{Pair::Pair(mosh,n1,l1,j1,mj1,t1,n2,l2,j2,mj2,t2)}. \texttt{mosh} is the return value of \texttt{RecMosh::createRecMosh(n1,l1,n2,l2,inputdir,outputdir)}, being a \texttt{RecMosh} object. The moshinsky brackets $\braket{n_1 l_1 n_2 l_2; \Lambda | n l N L ; \Lambda}$ can be accessed by calling \texttt{RecMosh::getCoefficient(n,l,N,L,Lambda)}.
+Open shells are taken care of by calculating a open shell correction factor and applying it to the pair via \texttt{Pair::setfnorm(factor)}.
+
+Once the pairs (\texttt{Pair::Pair}) are generated we can generate a 
+
+
+

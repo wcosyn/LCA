@@ -10,7 +10,7 @@ spin-isospin correlation operators, expanded to low order. Per isospin channel (
 
 The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and restyled and extended by Wim Cosyn. The `_iso_`
 classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
-`manual/manual.pdf` (partly disorganised; the thesis has known errors, see `CLAUDE.md`). Plans: `ROADMAP.md`.
+`manual/manual.pdf` (partly disorganised; a reorganised version in theory / code guide / thesis errors is `manual/manual_reorg.pdf`; the thesis has known errors, see `CLAUDE.md`). Plans: `ROADMAP.md`.
 
 ## 1. Build
 

@@ -1,0 +1,63 @@
+\section{Overview of the classes}
+\label{sec:classes}
+Everything is in \texttt{include/} and \texttt{src/}. All of \texttt{src/} except the \texttt{main*.cpp} files goes in the shared library \texttt{libnmd}; the executables are in \texttt{main/}.
+The data flows in the following order.
+
+\begin{enumerate}
+\item \texttt{Shell}, \texttt{Nucleus}: fill the HO shells for given $A$ and $Z$. The subclasses \texttt{NucleusAll}, \texttt{NucleusNN}, \texttt{NucleusNP}, \texttt{NucleusPP} make the pairs for one isospin selection, \texttt{NucleusIso} makes all of them at once (see below).
+\item \texttt{Pair}: two coupled single-particle states $\ket{\alpha_1\alpha_2}$. \texttt{Newcoef}/\texttt{Paircoef} (and \texttt{IsoPaircoef}) are the same pair written in relative $(n,l)$ and c.m.\ $(N,L)$ quantum numbers, this needs the Moshinsky brackets (\texttt{RecMosh}, cached in \texttt{data/mosh}).
+Pairs that give the same coefficient are merged, so a matrix element is calculated only once.
+Partially filled shells go through \texttt{Pair::setfnorm}.
+\item Links: \texttt{Isolinkstrength} tells how strongly two coefficients are connected. The iso version carries four numbers (pp, nn, np, pn), so one pass gives all isospin channels.
+\item Operators (\texttt{operator\_virtual*}): the abstract classes have \texttt{sum\_me\_pairs}, \texttt{sum\_me\_coefs}, \texttt{sum\_me\_corr} (mean-field and correlated parts).
+The concrete ones are in Table~\ref{tab:operators}.
+\item Correlation functions: \texttt{correlation\_functions.h} (central, hard-core or VMC fit, tensor, spin-isospin), with the power expansion coefficients (\texttt{get\_central\_pow} etc.). \texttt{fitcode} fits the parameters.
+\item Integrals: the \texttt{density\_*\_integrand*} classes do the radial integrals with GSL or a fixed Gauss-Legendre rule, \texttt{speedy.h} holds the interpolation tables, \texttt{threej.h} the stored $3j$ symbols.
+\end{enumerate}
+
+\begin{table}
+\centering
+\begin{tabular}{l | l | l}
+quantity & old (pair based) & iso version \\ \hline
+norm & \texttt{norm\_ob} & \texttt{norm\_iso\_ob} \\
+momentum distribution & \texttt{density\_ob3} & \texttt{density\_iso\_ob3} \\
+Wigner distribution & --- & \texttt{wigner\_iso\_ob3} \\
+rms radius ($r^2$) & \texttt{rms\_ob} & \texttt{rms\_iso\_ob} \\
+kinetic energy & \texttt{kinenergy\_ob} & \texttt{kinenergy\_iso\_ob} \\
+two-body norm & \texttt{norm\_tb} & --- \\
+two-body distributions & \texttt{density\_rel}, \texttt{density\_td} & --- \\
+\end{tabular}
+\caption{Operators. The drivers \texttt{obmd}, \texttt{obwd}, \texttt{normob\_iso}, \texttt{rms\_iso}, \texttt{pairs}, \texttt{tbmd\_rel} use these classes, see the README for the arguments.}
+\label{tab:operators}
+\end{table}
+
+\subsection{The iso version}
+The classes with \texttt{iso} in the name are Wims version. The old code makes one run per isospin selection (all, p, n, pp, nn, np).
+In the iso version a matrix element is an \texttt{IsoMatrixElement}, four numbers for pp, nn, np and pn, and one pass over the pairs gives all channels.
+The correlated part is \emph{not} diagonal in $T$ (the spin-isospin and tensor operators change $T$), so one cannot assume $T=T'$. The $pp$ and $nn$ channels are symmetric, so the keys of the \texttt{IsoPaircoef} use $|M_T|$.
+The output is normalised per isospin channel (the norm of the same correlation set is used; \texttt{norm\_ob(nuc, c, t, s)}).
+The factor $1/(A-1)$ at the end of the \texttt{sum\_me\_*} functions comes from computing $\hat{O}(1)+\hat{O}(2)$ (the norm uses an explicit 2).
+For nuclei with $Z=1$ or $N=1$ there are no pp or nn pairs, the norm of that channel is a placeholder (mean field 1, correlated 0).
+
+\subsection{Terms of the LCA operator in the code}
+The effective operator of Eq.~(8)--(12) of arXiv:1405.3814 has the parts $\hat{\Omega}^{[1]}$, $\hat{\Omega}^{[1],l}$ and its hermitian conjugate, and $\hat{\Omega}^{[1],q}$. In \texttt{density\_iso\_ob3}, \texttt{wigner\_iso\_ob3} and the other operators these are:
+\begin{center}
+\begin{tabular}{l | l}
+\texttt{get\_me} & mean field, $\hat{\Omega}^{[1]}$ \\
+\texttt{get\_me\_corr\_left} / \texttt{\_right} & linear terms, $\hat{\Omega}^{[1],l\dagger}$ / $\hat{\Omega}^{[1],l}$ \\
+\texttt{get\_me\_corr\_both} & quadratic term, $\hat{\Omega}^{[1],q}$ \\
+\end{tabular}
+\end{center}
+Careful with the argument order: the linear terms in \texttt{density\_iso\_ob3} are assembled as \texttt{get(cf\_corr, cf0)} (correlated set first), \texttt{wigner\_iso\_ob3} has the opposite convention, \texttt{get(r, cf0, cf\_corr)}.
+
+\subsection{Integrals and speed}
+The correlation functions are Hankel transformed in \texttt{density\_ob\_integrand\_cf} with a fixed composite Gauss-Legendre rule (\texttt{integration::cf\_fixed}). The old adaptive version is \texttt{calculate\_adaptive} and is only kept as a reference, it is noisy where the exact value is very small (see Sec.~\ref{ssec:heavy} and the figures there).
+The radial integrals over $P$ in \texttt{density\_iso\_ob\_integrand3} and \texttt{wigner\_iso\_ob\_integrand3} are Gauss-Legendre per cell of the linearly interpolated $P$ grid (\texttt{integration::obmd\_fixed}, \texttt{wigner\_fixed}). The tolerances are in \texttt{include/integration\_params.h}.
+The $3j$ symbols are in a dense table per OpenMP thread (\texttt{threej::local()}); in the hot loops the handle is fetched once.
+The \texttt{add()} methods of the integrands are lock-free (one container per thread, merged in the first \texttt{get}); never call \texttt{add} while another thread calls \texttt{get}.
+Use \texttt{lca::sph\_bessel\_jl} (\texttt{include/sphbessel.h}) and not \texttt{gsl\_sf\_bessel\_jl} in hot code.
+The numbers in Sec.~\ref{sec:optim_old} below (the $3j$ counts) are from Maartens version and are only useful to see how the cost grows with $A$.
+Timings of the current code are in the README and \texttt{CLAUDE.md}.
+
+\subsection{Units}
+fm and fm$^{-1}$ in the outputs. Inside several functions quantities are dimensionless and rescaled with $\nu$. The HO parameter is $\nu = 938\,\hbar\omega/(197.327)^2$ fm$^{-2}$ with $\hbar\omega = aA^{-1/3} - bA^{-2/3}$, $a=45$, $b=25$ MeV by default (the code uses $938.0$ MeV for $m_N$, see Sec.~\ref{sec:def}). The kinetic energy uses $\hbar^2/2m = 20.7498$ MeV fm$^2$.

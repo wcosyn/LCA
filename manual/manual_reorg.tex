@@ -1,0 +1,74 @@
+\documentclass[10pt]{article}
+
+\usepackage{a4wide}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{braket}
+\usepackage{todonotes}
+\usepackage{bbold}
+\usepackage{multicol}
+\usepackage{dsfont}
+%\usepackage[bookmarks,colorlinks=true,linkcolor=blue,urlcolor=black,bookmarksopen=true,bookmarksdepth=2]{hyperref}
+\usepackage[bookmarks]{hyperref}
+\setlength{\parindent}{0pt}
+
+\def\threej#1{\inthreej(#1)}
+\def\inthreej(#1,#2,#3,#4,#5,#6){\begin{pmatrix}#1 & #2 & #3 \\ #4 & #5 & #6 \end{pmatrix}}
+
+\def\cgcthreej#1{\incgcthreej(#1)}
+\def\incgcthreej(#1,#2,#3,#4,#5,#6){ (-1)^{#1-#2+#6} \sqrt{ 2 #3 + 1 } \begin{pmatrix}#1 & #2 & #3 \\ #4 & #5 & -#6 \end{pmatrix}}
+
+\def\sixj#1{\insixj(#1)}
+\def\insixj(#1,#2,#3,#4,#5,#6){\begin{Bmatrix}#1 & #2 & #3 \\ #4 & #5 & #6 \end{Bmatrix}} 
+
+\begin{document}
+
+\rule{\textwidth}{2pt} \\ [-0.8\baselineskip]
+\rule{\textwidth}{1pt}
+\begin{center}
+{\Huge \textsc{LCA CODE MANUAL}} \\
+\vspace{10pt}
+\textsc{ -- Written by Camille Colle -- }\\
+\textsc{ -- Maintained and updated by Wim Cosyn since Dec 2017 -- }\\
+\textsc{ -- Reorganised version, the original is \texttt{manual.tex} -- }
+\end{center}
+\rule{\textwidth}{1pt} \\ [-0.75\baselineskip]
+\rule{\textwidth}{2pt} \\ [2\baselineskip]
+
+\tableofcontents
+
+\input{parts/new_intro}
+
+\part{Theory}
+\input{parts/definitions}
+\input{parts/momdistr}
+\input{parts/normalisation}
+\input{parts/matrixelements}
+\input{parts/matrixelements_bis_theory}
+\input{parts/onebody_coupled}
+\input{parts/onebody_momdistr}
+\input{parts/ft_ho}
+
+\part{Code guide}
+\input{parts/codetipz}
+\input{parts/new_classes}
+\input{parts/nucleus}
+\input{parts/pair}
+\section{Matrix elements in the code}
+\input{parts/matrixelements_bis_code}
+\input{parts/twobody}
+\input{parts/optimizing}
+
+\part{Thesis errors and open points}
+\input{parts/new_errors}
+
+\begin{thebibliography}{10}
+
+\bibitem{phdthesis_mvanhalst}
+M.~Vanhalst
+\newblock PhD thesis
+
+\end{thebibliography}
+
+\end{document}

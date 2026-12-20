@@ -1,0 +1,113 @@
+\section{Optimizing code}
+\label{sec:optim_old}
+
+\subsection{one-body momentum distributions}
+In this section we discuss the performance and optimization of the code for the calculation of one-body momentum distributions.
+
+Using \texttt{valgrind --tool=callgrind} it has been established that for light nuclei the majority of the cpu time is invested into calculating the one-dimensional integrals. For medium to heavy nuclei ($ A \gtrapprox 20$) the load shifts towards the evaluation of the $3j$ coefficients. In Maartens implementation an efficient storage scheme is used, described in \texttt{SIAM J. SCI. COMPUT. 25, No 4 pp 1416,J.Rasch and A.c.h. Yu}.
+This scheme exploits different symmetry properties of the $3j$ symbols.
+The evaluation of each $3j$ symbol requires the calculation of the index used to access the value of the $3j$ coefficient.
+As several symmetry operations are done this can become quite cpu-intensive as the $3j$'s are evaluated a lot (see table~\ref{tab:ob_num_3j_evals}).
+
+\begin{table}
+\centering
+\begin{tabular}{r | r}
+nucleus & \# $3j$ evaluations \\ \hline
+$^{4}$He  &         39 372 \\
+$^{12}$C  &     24 683 830 \\
+$^{27}$Al &  1 728 227 422 \\
+$^{40}$Ca &  1 937 280 216 \\
+$^{56}$Fe & 50 136 361 455
+\end{tabular}
+\caption{The number of $3j$ evaluations in the calculation of the one-body momentum distribution.
+Going much higher in this table is difficult. Logging the number of $3j$ calls slows down the calculations considerably.
+}
+\label{tab:ob_num_3j_evals}
+\end{table}
+
+Here, we discuss the attempt to improve the speed of the one-body momentum distribution calculations.
+As the computation is only $3j$-heavy for heavy nuclei, the testing of the optimizations has to be done for those. This makes this process somewhat slow.
+
+In order to improve computation speed while sacrificing some memory efficiency an \texttt{std::unordered\_map} is used to store the $3j$ coefficients. This is a ``hashmap''. The $3j$s are hashed and mapped to an index in the map.
+In this case it is imperative that the hash keys, given $j_1,j_2,j_3,m_1,m_2,m_3$ of the $3j$ coefficient, can be generated fast, while minimizing hash collisions.
+
+
+
+This issue can be investigated by counting the number of elements in each ``bucket'' of the hash map.
+Elements in the same bucket have the same hash key (and are therefore in hash collision).
+For a perfect hash key the number of elements in each bucket is 0 (empty) or 1.
+With the following hash key\footnote{Several other ``more advanced'' hash-key generation algorithms have been tested but this simple one was found to be the best}, it is established that the number of hash collisions is limited to acceptable amounts,
+\begin{verbatim}
+	(t.two_j1 << 24) ^ (t.two_j2 << 18) ^ (t.two_j3 << 12) ^ (t.two_m1 << 6) ^ t.two_m2;
+\end{verbatim}
+$2 m_3$ is not used as it is guaranteed that $m_1+m_2+m_3=0$ before storing/requesting the $3j$ coefficient.
+Each value of $j_1,j_2,j_3,m_1,m_2$ shifted in multiples of $6$ bits to the left.
+This is done to stay within $32$ bits for the key ($5 \times 6 = 30$).
+It is expected that for $2j_{\text{max}} < 2^{6} = 64$ this hash key will perform well.
+The XOR operator $\hat{}$ is used instead of the $+$ operator solely because of a small, but noticeable, speed gain.
+
+It is established that the memory usage of the hashmap is less than or comparable to that of the previous storage scheme up to $A \approx 60$.
+For heavy nuclei the memory usage becomes significantly large, for example, $\approx$1 Gb for $^{142}$Nd up to $\approx$3 Gb for $^{208}$Pb. However a large fraction of this is not due to the growing hashmap.
+
+The speed comparison is shown in table~\ref{tab:speed_comp}.
+
+\begin{table}
+\centering
+\begin{tabular}{c | c}
+nucleus & speedup $\frac{\text{old time}}{\text{new time}}$ \\ \hline
+$^{12}$C   & 1.00 \\
+$^{27}$Al  & 1.21 \\
+$^{40}$Ca  & 1.04 \\
+$^{48}$Ca  & 1.06 \\
+$^{56}$Fe  & 1.39 \\
+$^{124}$Xe & 2.30 \\
+$^{142}$Nd & 2.81   
+\end{tabular}
+\caption{This table shows the speedup of the one-body momentum distributions when the hash map is used to store the $3j$ coefficients.}
+\label{tab:speed_comp}
+\end{table}
+
+
+\begin{figure}
+\centering
+\includegraphics[width=0.45\textwidth]{figures/threej_map_buckets_12C.pdf}
+\includegraphics[width=0.45\textwidth]{figures/threej_map_buckets_56Fe.pdf}
+\includegraphics[width=0.45\textwidth]{figures/threej_map_buckets_124Xe.pdf}
+\includegraphics[width=0.45\textwidth]{figures/threej_map_buckets_142Nd.pdf}
+\caption{An overview of the hash map ``buckets''. For $^{12}$C the collision rate is $80\%$, dropping to $60\%$ for $^{56}$Fe, $54\%$ for $^{124}$Xe and $50\%$ for $^{142}$Nd. Given that the collision rate drops when the mass number is increased, with the bucket sizes remaining small, combined with the fact that the number of buckets drops very fast for increasing bucket size, leads to the conclusion that the chosen hash key performs excellent.}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/threej_evals_12C.pdf}
+\includegraphics[width=\textwidth]{figures/threej_evals_56Fe.pdf}
+\caption{The number of $3j$ coefficients in function of how many times they are evaluated. Note that both axes are logarithmic. For example, the first bar in both figures represent the number of $3j$ coefficients that have been evaluated twice.}
+\end{figure}
+
+\subsection{Heavy nuclei}
+\label{ssec:heavy}
+
+The one-body momentum distributions for heavy nuclei gets very noisy tails.
+After extensive research it appeared that increasing integration precision
+in \texttt{density\_ob\_integrand\_cf::calculate} softens this problem as shown in
+figure~\ref{fig:ob_bad_tails}.
+
+\todo[inline]{
+The time the code takes to complete is dominated by the highest $l$-value
+of the single-particle orbitals.
+The main reason I have not yet been able to calculate $^{208}$Pb is because the 
+valence shell has $l=6$ (for particle numbers above $112$).
+$^{208}$Pb has 126 neutrons, meaning the $l=6$ is populated, and the computation time
+is multiplied with a considerable factor. 
+}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\textwidth]{figures/ob_Xe124_comparison.pdf}
+\includegraphics[width=0.7\textwidth]{figures/ob_Nd142_comparison.pdf}
+\caption{The one-body momentum distribution before and after (new calcs.) the increased precision of \texttt{density\_ob\_integrand\_cf::calculate}.
+The effect in $^{142}$Xe is almost invisible on the log scale but for $^{142}$Nd the fluctuations in
+the tails become problematic. It is expected that this effect grows worse for increasing mass number $A$.}
+\label{fig:ob_bad_tails}
+\end{figure}
+

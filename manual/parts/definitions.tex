@@ -1,0 +1,170 @@
+\section{Definitions}
+\label{sec:def}
+A short (probably incomplete) overview of the quantities used in this manual,
+$\psi_{n l m_{l}} (\vec{r})$ are the $\vec{r}$-space solutions of the harmonic oscillator with parameter $\nu = m_{N} \omega / \hbar $,
+\begin{align}
+\psi_{n l m_{l}}(\vec{r}) &= R_{n l} (r) Y_{l m}(\Omega_{r}) \, , \\
+R_{n l}(r) &= \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu^{l+\frac{3}{2}} \right]^{\frac{1}{2}} r^{l} e^{-\frac{\nu r^{2}}{2}} L_{n}^{l+\frac{1}{2}}( \nu r^{2}) \, .
+\end{align}
+$m_N$ is the average nucleon mass, $938.5$ MeV (this appears to be $938.0$ in the code).
+$\hbar \omega$ is parameterized as,
+\begin{align}
+	\hbar \omega = 45 A^{-\frac{1}{3}} - 25 A^{-\frac{2}{3}} \, [\text{MeV}] .
+\end{align}
+$\nu$ in function of the mass number $A$ is displayed in figure~\ref{fig:Adepnu}.
+\begin{figure}
+\centering
+\includegraphics[width=0.7\textwidth]{figures/Adepnu.pdf}
+\caption{The harmonic-oscillator parameter $\nu$ in function of the mass number $A$.}
+\label{fig:Adepnu}
+\end{figure}
+It is well known that the solutions $\phi_{n l m_{l}} (\vec{p})$  in $\vec{p}$-space are of the exact same form, where compared to the $\vec{r}$-space solution $\vec{r}$ is replaced by $\vec{p}$ and $\nu$ by $\nu' = 1/\nu$.
+However, when taking the explicit Fourier transformation, some (non-neglectable) phase factors appear (see Sec.~\ref{sec:ft_transforms}),
+\begin{align}
+	\phi_{n l m_{l}}(\vec{p}) &= \frac{1}{(2\pi)^{ \frac{3}{2}}}  \int \text{d}^{3} \vec{r} e^{- i \vec{p} \cdot \vec{r}} \psi_{n l m_{l}}(\vec{r}) \\
+	&= i^{-l} (-1)^{n} \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu'^{l+\frac{3}{2}} \right]^{\frac{1}{2}} p^{l} e^{-\frac{\nu' p^{2}}{2}} L_{n}^{l+\frac{1}{2}}(\nu'p^{2})  Y_{l m}(\Omega_p) \\
+	&= i^{-l} (-1)^{n} \Pi_{n l}(p)  Y_{l m}(\Omega_p) \, , \\
+ \Pi_{n l}(p) &= \left[ \frac{ 2n!}{\Gamma(n+l+\frac{3}{2})} \nu'^{l+\frac{3}{2}} \right]^{\frac{1}{2}} p^{l} e^{-\frac{\nu' p^{2}}{2}} L_{n}^{l+\frac{1}{2}}(\nu'p^{2})
+\end{align}
+Here, the Laguerre polynomials are often expanded as follows,
+\begin{align}
+	L_{n}^{l+\frac{1}{2}}(x) &= \sum_{i=0}^{n} a_{nl,i} x^{i} \, , \notag \\
+	a_{nl,i} &= (-1)^{i} \frac{ \Gamma(n+l+3/2) }{ \Gamma(i+l+3/2)(n-i)! i!}
+	\label{eq:def:laguerre_exp}
+\end{align}
+In the LCA a one-body operator $\widehat{\Omega}^{[1]} = \sum_{i}^{A} \widehat{\Omega}_{i}$ becomes,
+\begin{equation}
+	\widehat{\Omega}^{[1],\,\text{LCA}} = \widehat{\Omega}^{[1]} + \sum_{i,j \neq i}^{A} \left( \hat{l}_{ij}^{\dagger} \widehat{\Omega}_{i} +  \widehat{\Omega}_{i} \hat{l}_{ij} + \hat{l}_{ij}^{\dagger}  \widehat{\Omega}_{i} \hat{l}_{ij} \right) \, .
+	\label{eq:LCA_one_body}
+\end{equation}
+In similar vein, the LCA transforms a two-body operator $\widehat{\Omega}^{[2]} = \sum_{i<j} \widehat{\Omega}_{ij}$ to,
+\begin{multline}
+	\widehat{\Omega}^{[2],\,\text{LCA}} = 
+	\widehat{\Omega}^{[2]}
+	+ \sum_{m<n}^{A} \sum_{i<j}^{A} \left(
+		\hat{l}_{mn}^{\dagger} \widehat{\Omega}_{ij} +
+		\widehat{\Omega}_{ij} \hat{l}_{mn} +
+		\hat{l}_{mn}^{\dagger} \widehat{\Omega}_{ij} \hat{l}_{mn}
+	\right) \\ 
+	\times \left[ ( \delta_{mi} + \delta_{ni} + \delta_{mj} + \delta_{nj} ) ( 1 - \delta_{mi} \delta_{nj})( 1 - \delta_{mj} \delta_{ni}) + \delta_{mi} \delta_{nj} + \delta_{mj} \delta_{ni} \right] \\
+	= \widehat{\Omega}^{[2]} + 
+	\sum_{i<j}^{A} \Big[ 
+	\hat{l}_{ij}^{\dagger} \widehat{\Omega}_{ij} +
+	\widehat{\Omega}_{ij} \hat{l}_{ij} +
+	\hat{l}_{ij}^{\dagger} \widehat{\Omega}_{ij} \hat{l}_{ij} \\
+	+ \sum_{n \notin \{i,j\}}^{A} 
+	(\hat{l}_{in}^{\dagger} + \hat{l}_{jn}^{\dagger} ) \widehat{\Omega}_{ij} +
+	\widehat{\Omega}_{ij} (\hat{l}_{in} + \hat{l}_{jn}) + 
+	\hat{l}_{in}^{\dagger} \widehat{\Omega}_{ij} \hat{l}_{in} + \hat{l}_{jn}^{\dagger} \widehat{\Omega}_{ij} \hat{l}_{jn} 
+	 \Big] \, .
+	 \label{eq:LCA_two_body}
+\end{multline} 
+
+To preserve normalisation the normalisation denominator $ \mathcal{N} = 
+\braket{ \Phi | \widehat{\mathcal{G}}{^\dagger} \mathcal{G} | \Phi }$, should be 
+expanded to the same order in $\hat{l}$ as the numerator. The normalisation 
+factor $\mathcal{N}$ can be calculated by replacing $\widehat{\Omega}_i$ with 
+$\frac{1}{A}$ in Eq.~(\ref{eq:LCA_one_body}) or $\widehat{\Omega}_{ij}$ with 
+$\frac{2}{A(A-1)}$ in Eq.~(\ref{eq:LCA_two_body}),
+\begin{align}
+	\mathcal{N}^{[1]} &=  1 + \frac{2}{A} \sum_{i < j}^{A} \braket{ \alpha_{i} \alpha_{j} | \hat{l}^{\dagger}_{ij} + \hat{l}_{ij} + \hat{l}^{\dagger}_{ij} \hat{l}_{ij} | \alpha_{i} \alpha_{j}}  \, ,
+	\label{eq:LCA_norm_one_body}	
+	\\
+	\mathcal{N}^{[2]} &=  1 + \frac{2(2A-3)}{A(A-1)} \sum_{i < j}^{A} \braket{ \alpha_{i} \alpha_{j} | \hat{l}^{\dagger}_{ij} + \hat{l}_{ij} + \hat{l}^{\dagger}_{ij} \hat{l}_{ij} | \alpha_{i} \alpha_{j}} \, .
+	\label{eq:LCA_norm_two_body}
+\end{align}
+
+\subsection{Rewriting Maartens summations, the simple way}
+The LCA summations derived in the previous section are at first glance not the same as found in Sec.~2.2 of \cite{phdthesis_mvanhalst}.
+Here it is shown that these are equivalent.
+In particular the equivalence of the Eqs. found in Camille's PHD thesis and (2.43),(2.45) of \cite{phdthesis_mvanhalst} is derived here. 
+The derivation for the other summations is analogous.
+Starting from Eq.~(2.43) of \cite{phdthesis_mvanhalst} with $\widehat{\Omega}_{ij} = \widehat{\Omega}_{ji}$ and $\hat{l}_{ij} = \hat{l}_{ji}$,
+\begin{align}
+	\widehat{\Omega}^{[2],\text{l}} = \sum_{i<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{ij} + 
+	\sum_{i<j<k}^{A}
+	\left(	
+	\widehat{\Omega}_{ij} \hat{l}_{ik} + 
+	\widehat{\Omega}_{ij} \hat{l}_{jk} +
+	\widehat{\Omega}_{ik} \hat{l}_{ij} +
+	\widehat{\Omega}_{ik} \hat{l}_{jk} +
+	\widehat{\Omega}_{jk} \hat{l}_{ij} +
+	\widehat{\Omega}_{jk} \hat{l}_{ik} 
+	\right) \, .
+	\label{eq:two_body_op_correlation_linear_Maarten}
+\end{align}
+It is useful to note that there are $\frac{A(A-1)}{2} + A(A-1)(A-2) = A(A-1)(A-\frac{3}{2}) = A^{3} - A^{2} - 3\frac{A(A-1)}{2}$ individual terms in this summation. 
+The sum indices $i,j,k$ are reshuffled in such a way that each term contains $\widehat{\Omega}_{ij}$,
+\begin{multline}
+	\widehat{\Omega}^{[2],\text{l}} = \sum_{i<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{ij} + \\
+	\sum_{i<j<k}^{A} \widehat{\Omega}_{ij} \hat{l}_{ik} + 
+	\sum_{i<j<k}^{A} \widehat{\Omega}_{ij} \hat{l}_{jk} +
+	\sum_{i<k<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{ik} +
+	\sum_{i<k<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{jk} +
+	\sum_{k<i<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{ik} +
+	\sum_{k<i<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{jk} \\
+	= \sum_{i<j}^{A} \widehat{\Omega}_{ij} \hat{l}_{ij} + 
+	\left( \sum_{i<j<k}^{A} + \sum_{i<k<j}^{A} + \sum_{k<i<j}^{A} \right) \widehat{\Omega}_{ij} \hat{l}_{ik} + 
+	\left( \sum_{i<j<k}^{A} + \sum_{i<k<j}^{A} + \sum_{k<i<j}^{A} \right) \widehat{\Omega}_{ij} \hat{l}_{jk} \\
+	= \sum_{i<j}^{A} \widehat{\Omega}_{ij}  \left( \hat{l}_{ij} + 
+	\sum_{k \notin\{i,j\}}^{A}
+	\left[ 
+	\hat{l}_{ik} + \hat{l}_{jk} 
+	\right]	
+	\right) \, .
+	\label{eq:two_body_op_correlation_linear_intuitive}
+\end{multline}
+It is easy to see that there are $\frac{A(A-1)}{2}(1 + 2(A-2)) = \frac{A(A-1)}{2} + A(A-1)(A-2)$ distinct terms, exactly the same as the original expression of Eq.~(\ref{eq:two_body_op_correlation_linear_Maarten}).
+Eq.~(\ref{eq:two_body_op_correlation_linear_intuitive}) appears in Eq.~(\ref{eq:LCA_two_body}). The equivalence of the remaining contributions to Eq.~(\ref{eq:LCA_two_body}) are derived in a completely similar fashion.
+\todo[inline]{Remark, can be removed.
+As there are an equal number of distinct terms in the two equivalent summations: Eq.~(\ref{eq:two_body_op_correlation_linear_intuitive}) and Eq.~(\ref{eq:two_body_op_correlation_linear_Maarten}), I see no reason to use the arguably more obfuscated summation of Eq.~(\ref{eq:two_body_op_correlation_linear_Maarten}).
+}
+At the cost of some readability Eq.~(\ref{eq:two_body_op_correlation_linear_intuitive}) can be formulated shorter,
+\begin{align}
+	\widehat{\Omega}^{[2],\text{l}} =
+	\sum_{i<j}^{A} \widehat{\Omega}_{ij}  \left( \hat{l}_{ij} + 
+	\sum_{k \notin\{i,j\}}^{A}
+	\left[ 
+	\hat{l}_{ik} + \hat{l}_{jk} 
+	\right]	
+	\right) = \frac{1}{2}\sum_{i \neq j}^{A} \widehat{\Omega}_{ij}  \left( \hat{l}_{ij} + 
+	\sum_{k \notin\{i,j\}}
+	\left[ 
+	\hat{l}_{ik} + \hat{l}_{jk} 
+	\right]	
+	\right) \notag \\
+	= \sum_{i \neq j}^{A} \widehat{\Omega}_{ij}  \left( \frac{\hat{l}_{ij}}{2} + 
+	\sum_{k \notin\{i,j\}}^{A} \hat{l}_{jk}
+	\right) =
+	\sum_{i \neq j}^{A} \widehat{\Omega}_{ij} 
+	\sum_{k \neq j}^{A} \hat{l}_{jk} ( 1 - \frac{\delta_{ik}}{2}) \, .
+	\label{eq:two_body_op_correlation_linear_short}
+\end{align}
+The last step introduced double counting of some terms, corrected by the factor $( 1 - \frac{\delta_{ik}}{2})$. Eq.~(\ref{eq:two_body_op_correlation_linear_short}) has a total of $A(A-1)^{2}$ terms, an overhead $\frac{A(A-1)}{2}$ compared to Eq.~(\ref{eq:two_body_op_correlation_linear_intuitive}). The relative increase is $ \frac{A(A-1)^{2}}{A(A-1)(A-\frac{3}{2})} = 1 + \frac{1}{2A-3}$, about $1.048$ for $A=12$ and $1.003$ for $A=208$.
+\begin{figure}
+\centering
+\includegraphics[scale=0.75]{figures/one_body_with_eq.pdf}
+\caption{
+The diagrammatic representation of the LCA expansion of a one-body operator (Eq.~(\ref{eq:LCA_one_body})).
+Below each diagram is their corresponding expression.
+The black dot represents the particle ``$i$'' on which the operator $\widehat{\Omega}_{i}$ is acting on.
+The dashed lines are the correlation operator $\hat{l}_{ij}$ acting the particle pair ``$ij$''.
+In the LCA, two dashed lines (correlation operators) are required to connect the same pair.
+Disconnected diagrams are not considered in the LCA.
+} 
+\label{fig:LCA_one_body_diagram}
+\end{figure}
+%
+\begin{figure}
+\centering
+\includegraphics[scale=0.75]{figures/two_body_with_eq.pdf}
+\caption{
+The diagrammatic representation of the LCA expansion of a two-body operator (Eq.~(\ref{eq:LCA_one_body})).
+Below each diagram is their corresponding expression.
+The black dots represent the particle pair ``$ij$'' on which the operator $\widehat{\Omega}_{ij}$ is acting on.
+The dashed lines are the correlation operator $\hat{l}_{in}$ acting the particle pair ``$in$''.
+In the LCA, two dashed lines (correlation operators) are required to connect the same pair.
+Disconnected diagram are not considered in the LCA.
+} 
+\label{fig:LCA_two_body_diagram}
+\end{figure}
