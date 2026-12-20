@@ -33,6 +33,18 @@ const Qag cf_hankel = {1e-8, 1e-4, 200000, 6};
 /** @brief Upper limit of the `cf_hankel` integrals (dimensionless). */
 const double cf_hankel_upper = 20.;
 
+/** @brief Settings of the composite Gauss-Legendre rule used for the Hankel-type correlation-function integrals. */
+struct FixedGL {
+    double upper;  ///< upper limit of the integral (dimensionless units)
+    double panel;  ///< width of one panel
+    int order;     ///< Gauss-Legendre points per panel
+};
+/** @brief Fixed rule of `density_ob_integrand_cf` (replaces the adaptive `cf_hankel` qag, which stays as the reference `calculate_adaptive`).
+ *
+ * Default upper 14, panel 0.25, order 16 (896 nodes): agrees with a rule 4x finer to 4e-5 of the largest integral, tested in `test_cf_quadrature`.
+ * Mutable so that the test can compare rules; set it before constructing the integrand objects. */
+extern FixedGL cf_fixed;
+
 /**
  * @brief One-line description of a setting for the provenance.
  * @param q the settings
@@ -41,6 +53,13 @@ const double cf_hankel_upper = 20.;
 inline std::string describe(const Qag& q) {
     std::ostringstream s;
     s << "gsl qag epsabs " << q.epsabs << " epsrel " << q.epsrel << " limit " << q.limit << " key " << q.key;
+    return s.str();
+}
+
+/** @brief One-line description of a fixed rule, e.g. "composite gauss-legendre upper 20 panel 0.25 order 12". */
+inline std::string describe(const FixedGL& g) {
+    std::ostringstream s;
+    s << "composite gauss-legendre upper " << g.upper << " panel " << g.panel << " order " << g.order;
     return s.str();
 }
 

@@ -58,7 +58,7 @@ int main(int argc,char* argv[]){
     provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("qmax", run.qmax);
     provenance::set("radial integral", integration::describe(integration::obwd_radial) + ", upper limit " + std::to_string(integration::radial_upper) + "/sqrt(nu)");
-    provenance::set("correlation function integrals", integration::describe(integration::cf_hankel) + ", upper limit " + std::to_string(integration::cf_hankel_upper));
+    provenance::set("correlation function integrals", integration::describe(integration::cf_fixed));
 
     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,hard,a,b,run.corr,run.qmax);

@@ -5,6 +5,7 @@
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_exp.h>
+#include <gsl/gsl_integration.h>
 #include <vector>
 using std::vector;
 #include <map>
@@ -15,6 +16,9 @@ using std::map;
 using std::endl;
 using std::cerr;
 
+namespace integration {
+FixedGL cf_fixed = { 14., 0.25, 16 };
+}
 
 density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(double), double nu, double pstep)
     : A( A ), pstep( pstep ), q(q) , f(f), nu(nu)
@@ -24,7 +28,24 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(do
     max= int(pmax/pstep);
     nu75= pow( nu, 0.75 ); // fm^-3/2
 
-    w= gsl_integration_workspace_alloc( integration::cf_hankel.limit );
+    w= NULL; // only the reference version calculate_adaptive() needs it, allocated on first use
+
+    // composite Gauss-Legendre nodes and weights on [0, upper]
+    const integration::FixedGL& g = integration::cf_fixed;
+    gsl_integration_glfixed_table* gl = gsl_integration_glfixed_table_alloc( g.order );
+    const int npanel = (int)std::ceil( g.upper/g.panel - 1e-12 );
+    const double h = g.upper/npanel;
+    nodes.reserve( npanel*g.order );
+    weights.reserve( npanel*g.order );
+    for( int ip= 0; ip < npanel; ip++ ) {
+        for( int j= 0; j < g.order; j++ ) {
+            double x, wt;
+            gsl_integration_glfixed_point( ip*h, (ip+1)*h, j, &x, &wt, gl );
+            nodes.push_back( x );
+            weights.push_back( wt );
+        }
+    }
+    gsl_integration_glfixed_table_free( gl );
 }
 
 density_ob_integrand_cf::~density_ob_integrand_cf()
@@ -47,7 +68,9 @@ density_ob_integrand_cf::~density_ob_integrand_cf()
         }
         delete vecint;
     }
-    gsl_integration_workspace_free( w);
+    if( w ) {
+        gsl_integration_workspace_free( w );
+    }
 
 }
 
@@ -103,6 +126,23 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
      * Reason: this simplifies the integrals, and there are less integrals to calculate.
      */
 
+    // calculate all missing powers needed here in one go: they share the table j_l(r P/sqrt(nu))
+    {
+        std::vector<uint> todo;
+        for( int i= 0; i <= nA; i++ ) {
+            if( !values_set->at(lA+2*i)->at(intp) ) {
+                todo.push_back( lA+2*i );
+            }
+        }
+        if( !todo.empty() ) {
+            std::vector<double> res = calculate_powers( k, l, todo, intp );
+            for( size_t j= 0; j < todo.size(); j++ ) {
+                values->at(todo[j])->at(intp)= res[j];
+                values_set->at(todo[j])->at(intp)= true;
+            }
+        }
+    }
+
     double result= 0;
 
     for( int i= 0; i <= nA; i++ ) {
@@ -113,13 +153,11 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
         double anli= laguerre_coeff( nA, lA, i ); //[]
         bool set= values_set->at(index)->at(intp);
         if( set == false ) {
-//      cout << q << " calc " << k << l << index << intp << " " << this << endl;
-            double newvalue= calculate( k, l, index, intp); //[] dimensionless!
+            double newvalue= calculate_adaptive( k, l, index, intp);
             values->at(index)->at(intp)= newvalue;
             values_set->at(index)->at(intp)= true;
             result+= anli* newvalue;
         } else {
-//      cout << q << " found " << k << l << index << " " << this << endl;
             result += anli* values->at(index)->at(intp);
         }
     }
@@ -149,8 +187,88 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, double 
 
 }
 
-double density_ob_integrand_cf::calculate( int k, int l, uint i, int intp )
+namespace {
+/**
+ * @brief Per-thread cache of spherical Bessel tables on the quadrature nodes.
+ *
+ * j_l(r_n x) depends only on the order, the argument scale x and the nodes, not on the correlation function, so the
+ * objects of one nucleus (and of all q values) share the tables. The cache is dropped when the nodes or the scale change.
+ */
+struct BesselTables {
+    std::vector<double> nodes_sig;                 ///< nodes the tables belong to (compared by size and first/last values)
+    std::map< std::pair<int,long>, std::vector<double> > tables; ///< key (order, round(x*1e9)) -> j_l(r_n x)
+    /// @return the table, computed when missing
+    const std::vector<double>& get( const std::vector<double>& nodes, int l, double x ) {
+        if( nodes_sig.size() != nodes.size() || nodes_sig.empty() || nodes_sig.back() != nodes.back() || nodes_sig[1] != nodes[1] ) {
+            tables.clear();
+            nodes_sig= nodes;
+        }
+        const std::pair<int,long> key( l, std::lround( x*1e9 ) );
+        std::map< std::pair<int,long>, std::vector<double> >::iterator it = tables.find( key );
+        if( it == tables.end() ) {
+            std::vector<double> t( nodes.size() );
+            for( size_t j= 0; j < nodes.size(); j++ ) {
+                t[j]= lca::sph_bessel_jl( l, nodes[j]*x );
+            }
+            it= tables.insert( std::make_pair( key, t ) ).first;
+        }
+        return it->second;
+    }
+};
+thread_local BesselTables bessel_tables;
+}
+
+std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, const std::vector<uint>& powers, int intp )
 {
+    const size_t n = nodes.size();
+    const double sqrtnu = sqrt( nu );
+
+    // r-dependent factors that do not depend on P or on the power i, per order k
+    std::map< int, std::vector<double> >::iterator itb = base.find( k );
+    if( itb == base.end() ) {
+        const std::vector<double>& jk = bessel_tables.get( nodes, k, q*M_SQRT2/sqrtnu );
+        std::vector<double> b( n );
+        for( size_t j= 0; j < n; j++ ) {
+            const double r = nodes[j];
+            b[j]= weights[j]*r*r*f( r/sqrtnu )*std::exp( -0.5*r*r )*jk[j];
+        }
+        itb = base.insert( std::make_pair( k, b ) ).first;
+    }
+    const std::vector<double>& b = itb->second;
+
+    // g_n = base_n * j_l(r_n P/sqrt(nu)), copied: get() may invalidate the reference of the previous table
+    const std::vector<double>& jl = bessel_tables.get( nodes, l, pstep*intp/sqrtnu );
+    std::vector<double> g( n );
+    for( size_t j= 0; j < n; j++ ) {
+        g[j]= b[j]*jl[j];
+    }
+
+    std::vector<double> out( powers.size() );
+    for( size_t m= 0; m < powers.size(); m++ ) {
+        const uint i = powers[m];
+        while( rpow.size() <= i ) {
+            std::vector<double> t( n );
+            const int e = (int)rpow.size();
+            for( size_t j= 0; j < n; j++ ) {
+                t[j]= gsl_pow_int( nodes[j], e );
+            }
+            rpow.push_back( t );
+        }
+        const std::vector<double>& rp = rpow[i];
+        double result = 0;
+        for( size_t j= 0; j < n; j++ ) {
+            result+= g[j]*rp[j];
+        }
+        out[m]= result; //dimensionless
+    }
+    return out;
+}
+
+double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, int intp )
+{
+    if( !w ) {
+        w= gsl_integration_workspace_alloc( integration::cf_hankel.limit );
+    }
     double result;
     double p= pstep* intp;
     gsl_function F ;
