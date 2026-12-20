@@ -153,6 +153,8 @@ code (reproduced to the printed digits). The full suite takes about one minute (
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; `ctest -LE slow` (or `make check_fast`) skips the slow test (about 25 s instead of 50 s), plain `ctest` runs everything. Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
+See also `docs/LITERATURE.md` for the papers behind the code and where each is implemented.
+
 ## 7. Conventions
 
 K&R style with 4 spaces (`astyle --style=kr --indent=spaces=4`); Doxygen comments in the headers; units fm and fm^-1.

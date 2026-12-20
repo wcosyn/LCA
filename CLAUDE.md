@@ -81,6 +81,8 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Reference material (outside the repo)
 
+- `docs/LITERATURE.md`: papers, thesis, notes and their mapping to manual and code (the core LCA reference is arXiv:1405.3814).
+
 - `~/Calculations/Momdistr/results/`: reference output, files `dens_iso_ob{4,5}.<T-selection>.<...>.<Nucleus>...`, `wigner_iso_ob2*`, plus `norms*`, `rms*`. `ob5` = correct per-isospin normalisation (also `_Hard`, `_VMC` variants and `hard0.nu...` fits). `scripts/` has Lua batch + `sort.py`. `ForWimSep2022/` is a snapshot sent to collaborators.
 - `~/writings/Notes/wigner/`: `Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf` (handwritten, read carefully). The rms np-part was checked against the Wigner results (commit c6f6fa8).
 - Papers (Vanhalst / Ryckebusch / Colle / Cosyn) on pair counting, LCA, momentum distributions: owner to point out location.
