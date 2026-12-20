@@ -44,6 +44,7 @@ Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #54, #55 | `docs/LITERATURE.md` (papers, thesis, notes, mapping to manual and code), narrowed to papers that use this code |
 | #56, #57 | manual reorganisation (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors) and the Wigner and rms derivations typed from the handwritten notes |
 | #58 | provenance block in the two-body outputs and on stdout of `normtb`, `normob`, `rms`, `fitcode` |
+| #59 | Wigner / rms angular structure of the code checked against the angular integrals (`manual/checks/angular_checks.py`); manual corrected (hats $\hat A^2\hat B^2\hat C^2$ and the signs of the m arguments in the Wigner formula) |
 
 ### To do
 Decisions needed from the owner:
@@ -125,7 +126,7 @@ Open work, roughly in order of value:
 
 ## 2. Documentation
 - [x] README rewritten (build, drivers and arguments, output files and column conventions, layout, Docker/CI, tests). The manual reorganisation below is still open.
-- [~] Reorganize `manual/` (first step done: `manual/manual_reorg.tex` + `manual/parts/`, original `manual.tex` kept; Part I theory, Part II code guide with class overview, Part III thesis errors/open points). Wigner and rms derivations are now typed out in Part I (`parts/new_wigner.tex`, `new_rms.tex`, with a list of what is and is not checked against the code); still to do: kinetic energy derivation (no note exists), term by term check of the Wigner/rms `3j` structure against `get_me*`, the diagonal rms term; split mixed theory/code sections further; iso-version derivation. Original plan: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
+- [~] Reorganize `manual/` (first step done: `manual/manual_reorg.tex` + `manual/parts/`, original `manual.tex` kept; Part I theory, Part II code guide with class overview, Part III thesis errors/open points). Wigner and rms derivations are now typed out in Part I (`parts/new_wigner.tex`, `new_rms.tex`, with a list of what is and is not checked against the code); still to do: kinetic energy derivation (no note exists), (Wigner/rms `3j` structure checked against `get_me` by `manual/checks/angular_checks.py`: mean-field terms only, the correlated `get_me_corr_*` angular parts and the radial parts are not covered); split mixed theory/code sections further; iso-version derivation. Original plan: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
 - [x] Papers index: `docs/LITERATURE.md` (lineage, papers, method references, thesis/manual/code map, spectral-function reading list). Colle's PhD thesis not located.
 
 ## 3. Improvements (suggestions)

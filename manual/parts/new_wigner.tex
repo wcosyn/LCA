@@ -82,27 +82,29 @@ the same functions as $\chi$ in Eq.~(\ref{eq:chi}), and the c.m.\ integrals
 \end{align*}
 where $\Pi_{NL}$ is the radial c.m.\ function in momentum space as in the one-body case.
 There are six angular integrals: over $\Omega_{r_{12}}$ ($Y^*_{l_pm_{l_p}}Y_{km_k}Y_{Am_A}$), over $\Omega_{r_{12}'}$ ($Y_{l_qm_{l_q}}Y^*_{k'm_{k'}}Y^*_{Bm_B}$), over $\Omega_{\vec{P}_{12}}$ ($Y^*_{LM_L}Y_{Bm_B}Y_{Cm_C}$) and $\Omega_{\vec{P}_{12}'}$ ($Y_{L'M_{L'}}Y^*_{Am_A}Y^*_{Dm_D}$), and over the directions of $\vec{p}_1$ and $\vec{r}$.
-The last two give $\delta_{kk'}\delta_{m_km_{k'}}$ and $\delta_{CD}\delta_{m_Cm_D}$: the distribution is averaged over the direction of $\vec{p}_1$ and of $\vec{r}$, so it only depends on $p_1=|\vec{p}_1|$ and $r$.
+The last two give $\delta_{kk'}\delta_{m_km_{k'}}$ and $\delta_{CD}\delta_{m_Cm_D}$: the distribution is integrated over the directions of $\vec{p}_1$ and of $\vec{r}$, so it only depends on $p_1=|\vec{p}_1|$ and $r$, and the result is $(4\pi)^2$ times the isotropic $W$ (the same convention as the one-body momentum distribution, where the angular integral over $\vec{p}_1$ is also done).
 The other four are products of three spherical harmonics and give Clebsch-Gordan coefficients (the identity for the integral of three spherical harmonics from the one-body section, with $\sqrt{(2l+1)(2l'+1)/4\pi(2l''+1)}$). Each of them also has a $\braket{.\,0\,.\,0|.\,0}$ factor.
 
 \subsection{Result}
 After writing the Clebsch-Gordan coefficients as $3j$ symbols ($\braket{j_1m_1j_2m_2|JM} = (-1)^{j_1-j_2+M}\hat{J}\threej{j_1,j_2,J,m_1,m_2,-M}$) the note ends with
 \begin{multline}
 W^{s_1t_1}(p_1,r) = \sum_{s_2t_2}\sum_{l_pl_q'} \frac{2^5}{\pi^2}\, \mathcal{M}^{pq,l_pl_q'}_{AA'}(s_1t_1,s_2t_2) \sum_{k m_k}\sum_{A m_A}\sum_{B m_B}\sum_{C m_C} i^{L-L'-A+B} \\
-\hat{l}_p\hat{l}_q'\hat{L}\hat{L}'\hat{A}\hat{B}\hat{C}\hat{k}^2\;
-\threej{k,A,l_p,m_k,m_A,-m_{l_p}}\threej{l_p,A,k,0,0,0}\threej{l_q',B,k,m_{l_q'},m_B,m_k}\threej{l_q',B,k,0,0,0} \\
-\threej{L,B,C,M_L,m_B,m_C}\threej{L,B,C,0,0,0}\threej{L',A,C,M_{L'},m_A,m_C}\threej{L',A,C,0,0,0} \\
+\hat{l}_p\hat{l}_q'\hat{L}\hat{L}'\hat{A}^2\hat{B}^2\hat{C}^2\hat{k}^2\;
+\threej{k,A,l_p,m_k,m_A,-m_{l_p}}\threej{l_p,A,k,0,0,0}\threej{l_q',B,k,m_{l_q'},-m_B,-m_k}\threej{l_q',B,k,0,0,0} \\
+\threej{L,B,C,-M_L,m_B,m_C}\threej{L,B,C,0,0,0}\threej{L',A,C,-M_{L'},m_A,m_C}\threej{L',A,C,0,0,0} \\
 (-1)^N\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{NL}(P_{12})\,j_C(\sqrt{2}P_{12}r)\,X^{kB}_{q,n'l'}(p_1,P_{12}) \\
 (-1)^{N'}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N'L'}(P_{12}')\,j_C(\sqrt{2}P_{12}'r)\,X^{kA}_{p,nl}(p_1,P_{12}') \, .
 \label{eq:wigner_master}
 \end{multline}
-The rest (the sum of the two terms of $\hat{O}(1)+\hat{O}(2)$, the isospin, the correlation functions and the sum over the pairs, the factor $1/(A-1)$) is identical to the one-body momentum distribution.
+The hats on $A,B,C$ are squared and the $m$ arguments of the last three pairs of $3j$ symbols have the signs written here, they follow from the angular integrals (the first version of this section had $\hat{A}\hat{B}\hat{C}$ and the $m$ arguments as read from the note, which do not add up to zero; see the checks below). The rest (the sum of the two terms of $\hat{O}(1)+\hat{O}(2)$, the isospin, the correlation functions and the sum over the pairs, the factor $1/(A-1)$) is identical to the one-body momentum distribution.
 
-\subsection{Checks against the code and what is not checked}
+\subsection{Checks against the code}
+The script \texttt{manual/checks/angular\_checks.py} (sympy, 5 s) compares, for random quantum numbers, the angular part of the code with the angular integrals of the partial wave expansion (the four integrals of three spherical harmonics, with the conjugations as in the list above, summed over all magnetic quantum numbers and over $M_S$ with the $LS$ Clebsch-Gordan coefficients):
 \begin{itemize}
-\item The prefactor $2^5/\pi^2=32/\pi^2$ is the one in \texttt{wigner\_iso\_ob3::write} (the one-body momentum distribution has $4\sqrt{2}/\pi$, Eq.~(\ref{eq:ob_mat_el})). Together with the Wigner $1/(2\pi)^3$ and the extra $2^3$ of the two Jacobians this is what the $r$-integral check of the note requires.
-\item The factor $i^{a}[1-(-1)^{a}]$ from $\hat{O}(1)+\hat{O}(2)$ is \texttt{wigner\_iso\_ob3::get\_me12\_factor}, and the phase $(-1)^{N+N'}$ is the \texttt{phase} in \texttt{wigner\_iso\_ob\_integrand3::add}.
-\item The radial functions $j_q(\sqrt{2}rX)$ in \texttt{wigner\_iso\_ob\_integrand3} are the $j_C(\sqrt{2}P_{12}r)$ here ($q\equiv C$ is the multipole, \texttt{qmax} in the drivers).
-\item \textbf{Not done}: a term by term comparison of the $3j$ structure of Eq.~(\ref{eq:wigner_master}) with the loops in \texttt{get\_me*} (the code calls the indices $l\leftrightarrow k'$, $la\leftrightarrow k$ as in Eq.~(\ref{eq:ob_mat_el}), not $A,B$). The overall check is numerical: \texttt{test\_obwd} (4He) compares all output files with the 2018 results, checks that $\int 4\pi r^2 W(k,r)\,\mathrm{d}r = 4\pi n(k)$ with the momentum distribution of the \texttt{obmd} driver, and that the $r^2$ moment of $W$ agrees with \texttt{rms\_iso\_ob}.
-\item The assignment of the indices $A,B$ and the signs of the $i$ powers in Eq.~(\ref{eq:wigner_master}) were confirmed by the owner.
+\item \texttt{wigner\_iso\_ob3::get\_me} (the sum over $M_S$ and $m_q$ for fixed $q,l,l_a,k$, transcribed from the source) equals these integrals times one constant, $16\pi^2$, for all configurations tried, including the signs. So the code has exactly the structure of the derivation. The index names of the code are: $l=B$, $l_a=A$, $q=C$, $k=k$, $k_A=l_p$, $k_B=l_q'$ (no correlation functions in the mean-field term), bra $L,M_L$ = \texttt{LA, MLA}, ket $L',M_{L'}$ = \texttt{LB, MLB}. Note that the code pairs $L$ with $l\,(=B)$ and $L'$ with $l_a\,(=A)$, as in Eq.~(\ref{eq:wigner_master}).
+\item Eq.~(\ref{eq:wigner_master}) with the corrections above equals the same integrals times the same constant; with the original reading of the note it does not (some cases vanish, the others differ by $\hat{A}\hat{B}\hat{C}$).
+\item The overall constant: the six plane wave expansions give $(4\pi)^6$, with the Jacobians $2^3/(2\pi)^3$ and the c.m.\ Fourier transforms $1/(2\pi)^3$ this is $512$ times the integrals, and $2^5/\pi^2\times16\pi^2=512$: the prefactor $2^5/\pi^2$ of the $3j$ form agrees with that of the code (\texttt{32./M\_PI/M\_PI} in \texttt{wigner\_iso\_ob3::write}).
+\item The phase $i^{L-L'-A+B}[1-(-1)^{a}]$ with $a=L-L'+B-A$ is \texttt{get\_me12\_factor(LA-LB+l-la)}, the phase $(-1)^{N+N'}$ is the \texttt{phase} in \texttt{wigner\_iso\_ob\_integrand3::add}, and the radial functions $j_q(\sqrt{2}rX)$ are the $j_C(\sqrt{2}P_{12}r)$ here.
+\item \textbf{Not covered by the script}: the radial parts and the $i$ powers other than the one above (they are checked numerically through \texttt{test\_obwd}: the $r$ integral of $W$ is the momentum distribution, the $r^2$ moment agrees with \texttt{rms\_iso\_ob}, and all files agree with the 2018 results), and the correlated terms (\texttt{get\_me\_corr\_*}, other $l_p,l_q'$).
+\item The assignment of the indices $A,B$ and the signs of the $i$ powers were confirmed by the owner.
 \end{itemize}
