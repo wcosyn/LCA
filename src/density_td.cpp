@@ -1,4 +1,5 @@
 #include "log.h"
+#include "provenance.h"
 #include "density_td.h"
 #include "wavefunctionp.h"
 
@@ -33,6 +34,7 @@ void density_td::write( const char* outputdir, const char* name )
     tstruct = *localtime(&now);
     strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
 
+    file << provenance::header();
     file << "# " <<  buf << endl;
     file << "# P= k1+k1, k = (k1-k2)/2 " << endl;
     file << "# A= " << nucleus->getA();

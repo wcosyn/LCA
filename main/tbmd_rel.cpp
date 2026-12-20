@@ -82,6 +82,14 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name"); }
     paths::setup();
+    provenance::init(argc, argv);
+    provenance::set("A", A);
+    provenance::set("Z", Z);
+    provenance::set("name", name);
+    provenance::set("correlations", "central, tensor, spin-isospin");
+    provenance::set("qmax", 10);
+    provenance::set("a, b", "45, 25");
+    provenance::set("pstep", 0.05);
     tbmd_rel( A, Z, name);
     return 0;
 }

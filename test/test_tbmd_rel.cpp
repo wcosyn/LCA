@@ -12,12 +12,14 @@
 // The numbers pinned below are the values of the current code (the deviations from 1 are grid truncation).
 // Output goes to a temporary directory.
 #include "check.h"
+#include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
 #include "density_rel.h"
 #include "wavefunctionp.h"
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unistd.h>
@@ -72,9 +74,16 @@ int main(int argc, char** argv) {
     CHECK(norm_2b > 0);
 
     double intmf = 0, int2b = 0, int3b = 0;
+    provenance::init(argc, argv);
     density_rel rel(&nucleus, central, tensor, isospin, norm, 10);
     rel.write(outdir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &intmf, &int2b, &int3b);
 
+    {   // provenance block at the top of the output file
+        std::ifstream in((outdir + "/dens_rel.00.111." + which + ".-1-1-1-1.-1-1").c_str());
+        std::string line;
+        CHECK(std::getline(in, line) && line.compare(0, 16, "# provenance: co") == 0);
+        CHECK(line.find("test_tbmd_rel") != std::string::npos);
+    }
     CHECK_NEAR(intmf / norm_mf, exp_mf, 2e-4);
     CHECK_NEAR(int2b / norm_2b, exp_2b, 2e-4);
     if (exp_3b > 0) {
