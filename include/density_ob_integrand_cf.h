@@ -62,6 +62,29 @@ public:
      */
     double get_value( int k, int l, int nA, int lA, double P );
 
+    /**
+     * @brief Reference version of calculate(): adaptive GSL qag (the former implementation), slow.
+     *
+     * @param k index spherical Bessel function with q momentum
+     * @param l index spherical Bessel function with com momentum
+     * @param i power of r^i in the integral
+     * @param intp index of com momentum value (index*pstep fm^-1)
+     * @return [] dimensionless integral, same quantity as calculate()
+     */
+    double calculate_adaptive( int k, int l, uint i, int intp );
+    /**
+     * @brief Fixed-rule version (integration::cf_fixed), used by get_value(): several powers at once.
+     *
+     * The table of j_l(r P/sqrt(nu)) is computed once and shared by all powers.
+     * @param k index spherical Bessel function with q momentum
+     * @param l index spherical Bessel function with com momentum
+     * @param powers powers i of r^i in the integral
+     * @param intp index of com momentum value (index*pstep fm^-1)
+     * @return [] dimensionless integrals, one per power
+     */
+    std::vector<double> calculate_powers( int k, int l, const std::vector<uint>& powers, int intp );
+
+
 
 private:
     /// Mass number
@@ -103,18 +126,17 @@ private:
      *  values for \f$ P \f$ along the second dimension (index) */
     std::map < int, std::vector < std::vector< double>* >* > mapintegrals;
 
-    /**
-     * @brief 
-     * 
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
-     * @param i power of r^i in the integral
-     * @param intp index that determines value of com momentum (index*0.1 fm^-1)
-     * @return [] double integral chi value, dimensionless part with power r^(l+2j)! [HO normalisation factor + dimensionfactor w nu taken out]
-     */
-    double calculate( int k, int l, uint i, int intp );
     /// Integration workspace
     gsl_integration_workspace* w;
+    /// Quadrature nodes r_n (dimensionless) of the fixed rule
+    std::vector<double> nodes;
+    /// Quadrature weights of the fixed rule
+    std::vector<double> weights;
+    /// per k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu))
+    std::map< int, std::vector<double> > base;
+    /// per power i: r_n^i
+    std::vector< std::vector<double> > rpow;
+
     /**
      * @brief The integrand \f$ r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r q\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$
      * 
