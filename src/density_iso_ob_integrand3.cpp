@@ -67,9 +67,9 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
     const bool own = tid < buckets.size();
     std::unique_lock<std::mutex> lock( overflow_mutex, std::defer_lock );
     if( !own ) {
-        lock.lock(); // thread number beyond the allocated buckets (omp_set_num_threads raised later): share bucket 0
+        lock.lock(); // thread number beyond the allocated buckets (more threads than at construction): shared container, always locked
     }
-    IntegralMap& mapint = buckets[ own ? tid : 0 ];
+    IntegralMap& mapint = own ? buckets[tid] : overflow;
     merged= false;
 
     // LA+LB+2*NA+2*NB+1 is maximum power in P
@@ -105,6 +105,8 @@ void density_iso_ob_integrand3::merge()
     if( merged ) {
         return;
     }
+    buckets.push_back( IntegralMap() ); // swap in the overflow container as a last bucket
+    buckets.back().swap( overflow );
     for( size_t b= 0; b < buckets.size(); b++ ) {
         for( IntegralMap::iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
             IntegralMap::iterator target = mapintegrals.find( it->first );
@@ -123,6 +125,7 @@ void density_iso_ob_integrand3::merge()
         }
         buckets[b].clear();
     }
+    buckets.pop_back();
     merged= true;
 }
 
