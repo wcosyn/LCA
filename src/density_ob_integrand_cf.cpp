@@ -1,5 +1,7 @@
 #include "density_ob_integrand_cf.h"
 #include "integration_params.h"
+#include "sphbessel.h"
+#include <cmath>
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_exp.h>
@@ -178,10 +180,10 @@ double density_ob_integrand_cf::integrand( double r, void* params )
 {
     struct params_doic* p = (struct params_doic*) params;
 
-    const double bessel1b = gsl_sf_bessel_jl(p->l,r*p->P/p->sqrtnu); //dimensionless
-    const double bessel2b = gsl_sf_bessel_jl(p->k,r*p->q*M_SQRT2/p->sqrtnu); //dimensionless
+    const double bessel1b = lca::sph_bessel_jl(p->l,r*p->P/p->sqrtnu); //dimensionless
+    const double bessel2b = lca::sph_bessel_jl(p->k,r*p->q*M_SQRT2/p->sqrtnu); //dimensionless
 
-    return bessel1b*bessel2b*gsl_pow_uint(r,p->i+2)* p->f(r/p->sqrtnu)* gsl_sf_exp(-0.5*r*r); //dimensionless!
+    return bessel1b*bessel2b*gsl_pow_uint(r,p->i+2)* p->f(r/p->sqrtnu)* std::exp(-0.5*r*r); //dimensionless!
 
 
     /*

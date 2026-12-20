@@ -9,6 +9,9 @@
 // (ho_norm(nu,n,l) used to carry nu^(l/2+3) instead of nu^(l/2+3/4), so that uncorrelatedradialwf and
 // WavefunctionP::wf_p were normalised to nu^(9/2); fixed together with the tbmd_rel migration, pinned here for nu != 1.)
 #include "check.h"
+#include <algorithm>
+#include "sphbessel.h"
+#include <gsl/gsl_sf_bessel.h>
 #include "correlation_functions.h"
 #include "wavefunctionp.h"
 #include <gsl/gsl_integration.h>
@@ -201,5 +204,22 @@ int main() {
     CHECK_NEAR(min_central_fit_Hard(0.5), -0.199634, 1e-6);
     CHECK_NEAR(tensor_fit(1.0), -0.038155, 1e-6);
 
+    // fast spherical Bessel functions vs GSL: error <= 1e-12 |j| + 1e-13 min(1, 1/x) (orders 0..12, x in 0..300) and the GSL fallback beyond
+    {
+        double worst_rel = 0, worst_env = 0;
+        for (int l = 0; l <= 14; l++) {
+            for (double x = 1e-5; x < 300.; x *= 1.002) {
+                const double g = gsl_sf_bessel_jl(l, x), f = lca::sph_bessel_jl(l, x);
+                const double env = std::min(1., 1. / x);
+                worst_rel = std::max(worst_rel, std::fabs(f - g) / (std::fabs(g) + 1e-300) * (std::fabs(g) > 1e-6 * env ? 1. : 0.));
+                worst_env = std::max(worst_env, std::fabs(f - g) / env);
+            }
+        }
+        std::cout << "[test] sph_bessel_jl vs GSL: worst relative " << worst_rel << ", worst envelope-relative " << worst_env << std::endl;
+        CHECK(worst_rel < 1e-9);
+        CHECK(worst_env < 1e-12);
+        CHECK_NEAR(lca::sph_bessel_jl(0, 0.), 1., 1e-15);
+        CHECK_NEAR(lca::sph_bessel_jl(3, 0.), 0., 1e-15);
+    }
     return test_report();
 }
