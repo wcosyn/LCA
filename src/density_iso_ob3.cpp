@@ -129,16 +129,16 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
      * Works similar as density_rel
      */
     lca::logger::debug() << "[Density_ob3] start initialization" << endl;
-    density_iso_ob_integrand3 icc = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 itt = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 iss = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 ict = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 ics = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 ist = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 i0  = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 ic  = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 it  = density_iso_ob_integrand3(nu);
-    density_iso_ob_integrand3 is  = density_iso_ob_integrand3(nu);
+    density_iso_ob_integrand3 icc(nu);
+    density_iso_ob_integrand3 itt(nu);
+    density_iso_ob_integrand3 iss(nu);
+    density_iso_ob_integrand3 ict(nu);
+    density_iso_ob_integrand3 ics(nu);
+    density_iso_ob_integrand3 ist(nu);
+    density_iso_ob_integrand3 i0(nu);
+    density_iso_ob_integrand3 ic(nu);
+    density_iso_ob_integrand3 it(nu);
+    density_iso_ob_integrand3 is(nu);
     dens_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
     lca::logger::debug() << "[Density_ob3] : initializing MF " << endl; lca::logger::debug().flush();
@@ -327,8 +327,7 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                     if( fabs(sum)< 1e-10 ) {
                         continue;
                     }
-                    #pragma omp critical(add)
-                    {
+                                        {
                         integrand->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, val*(sum*ifactor) );
                     }
                 } //k
@@ -447,8 +446,7 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                             continue;
                         }
 
-                        #pragma omp critical(add)
-                        {
+                                                {
                             if( bcentral && mec1_check ) {
                                 integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, val*(mec1*sum*ifactor));
                             }
@@ -580,8 +578,7 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                             continue;
                         }
 
-                        #pragma omp critical(add)
-                        {
+                                                {
                             if( bcentral && mec1_check ) {
                                 integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, val*(mec1*sum*ifactor*factor_right) );
                             }
@@ -721,8 +718,7 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
                                 continue;
                             }
 
-                            #pragma omp critical(add)
-                            {
+                                                        {
                                 if( bcentral && mec1_check && mec2_check) {
                                     integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k,  val*(mec1*mec2*sum*ifactor) );
                                 }
