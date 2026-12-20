@@ -60,14 +60,14 @@ Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
 `qmax` is the upper limit of the q sum in the Moshinsky expansion (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
-Example (with 8 threads: 4He about 0.4 s for `obmd` (0.4 s for `obwd`); 12C about 1 s for `obmd`, 2 s for `obwd`; 40Ca about 10 s for `obmd`):
+Example (with 8 threads: 4He about 0.4 s for `obmd` (0.4 s for `obwd`); 12C about 0.6 s for `obmd`, 2 s for `obwd`; 40Ca about 3 s for `obmd`):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
 OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
 ```
 
-Cost: light nuclei (4He, 12C, 16O) take seconds; beyond A ~ 20 the sums over pair coefficients and the 3j symbols dominate (40Ca about 10 s), and heavy nuclei
+Cost: light nuclei (4He, 12C, 16O) take seconds; beyond A ~ 20 the sums over pair coefficients and the 3j symbols dominate (40Ca about 3 s), and heavy nuclei
 (l = 6 shells, 208Pb) take very long for the full momentum grid. Norms alone are cheap.
 
 ### Output files
@@ -149,8 +149,8 @@ files unchanged, and builds the Docker image.
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
-code (reproduced to the printed digits). The full suite takes about four minutes (`ctest -j4`, 8 threads); tests that are sensitive
-to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; `ctest -LE slow` (or `make check_fast`) skips the seven slow tests (about 1 min instead of 4 min), plain `ctest` runs everything. Details and
+code (reproduced to the printed digits). The full suite takes about one minute (`ctest -j4`, 8 threads); tests that are sensitive
+to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; `ctest -LE slow` (or `make check_fast`) skips the slow test (about 25 s instead of 50 s), plain `ctest` runs everything. Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
 ## 7. Conventions

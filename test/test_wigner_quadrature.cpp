@@ -24,7 +24,7 @@ typedef double (*Fn)(double);
  * @param adaptive compare with radial_adaptive() instead
  * @return max |I - I_ref| / max over the scan of |I_ref| of the same (f, q, index)
  */
-double scan(const integration::WignerRadial& rule, const integration::WignerRadial& ref, bool adaptive) {
+double scan(const integration::GridRule& rule, const integration::GridRule& ref, bool adaptive) {
     const double nu = 0.358596; // 12C
     Fn fs[] = {nothing, speedy::min_central_fit2_Hard, speedy::tensor_fit2, speedy::spinisospin_fit2};
     const double ks[] = {0.2, 3.7};
@@ -69,15 +69,15 @@ double scan(const integration::WignerRadial& rule, const integration::WignerRadi
 } // namespace
 
 int main(int argc, char** argv) {
-    const integration::WignerRadial fine = {9.9, 24};
+    const integration::GridRule fine = {9.9, 24};
     if (argc > 1 && std::strcmp(argv[1], "study") == 0) {
-        const integration::WignerRadial rules[] = {{9.9, 3}, {9.9, 4}, {9.9, 6}, {8.0, 4}, {7.0, 4}, {6.0, 4}, {5.0, 4}};
+        const integration::GridRule rules[] = {{9.9, 3}, {9.9, 4}, {9.9, 6}, {8.0, 4}, {7.0, 4}, {6.0, 4}, {5.0, 4}};
         for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
             std::printf("pmax %.1f order %d: vs order 24 %.2e   vs qag %.2e\n", rules[i].pmax, rules[i].order, scan(rules[i], fine, false), scan(rules[i], fine, true));
         }
         return 0;
     }
-    const integration::WignerRadial rule = integration::wigner_fixed;
+    const integration::GridRule rule = integration::wigner_fixed;
     const double e_fine = scan(rule, fine, false);
     const double e_qag = scan(rule, fine, true);
     std::printf("rule %s: vs order 24 %.2e, vs qag %.2e\n", integration::describe(rule).c_str(), e_fine, e_qag);

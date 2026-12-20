@@ -70,14 +70,8 @@ public:
      */
     IsoMatrixElement get( density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
 
-private:
-    /// Mass number
-    //int A;
-    /// HO parameter
-    double nu;
-
     /**
-     * @brief Calculate one integral over cm momentum P.
+     * @brief Reference version of one radial integral over P (adaptive GSL qag, slow): see calculate().
      * 
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
      * @param lA parameter of the integral, lp in master formula (56) of LCA manual
@@ -91,7 +85,22 @@ private:
      * @param doic2 object that holds value of a chi integral Eq(55) LCA manual (right correlation operator)
      * @return [fm^3] double result of the CM integral with power index of P
      */
+    double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    /**
+     * @brief Same integral as calculate_adaptive(), with a Gauss-Legendre rule per cell of the P grid (integration::obmd_fixed).
+     *
+     * Both chi(P) are linear in a cell, so the integral is a quadratic form in the grid values of the two chi tables
+     * (density_ob_integrand_cf::get_grid()) whose coefficients only depend on the power (cached per thread).
+     * Parameters as in calculate_adaptive().
+     */
     double calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+
+private:
+    /// Mass number
+    //int A;
+    /// HO parameter
+    double nu;
+
 
     /**
      * @brief The integrand of the integral over cm momentum P.

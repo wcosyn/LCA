@@ -67,7 +67,8 @@ class TestRun(unittest.TestCase):
     def test_obmd_records_integration_settings(self):
         with lca.Runner(threads=2) as r:
             a = r.obmd(4, 2, "He4", "hardcore")["all"]
-        self.assertIn("epsabs 1e-08 epsrel 0.001", a.provenance["radial integral"])
+        self.assertIn("gauss-legendre per P grid cell, pmax 8, order 4", a.provenance["radial integral"])
+        self.assertIn("composite gauss-legendre upper 12 panel 0.25 order 12", a.provenance["correlation function integrals"])
 
 
 if __name__ == "__main__":

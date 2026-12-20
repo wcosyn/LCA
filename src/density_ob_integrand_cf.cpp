@@ -1,6 +1,8 @@
 #include "density_ob_integrand_cf.h"
 #include "integration_params.h"
 #include "sphbessel.h"
+#include "dot.h"
+#include <algorithm>
 #include <cmath>
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_sf_bessel.h>
@@ -17,7 +19,7 @@ using std::endl;
 using std::cerr;
 
 namespace integration {
-FixedGL cf_fixed = { 14., 0.25, 16 };
+FixedGL cf_fixed = { 12., 0.25, 12 };
 }
 
 density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(double), double nu, double pstep)
@@ -237,43 +239,38 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     const size_t n = nodes.size();
     const double sqrtnu = sqrt( nu );
 
-    // r-dependent factors that do not depend on P or on the power i, per order k
-    std::map< int, std::vector<double> >::iterator itb = base.find( k );
-    if( itb == base.end() ) {
-        const std::vector<double>& jk = bessel_tables.get( nodes, k, q*M_SQRT2/sqrtnu );
-        std::vector<double> b( n );
-        for( size_t j= 0; j < n; j++ ) {
-            const double r = nodes[j];
-            b[j]= weights[j]*r*r*f( r/sqrtnu )*std::exp( -0.5*r*r )*jk[j];
+    // per order k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu)) r_n^i for every power i (grown on demand)
+    std::vector< std::vector<double> >& bp = base_pow[k];
+    uint maxpow = 0;
+    for( size_t m= 0; m < powers.size(); m++ ) {
+        maxpow= std::max( maxpow, powers[m] );
+    }
+    if( bp.size() <= maxpow ) {
+        if( bp.empty() ) {
+            const std::vector<double>& jk = bessel_tables.get( nodes, k, q*M_SQRT2/sqrtnu );
+            std::vector<double> b( n );
+            for( size_t j= 0; j < n; j++ ) {
+                const double r = nodes[j];
+                b[j]= weights[j]*r*r*f( r/sqrtnu )*std::exp( -0.5*r*r )*jk[j];
+            }
+            bp.push_back( b );
         }
-        itb = base.insert( std::make_pair( k, b ) ).first;
+        while( bp.size() <= maxpow ) {
+            const std::vector<double>& prev = bp.back();
+            std::vector<double> t( n );
+            for( size_t j= 0; j < n; j++ ) {
+                t[j]= prev[j]*nodes[j];
+            }
+            bp.push_back( t );
+        }
     }
-    const std::vector<double>& b = itb->second;
 
-    // g_n = base_n * j_l(r_n P/sqrt(nu)), copied: get() may invalidate the reference of the previous table
+    // j_l(r_n P/sqrt(nu)) shared by all powers
     const std::vector<double>& jl = bessel_tables.get( nodes, l, pstep*intp/sqrtnu );
-    std::vector<double> g( n );
-    for( size_t j= 0; j < n; j++ ) {
-        g[j]= b[j]*jl[j];
-    }
 
     std::vector<double> out( powers.size() );
     for( size_t m= 0; m < powers.size(); m++ ) {
-        const uint i = powers[m];
-        while( rpow.size() <= i ) {
-            std::vector<double> t( n );
-            const int e = (int)rpow.size();
-            for( size_t j= 0; j < n; j++ ) {
-                t[j]= gsl_pow_int( nodes[j], e );
-            }
-            rpow.push_back( t );
-        }
-        const std::vector<double>& rp = rpow[i];
-        double result = 0;
-        for( size_t j= 0; j < n; j++ ) {
-            result+= g[j]*rp[j];
-        }
-        out[m]= result; //dimensionless
+        out[m]= lca::dot( &bp[powers[m]][0], &jl[0], n ); //dimensionless
     }
     return out;
 }

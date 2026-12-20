@@ -3,6 +3,7 @@
 
 
 #include <unordered_map>
+#include <vector>
 
 /**
  * @brief Class that calculates and saves 3j-coefficients (per thread).
@@ -44,6 +45,53 @@ namespace std {
 class threej
 {
 public:
+    /**
+     * @brief Per-thread dense table of 3j symbols with an inline lookup.
+     *
+     * Two levels: a table of block pointers indexed by (2j1, 2j2, 2j3) and per triple a block of (2j1+1)(2j2+1) values indexed
+     * by the m quantum numbers ((2m+2j)/2 = 0..2j); m3 follows from m1 + m2 + m3 = 0. Blocks are allocated on first use and filled
+     * with a sentinel (the 3j symbols are <= 1 in magnitude). Arguments with 2j >= DIM use the hash map.
+     * Get the handle of the calling thread once with threej::local() and call get() on it in hot loops (the thread-local access
+     * costs more than the lookup itself); a handle must not be passed to another thread.
+     */
+    class Table {
+    public:
+        static const int DIM = 48;           ///< 2j below this are cached densely (j <= 23.5)
+        Table() : blocks( DIM*DIM*DIM, (double*)0 ) {}
+        /**
+         * @brief The 3j symbol (j1 j2 j3; m1 m2 m3), all arguments doubled.
+         * @return the value, 0 when the selection rules fail
+         */
+        inline double get( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 ) {
+            if( two_m1 + two_m2 + two_m3 != 0 ) {
+                return 0.;
+            }
+            if( (unsigned)two_j1 < (unsigned)DIM && (unsigned)two_j2 < (unsigned)DIM && (unsigned)two_j3 < (unsigned)DIM ) {
+                const int a = two_m1 + two_j1; // 2*(m index), must be even and in 0..2*2j1
+                const int b = two_m2 + two_j2;
+                if( (a & 1) || (b & 1) || a < 0 || b < 0 || a > 2*two_j1 || b > 2*two_j2 ) {
+                    return 0.; // m of the wrong parity or |m| > j
+                }
+                double* blk = blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ];
+                if( blk ) {
+                    const double v = blk[ (a/2)*(two_j2+1) + b/2 ];
+                    if( v != EMPTY ) {
+                        return v;
+                    }
+                }
+            }
+            return compute( two_j1, two_j2, two_j3, two_m1, two_m2, two_m3 );
+        }
+    private:
+        static const double EMPTY;           ///< sentinel of a value not computed yet
+        std::vector<double*> blocks;         ///< DIM^3 block pointers, 0 = not allocated
+        std::vector< std::vector<double> > storage; ///< owner of the blocks
+        /// slow path: allocate the block, compute with GSL and store, or use the hash map for large arguments
+        double compute( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 );
+    };
+    /// @return the table of the calling thread (see Table)
+    static Table& local();
+
     double get( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 );
     double get_sorted( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 );
     static threej threejs;

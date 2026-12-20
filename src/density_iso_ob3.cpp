@@ -222,6 +222,7 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
 
 double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
 {
+    threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
     int nAs= dop->nA;
     int lAs= dop->lA;
@@ -255,6 +256,7 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
     int MLB= pc2.getML();
     int jA= pc1.getj();
     int jB= pc2.getj();
+    const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
     int mjA= pc1.getmj();
     int mjB= pc2.getmj();
     int S= pc1.getS();
@@ -297,30 +299,31 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                         //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
                         if( MLA+ mkA != MLB+ mkB ) continue;
                         //third line master formule (LCA manual Eq. (56))
-                        double cg= pow( -1, mjA+mjB+kA+kB)* sqrt(2*jA+1)*sqrt(2*jB+1)
-                                   * threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                   * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                        double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                   * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
+                                   * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                         if( cg == 0 ) continue;
-                        double threej1= threej::threejs.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
-                                        * threej::threejs.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                        * threej::threejs.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                        * threej::threejs.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                        double threej1= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
+                                        * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
+                                        * t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
+                                        * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                         if ( threej1 == 0 ) {
                             continue;
                         }
+                        const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+
                         for( int mq= -q; mq<= q; mq++ ) {
                             //restrictions due to 3j symbols
                             int ml= -mq-MLA;
                             int mla= -mq-MLB;
                             int mk= -ml-mkB;
-                            double threej2=   threej::threejs.get( 2*LA, 2*l,  2*q, 2*MLA, 2*ml , 2*mq) //remaining 3j-symbols line 5&6 master formula
-                                            * threej::threejs.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
-                                            * threej::threejs.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                            * threej::threejs.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                            double threej2=   t3.get( 2*LA, 2*l,  2*q, 2*MLA, 2*ml , 2*mq) //remaining 3j-symbols line 5&6 master formula
+                                            * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                                            * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
+                                            * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                             if ( threej2 == 0 ) {
                                 continue;
                             }
-                            double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
                             sum+= threej2* threej1*cg* sqrts;
                         } //m_q
                     } //m_S
@@ -339,6 +342,7 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
 
 double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
 {
+    threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
     int nAs= dop->nA;
     int lAs= dop->lA;
@@ -374,6 +378,7 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
     int MLB= pc2.getML();
     int jA= pc1.getj();
     int jB= pc2.getj();
+    const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
     int mjA= pc1.getmj();
     int mjB= pc2.getmj();
     int S= pc1.getS();
@@ -415,30 +420,31 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                             //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
                             if( MLA+ mkA != MLB+ mkB ) continue;
                             //third line master formule (LCA manual Eq. (56))
-                            double cg= pow( -1, mjA+mjB+kA+kB)* sqrt(2*jA+1)*sqrt(2*jB+1)
-                                       * threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                       * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                            double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                       * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
+                                       * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1= threej::threejs.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
-                                            * threej::threejs.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                            * threej::threejs.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                            * threej::threejs.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                            double threej1= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
+                                            * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
+                                            * t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
+                                            * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
+                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+
                             for( int mq= -q; mq<= q; mq++ ) {
                                 //restrictions due to 3j symbols
                                 int ml= -mq-MLA;
                                 int mla= -mq-MLB;
                                 int mk= -ml-mkB;
-                                double threej2=   threej::threejs.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
-                                                * threej::threejs.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
-                                                * threej::threejs.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                * threej::threejs.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                double threej2=   t3.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
+                                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                                                * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
+                                                * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
-                                double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
                                 sum+= threej2* threej1*cg* sqrts;
                             } //m_q
                         } //m_S
@@ -469,6 +475,7 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
 
 double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
 {
+    threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
     int nAs= dop->nA;
     int lAs= dop->lA;
@@ -506,6 +513,7 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
     int MLB= pc2.getML();
     int jA= pc1.getj();
     int jB= pc2.getj();
+    const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
     int mjA= pc1.getmj();
     int mjB= pc2.getmj();
     int S= pc1.getS();
@@ -547,30 +555,31 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                             //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
                             if( MLA+ mkA != MLB+ mkB ) continue;
                             //third line master formule (LCA manual Eq. (56))
-                            double cg= pow( -1, mjA+mjB+kA+kB)* sqrt(2*jA+1)*sqrt(2*jB+1)
-                                       * threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                       * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                            double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                       * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
+                                       * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1=   threej::threejs.get( 2*LA, 2*l , 2*q,0, 0, 0) //part of line 5&6 master formula
-                                            * threej::threejs.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                            * threej::threejs.get( 2*kB, 2*l , 2*k,0, 0, 0 )
-                                            * threej::threejs.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                            double threej1=   t3.get( 2*LA, 2*l , 2*q,0, 0, 0) //part of line 5&6 master formula
+                                            * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
+                                            * t3.get( 2*kB, 2*l , 2*k,0, 0, 0 )
+                                            * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
+                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+
                             for( int mq= -q; mq<= q; mq++ ) {
                                 //restrictions due to 3j symbols
                                 int ml= -mq-MLA;
                                 int mla= -mq-MLB;
                                 int mk= -ml-mkB;
-                                double threej2=   threej::threejs.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
-                                                * threej::threejs.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
-                                                * threej::threejs.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                * threej::threejs.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                double threej2=   t3.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
+                                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                                                * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
+                                                * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
-                                double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
                                 sum+= threej2* threej1*cg* sqrts;
                             } //mq
                         } //mS
@@ -602,6 +611,7 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
 
 double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links )
 {
+    threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
     int nAs= dop->nA;
     int lAs= dop->lA;
@@ -645,6 +655,7 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
     int MLB= pc2.getML();
     int jA= pc1.getj();
     int jB= pc2.getj();
+    const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
     int mjA= pc1.getmj();
     int mjB= pc2.getmj();
     int S= pc1.getS();
@@ -687,30 +698,31 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
                                 //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
                                 if( MLA+ mkA != MLB+ mkB ) continue;
                                 //third line master formule (LCA manual Eq. (56))
-                                double cg= pow( -1, mjA+mjB+kA+kB)* sqrt(2*jA+1)*sqrt(2*jB+1)
-                                           * threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                           * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                                double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                           * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
+                                           * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                                 if( cg == 0 ) continue;
-                                double threej1= threej::threejs.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
-                                                * threej::threejs.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                                * threej::threejs.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                                * threej::threejs.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                                double threej1= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
+                                                * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
+                                                * t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
+                                                * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                                 if ( threej1 == 0 ) {
                                     continue;
                                 }
+                                const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+
                                 for( int mq= -q; mq<= q; mq++ ) {
                                     //restrictions due to 3j symbols
                                     int ml= -mq-MLA;
                                     int mla= -mq-MLB;
                                     int mk= -ml-mkB;
-                                    double threej2=   threej::threejs.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
-                                                    * threej::threejs.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
-                                                    * threej::threejs.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                    * threej::threejs.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                    double threej2=   t3.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
+                                                    * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                                                    * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
+                                                    * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                                     if ( threej2 == 0 ) {
                                         continue;
                                     }
-                                    double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
                                     sum+= threej2* threej1*cg* sqrts;
                                 }
                             }
