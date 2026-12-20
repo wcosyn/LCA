@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "provenance.h"
 #include "norm_ob.h"
 #include "norm_iso_ob.h"
@@ -40,7 +41,7 @@ bool normsRun(int max){
     for (int i=1;i<max;i++){
         IsoMatrixElement norm_mf,norm_corr;
         bool pass=0;
-        NucleusIso nuc("../data/mosh","../data/mosh",A[i],Z[i]);
+        NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
         int N=A[i]-Z[i];
         IsoMatrixElement prenorm= IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)));
         norm_iso_ob nopp(&nuc,prenorm,45.,25.,1);
@@ -140,7 +141,7 @@ void normscalc(int max, bool hard){
     int Z[19] = {1,2,4,6,8,8,13,18,20,20,26,29,36,47,54,60,74,79,82};
     // standard (hard-core) correlations -> norms.dat, VMC central correlation -> norms_VMC.dat;
     // the file name must depend on the flag or one table silently overwrites the other
-    ofstream file(hard ? "../results/norms.dat" : "../results/norms_VMC.dat");
+    ofstream file(hard ? (paths::results_dir()+"/norms.dat") : (paths::results_dir()+"/norms_VMC.dat"));
     if (!file) {
         std::cerr << "[Error] cannot open output file in ../results (run from a directory like bin/ that has ../results)" << std::endl;
         exit(1);
@@ -157,7 +158,7 @@ void normscalc(int max, bool hard){
     
     for (int i=0;i<max;i++){
         IsoMatrixElement norm_mf,norm_corr;
-        NucleusIso nuc("../data/mosh","../data/mosh",A[i],Z[i]);
+        NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
         int N=A[i]-Z[i];
         IsoMatrixElement prenorm= IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)));
         norm_iso_ob nopp(&nuc,prenorm,45.,25.,hard);
@@ -195,7 +196,7 @@ void normscalc(int max, bool hard){
 
 int main(int argc,char* argv[]){
 
-    // Nucleusall nuc("../data/mosh","../data/mosh",40,18);
+    // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);
     // norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0};
     // double norm_mf  = no.sum_me_pairs( &nob );
@@ -209,7 +210,7 @@ int main(int argc,char* argv[]){
     // for(int i=0;i<5;i++){
     //     IsoMatrixElement norm_mf,norm_corr;
     //     bool pass=0;
-    //     NucleusIso nuc("../data/mosh","../data/mosh",A[i],Z[i]);
+    //     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
 
     //     norm_iso_ob nopp(&nuc);
     //     norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
@@ -242,21 +243,22 @@ int main(int argc,char* argv[]){
         nnuclei = cli::parse_int(argv[1], "number of nuclei", 1, 19);
         hard = cli::parse_hard(argv[2]);
         cli::check_data_dir();
-        cli::check_dir("../results", "results directory", "norms.dat / norms_VMC.dat are written there");
+        cli::check_dir(paths::results_dir(), "results directory", "norms.dat / norms_VMC.dat are written there");
     } catch (cli::Error& e) { cli::fail(e, "normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]"); }
     provenance::init(argc, argv);
+    paths::setup();
     provenance::set("number of nuclei", nnuclei);
     provenance::set("central correlation function", options::name(hard ? options::Central::HardCore : options::Central::VMC));
     provenance::set("a", 45.); provenance::set("b", 25.);
     normscalc(nnuclei, hard);
-    provenance::write_sidecar(hard ? "../results/norms.dat" : "../results/norms_VMC.dat");
+    provenance::write_sidecar(hard ? (paths::results_dir()+"/norms.dat") : (paths::results_dir()+"/norms_VMC.dat"));
 
 
-    // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,"../data/mosh","../data/mosh");
+    // RecMosh *dd=RecMosh::createRecMosh(0,2,0,2,paths::cache_dir(),paths::cache_dir());
     // std::cout << dd->getCoefficient(0,1,0,3,2) << std::endl;
     
 
-    // Nucleusall nuc("../data/mosh","../data/mosh",atoi(argv[1]),atoi(argv[2]));
+    // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),atoi(argv[1]),atoi(argv[2]));
     // printf("[Info]: A,N,Z  is %d,%d,%d\n",nuc.getA(),nuc.getN(),nuc.getZ());
     // int np = nuc.get_number_of_pairs(); // force makepairs() to be called
     // printf("[Info]: number of pairs: %d\n",np);

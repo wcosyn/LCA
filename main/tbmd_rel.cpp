@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
@@ -22,7 +23,7 @@ void tbmd_rel(int A,int Z,std::string name )
 
 
     // the inputdir and resultdir are only used for storage of the moshinskybrackets, always, everywhere
-    Nucleusall nucleus("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+    Nucleusall nucleus(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
 
     int nA=-1;
     int lA=-1;
@@ -77,6 +78,7 @@ int main(int argc,char* argv[]){
         name = cli::check_name(argv[3]);
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name"); }
+    paths::setup();
     tbmd_rel( A, Z, name);
     return 0;
 }

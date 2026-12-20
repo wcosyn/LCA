@@ -10,6 +10,7 @@
  * Numbers are parsed strictly (the whole token must be a number; atoi("abc") == 0 is no longer accepted).
  */
 #include <string>
+#include "paths.h"
 #include <vector>
 #include <stdexcept>
 #include <iostream>
@@ -224,12 +225,12 @@ inline void check_dir(const std::string& p, const std::string& what, const std::
 }
 
 /**
- * @brief Require the Moshinsky cache directory; the drivers use the hard-coded relative path.
- * @param p path of the cache (default "../data/mosh")
+ * @brief Require the directory with the shipped Moshinsky brackets.
+ * @param p path (default paths::mosh_dir(): `LCA_MOSH_DIR` or `../data/mosh`)
  * @throws Error if it does not exist
  */
-inline void check_data_dir(const std::string& p = "../data/mosh") {
-    check_dir(p, "Moshinsky data", "run from a directory such that ../data/mosh resolves, e.g. bin/");
+inline void check_data_dir(const std::string& p = paths::mosh_dir()) {
+    check_dir(p, "Moshinsky data", "run from a directory such that ../data/mosh resolves, e.g. bin/, or set LCA_MOSH_DIR");
 }
 
 /**

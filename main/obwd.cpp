@@ -1,4 +1,5 @@
 #include "wigner_iso_ob3.h"
+#include "paths.h"
 #include "nucleus_iso.h"
 #include "norm_iso_ob.h"
 #include <string>
@@ -46,12 +47,13 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
+    paths::setup();
     provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
     provenance::set("central correlation function", options::name(central));
     provenance::set("correlations", options::describe(run.corr, options::name(central)));
     provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("qmax", run.qmax);
 
-    NucleusIso nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+    NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,hard,a,b,run.corr,run.qmax);
 }

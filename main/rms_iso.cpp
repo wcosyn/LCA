@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "paths.h"
 #include "norm_iso_ob.h"
 #include "nucleus_iso.h"
 
@@ -15,6 +16,7 @@ int main(int argc,char* argv[]){
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "rms_iso [number of nuclei 1-11, from the list in the source: 4He ... 208Pb]"); }
+    paths::setup();
 
     int A[11] = {4,9,12,16,27,40,48,56,108,197,208};
     int Z[11] = {2,4,6,8,13,20,20,26,47,79,82};
@@ -26,7 +28,7 @@ int main(int argc,char* argv[]){
     bool allpass = true;
 
     for(int i=0;i<limit;i++){
-        NucleusIso nuc( "../data/mosh","../data/mosh" , A[i], Z[i] );
+        NucleusIso nuc( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
         int N=A[i]-Z[i];
         norm_iso_ob no( &nuc, IsoMatrixElement((Z[i]>1?double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)):1),(N>1?double(N)*(N-1)/(A[i]*(A[i]-1)):1),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1))), 45.,25., true, true, true, true );
         norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};

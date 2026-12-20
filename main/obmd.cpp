@@ -1,4 +1,5 @@
 #include "density_ob3.h"
+#include "paths.h"
 #include "density_iso_ob3.h"
 #include "nucleusall.h"
 #include "nucleusnp.h"
@@ -21,11 +22,11 @@
 void ob(int A,int Z,std::string name, int isospin, Nucleus *nuc){
 
 
-    //NucleusPP  nuc("../data/mosh","../data/mosh",A,Z); // idem
-    // NucleusNP  nuc("../data/mosh","../data/mosh",A,Z); // idem
-    // NucleusNN  nuc("../data/mosh","../data/mosh",A,Z); // idem
+    //NucleusPP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+    // NucleusNP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+    // NucleusNN  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
 
-    Nucleusall nucall("../data/mosh","../data/mosh",A,Z);
+    Nucleusall nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
     norm_ob no(&nucall);
     norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0}; // nA,lA,nB,lB,t
     double norm_mf  = no.sum_me_pairs( &nob );
@@ -43,11 +44,11 @@ void ob(int A,int Z,std::string name, int isospin, Nucleus *nuc){
 void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool hard, double a, double b, const options::Correlations& cor, int qmax){
 
 
-    //NucleusPP  nuc("../data/mosh","../data/mosh",A,Z); // idem
-    // NucleusNP  nuc("../data/mosh","../data/mosh",A,Z); // idem
-    // NucleusNN  nuc("../data/mosh","../data/mosh",A,Z); // idem
+    //NucleusPP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+    // NucleusNP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+    // NucleusNN  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
 
-    // NucleusIso nucall("../data/mosh","../data/mosh",A,Z);
+    // NucleusIso nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
     int N=nuc->getA()-nuc->getZ();
     norm_iso_ob no(nuc,IsoMatrixElement((nuc->getZ()>1? double(nuc->getZ())*(nuc->getZ()-1)/(nuc->getA()*(nuc->getA()-1)):1),(N>1? double(N)*(N-1)/(nuc->getA()*(nuc->getA()-1)):1),
             double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),a,b,hard,cor.central,cor.tensor,cor.spinisospin);
@@ -89,6 +90,7 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
+    paths::setup();
     provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
     provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
     provenance::set("central correlation function", options::name(central));
@@ -98,11 +100,11 @@ int main(int argc,char* argv[]){
     provenance::set("output directory", outputdir);
 
     if(!pairs.compare("all")&&!isospin.compare("all")){
-        NucleusPP  nucpp("../data/mosh","../data/mosh",A,Z); // idem
-        NucleusNP  nucnp("../data/mosh","../data/mosh",A,Z); // idem
-        NucleusNN  nucnn("../data/mosh","../data/mosh",A,Z); // idem
+        NucleusPP  nucpp(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+        NucleusNP  nucnp(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
+        NucleusNN  nucnn(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
 
-        Nucleusall nucall("../data/mosh","../data/mosh",A,Z);
+        Nucleusall nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
 
         norm_ob no(&nucall);
         norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0}; // nA,lA,nB,lB,t
@@ -163,23 +165,23 @@ int main(int argc,char* argv[]){
 
     // the inputdir and resultdir are only used for storage of the moshinskybrackets, always, everywhere
     if(!pairs.compare("all")){
-        Nucleusall nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+        Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob( A, Z, nucl_name,nucl, &nuc);
     }
     else if(!pairs.compare("pp")){
-        NucleusPP nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+        NucleusPP nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob( A, Z, nucl_name,nucl, &nuc);
     }
     else if(!pairs.compare("nn")){
-        NucleusNN nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+        NucleusNN nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob( A, Z, nucl_name,nucl, &nuc);
     }
     else if(!pairs.compare("np")||!pairs.compare("pn")){
-        NucleusNP nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+        NucleusNP nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob( A, Z, nucl_name,nucl, &nuc);
     }
     else if(!pairs.compare("iso")){
-        NucleusIso nuc("../data/mosh","../data/mosh",A,Z);   // inputdir,resultdir,A,Z
+        NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob(nucl_name,outputdir,&nuc,hard,a,b,run.corr,run.qmax);
     }
 }

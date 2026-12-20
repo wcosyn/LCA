@@ -32,6 +32,7 @@ set( SRC
 	operator_virtual_iso_ob.cpp
 	paircoef.cpp
 	pair.cpp
+	paths.cpp
 	recmosh.cpp
 	rms_ob.cpp
 	rms_iso_ob.cpp

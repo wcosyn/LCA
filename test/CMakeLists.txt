@@ -167,6 +167,21 @@ if(Python3_Interpreter_FOUND)
     endif()
 endif()
 
+# configurable data locations (paths.h, RecMosh fallback directory)
+add_executable(test_paths test_paths.cpp)
+target_link_libraries(test_paths ${LIBS} nmd)
+add_test(NAME test_paths COMMAND test_paths)
+
+# a driver run from a directory without ../data/mosh and ../results, with the locations given by the environment
+# (the cache is separate from the shipped data, which stays untouched); the results directory must exist
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/paths_results)
+add_test(NAME driver_paths
+         COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
+                 LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
+                 $<TARGET_FILE:pairs> 4 2
+         WORKING_DIRECTORY /tmp)
+set_tests_properties(driver_paths PROPERTIES PASS_REGULAR_EXPRESSION "total pairs 6")
+
 # Slow tests (each 20-90 s on its own): label "slow". The quick suite is `ctest -LE slow`
 # (about 40 s; also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
 foreach(t test_obmd_legacy_He3 test_obmd_legacy_He4 test_obmd_legacy_Li7
