@@ -23,6 +23,19 @@ int main() {
         CHECK_NEAR(threej::threejs.get(j1, j2, j3, -m1, -m2, -m3), ph * ref, 1e-12);
     }
 
+    // arguments beyond the dense table (2j >= 48) use the hash map; mix with small ones, query twice (cache hit)
+    for (int rep = 0; rep < 2; rep++)
+    for (int j1 = 46; j1 <= 52; j1 += 2)
+    for (int j2 = 2; j2 <= 6; j2 += 2)
+    for (int j3 = j1 - j2; j3 <= j1 + j2; j3 += 2) {
+        const int m1 = j1 - 2, m2 = -j2 + 2, m3 = -m1 - m2;
+        if (std::abs(m3) > j3 || ((j3 + m3) & 1)) continue;
+        CHECK_NEAR(threej::threejs.get(j1, j2, j3, m1, m2, m3), gsl_sf_coupling_3j(j1, j2, j3, m1, m2, m3), 1e-12);
+    }
+    // negative / absurd arguments return 0 instead of indexing out of range
+    CHECK(threej::threejs.get(-2, 2, 2, 0, 0, 0) == 0.);
+    CHECK(threej::threejs.get(2, 2, 2, -4, 0, 4) == 0.);
+
     // analytic value: (1 1 0; 1 -1 0) = (-1)^(1-1)/sqrt(3)
     CHECK_NEAR(threej::threejs.get(2, 2, 0, 2, -2, 0), 1. / std::sqrt(3.), 1e-14);
 

@@ -10,6 +10,9 @@ using std::stoi;
 #include <sstream>
 using std::stringstream;
 #include <omp.h>
+#include <algorithm>
+#include <cassert>
+#include <mutex>
 #include <vector>
 using std::vector;
 #include <iostream>
@@ -17,73 +20,120 @@ using std::cerr;
 using std::endl;
 
 density_iso_ob_integrand3::density_iso_ob_integrand3( double nu )
-    : nu(nu)
+    : nu(nu), buckets( std::max( 1, omp_get_max_threads() ) ), merged(true)
 {
 }
 
 density_iso_ob_integrand3::~density_iso_ob_integrand3()
 {
+}
 
-    map < string, doi3_struct >::iterator it;
-    for( it = mapintegrals.begin(); it!= mapintegrals.end(); it++ ) {
-        delete it->second.pow_values;
+namespace {
+/**
+ * @brief HO normalisation times Laguerre coefficients, c_i = ho_norm(N,L) * laguerre_coeff(N,L,i), i = 0..N (cached per thread).
+ *
+ * @param N radial quantum number of the c.m. wave function
+ * @param L angular momentum of the c.m. wave function
+ * @return the N+1 coefficients (reference valid until the next call with a different (N,L) that is not cached)
+ */
+const std::vector<double>& norm_laguerre( int N, int L, std::vector<double>& scratch )
+{
+    static thread_local std::vector< std::vector<double> > cache( 32*32 );
+    std::vector<double>* v = &scratch;
+    if( N < 32 && L < 32 ) {
+        v = &cache[N*32+L];
     }
+    if( v->empty() ) {
+        v->resize( N+1 );
+        const double honorm = ho_norm( N, L );
+        for( int i= 0; i <= N; i++ ) {
+            (*v)[i]= honorm*laguerre_coeff( N, L, i );
+        }
+    }
+    return *v;
+}
 }
 
 void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, const IsoMatrixElement& val )
 {
-    string key;
-    stringstream strstream;
-    // The different integrals are saved in map with a string key
-    // Create the key
+    // The different integrals are saved in a map with a packed integer key
     // The key is independent of NA LA NB and LB.
     // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
     // are expanded in powers of P.
-    strstream << nA << "." << lA  << "." << la << ".";
-    strstream << nB << "." << lB << "." << l << ".";
-    strstream << k;
-    strstream >> key;
+    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 );
+    const Key key = ((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k);
 
-    map < string, doi3_struct >::iterator it1;
-
-    it1= mapintegrals.find( key );
-    vector< IsoMatrixElement >* key_vector;
-    if( it1 == mapintegrals.end() ) {
-        // Key doesnt exist yet. Create new structure and save in container mapintegrals
-        // LA+LB+2*NA+2*NB+1 is maximum power in P
-        doi3_struct key_struct { nA, lA, la, nB, lB, l, k, new vector<IsoMatrixElement>( LA+LB+2*NA+2*NB+1,IsoMatrixElement(0.,0.,0.,0.)) };
-
-        mapintegrals[key]= key_struct;
-        key_vector= key_struct.pow_values;
-
-    } else { 
-        key_vector= it1->second.pow_values;
-        int indexmax= key_vector->size()-1;
-        //resize the integral values vector if it's not big enough (why wouldn't it be?)
-        if( indexmax < LA+LB+2*NA+2*NB ) {
-            key_vector->resize(LA+LB+2*NA+2*NB+1, IsoMatrixElement(0.,0.,0.,0.));
-        }
+    const size_t tid = omp_get_thread_num();
+    const bool own = tid < buckets.size();
+    std::unique_lock<std::mutex> lock( overflow_mutex, std::defer_lock );
+    if( !own ) {
+        lock.lock(); // thread number beyond the allocated buckets (omp_set_num_threads raised later): share bucket 0
     }
+    IntegralMap& mapint = buckets[ own ? tid : 0 ];
+    merged= false;
+
+    // LA+LB+2*NA+2*NB+1 is maximum power in P
+    const size_t size = LA+LB+2*NA+2*NB+1;
+    IntegralMap::iterator it1 = mapint.find( key );
+    if( it1 == mapint.end() ) {
+        // Key doesnt exist yet. Create new structure and save in container
+        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
+        it1= mapint.insert( std::make_pair( key, key_struct ) ).first;
+    } else if( it1->second.pow_values.size() < size ) {
+        it1->second.pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
+    }
+    std::vector< IsoMatrixElement >& key_vector = it1->second.pow_values;
+
     //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
-    double honorm = ho_norm(NA,LA)*ho_norm(NB,LB); //normalisation factors of the HO wf, dimensionless!
-    // double pownu = sqrt(pow(nu,LA+LB+3)); // [fm^{(LA+LB+3)}]
-    double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
+    std::vector<double> scratchA, scratchB;
+    const std::vector<double>& cA = norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
+    const std::vector<double>& cB = norm_laguerre( NB, LB, scratchB );
+    const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
     for (int i=0; i<=NA;i++){
-        double anli = laguerre_coeff(NA,LA,i);
         for (int j=0; j<=NB;j++){
-            double anlj = laguerre_coeff(NB,LB,j);
-            key_vector->at(LA+LB+2*i+2*j) += val*(phase*honorm*anli*anlj); //[dimensionless]
+            key_vector[LA+LB+2*i+2*j] += val*(phase*cA[i]*cB[j]); //[dimensionless]
         }
     }
+}
+
+void density_iso_ob_integrand3::merge()
+{
+    if( merged ) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock( merge_mutex );
+    if( merged ) {
+        return;
+    }
+    for( size_t b= 0; b < buckets.size(); b++ ) {
+        for( IntegralMap::iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
+            IntegralMap::iterator target = mapintegrals.find( it->first );
+            if( target == mapintegrals.end() ) {
+                mapintegrals.insert( *it );
+            } else {
+                std::vector< IsoMatrixElement >& dst = target->second.pow_values;
+                const std::vector< IsoMatrixElement >& src = it->second.pow_values;
+                if( dst.size() < src.size() ) {
+                    dst.resize( src.size(), IsoMatrixElement(0.,0.,0.,0.) );
+                }
+                for( size_t i= 0; i < src.size(); i++ ) {
+                    dst[i]+= src[i];
+                }
+            }
+        }
+        buckets[b].clear();
+    }
+    merged= true;
 }
 
 IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
 {
 
     IsoMatrixElement sum(0.,0.,0.,0.);
+    merge();
 
-    for( map <string,doi3_struct>::iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
-        doi3_struct integral= it->second;
+    for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
+        const doi3_struct& integral= it->second;
 
         int n1= integral.n1;
         int l1= integral.l1;
@@ -92,7 +142,7 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
         int l2= integral.l2;
         int k2= integral.k2;
         int k= integral.k;
-        vector< IsoMatrixElement >* key_vector = integral.pow_values;
+        const vector< IsoMatrixElement >* key_vector = &integral.pow_values;
 
         for( size_t i= 0;  i< key_vector->size(); i++ ) { //loop over powers of P
             IsoMatrixElement val= key_vector->at(i); //[dimmensionless]

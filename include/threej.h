@@ -4,13 +4,13 @@
 
 #include <unordered_map>
 
-/*
- * Class that calculates and saves 3j- coefficients.
- * This is faster than calculating the same one over and over again
- * Instead of using advanced memory efficient scheme we use a simple
- * unordered (hash) map.
- * This appear to be faster as index calculations taking into account
- * all kinds of symmetry are expensive. The 3j's are called a lot!
+/**
+ * @brief Class that calculates and saves 3j-coefficients (per thread).
+ *
+ * This is faster than calculating the same one over and over again. get() uses a dense two-level table (block per
+ * (2j1,2j2,2j3), indexed by m1, m2; no symmetries exploited, as index calculations taking them into account are
+ * expensive and the 3j's are called a lot), see threej.cpp; arguments with 2j >= 48 fall back to an unordered (hash)
+ * map, which get_sorted() always uses.
  */
 
 struct threejobj{

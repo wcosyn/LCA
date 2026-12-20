@@ -4,6 +4,9 @@
 #include "density_ob_integrand_cf.h"
 #include <map>
 #include <string>
+#include <vector>
+#include <mutex>
+#include <atomic>
 #include "isomatrixelement.h"
 
 /**
@@ -34,6 +37,8 @@ public:
      * 
      * Integrals itself are not calculated yet, happens later.  
      * Method is called in all the density_ob3::get_me_xxx methods.
+     * Thread safe without locking: every OpenMP thread accumulates in its own container, merged by the first get().
+     * Do not call add() concurrently with get().
      *
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
      * @param lA parameter of the integral, lp in master formula (56) of LCA manual
@@ -131,11 +136,26 @@ private:
         int l2; ///< parameter of the integral, l'q in master formula (56) of LCA manual
         int k2; ///< parameter of the integral, k' in master formula (56) of LCA manual
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
-        std::vector< IsoMatrixElement >* pow_values; ///< integral values for different powers of P/sqrt(nu)
+        std::vector< IsoMatrixElement > pow_values; ///< integral values for different powers of P/sqrt(nu)
     };
+    /// Key of an integral: nA, lA, la, nB, lB, l, k (each < 64) packed in 6 bits each
+    typedef unsigned long long Key;
+    /// Containers of the integrals
+    typedef std::map< Key, doi3_struct > IntegralMap;
 
-    ///Map containing the com integrals.  key is constructed as nA.lA.la.nB.lB.l.k
-    std::map< std::string, doi3_struct > mapintegrals;
+    /// Move the per-thread containers into mapintegrals (idempotent, thread safe)
+    void merge();
+
+    ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k
+    IntegralMap mapintegrals;
+    /// One container per OpenMP thread that add() writes to; emptied by merge()
+    std::vector< IntegralMap > buckets;
+    /// false while buckets hold data not yet merged
+    std::atomic<bool> merged;
+    /// protects merge()
+    std::mutex merge_mutex;
+    /// protects the rare add() from a thread number beyond the bucket count
+    std::mutex overflow_mutex;
 
 
 };
