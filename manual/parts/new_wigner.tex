@@ -1,0 +1,108 @@
+\section{Wigner distribution}
+\label{sec:wigner}
+Typed out from the handwritten note \texttt{Wigner\_LCA\_derivation.pdf} (4 pages, \texttt{\textasciitilde/writings/Notes/wigner}).
+Equation numbers that are quoted from the old manual refer to \texttt{manual.tex}; here they are written with \texttt{\textbackslash ref}, so they follow the numbering of this version.
+In the note the position is called $\vec{q}$, here it is $\vec{r}$ (the letter $q$ is the multipole index below).
+Where I could not read the note, or where the code is not yet checked against it, this is said in the text.
+
+\subsection{Definition in momentum space}
+For a single-particle wave function $\psi$,
+\begin{align*}
+	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^3} \int \mathrm{d}\vec{s}\, e^{i\vec{p}\cdot\vec{s}} \psi(\vec{r}-\tfrac{\vec{s}}{2}) \psi^*(\vec{r}+\tfrac{\vec{s}}{2}) \, ,
+\end{align*}
+with the Fourier convention $\psi(\vec{p}) = (2\pi)^{-3/2} \int \mathrm{d}\vec{r}\, e^{-i\vec{p}\cdot\vec{r}} \psi(\vec{r})$.
+Write both wave functions in momentum space,
+\begin{align*}
+	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^6} \int \mathrm{d}\vec{s}\, e^{i\vec{p}\cdot\vec{s}} \int \mathrm{d}\vec{A}\, e^{i\vec{A}\cdot(\vec{r}-\vec{s}/2)} \psi(\vec{A}) \int \mathrm{d}\vec{B}\, e^{-i\vec{B}\cdot(\vec{r}+\vec{s}/2)} \psi^*(\vec{B}) \, .
+\end{align*}
+The $\vec{s}$ integral gives
+\begin{align*}
+	\frac{1}{(2\pi)^3} \int \mathrm{d}\vec{s}\, e^{i\vec{s}\cdot(\vec{p}-\vec{A}/2-\vec{B}/2)} = 2^3 \delta(2\vec{p}-\vec{A}-\vec{B}) \quad \Rightarrow \quad \vec{B} = 2\vec{p}-\vec{A} \, ,
+\end{align*}
+so
+\begin{align*}
+	W(\vec{p},\vec{r}) = \frac{2^3}{(2\pi)^3} \int \mathrm{d}\vec{A}\, e^{2i(\vec{A}-\vec{p})\cdot\vec{r}} \psi(\vec{A}) \psi^*(2\vec{p}-\vec{A}) \, .
+\end{align*}
+With $\vec{K} = 2(\vec{A}-\vec{p})$, $\vec{A} = \vec{p}+\vec{K}/2$ and $\vec{B} = \vec{p}-\vec{K}/2$,
+\begin{align}
+	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^3} \int \mathrm{d}\vec{K}\, e^{i\vec{K}\cdot\vec{r}} \psi(\vec{p}+\tfrac{\vec{K}}{2}) \psi^*(\vec{p}-\tfrac{\vec{K}}{2}) \, .
+	\label{eq:wigner_def_p}
+\end{align}
+The note also writes the form with $\vec{K}\to-\vec{K}$, $e^{-i\vec{K}\cdot\vec{r}}\psi(\vec{p}-\vec{K}/2)\psi^*(\vec{p}+\vec{K}/2)$, which is the same thing and is the one used below.
+
+\subsection{Matrix element between coupled pair states}
+In the LCA the one-body operator becomes a two-body operator, so the one-body $\psi\psi^*$ is replaced by the matrix element of $\hat{O}^{\dagger}_p\hat{f}^{\dagger}_p \ldots \hat{f}_q \hat{O}^{q}$ between two pair states $\ket{A}$, $\ket{A'}$ (same notation as in the section on the one-body momentum distribution, $p$ and $q$ label the correlation operators acting on the bra and on the ket). For particle 1 with spin and isospin $s_1,t_1$ and the spectator 2,
+\begin{multline*}
+W^{s_1 t_1}(\vec{p}_1,\vec{r}) = \sum_{s_2 t_2} \int \mathrm{d}\vec{p}_2 \frac{1}{(2\pi)^3} \int \mathrm{d}\vec{K}\, e^{-i\vec{K}\cdot\vec{r}} \\
+\braket{A | \hat{O}^{p\dagger}\hat{f}^{\dagger}_p | (\vec{p}_1+\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2} \braket{(\vec{p}_1-\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2 | \hat{f}_q \hat{O}^{q} | A'} \, .
+\end{multline*}
+Go to position space with plane waves in the four vectors $\vec{r}_1,\vec{r}_2,\vec{r}_1',\vec{r}_2'$. This gives $(2\pi)^{-6}$ and the phases
+\begin{align*}
+	e^{-i\vec{K}\cdot\vec{r}}\; e^{i\vec{r}_1\cdot(\vec{p}_1+\vec{K}/2)}\; e^{i\vec{r}_2\cdot\vec{p}_2}\; e^{-i\vec{r}_1'\cdot(\vec{p}_1-\vec{K}/2)}\; e^{-i\vec{r}_2'\cdot\vec{p}_2}
+\end{align*}
+multiplying $\braket{A | \hat{O}^{p\dagger}\hat{f}^{\dagger}_p | \vec{r}_1 s_1 t_1, \vec{r}_2 s_2 t_2} \braket{\vec{r}_1' s_1 t_1, \vec{r}_2' s_2 t_2 | \hat{f}_q \hat{O}^{q} | A'}$.
+Now the relative and c.m.\ coordinates,
+\begin{align*}
+	\vec{r}_{12} = \frac{\vec{r}_1-\vec{r}_2}{\sqrt{2}} \, , \qquad \vec{R}_{12} = \frac{\vec{r}_1+\vec{r}_2}{\sqrt{2}} \, .
+\end{align*}
+The integrals over $\vec{p}_2$ and $\vec{K}$ become two delta functions,
+\begin{align*}
+	\int \frac{\mathrm{d}\vec{p}_2}{(2\pi)^3} e^{i\vec{p}_2\cdot(\vec{r}_2-\vec{r}_2')} &= \delta(\vec{r}_2-\vec{r}_2') = \sqrt{8}\, \delta(\vec{R}_{12}-\vec{r}_{12}-\vec{R}_{12}'+\vec{r}_{12}') \, , \\
+	\int \frac{\mathrm{d}\vec{K}}{(2\pi)^3} e^{-i\vec{K}\cdot\vec{r}} e^{i\vec{r}_1\cdot\vec{K}/2} e^{i\vec{r}_1'\cdot\vec{K}/2} &= \delta(\tfrac{\vec{r}_1}{2}+\tfrac{\vec{r}_1'}{2}-\vec{r}) = \delta\Big(\frac{\vec{r}_{12}+\vec{r}_{12}'+\vec{R}_{12}+\vec{R}_{12}'}{2\sqrt{2}}-\vec{r}\Big) \, .
+\end{align*}
+We use them to eliminate $\mathrm{d}\vec{R}_{12}$ and $\mathrm{d}\vec{R}_{12}'$:
+\begin{align*}
+	\vec{R}_{12}' = \vec{R}_{12}-\vec{r}_{12}+\vec{r}_{12}' \, , \qquad \vec{R}_{12} = \sqrt{2}\vec{r}-\vec{r}_{12}' \, , \qquad \vec{R}_{12}' = \sqrt{2}\vec{r}-\vec{r}_{12} \, .
+\end{align*}
+The two Jacobians give $\sqrt{8}\sqrt{8} = 2^3$, the remaining prefactor is $2^3/(2\pi)^3$, and the phase of the particle-1 plane waves is $e^{i\vec{p}_1\cdot(\vec{r}_1-\vec{r}_1')} = e^{i\sqrt{2}\vec{p}_1\cdot(\vec{r}_{12}-\vec{r}_{12}')}$.
+With the coupled states written as in Eq.~(\ref{eq:def_M}) (the matrix element $\mathcal{M}^{pq,l_pl_q'}_{AA'}$ collects spin, isospin and the $LS$ coupling),
+\begin{multline}
+W^{s_1t_1}(\vec{p}_1,\vec{r}) = \sum_{s_2t_2}\sum_{l_pl_q'} \frac{2^3}{(2\pi)^3} \mathcal{M}^{pq,l_pl_q'}_{AA'}(s_1t_1,s_2t_2) \int \mathrm{d}\vec{r}_{12}\mathrm{d}\vec{r}_{12}'\, e^{i\sqrt{2}(\vec{r}_{12}-\vec{r}_{12}')\cdot\vec{p}_1} \\
+f_p^{\dagger}(r_{12})R_{nl}(r_{12})Y^*_{l_pm_{l_p}}(\Omega_{r_{12}})\; f_q(r_{12}')R_{n'l'}(r_{12}')Y_{l_q'm_{l_q'}}(\Omega_{r_{12}'}) \\
+\phi^{\dagger}_{NLM_L}(\vec{R}_{12})\,\phi_{N'L'M_{L'}}(\vec{R}_{12}') \, ,
+\label{eq:wigner_pos}
+\end{multline}
+with $\vec{R}_{12}=\sqrt{2}\vec{r}-\vec{r}_{12}'$ and $\vec{R}_{12}'=\sqrt{2}\vec{r}-\vec{r}_{12}$.
+The c.m.\ wave functions are written in momentum space,
+\begin{align*}
+	\frac{1}{(2\pi)^3}\int\mathrm{d}\vec{P}_{12}\mathrm{d}\vec{P}_{12}'\, e^{-i\vec{P}_{12}\cdot(\sqrt{2}\vec{r}-\vec{r}_{12}')} e^{i\vec{P}_{12}'\cdot(\sqrt{2}\vec{r}-\vec{r}_{12})} \phi^{\dagger}_{NLM_L}(\vec{P}_{12})\phi_{N'L'M_{L'}}(\vec{P}_{12}') \, .
+\end{align*}
+The note says that the integral over $\vec{r}$ of this expression is the one-body momentum distribution of Eq.~(\ref{eq:factorize}); this is the check on the prefactor.
+
+\subsection{Partial wave expansion}
+All plane waves are expanded in spherical harmonics, the indices are: $k$ for $e^{i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}}$, $k'$ for $e^{-i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}'}$, $A$ for $e^{i\vec{P}_{12}'\cdot\vec{r}_{12}}$, $B$ for $e^{i\vec{P}_{12}\cdot\vec{r}_{12}'}$, and $C$, $D$ for the two plane waves in $\sqrt{2}\vec{r}$ (with $\vec{P}_{12}$ and $\vec{P}_{12}'$).
+The phase is $i^{L-L'+k-A-k'+B-C+D}$ (the powers of $i$ of the expansions, together with the $i^{L-L'}$ and $(-1)^{N+N'}$ of the c.m.\ wave functions). The radial integrals are
+\begin{align*}
+	X^{kA}_{p,nl}(p_1,P_{12}') &= \int\mathrm{d}r_{12}\, r_{12}^2 f_p^{\dagger}(r_{12})R_{nl}(r_{12})\, j_k(\sqrt{2}p_1r_{12})\, j_A(P_{12}'r_{12}) \, , \\
+	X^{k'B}_{q,n'l'}(p_1,P_{12}) &= \int\mathrm{d}r_{12}'\, r_{12}'^2 f_q(r_{12}')R_{n'l'}(r_{12}')\, j_{k'}(\sqrt{2}p_1r_{12}')\, j_B(P_{12}r_{12}') \, ,
+\end{align*}
+the same functions as $\chi$ in Eq.~(\ref{eq:chi}), and the c.m.\ integrals
+\begin{align*}
+	(-1)^N\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{NL}(P_{12})\, j_C(\sqrt{2}P_{12}r) \, , \qquad (-1)^{N'}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N'L'}(P_{12}')\, j_D(\sqrt{2}P_{12}'r) \, ,
+\end{align*}
+where $\Pi_{NL}$ is the radial c.m.\ function in momentum space as in the one-body case.
+There are six angular integrals: over $\Omega_{r_{12}}$ ($Y^*_{l_pm_{l_p}}Y_{km_k}Y_{Am_A}$), over $\Omega_{r_{12}'}$ ($Y_{l_qm_{l_q}}Y^*_{k'm_{k'}}Y^*_{Bm_B}$), over $\Omega_{\vec{P}_{12}}$ ($Y^*_{LM_L}Y_{Bm_B}Y_{Cm_C}$) and $\Omega_{\vec{P}_{12}'}$ ($Y_{L'M_{L'}}Y^*_{Am_A}Y^*_{Dm_D}$), and over the directions of $\vec{p}_1$ and $\vec{r}$.
+The last two give $\delta_{kk'}\delta_{m_km_{k'}}$ and $\delta_{CD}\delta_{m_Cm_D}$: the distribution is averaged over the direction of $\vec{p}_1$ and of $\vec{r}$, so it only depends on $p_1=|\vec{p}_1|$ and $r$.
+The other four are products of three spherical harmonics and give Clebsch-Gordan coefficients (the identity for the integral of three spherical harmonics from the one-body section, with $\sqrt{(2l+1)(2l'+1)/4\pi(2l''+1)}$). Each of them also has a $\braket{.\,0\,.\,0|.\,0}$ factor.
+
+\subsection{Result}
+After writing the Clebsch-Gordan coefficients as $3j$ symbols ($\braket{j_1m_1j_2m_2|JM} = (-1)^{j_1-j_2+M}\hat{J}\threej{j_1,j_2,J,m_1,m_2,-M}$) the note ends with
+\begin{multline}
+W^{s_1t_1}(p_1,r) = \sum_{s_2t_2}\sum_{l_pl_q'} \frac{2^5}{\pi^2}\, \mathcal{M}^{pq,l_pl_q'}_{AA'}(s_1t_1,s_2t_2) \sum_{k m_k}\sum_{A m_A}\sum_{B m_B}\sum_{C m_C} i^{L-L'-A+B} \\
+\hat{l}_p\hat{l}_q'\hat{L}\hat{L}'\hat{A}\hat{B}\hat{C}\hat{k}^2\;
+\threej{k,A,l_p,m_k,m_A,-m_{l_p}}\threej{l_p,A,k,0,0,0}\threej{l_q',B,k,m_{l_q'},m_B,m_k}\threej{l_q',B,k,0,0,0} \\
+\threej{L,B,C,M_L,m_B,m_C}\threej{L,B,C,0,0,0}\threej{L',A,C,M_{L'},m_A,m_C}\threej{L',A,C,0,0,0} \\
+(-1)^N\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{NL}(P_{12})\,j_C(\sqrt{2}P_{12}r)\,X^{kB}_{q,n'l'}(p_1,P_{12}) \\
+(-1)^{N'}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N'L'}(P_{12}')\,j_C(\sqrt{2}P_{12}'r)\,X^{kA}_{p,nl}(p_1,P_{12}') \, .
+\label{eq:wigner_master}
+\end{multline}
+The rest (the sum of the two terms of $\hat{O}(1)+\hat{O}(2)$, the isospin, the correlation functions and the sum over the pairs, the factor $1/(A-1)$) is identical to the one-body momentum distribution.
+
+\subsection{Checks against the code and what is not checked}
+\begin{itemize}
+\item The prefactor $2^5/\pi^2=32/\pi^2$ is the one in \texttt{wigner\_iso\_ob3::write} (the one-body momentum distribution has $4\sqrt{2}/\pi$, Eq.~(\ref{eq:ob_mat_el})). Together with the Wigner $1/(2\pi)^3$ and the extra $2^3$ of the two Jacobians this is what the $r$-integral check of the note requires.
+\item The factor $i^{a}[1-(-1)^{a}]$ from $\hat{O}(1)+\hat{O}(2)$ is \texttt{wigner\_iso\_ob3::get\_me12\_factor}, and the phase $(-1)^{N+N'}$ is the \texttt{phase} in \texttt{wigner\_iso\_ob\_integrand3::add}.
+\item The radial functions $j_q(\sqrt{2}rX)$ in \texttt{wigner\_iso\_ob\_integrand3} are the $j_C(\sqrt{2}P_{12}r)$ here ($q\equiv C$ is the multipole, \texttt{qmax} in the drivers).
+\item \textbf{Not done}: a term by term comparison of the $3j$ structure of Eq.~(\ref{eq:wigner_master}) with the loops in \texttt{get\_me*} (the code calls the indices $l\leftrightarrow k'$, $la\leftrightarrow k$ as in Eq.~(\ref{eq:ob_mat_el}), not $A,B$). The overall check is numerical: \texttt{test\_obwd} (4He) compares all output files with the 2018 results, checks that $\int 4\pi r^2 W(k,r)\,\mathrm{d}r = 4\pi n(k)$ with the momentum distribution of the \texttt{obmd} driver, and that the $r^2$ moment of $W$ agrees with \texttt{rms\_iso\_ob}.
+\item The assignment of the indices $A,B$ and the signs of the $i$ powers in Eq.~(\ref{eq:wigner_master}) were confirmed by the owner.
+\end{itemize}

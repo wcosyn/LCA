@@ -1,0 +1,51 @@
+\section{Mean square radius of the LCA}
+\label{sec:rms}
+Typed out from the one-page note \texttt{LCA\_rms\_derivation.pdf} (\texttt{\textasciitilde/writings/Notes/wigner}). It is the operator $r_1^2$ between coupled pair states, as needed in \texttt{rms\_iso\_ob} (the class returns $r^2$ per isospin channel).
+The right edge of the page is cut off in the scan, so the first line is incomplete (see the end of the section).
+
+\subsection{The operator in relative and c.m.\ coordinates}
+With $\vec{r}_{12}=(\vec{r}_1-\vec{r}_2)/\sqrt{2}$ and $\vec{R}_{12}=(\vec{r}_1+\vec{r}_2)/\sqrt{2}$ the single-particle radius is
+\begin{align*}
+	\vec{r}_1 = \frac{\vec{R}_{12}+\vec{r}_{12}}{\sqrt{2}} \, ,
+\end{align*}
+so $r_1^2=\frac{1}{2}(R^2+r^2)+\vec{R}\cdot\vec{r}$ and $r_2^2=\frac{1}{2}(R^2+r^2)-\vec{R}\cdot\vec{r}$. The sum $r_1^2+r_2^2=R^2+r^2$ is symmetric in the two particles; the cross term $2\vec{R}\cdot\vec{r}=2Rr\cos\theta$ changes sign when 1 and 2 are exchanged. The note has no factor $\frac{1}{2}$ in front of $R^2+r^2$ and has $2Rr\cos\theta$ for the cross term, so its operator is $r_1^2+r_2^2$ (the $\hat{O}(1)+\hat{O}(2)$ of the LCA, which also explains the factor 2 in the result below), and not $r_1^2$ alone. In the code, \texttt{rms\_iso\_ob} uses $\frac{1}{2}(R^2+r^2)$ for particle 1. How the two are related in the isospin sums I did not work out.
+The note writes the matrix element ("$\braket{A|r_1^2|B}$") as
+\begin{align*}
+	\braket{A|r_1^2|B} = \braket{A|\hat{O}^{p\dagger}\hat{f}_p^{\dagger}\Big(\delta_{T_AT_B}(R^2+r^2) + \delta_{T_A,-T_B}\, 2Rr\,\frac{4\pi}{3}\sum_{m=-1}^{1}(-1)^mY_{1m}(\Omega_R)Y_{1,-m}(\Omega_r)\Big)\hat{f}_q\hat{O}^{q}|B} \, ,
+\end{align*}
+where $\vec{R}\cdot\vec{r}=Rr\frac{4\pi}{3}\sum_m(-1)^mY_{1m}(\Omega_R)Y_{1,-m}(\Omega_r)$.
+The first term is diagonal in the pair isospin $T$ and is the same for every nucleon in the pair; the second term connects $T_A\neq T_B$ (the comment in \texttt{rms\_iso\_ob.cpp} says ``$T_A\neq T_B\to2Rr\cos\theta$ contribution''; I read $\delta_{T_A,-T_B}$ of the note as that). It matters only in the np channels, where particle 1 is a proton or a neutron. The note only works out the second term (``focus on the $\delta_{T_A,-T_B}$ term'').
+
+\subsection{The cross term}
+The pair states are expanded as in the one-body case (with $\mathcal{M}^{pq,l_pl_q}_{AB}$ the matrix element of spin and $LS$ coupling, $m_{l_p}=m_j-m_s$, $m_{l_q}=m_j'-m_s$):
+\begin{multline*}
+\braket{A|r_1^2|B}_{T_A\neq T_B} = \sum_{m=-1}^{1}(-1)^m\sum_{l_pl_q}\mathcal{M}^{pq,l_pl_q}_{AB}\; \frac{8\pi}{3} \int\mathrm{d}R_{12}\,R_{12}^2\,R_{NL}(R_{12})\,R\,R_{N'L'}(R_{12}) \\
+\int\mathrm{d}r_{12}\,r_{12}^2\,f_p^{\dagger}f_q(r_{12})\,R_{nl}(r_{12})\,r\,R_{n'l'}(r_{12}) \\
+\int\mathrm{d}\Omega_R\,Y^*_{LM_L}Y_{1m}Y_{L'M_{L'}} \int\mathrm{d}\Omega_r\,Y^*_{l_pm_{l_p}}Y_{1,-m}Y_{l_qm_{l_q}} \, .
+\end{multline*}
+The factor $8\pi/3$ is $2\cdot4\pi/3$ of the cross term. The two angular integrals are
+\begin{align*}
+	\int\mathrm{d}\Omega_R\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{L}'}{\hat{L}}\braket{L'M_{L'}\,1\,m|LM_L}\braket{L'\,0\,1\,0|L\,0} \, , \\
+	\int\mathrm{d}\Omega_r\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{l}_q}{\hat{l}_p}\braket{l_qm_{l_q}\,1\,{-m}|l_pm_{l_p}}\braket{l_q\,0\,1\,0|l_p\,0} \, ,
+\end{align*}
+and $\sqrt{3/4\pi}^{\,2}\cdot 8\pi/3=2$. Define the radial integrals $\langle R\rangle_{NLN'L'}$ and $\langle rf_p^{\dagger}f_q\rangle_{nln'l'}$ as the two radial integrals above (with the one power of $R$ and $r$). Then
+\begin{multline*}
+\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{NLN'L'}\langle rf_p^{\dagger}f_q\rangle_{nln'l'}\sum_m(-1)^m\sum_{l_pl_q}\sum_{m_S}\braket{l_pm_{l_p}Sm_S|jm_j}\braket{l_qm_{l_q}Sm_S|j'm_j'}\,\mathrm{O}^{p\dagger}\mathrm{O}^{q} \\
+\frac{\hat{L}'\hat{l}_q}{\hat{L}\hat{l}_p}\braket{L'M_{L'}\,1\,m|LM_L}\braket{L'\,0\,1\,0|L\,0}\braket{l_qm_{l_q}\,1\,{-m}|l_pm_{l_p}}\braket{l_q\,0\,1\,0|l_p\,0} \, ,
+\end{multline*}
+and in $3j$ symbols
+\begin{multline}
+\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{NLN'L'}\langle rf_p^{\dagger}f_q\rangle_{nln'l'}\sum_m(-1)^m\sum_{l_pl_q}(-1)^{l_p+l_q+m_j+m_j'} \\
+\hat{j}\hat{j}'\sum_{m_S}\threej{l_p,S,j,m_{l_p},m_S,-m_j}\threej{l_q,S,j',m_{l_q},m_S,-m_j'} \\
+(-1)^{M_L+m_{l_p}}\hat{L}'\hat{L}\hat{l}_q\hat{l}_p\threej{L',1,L,M_{L'},m,-M_L}\threej{L',1,L,0,0,0}\threej{l_q,1,l_p,m_{l_q},-m,-m_{l_p}}\threej{l_q,1,l_p,0,0,0}\,\mathrm{O}^{p\dagger}\mathrm{O}^{q} \, ,
+\label{eq:rms_cross}
+\end{multline}
+with $M_{L'}+m=M_L$ and $m_{l_q}-m=m_{l_p}$ (so $M_L-M_{L'}=m_{l_q}-m_{l_p}$).
+
+\subsection{What to check}
+\begin{itemize}
+\item The red corrections on $L$ and $M_L$ (marked with a star in the note) are plain $L$, $M_L$ for the bra and $L'$, $M_{L'}$ for the ket, as read here (confirmed by the owner).
+\item The diagonal term $\delta_{T_AT_B}(R^2+r^2)$ is not worked out in the note; it is trivial (the same steps with the $R^2$ and $r^2$ radial integrals and no $Y_{1m}$).
+\item The code is checked on the physics: the proton and neutron parts of the np channels agree with the $r^2$ moment of the Wigner distribution (\texttt{test\_obwd}, and the \texttt{rms\_calc} note about the LCA/LCA2/LCA3 variants in Part~III). A term by term comparison of Eq.~(\ref{eq:rms_cross}) with the loops in \texttt{rms\_iso\_ob::get\_me*} is not done.
+\item The first line of the note is cut off at the right edge. The bra and ket of the first line have the same structure as the one-body momentum distribution.
+\end{itemize}
