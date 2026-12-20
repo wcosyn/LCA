@@ -63,7 +63,11 @@ public:
     double get_value( int k, int l, int nA, int lA, double P );
 
     /**
-     * @brief The grid values get_value(k, l, nA, lA, i) for i = 0 .. grid_size()-1 (cached).
+     * @brief The grid values get_value(k, l, nA, lA, i) on the P grid (cached).
+     *
+     * Only the points the radial rules need are computed: i = 0 .. floor(pmax/pstep) with pmax the larger of
+     * integration::obmd_fixed.pmax and integration::wigner_fixed.pmax (at most grid_size()-1); the vector is recomputed
+     * longer if a rule with a larger pmax is set later.
      *
      * get_value(P) interpolates linearly between these, so an integral over P can be done exactly per grid cell.
      * @param k index spherical Bessel function with q momentum
@@ -152,6 +156,8 @@ private:
     std::map< long, std::vector<double> > grids;
     /// per k and power i: w_n r_n^(i+2) f exp(-r_n^2/2) j_k(q r_n ...) (the base times r_n^i)
     std::map< int, std::vector< std::vector<double> > > base_pow;
+    /// per order k and power: number of leading nodes that matter in calculate_powers (the tail of base_pow is below integration::cf_tail_cut of its maximum)
+    std::map< int, std::vector<size_t> > base_cut;
 
     /**
      * @brief The integrand \f$ r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r q\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$

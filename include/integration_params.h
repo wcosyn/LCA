@@ -44,6 +44,8 @@ struct FixedGL {
  * Default upper 14, panel 0.25, order 16 (896 nodes): agrees with a rule 4x finer to 4e-5 of the largest integral, tested in `test_cf_quadrature`.
  * Mutable so that the test can compare rules; set it before constructing the integrand objects. */
 extern FixedGL cf_fixed;
+/// Relative size below which the tail of the correlation-function Hankel integrand (nodes beyond the last one above cf_tail_cut * max) is dropped in calculate_powers; 0 keeps all nodes
+extern double cf_tail_cut;
 
 /**
  * @brief Settings of the radial P integrals of the Wigner (`wigner_iso_ob_integrand3`) and momentum distribution (`density_iso_ob_integrand3`).
@@ -82,6 +84,13 @@ inline std::string describe(const FixedGL& g) {
 inline std::string describe(const GridRule& g) {
     std::ostringstream s;
     s << "gauss-legendre per P grid cell, pmax " << g.pmax << ", order " << g.order;
+    return s.str();
+}
+
+/** @brief Description of the correlation function integrals: the fixed rule and the relative tail cut, e.g. "composite gauss-legendre upper 12 panel 0.25 order 12, tail cut 1e-13". */
+inline std::string describe_cf() {
+    std::ostringstream s;
+    s << describe(cf_fixed) << ", tail cut " << cf_tail_cut;
     return s.str();
 }
 
