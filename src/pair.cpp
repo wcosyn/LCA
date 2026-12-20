@@ -1,4 +1,5 @@
 // See header for more information about class and functions
+#include "log.h"
 #include "pair.h"
 #include <gsl/gsl_sf_legendre.h>
 #include <gsl/gsl_sf_trig.h>
@@ -146,10 +147,10 @@ void Pair::makecoeflist()
 //                     cout << n1 << l1 << n2 << l2 << ":" << n << l << N << L << "| " << mosh->getn1() << mosh->getl1() << mosh->getn2() << mosh->getl2() << endl;
 
                                         /*
-                                                            cout << "======" << endl;
-                                                            cout << n1 << l1 << two_j1 << two_mj1 << " " << n2 << l2 << two_j2 << two_mj2 << endl;
-                                                            cout << n << l << S << j << mj << " " << N << L << ML << " " << T << MT << endl;
-                                                            cout << "======" << endl;
+                                                            lca::logger::debug() << "======" << endl;
+                                                            lca::logger::debug() << n1 << l1 << two_j1 << two_mj1 << " " << n2 << l2 << two_j2 << two_mj2 << endl;
+                                                            lca::logger::debug() << n << l << S << j << mj << " " << N << L << ML << " " << T << MT << endl;
+                                                            lca::logger::debug() << "======" << endl;
                                                             */
 
                                         // Create coef

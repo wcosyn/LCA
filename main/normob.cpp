@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "log.h"
 #include "paths.h"
 #include "provenance.h"
 #include "norm_ob.h"
@@ -471,6 +472,7 @@ bool normsRun(bool coef, bool pairs, int max){
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
 
     // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);

@@ -1,3 +1,4 @@
+#include "log.h"
 #include "operator_virtual.h"
 
 #include <omp.h>
@@ -54,7 +55,7 @@ double operator_virtual::sum_me_3b_corr( void* params )
             + get_me_3b_corr_both( triplet, params );
 
         if( !(i%1000) ) {
-            cout << i << " of the " << max << " done 3b by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+            lca::logger::debug() << i << " of the " << max << " done 3b by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
         }
         sum+= me;
     }
@@ -109,7 +110,7 @@ double operator_virtual::sum_me_3b_corr_coefs( void* params )
             sum_i+= me;
         }
         if( !(i%1000) ) {
-            cout << i << " of the " << max << " done 3b coefs by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+            lca::logger::debug() << i << " of the " << max << " done 3b coefs by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
         }
         sum+= sum_i;
     }

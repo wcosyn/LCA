@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wsexpansion.h"
 
 #include "correlation_functions.h"
@@ -25,8 +26,8 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double nu1, double nu2, char* outputP
     nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
 
     
-    cout << " start expansion ...";
-    cout.flush();
+    lca::logger::debug() << " start expansion ...";
+    lca::logger::debug().flush();
     coeff.reserve(100);
 
     two_j = wf->getTwo_j();
@@ -37,8 +38,8 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double nu1, double nu2, char* outputP
     for( int n_HO = 0; n_HO <= 20 ; n_HO++ ) {
         double res;
         integrate( n_HO, l, &res );
-        cout << ".";
-        cout.flush();
+        lca::logger::debug() << ".";
+        lca::logger::debug().flush();
         if( res*res < 1e-5 && n_HO > n) break;
 
         // We can sum coefficients with same n_HO, l_HO because radial wavefunction only dependent of these 2 quantum numbers.
@@ -65,7 +66,7 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double nu1, double nu2, char* outputP
 // 	cout << " test " << sum << endl;
 
 // 	cout << "!!! " << coeff.size() << endl;
-    cout << " expanded und normalized" << endl;
+    lca::logger::debug() << " expanded und normalized" << endl;
 
 
 }
@@ -75,14 +76,14 @@ WSexpansion::~WSexpansion()
 
     stringstream name;
     name << outputPath << "/wsexp" << A << n << l << two_j << two_t << ".dat";
-    cout << "write to " << name.str().c_str() << endl;
+    lca::logger::info() << "write to " << name.str().c_str() << endl;
     ofstream dataFile ( name.str().c_str(), ofstream::out );
     if( !dataFile.is_open() ) {
         cerr << "File could not be opened! Output written to stdout" << endl;
         dataFile.close();
 // 		cout << 1000*n1 + 100*l1 + 10*n2 + l2  << endl;
         for ( u_int i = 0; i < coeff.size(); i++) {
-            cout << i << "\t" << coeff[i] << endl;
+            lca::logger::debug() << i << "\t" << coeff[i] << endl;
         }
     }
     for ( u_int i = 0; i < coeff.size(); i++) {
@@ -137,7 +138,7 @@ void WSexpansion::writeToFile( const char* fileName)
 {
     ofstream dataFile ( fileName, ofstream::out );
     if( !dataFile.is_open() ) {
-        cout << "datafile not open: " << endl;
+        lca::logger::debug() << "datafile not open: " << endl;
     }
 
     for( double x = 0; x < 12; x+=0.01 ) {

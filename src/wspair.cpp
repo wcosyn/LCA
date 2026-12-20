@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wspair.h"
 
 #include <iostream>
@@ -29,9 +30,9 @@ WSPair::WSPair( char* recmoshPath, char* wsexpPath, char* output, int A, int n1,
     readExpansion( wsexpPath);
     expansion();
     norm= 1;
-    cout << "WSPair " << n1 << l1 << j1 << mj1 << t1;
-    cout << " " << n2 << l2 << j2 << mj2 << t2;
-    cout << " made" << endl;
+    lca::logger::debug() << "WSPair " << n1 << l1 << j1 << mj1 << t1;
+    lca::logger::debug() << " " << n2 << l2 << j2 << mj2 << t2;
+    lca::logger::debug() << " made" << endl;
 
 }
 
@@ -198,7 +199,7 @@ void WSPair::expansion()
         // end i
     }
 
-    cout << "Sum " << sum << endl;
+    lca::logger::debug() << "Sum " << sum << endl;
 }
 
 double WSPair::getRelPair( int l )

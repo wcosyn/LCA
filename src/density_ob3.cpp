@@ -1,3 +1,4 @@
+#include "log.h"
 #include "density_ob3.h"
 #include "provenance.h"
 
@@ -22,7 +23,7 @@ density_ob3::density_ob3(Nucleus* nucleus, bool central, bool tensor, bool isosp
     : operator_virtual_ob( nucleus, central, tensor, isospin, norm ),
       qmax( qmax )
 {
-    cout << "[Density_ob3] ob density operator made" << endl;
+    lca::logger::debug() << "[Density_ob3] ob density operator made" << endl;
 }
 
 density_ob3::~density_ob3()
@@ -96,7 +97,7 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
      * But stores something in the void* params they receive.
      * Works similar as density_rel
      */
-    cout << "[Density_ob3] start initialization" << endl;
+    lca::logger::debug() << "[Density_ob3] start initialization" << endl;
     density_ob_integrand3* icc = new density_ob_integrand3( A);
     density_ob_integrand3* itt = new density_ob_integrand3( A);
     density_ob_integrand3* iss = new density_ob_integrand3( A);
@@ -109,11 +110,11 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
     density_ob_integrand3* is  = new density_ob_integrand3( A);
     dens_ob_params dop = { 0, nA, lA, nB, lB, t, i0, ic, it, is, icc, ict, itt, iss, ics, ist}; // first param (0) is for momentum
 
-    cout << "[Density_ob3] : initializing MF " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] : initializing MF " << endl; lca::logger::debug().flush();
     sum_me_coefs( &dop );
-    cout << "[Density_ob3] : initialize corr " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] : initialize corr " << endl; lca::logger::debug().flush();
     sum_me_corr( &dop );
-    cout << "[Density_ob3] initialization done ... " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] initialization done ... " << endl; lca::logger::debug().flush();
 
     /*
      * All the to-be-calculated integrals and their prefactors are known
@@ -186,7 +187,7 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
             kinenergy_co += kstep*k*k*k*k*(corr); //does not include mass denominator!!!
         }
         if ( !(int_k%10) ) {
-            cout << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+            lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
             //      cout << k << " done" << endl;
         }
     }
@@ -195,13 +196,13 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
     file << "# tot integral is: " << integral+ integral_mf << endl;
     file << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
     file.close();
-    cout << "[Density_ob3] written to file:  " << filename.str().c_str() << endl;
-    cout << "[Density_ob3] mf integral is:   " << integral_mf << endl;
-    cout << "[Density_ob3] cor integral is:  " << integral << endl;
-    cout << "[Density_ob3] tot integral is:  " << integral+ integral_mf << endl;
-    cout << "[Density_ob3] kin energy mf is: " << kinenergy_mf << endl;
-    cout << "[Density_ob3] kin energy co is: " << kinenergy_co << endl;
-    cout << "[Density_ob3] kin energy to is: " << kinenergy_mf+ kinenergy_co << endl;
+    lca::logger::info() << "[Density_ob3] written to file:  " << filename.str().c_str() << endl;
+    lca::logger::info() << "[Density_ob3] mf integral is:   " << integral_mf << endl;
+    lca::logger::info() << "[Density_ob3] cor integral is:  " << integral << endl;
+    lca::logger::info() << "[Density_ob3] tot integral is:  " << integral+ integral_mf << endl;
+    lca::logger::info() << "[Density_ob3] kin energy mf is: " << kinenergy_mf << endl;
+    lca::logger::info() << "[Density_ob3] kin energy co is: " << kinenergy_co << endl;
+    lca::logger::info() << "[Density_ob3] kin energy to is: " << kinenergy_mf+ kinenergy_co << endl;
     *intmf= integral_mf;
     *intcorr= integral;
     delete i0;

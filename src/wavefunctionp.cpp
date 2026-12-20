@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wavefunctionp.h"
 
 
@@ -467,9 +468,9 @@ double MapWavefunctionP::get( int n, int l, int k, int intp)
 
 MapWavefunctionP::~MapWavefunctionP()
 {
-    cout << "~MapWavefunctionP " << &f << "\t" << vectorwfp.size() << endl;
+    lca::logger::debug() << "~MapWavefunctionP " << &f << "\t" << vectorwfp.size() << endl;
     for( u_int i= 0; i < vectorwfp.size(); i++ ) {
-        cout << "\t n=" << i << ": " << vectorwfp[i].size() << endl;
+        lca::logger::debug() << "\t n=" << i << ": " << vectorwfp[i].size() << endl;
         for( u_int j= 0; j < vectorwfp[i].size(); j++ ) {
             delete vectorwfp[i][j];
         }

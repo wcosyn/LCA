@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "log.h"
 #include "paths.h"
 #include "provenance.h"
 #include "norm_ob.h"
@@ -17,6 +18,7 @@
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
 
     int limit;
     try {

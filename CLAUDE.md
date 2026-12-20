@@ -59,7 +59,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 - Style: K&R, 4-space indent (`astyle --style=kr --indent=spaces=4`). Doxygen comments on headers (`@brief`/`@param`/`@return`/`@throws`; also the helper headers `cliargs.h`, `options.h`, `provenance.h`, which are warning-free under doxygen).
 - Units: fm and fm^-1 (check each function; several are dimensionless internally and rescaled with nu).
-- Code is very print-heavy. Tag your own prints (`[mymarker]`) and grep them (see manual "Code tipz").
+- Console output goes through `include/log.h`: `lca::logger::info()` (result summaries, shown by default) and `lca::logger::debug()` (progress/internal state, only with `-v` or `LCA_VERBOSE=2`); every driver strips `-v/--verbose/-q/--quiet` from its arguments with `lca::logger::init(argc, argv)` before parsing. Never write library messages to `std::cout` directly (`mainop.cpp`/`mainwswf.cpp` and the drivers' own result prints still do). Tag temporary prints (`[mymarker]`) and grep them; run with `-v` to see the old chatter. Tests that grep stdout need `-v` (see `driver_paths`).
 - Known doc errors: thesis Eq. D.37 (qmax sum) is incomplete, see manual; thesis Eq. C.6 gives k+1 not k+3/2 arguments plus factor 2/sqrt(pi) (TODO #44).
 - Wigner files (`wigner_iso_ob2*`): `mf` is un-normalised, `total` = `mf`/norm + `corr` (norms in the `# norms` header); obmd files already divide mf by the norm.
 - `--version` on every driver prints the baked-in code version; a `dirty` build also records the SHA1 of the uncommitted tracked diff and the changed files in the header (`uncommitted changes`), sidecars have a `.provenance.json` twin. Integral tolerances live in `include/integration_params.h` (record changes there, not as literals).

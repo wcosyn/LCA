@@ -1,3 +1,4 @@
+#include "log.h"
 #include "paircoef.h"
 #include <iostream>
 
@@ -43,7 +44,7 @@ Paircoef::~Paircoef()
 }
 
 void Paircoef::print() const{
-    std::cout << n << " " << l << " " << S << " " << j << " " << mj << " " << N << " " << L << " " << ML << " " << T << " " << MT << std::endl;
+    lca::logger::debug() << n << " " << l << " " << S << " " << j << " " << mj << " " << N << " " << L << " " << ML << " " << T << " " << MT << std::endl;
 }
 
 void Paircoef::add( Paircoef* pc, const double val )

@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wswf.h"
 
 #include <vector>
@@ -39,7 +40,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
       two_j(two_j),
       two_t(two_t)
 {
-    cout << "two_j " << two_j << endl;
+    lca::logger::debug() << "two_j " << two_j << endl;
     // 6 parameters
     double V = 52.06;
     double kappa= 0.639;
@@ -87,12 +88,12 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
     double VSa = lambda* V;
     VSO = VSa*0.5/mass/mass*197.327*197.327;
 
-    cout << mass << "\t" << a << "\t" << R0 << "\t" << -1*V0 << "\n" << RSO << "\t" << a << "\t" << VSO << "\n" << Rc << "\t" << Zc << endl;
+    lca::logger::debug() << mass << "\t" << a << "\t" << R0 << "\t" << -1*V0 << "\n" << RSO << "\t" << a << "\t" << VSO << "\n" << Rc << "\t" << Zc << endl;
 
 
     RadialWF = new vector<vector<double> >(NSTEPS+1, vector<double>(3,0));
 
-    cout << "Start" << endl;
+    lca::logger::debug() << "Start" << endl;
     double E = ENER0; // Initial E in MeV
     double Emax, Emin, Diff;
     Emax = 1.5*E;
@@ -102,11 +103,11 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
     int count, countmax = 100;
 
     double DiffMax = diff(Emax);
-    cout << "DiffMax " << DiffMax << endl;
+    lca::logger::debug() << "DiffMax " << DiffMax << endl;
     for( count = 0; count <= countmax; count++) {
         E = (Emax+Emin)/2.;
         Diff = diff(E);
-        cout <<"E = " << E << ", L-R Log Diver(E) = " << Diff << endl;
+        lca::logger::debug() <<"E = " << E << ", L-R Log Diver(E) = " << Diff << endl;
 // 		if ( isinf(Diff) ) break;
         if( DiffMax*Diff > 0 ) {
             Emax = E;
@@ -118,7 +119,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
     if( count < countmax)
         plot();
     cerr << "Final eigenvalue E = " << Energy << endl;
-    cout << "Iterations, max = " << count << ", " << countmax << endl;
+    lca::logger::debug() << "Iterations, max = " << count << ", " << countmax << endl;
 }
 
 WSWF::WSWF(const char* path )
@@ -331,15 +332,15 @@ void WSWF::plot( )	// Repeat Integration for Plot
 
 
     double normalisation = Normalize();
-    cout << normalisation << endl;
+    lca::logger::debug() << normalisation << endl;
     while( fabs(normalisation-1.) > 1e-5 ) {
         for( int i = 0; i < NSTEPS; i++) {
             (*RadialWF)[i][1] *= normalisation;
         }
         normalisation = Normalize();
-        cout << normalisation << endl;
+        lca::logger::debug() << normalisation << endl;
     }
-    cout << "Rmatch " << Rmatchf << endl;
+    lca::logger::debug() << "Rmatch " << Rmatchf << endl;
 }
 
 int WSWF::writeToFile(const char* output, const char* name )
@@ -390,8 +391,8 @@ int WSWF::writeToFile(const char* output, const char* name )
     }
     dataFile.close();
     dataFileV.close();
-    cout << "Integral is approx " << testIntegral << endl;
-    cout << "WF in " << fileWF.str().c_str() << ", V in " << fileV.str().c_str() << endl;
+    lca::logger::debug() << "Integral is approx " << testIntegral << endl;
+    lca::logger::debug() << "WF in " << fileWF.str().c_str() << ", V in " << fileV.str().c_str() << endl;
     return 0;
 }
 
@@ -429,8 +430,8 @@ void WSWF::write_momentum_density( const char* outputPath, const char* name )
         testIntegral += result*k*k* stepsize;
     }
     dataFile.close();
-    cout << "Momentum Density Integral is approx " << testIntegral << endl;
-    cout << "Mom Dist in " << fileWF.str().c_str() << endl;
+    lca::logger::debug() << "Momentum Density Integral is approx " << testIntegral << endl;
+    lca::logger::info() << "Mom Dist in " << fileWF.str().c_str() << endl;
 }
 
 
@@ -515,7 +516,7 @@ double WSWF::Normalize(  )
         cerr << "error status " << status << endl;
         return 1;
     }
-    cout << "Integral result: " << result << " " << error << endl;
+    lca::logger::debug() << "Integral result: " << result << " " << error << endl;
     return 1./sqrt(result);
 
 }
@@ -531,7 +532,7 @@ double WSWF::diff( double energy )
     double r = right[1]/right[0];
     double diff = (l-r)/(l+r);
     while ( status || std::isinf(diff) ) {
-        cout << status << " " << diff << endl;
+        lca::logger::debug() << status << " " << diff << endl;
         Rmatchf *= 0.95;
         status = integrate(left, Rmin, Rmatchf, energy);
         status += integrate(right,Rmax, Rmatchf, energy );

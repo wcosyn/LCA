@@ -1,4 +1,5 @@
 #include "wigner_iso_ob3.h"
+#include "log.h"
 #include "paths.h"
 #include "integration_params.h"
 #include "nucleus_iso.h"
@@ -33,6 +34,7 @@ void ob(std::string name, NucleusIso *nuc, bool hard, double a, double b, const 
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
     const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory)";
@@ -60,4 +62,5 @@ int main(int argc,char* argv[]){
 
     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,hard,a,b,run.corr,run.qmax);
+    lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (wigner_iso_ob2*)" << std::endl;
 }

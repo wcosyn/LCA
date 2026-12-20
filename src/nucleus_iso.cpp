@@ -1,3 +1,4 @@
+#include "log.h"
 #include "nucleus_iso.h"
 #include <cassert>
 #include <gsl/gsl_math.h>
@@ -452,7 +453,7 @@ void NucleusIso::makeisopaircoefs()
 
         }//shell2
     }//shell1
-    cout << "pair coefs " << isopaircoefs.size() << endl;
+    lca::logger::debug() << "pair coefs " << isopaircoefs.size() << endl;
     number_of_isopaircoefs= isopaircoefs.size();
     isopaircoefsMade= true;
 

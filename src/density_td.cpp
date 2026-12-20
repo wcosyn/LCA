@@ -1,3 +1,4 @@
+#include "log.h"
 #include "density_td.h"
 #include "wavefunctionp.h"
 
@@ -13,7 +14,7 @@ using std::endl;
 density_td::density_td(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm)
     : operator_virtual( nucleus, central, tensor, isospin, norm )
 {
-    cout << "td density operator made" << endl;
+    lca::logger::debug() << "td density operator made" << endl;
 
 }
 
@@ -81,10 +82,10 @@ void density_td::write( const char* outputdir, const char* name )
     file << "# cor integral is " << integral << endl;
     file << "# tot integral is " << integral+ integral_mf << endl;
     file.close();
-    cout << "written to file " << filename.str().c_str() << endl;
-    cout << "mf integral is " << integral_mf << endl;
-    cout << "cor integral is " << integral << endl;
-    cout << "tot integral is " << integral+ integral_mf << endl;
+    lca::logger::info() << "written to file " << filename.str().c_str() << endl;
+    lca::logger::info() << "mf integral is " << integral_mf << endl;
+    lca::logger::info() << "cor integral is " << integral << endl;
+    lca::logger::info() << "tot integral is " << integral+ integral_mf << endl;
 
 }
 

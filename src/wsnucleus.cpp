@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wsnucleus.h"
 
 #include <vector>
@@ -30,7 +31,7 @@ WSNucleus::~WSNucleus()
         delete pairs[i];
     }
     Shell::deleteShells();
-    cout << "wsnucleus removed " << endl;
+    lca::logger::debug() << "wsnucleus removed " << endl;
 
 }
 
@@ -159,7 +160,7 @@ void WSNucleus::makepairs()
         total1 += q1;
     }
     number_of_pairs= pairs.size();
-    cout << number_of_pairs << " " << t1 << t2 << " pairs made." << endl;
+    lca::logger::debug() << number_of_pairs << " " << t1 << t2 << " pairs made." << endl;
     pairsMade = true;
 }
 

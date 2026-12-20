@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "log.h"
 #include "paths.h"
 #include "provenance.h"
 #include "nucleusall.h"
@@ -70,6 +71,7 @@ void tbmd_rel(int A,int Z,std::string name )
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
     int A, Z; std::string name;
     try {
         cli::check_argc(argc, 3, 3);

@@ -1,3 +1,4 @@
+#include "log.h"
 #include "density_ob_integrand_pow.h"
 
 #include <gsl/gsl_sf_bessel.h>
@@ -39,7 +40,7 @@ density_ob_integrand_pow::~density_ob_integrand_pow()
     if( updated ) {
         writeToFile();
     }
-    cout << l1 << l2 << i << " density_ob_integrand_pow removed " << endl;
+    lca::logger::debug() << l1 << l2 << i << " density_ob_integrand_pow removed " << endl;
     delete matrix;
 }
 
@@ -49,7 +50,7 @@ void density_ob_integrand_pow::calculate()
     gsl_integration_workspace* w= gsl_integration_workspace_alloc( 1e5 );
     gsl_function F;
     F.function= &integrand;
-    cout << "Start calculation " << l1 << l2 << i << "..." << endl;
+    lca::logger::debug() << "Start calculation " << l1 << l2 << i << "..." << endl;
     for( int i1= 0; i1 < max; i1++ ) {
         for( int i2= 0; i2 < max; i2++ ) {
             struct params_doip params= { i1*step, i2*step, l1, l2, i };
@@ -187,7 +188,7 @@ void density_ob_integrand_pow::loadFile( )
           {
             dataFile >> data;
             (*matrix)[i1][i2]= data;
-            cout << i1 << i2 << " " << data;
+            lca::logger::debug() << i1 << i2 << " " << data;
           }
         }
         */
@@ -201,7 +202,7 @@ void density_ob_integrand_pow::writeToFile()
     if( updated ) {
         stringstream name;
         name << output << "/densobpow." << l1 << "." << l2 << "." << i;
-        cout << "write to " << name.str().c_str() << endl;
+        lca::logger::info() << "write to " << name.str().c_str() << endl;
         ofstream dataFile ( name.str().c_str(), ofstream::out );
         if( !dataFile.is_open() ) {
             cerr << "File could not be opened! Output written to stdout" << endl;
@@ -214,9 +215,9 @@ void density_ob_integrand_pow::writeToFile()
               vector< double >* v= *it1;
               for( it2= v->begin(); it2 != v->end(); it2++ )
               {
-                cout << setw(14) << setprecision(10) << *it2;
+                lca::logger::debug() << setw(14) << setprecision(10) << *it2;
               }
-              cout << endl ;
+              lca::logger::debug() << endl ;
             }
             */
 
