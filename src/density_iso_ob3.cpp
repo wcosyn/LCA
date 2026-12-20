@@ -276,6 +276,8 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
      * (l_{\alpha_1} + l_{\alpha_2})%2 = (l + L)%2 = (l' + L')%2 => l-l'+L-L' is even
      * if S==S' and T==T' => l-l' is even => L-L' is even
      */
+    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+
     for( int q= 0; q <= qmax; q++ ) {
         for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
             for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la->k in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
@@ -284,6 +286,15 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                 double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
                 if (ifactor==0.)
                     continue;
+                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                if( w0 == 0. )
+                    continue;
+                w_q.assign( 2*q+1, 0. );
+                for( int mq= -q; mq<= q; mq++ ) {
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, 2*MLA, 2*(-mq-MLA) , 2*mq)
+                               * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
+                }
                 // SUM DUE TO CORRELATION OPERATORS kA and kB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
@@ -291,7 +302,10 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                 int kB= lB;//lp=l, l'q=l' due to no correlation functions! [first summations on line 1 in master formula]
 
                 //k->l1 in master formula
-                for( int k= max( fabs(kB-l), fabs(kA-la)) ; k <= min( kB+l, kA+la ); k++ ) {
+                int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
+                    if( (kmin+kB+l) & 1 ) kmin++;
+                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                    for( int k= kmin; k <= kmax; k+= 2 ) {
 
                     double sum= 0;
                     for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
@@ -304,22 +318,21 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                                    * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
                                    * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                         if( cg == 0 ) continue;
-                        double threej1= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
-                                        * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                        * t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
+                        double threej1= t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
                                         * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                         if ( threej1 == 0 ) {
                             continue;
                         }
                         const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                        for( int mq= -q; mq<= q; mq++ ) {
-                            //restrictions due to 3j symbols
+                        // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
+                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
+                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        for( int mq= mqlo; mq<= mqhi; mq++ ) {
                             int ml= -mq-MLA;
                             int mla= -mq-MLB;
                             int mk= -ml-mkB;
-                            double threej2=   t3.get( 2*LA, 2*l,  2*q, 2*MLA, 2*ml , 2*mq) //remaining 3j-symbols line 5&6 master formula
-                                            * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                            double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
                                             * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
                                             * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                             if ( threej2 == 0 ) {
@@ -388,6 +401,8 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
 
     IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
 
+    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+
     for( int q= 0; q <= qmax; q++ ) {
 
         for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
@@ -397,6 +412,15 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                 double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
                 if (ifactor==0.)
                     continue;
+                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                if( w0 == 0. )
+                    continue;
+                w_q.assign( 2*q+1, 0. );
+                for( int mq= -q; mq<= q; mq++ ) {
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
+                               * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
+                }
                 // SUM DUE TO CORRELATION OPERATORS kA and kB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
@@ -412,7 +436,10 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                     int mes1_check=get_spinisospin_me( kB, lB, S, TB, mes1 );
 
                     //k->l1 in master formula
-                    for( int k= max( fabs(kB-l), fabs(kA-la)) ; k <= min( kB+l, kA+la ); k++ ) {
+                    int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
+                    if( (kmin+kB+l) & 1 ) kmin++;
+                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                    for( int k= kmin; k <= kmax; k+= 2 ) {
 
                         double sum= 0;
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
@@ -425,22 +452,21 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                                        * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
                                        * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) //part of line 5&6 master formula
-                                            * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                            * t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
+                            double threej1= t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
                                             * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
                             const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                            for( int mq= -q; mq<= q; mq++ ) {
-                                //restrictions due to 3j symbols
-                                int ml= -mq-MLA;
-                                int mla= -mq-MLB;
-                                int mk= -ml-mkB;
-                                double threej2=   t3.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
-                                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                            // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
+                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
+                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        for( int mq= mqlo; mq<= mqhi; mq++ ) {
+                            int ml= -mq-MLA;
+                            int mla= -mq-MLB;
+                            int mk= -ml-mkB;
+                            double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
                                                 * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
                                                 * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                                 if ( threej2 == 0 ) {
@@ -524,6 +550,8 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
     IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
 
 
+    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+
     for( int q= 0; q <= qmax; q++ ) {
 
         for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
@@ -533,6 +561,15 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                 double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
                 if (ifactor==0.)
                     continue;
+                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                if( w0 == 0. )
+                    continue;
+                w_q.assign( 2*q+1, 0. );
+                for( int mq= -q; mq<= q; mq++ ) {
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
+                               * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
+                }
                 // SUM DUE TO CORRELATION OPERATORS kA and kB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
@@ -547,7 +584,10 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                     int mes1_check=get_spinisospin_me( kA, lA, S, TA, mes1 );
 
                     //k->l1 in master formula
-                    for( int k= max( fabs(kB-l), fabs(kA-la)) ; k <= min( kB+l, kA+la ); k++ ) {
+                    int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
+                    if( (kmin+kB+l) & 1 ) kmin++;
+                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                    for( int k= kmin; k <= kmax; k+= 2 ) {
 
                         double sum= 0;
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
@@ -560,22 +600,21 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                                        * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
                                        * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1=   t3.get( 2*LA, 2*l , 2*q,0, 0, 0) //part of line 5&6 master formula
-                                            * t3.get( 2*LB, 2*la, 2*q,0, 0, 0 )
-                                            * t3.get( 2*kB, 2*l , 2*k,0, 0, 0 )
+                            double threej1= t3.get( 2*kB, 2*l , 2*k,0, 0, 0 )
                                             * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
                             const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                            for( int mq= -q; mq<= q; mq++ ) {
-                                //restrictions due to 3j symbols
-                                int ml= -mq-MLA;
-                                int mla= -mq-MLB;
-                                int mk= -ml-mkB;
-                                double threej2=   t3.get( 2*LA, 2*l , 2*q,-2*MLA,-2*ml ,-2*mq) //remaining 3j-symbols line 5&6 master formula
-                                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*mla, 2*mq )
+                            // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
+                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
+                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        for( int mq= mqlo; mq<= mqhi; mq++ ) {
+                            int ml= -mq-MLA;
+                            int mla= -mq-MLB;
+                            int mk= -ml-mkB;
+                            double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
                                                 * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
                                                 * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
                                 if ( threej2 == 0 ) {
