@@ -69,6 +69,7 @@ void tbmd_rel(int A,int Z,std::string name )
 }
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
     int A, Z; std::string name;
     try {
         cli::check_argc(argc, 3, 3);

@@ -67,6 +67,7 @@ void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myf
 
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
 
     int limit;
     try {

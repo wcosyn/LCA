@@ -1,4 +1,5 @@
 #include "density_ob_integrand_cf.h"
+#include "integration_params.h"
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_exp.h>
@@ -21,7 +22,7 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(do
     max= int(pmax/pstep);
     nu75= pow( nu, 0.75 ); // fm^-3/2
 
-    w= gsl_integration_workspace_alloc( 200000 );
+    w= gsl_integration_workspace_alloc( integration::cf_hankel.limit );
 }
 
 density_ob_integrand_cf::~density_ob_integrand_cf()
@@ -161,7 +162,7 @@ double density_ob_integrand_cf::calculate( int k, int l, uint i, int intp )
     //int succes = gsl_integration_qag( &F, 0, 10, 1e-8, 1e-4, 10000, 3, w, &result, &abserr );
     // arguments of gsl_integration_qagiu : function, lowerb, epsabs, epsrel, limit, workspace, result, error
     //int succes = gsl_integration_qagiu( &F, 0, 0., 1e-4, 50000, w, &result, &abserr );
-    int succes = gsl_integration_qag( &F, 0, 20, 1e-8, 1e-4, 200000, 6, w, &result, &abserr );
+    int succes = gsl_integration_qag( &F, 0, integration::cf_hankel_upper, integration::cf_hankel.epsabs, integration::cf_hankel.epsrel, integration::cf_hankel.limit, integration::cf_hankel.key, w, &result, &abserr );
     if( succes ) {
         cerr << "[density_ob_integrand_cf::calculate] integration failed with code : " << succes << " = " << gsl_strerror(succes) << endl;
         cerr << "[density_ob_integrand_cf::calculate] result, abserr, relerr = " << std::scientific << std::setprecision(2) << result << ", " << abserr << ", " << abserr/result << std::endl;

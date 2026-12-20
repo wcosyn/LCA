@@ -1,4 +1,5 @@
 #include "density_iso_ob_integrand3.h"
+#include "integration_params.h"
 
 #include <map>
 using std::map;
@@ -111,7 +112,7 @@ double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int
                                     density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
 {
 
-    gsl_integration_workspace* w = gsl_integration_workspace_alloc( 10000 );
+    gsl_integration_workspace* w = gsl_integration_workspace_alloc( integration::obmd_radial.limit );
     gsl_function F ;
     // std::cout << "density_iso_ob_integrand3::" << nu << endl;
     struct params_int2 params= { nA, lA, la, nB, lB, l, k, index, sqrt(nu), &doic1, &doic2 };
@@ -119,7 +120,7 @@ double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int
     F.params = &params;
     double abserr, result; //[fm^3]
 //  int succes = gsl_integration_qagiu( &F, 0, 1e-7, 1e-3, 20000,  w, &result, &abserr );
-    int succes = gsl_integration_qag( &F, 0, 10/sqrt(nu), 1e-8, 1e-3, 10000, 1, w, &result, &abserr );
+    int succes = gsl_integration_qag( &F, 0, integration::radial_upper/sqrt(nu), integration::obmd_radial.epsabs, integration::obmd_radial.epsrel, integration::obmd_radial.limit, integration::obmd_radial.key, w, &result, &abserr );
 //  size_t neval;
 //  int succes = gsl_integration_qng( &F, 0, 10, 1e-5, 1e-2, &result, &abserr, &neval );
 

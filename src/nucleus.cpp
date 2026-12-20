@@ -1,4 +1,5 @@
 #include "nucleus.h"
+#include "provenance.h"
 #include <cassert>
 #include <gsl/gsl_math.h>
 #include <string>
@@ -600,6 +601,7 @@ void Nucleus::printPairsPerShell()
     stringstream filename;
     filename << resultdir << "/PairsPerShell." << A << "." << Z << "." << getT1() << "." << getT2();
     ofstream file( filename.str().c_str() );
+    file << provenance::header();
     file << "# " << A << " " << Z << endl;
     file << "# T1 " << getT1() << " \t A1 " << getA1() << endl;
     file << "# T2 " << getT2() << " \t A2 " << getA2() << endl;
@@ -631,6 +633,7 @@ void Nucleus::printPairs()
     stringstream filename;
     filename << resultdir << "/Pairs." << A << "." << Z << "." << getT1() << "." << getT2();
     ofstream file( filename.str().c_str() );
+    file << provenance::header();
 
     file << "# " << A << " " << Z << endl;
     file << "# T1 " << getT1() << " \t A1 " << getA1() << endl;

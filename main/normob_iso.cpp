@@ -195,6 +195,7 @@ void normscalc(int max, bool hard){
 
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
 
     // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);

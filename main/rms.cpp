@@ -16,6 +16,7 @@
 
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
 
     int limit;
     try {

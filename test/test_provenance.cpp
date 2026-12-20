@@ -45,6 +45,26 @@ int main() {
     CHECK(first == "# provenance: command = obmd 4 2");
     std::remove((f + ".provenance").c_str());
 
+    // JSON form: same fields, quotes / newlines / backslashes escaped
+    provenance::reset();
+    provenance::init(3, argv);
+    provenance::set("note", "say \"hi\"\nback\\slash");
+    provenance::set("A", 4);
+    const std::string js = provenance::json();
+    CHECK(js[0] == '{' && js[js.size() - 2] == '}');
+    CHECK(contains(js, "\"command\": \"obmd 4 2\""));
+    CHECK(contains(js, "\"note\": \"say \\\"hi\\\"\\nback\\\\slash\""));
+    CHECK(contains(js, "\"A\": \"4\""));
+    CHECK(contains(js, "\"diff_sha1\"") && contains(js, "\"changed_files\"") && contains(js, "\"omp_max_threads\""));
+    // a dirty build records which uncommitted state it is
+    if (contains(provenance::version(), "(dirty)")) CHECK(contains(provenance::header(), "# provenance: uncommitted changes = diff sha1 "));
+    else CHECK(!contains(provenance::header(), "uncommitted changes"));
+    provenance::write_sidecar(f);
+    std::ifstream js2((f + ".provenance.json").c_str());
+    CHECK(bool(js2));
+    std::remove((f + ".provenance").c_str());
+    std::remove((f + ".provenance.json").c_str());
+
     provenance::reset();
     CHECK(contains(provenance::header(), "(not recorded)"));
     return test_report();
