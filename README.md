@@ -60,7 +60,7 @@ Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
 `qmax` is the upper limit of the q sum in the Moshinsky expansion (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
-Example (with 8 threads: 4He about 0.4 s for `obmd` (0.4 s for `obwd`); 12C about 0.4 s for `obmd`, 2 s for `obwd`; 40Ca about 1.6 s for `obmd`):
+Example (with 8 threads: 4He about 0.3 s for `obmd` (0.3 s for `obwd`); 12C about 0.4 s for `obmd`, 1.1 s for `obwd`; 40Ca about 1.6 s for `obmd`):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin

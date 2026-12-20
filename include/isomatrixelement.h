@@ -84,6 +84,8 @@ class IsoMatrixElement {
      * @return double norm 
      */
     double norm() const;
+    /// @return true if all four components are exactly zero (cheaper than norm() == 0, used in the hot loops)
+    inline bool is_zero() const { return pp_res == 0. && nn_res == 0. && np_p_res == 0. && np_n_res == 0.; }
 
     /**
      * @brief total sum of individual isospin contributions, isospin renorm undone

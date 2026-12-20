@@ -128,7 +128,7 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
 
         for( size_t i= 0;  i< key_vector->size(); i++ ) { //loop over powers of P
             IsoMatrixElement val= key_vector->at(i); //[dimmensionless]
-            if( val.norm() == 0. ) {
+            if( val.is_zero() ) {
 //        cerr << "val == 0 " << endl;
                 continue;
             }
