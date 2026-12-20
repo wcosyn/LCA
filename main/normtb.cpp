@@ -13,6 +13,11 @@ int main(int argc, char* argv[])
     try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "normtb   (no arguments: 12C is hard-coded; legacy)"); }
     int A=12;
     int Z=6;
+    provenance::init(argc, argv);
+    provenance::set("A", A);
+    provenance::set("Z", Z);
+    provenance::set("correlations", "central, tensor, spin-isospin");
+    std::cout << provenance::header(); // stdout only: the lines start with '# ', so the output can be piped to a file
     Nucleusall nuc(".",".",A,Z);
     norm_tb nt(&nuc,true,true,true); // nuc, central,tensor,spin/iso
     norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1}; // nA,lA,nB,lB,S,T

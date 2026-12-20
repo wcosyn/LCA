@@ -1,4 +1,5 @@
 #include "log.h"
+#include "provenance.h"
 #include "density_angle.h"
 #include "wavefunctionp.h"
 
@@ -25,6 +26,7 @@ void density_angle::write( char* outputdir, const char* name, double costh )
     stringstream filename;
     filename << outputdir << "/dens_ang." << name;
     ofstream file( filename.str().c_str() );
+    file << provenance::header();
     double integral= 0;
     double mf_integral= 0;
 //  double trans= sqrt(2);

@@ -36,6 +36,14 @@ Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #35 | provenance gaps: `--version`, dirty-diff id, JSON sidecars, integration settings |
 | #36 | logger with verbosity flag (`-v`/`-q`, `LCA_VERBOSE`) |
 | #37-#41 | performance: fast spherical Bessel functions and sampling profiler; fixed Gauss-Legendre rule for the correlation-function integrals; dense 3j cache and lock-free `add` (momentum and Wigner integrands), race fix for threads beyond the allocated containers |
+| #42, #43 | Wigner radial fixed Gauss-Legendre rule; 40Ca trim (obmd) |
+| #44 | ROADMAP design note for the spectral function (shell-pair classes); finished-work log moved to the detail log |
+| #45-#47 | 3j hoisting, parity-allowed k and clamped m_q range in `density_iso_ob3::get_me*`; `lca::FlatKeyMap` replaces `std::map` in the integrand `add()` containers |
+| #48-#50 | cf grid/tail trim (only the P points the rules use); obwd coefficient maps; lazy Bessel table (start-up 0.19 s -> 5 ms) |
+| #51-#53 | multicore scaling analysis (docs); `threej::Table::row` contiguous lookups; the same hoisting in `wigner_iso_ob3::get_me*` (40Ca obwd 13.6 -> 10.6 s) |
+| #54, #55 | `docs/LITERATURE.md` (papers, thesis, notes, mapping to manual and code), narrowed to papers that use this code |
+| #56, #57 | manual reorganisation (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors) and the Wigner and rms derivations typed from the handwritten notes |
+| #58 | provenance block in the two-body outputs and on stdout of `normtb`, `normob`, `rms`, `fitcode` |
 
 ### To do
 Decisions needed from the owner:
@@ -45,7 +53,7 @@ Decisions needed from the owner:
 
 Open work, roughly in order of value:
 1. Tests still missing (HO helpers and the correlation-function fits are now covered by `test_ho`): `density_angle` (`density_rel`/`tbmd_rel` covered by `test_tbmd_rel`, `density_td` by `test_tbmd_td`, the Woods-Saxon radial solver and HO expansion by `test_ws`; the `WSNucleus*`/`WSPair` classes remain untested), (heavier nuclei: see `test_norms_heavy`; the `obmd` p / n and pp/nn/np legacy modes are now covered by `test_obmd_legacy`).
-2. Argument checking / provenance gaps: done (see "Provenance gaps" below), remaining: provenance for `tbmd_rel`/`normtb` outputs, the Wigner/obmd JSON next to the `# provenance` header; (configurable data/output paths: done, see below).
+2. Argument checking / provenance gaps: done (see "Provenance gaps" below), `tbmd_rel` output (`dens_rel.*`, also `dens_td.*`, `dens_ang.*`) now starts with the `# provenance:` block (test_tbmd_rel/td check it); `normtb`, `normob`, `rms`, `fitcode` print the `# provenance:` block to stdout first (so a redirect keeps it; `stdout_provenance_*` tests); remaining: the Wigner/obmd JSON next to the `# provenance` header; (configurable data/output paths: done, see below).
 3. Named options, remaining part: library constructors and `Nucleus*`/operator classes still take bool/int (`hard`, `t`), output file names keep the historical form, other drivers keep positional arguments.
 4. Documentation: manual reorganisation (theory / code guide / thesis errors, include the two handwritten derivations), papers index; TODO / `pending_issues.txt` cleanup.
 5. Python: real bindings (pybind11 / nanobind) around a driver-independent core API, which needs the thread-safety audit of `speedy` / `wavefunctionp`, no static state between calls; pip packaging.

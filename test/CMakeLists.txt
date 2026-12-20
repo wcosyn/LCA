@@ -195,6 +195,17 @@ add_test(NAME driver_paths
                  $<TARGET_FILE:pairs> 4 2 -v
          WORKING_DIRECTORY /tmp)
 set_tests_properties(driver_paths PROPERTIES PASS_REGULAR_EXPRESSION "total pairs 6")
+# the drivers that only print to stdout start with the provenance block (so the output can be piped to a file)
+set(rms_args 1)
+set(normob_args 1 1 1)
+foreach(drv rms normob)
+    add_test(NAME stdout_provenance_${drv}
+             COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
+                     LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
+                     $<TARGET_FILE:${drv}> ${${drv}_args}
+             WORKING_DIRECTORY /tmp)
+    set_tests_properties(stdout_provenance_${drv} PROPERTIES PASS_REGULAR_EXPRESSION "# provenance: command = [^\n]*${drv}")
+endforeach()
 # without -v the library is silent
 add_test(NAME driver_quiet
          COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh

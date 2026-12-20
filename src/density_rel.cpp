@@ -1,4 +1,5 @@
 #include "log.h"
+#include "provenance.h"
 #include "density_rel.h"
 #include "wavefunctionp.h"
 
@@ -42,6 +43,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
 
     //create heading
+    file << provenance::header();
     file << "# " <<  buf << endl;
     file << "# P = k1+k2, k = (k1-k2)/2 " << endl;
     file << "# qmax = " << qmax << endl;

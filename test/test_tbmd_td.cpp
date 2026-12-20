@@ -8,6 +8,7 @@
 // pinned below are the values of the current code (the deviation from the norm is truncation:
 // mf +0.09% / +0.09%, correlated -0.7% / -0.6%). Output goes to a temporary directory.
 #include "check.h"
+#include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
 #include "density_td.h"
@@ -62,11 +63,18 @@ int main(int argc, char** argv) {
     const double norm_mf = nt.sum_me(&ntp) * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(&ntp) * npairs;
 
+    provenance::init(argc, argv);
+    provenance::set("name", which);
     density_td td(&nucleus, central, tensor, isospin, 1.);
     td.write(outdir.c_str(), which.c_str());
     const std::string file = outdir + "/dens_td.00.111." + which;
     const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");
 
+    {   // the file starts with the provenance block (all "# " lines, so readers that skip comments still work)
+        std::ifstream in(file.c_str()); std::string line;
+        CHECK(std::getline(in, line) && line.compare(0, 16, "# provenance: co") == 0);
+        CHECK(line.find("test_tbmd_td") != std::string::npos);
+    }
     CHECK_NEAR(imf, exp_mf, 2e-4 * exp_mf);
     CHECK_NEAR(icor, exp_cor, 2e-3 * exp_cor);
     CHECK_NEAR(itot, imf + icor, 1e-5 * itot); // the file carries 6 digits
