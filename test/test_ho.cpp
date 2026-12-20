@@ -11,6 +11,8 @@
 #include "check.h"
 #include <algorithm>
 #include "sphbessel.h"
+#include "speedy.h"
+#include <omp.h>
 #include <gsl/gsl_sf_bessel.h>
 #include "correlation_functions.h"
 #include "wavefunctionp.h"
@@ -220,6 +222,19 @@ int main() {
         CHECK(worst_env < 1e-12);
         CHECK_NEAR(lca::sph_bessel_jl(0, 0.), 1., 1e-15);
         CHECK_NEAR(lca::sph_bessel_jl(3, 0.), 0., 1e-15);
+    }
+    {
+        // speedy: the bessel grid is built lazily on the first get_bessel(), also when several threads ask at the same time
+        double worst = 0.;
+        #pragma omp parallel for num_threads(8) reduction(max:worst)
+        for (int i = 0; i < 400; i++) {
+            const int l = i % 12;
+            const double r = 0.05 + 0.37 * (i % 97);
+            worst = std::max(worst, std::fabs(speedy::speedies.get_bessel(l, r) - gsl_sf_bessel_jl(l, r)));
+        }
+        std::cout << "[test] speedy get_bessel vs GSL (parallel first use): worst abs " << worst << std::endl;
+        CHECK(worst < 1e-6); // linear interpolation on a grid of 0.0015
+        CHECK_NEAR(speedy::speedies.get_neg_exp(1.), std::exp(-1.), 1e-6);
     }
     return test_report();
 }

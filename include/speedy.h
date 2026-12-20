@@ -2,6 +2,7 @@
 #define SPEEDY_H
 
 #include <vector>
+#include <mutex>
 
  /**
   * @brief Class which contains grids for regularly used functions like the bessel functions.  Used to save computing time.
@@ -101,7 +102,10 @@ private:
     double delta; ///< grid stepsize
     double rmax; ///< max value for grids, bessels go up to 3*rmax, others rmax
     int imax; ///< max gridindex
-    std::vector< double > bessel; ///< grid for the bessel functions
+    std::vector< double > bessel; ///< grid for the bessel functions, filled on the first get_bessel() (0.2 s: not needed by the drivers)
+    std::once_flag bessel_once; ///< guards make_bessel()
+    /// Fill the bessel grid (called once, thread safe)
+    void make_bessel();
     std::vector< double > neg_exp; ///< grid for the exp(-r)
     std::vector< double > min_central_Hard; ///< grid for g_c(r)
     std::vector< double > min_central_VMC; ///< grid for g_c(r)

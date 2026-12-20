@@ -16,3 +16,5 @@ python3 $SRC/tools/profile/report.py
 
 The report lists the self time by function and by source line and the inclusive time by function. It was used for the
 performance PR (see ROADMAP.md, "Performance profile"): 97% of the original `obmd` time was in two `gsl_sf_bessel_jl` calls.
+
+`TOP=n python3 report.py` prints n rows per table (default 16). `sprof` starts its timer before the static initialisers of the library (constructor priority 101), so start-up costs are sampled too (`./obmd_sp --version` profiles the start-up alone).
