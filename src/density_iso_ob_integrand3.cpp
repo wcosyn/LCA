@@ -1,5 +1,6 @@
 #include "density_iso_ob_integrand3.h"
 #include "integration_params.h"
+#include "norm_laguerre.h"
 
 #include <map>
 using std::map;
@@ -26,32 +27,6 @@ density_iso_ob_integrand3::density_iso_ob_integrand3( double nu )
 
 density_iso_ob_integrand3::~density_iso_ob_integrand3()
 {
-}
-
-namespace {
-/**
- * @brief HO normalisation times Laguerre coefficients, c_i = ho_norm(N,L) * laguerre_coeff(N,L,i), i = 0..N (cached per thread).
- *
- * @param N radial quantum number of the c.m. wave function
- * @param L angular momentum of the c.m. wave function
- * @return the N+1 coefficients (reference valid until the next call with a different (N,L) that is not cached)
- */
-const std::vector<double>& norm_laguerre( int N, int L, std::vector<double>& scratch )
-{
-    static thread_local std::vector< std::vector<double> > cache( 32*32 );
-    std::vector<double>* v = &scratch;
-    if( N < 32 && L < 32 ) {
-        v = &cache[N*32+L];
-    }
-    if( v->empty() ) {
-        v->resize( N+1 );
-        const double honorm = ho_norm( N, L );
-        for( int i= 0; i <= N; i++ ) {
-            (*v)[i]= honorm*laguerre_coeff( N, L, i );
-        }
-    }
-    return *v;
-}
 }
 
 void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, const IsoMatrixElement& val )
@@ -86,8 +61,8 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
 
     //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
-    const std::vector<double>& cA = norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
-    const std::vector<double>& cB = norm_laguerre( NB, LB, scratchB );
+    const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
+    const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
     const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
     for (int i=0; i<=NA;i++){
         for (int j=0; j<=NB;j++){
