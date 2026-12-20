@@ -148,12 +148,10 @@ private:
     std::vector<double> nodes;
     /// Quadrature weights of the fixed rule
     std::vector<double> weights;
-    /// per k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu))
-    std::map< int, std::vector<double> > base;
     /// cached grid tables of get_grid(), key (k, l, nA, lA) packed
     std::map< long, std::vector<double> > grids;
-    /// per power i: r_n^i
-    std::vector< std::vector<double> > rpow;
+    /// per k and power i: w_n r_n^(i+2) f exp(-r_n^2/2) j_k(q r_n ...) (the base times r_n^i)
+    std::map< int, std::vector< std::vector<double> > > base_pow;
 
     /**
      * @brief The integrand \f$ r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r q\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$

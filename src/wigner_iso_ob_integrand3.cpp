@@ -2,6 +2,7 @@
 #include "integration_params.h"
 #include "sphbessel.h"
 #include "norm_laguerre.h"
+#include "dot.h"
 
 #include <map>
 using std::map;
@@ -167,7 +168,7 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
 }
 
 namespace integration {
-WignerRadial wigner_fixed = { 8.0, 4 };
+GridRule wigner_fixed = { 8.0, 4 };
 }
 
 namespace {
@@ -179,7 +180,7 @@ namespace {
  * Keyed by (r, nu, pstep, index, q, rule); the cache is dropped when the rule changes.
  */
 struct WignerCoefficients {
-    integration::WignerRadial rule = { 0., 0 };
+    integration::GridRule rule = { 0., 0 };
     std::map< std::vector<double>, std::vector<double> > cache; ///< key {r, nu, pstep, index, q} -> coefficients
     const std::vector<double>& get( double r_dimless, double nu, double pstep, int ngrid, uint index, int q ) {
         if( rule.pmax != integration::wigner_fixed.pmax || rule.order != integration::wigner_fixed.order ) {
@@ -221,11 +222,7 @@ double wigner_iso_ob_integrand3::radial_fixed( double r_dimless, int n, int lw, 
 {
     const std::vector<double>& y = doic.get_grid( k, la, n, lw );
     const std::vector<double>& c = wigner_coefficients.get( r_dimless, nu, doic.get_pstep(), doic.grid_size(), index, q );
-    double result = 0;
-    for( size_t i= 0; i < y.size(); i++ ) {
-        result+= c[i]*y[i];
-    }
-    return result;
+    return lca::dot( &c[0], &y[0], y.size() );
 }
 
 double wigner_iso_ob_integrand3::radial_adaptive( double r_dimless, int n, int lw, int la, int k, int q, uint index, density_ob_integrand_cf& doic )

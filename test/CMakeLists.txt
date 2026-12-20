@@ -42,7 +42,7 @@ endif(STATIC_BUILD)
 
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature)
+foreach(t test_threej test_recmosh test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -203,13 +203,21 @@ add_test(NAME driver_quiet
          WORKING_DIRECTORY /tmp)
 set_tests_properties(driver_quiet PROPERTIES FAIL_REGULAR_EXPRESSION "pairs made|Speedy|recmosh")
 
-# Slow tests (each 20-90 s on its own): label "slow". The quick suite is `ctest -LE slow`
-# (about 40 s; also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
-foreach(t test_obmd_legacy_He3 test_obmd_legacy_He4 test_obmd_legacy_Li7
-          test_obmd_Li7 test_obmd_C12 test_tbmd_rel_He4 test_norms_heavy)
+# Slow tests (more than ~15 s on their own): label "slow". The quick suite is `ctest -LE slow`
+# (also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
+# (The obmd / legacy obmd / tbmd_rel tests used to be here, 20-90 s each, before the performance PRs.)
+foreach(t test_norms_heavy)
     set_property(TEST ${t} APPEND PROPERTY LABELS slow)
 endforeach()
 add_custom_target(check_fast COMMAND ${CMAKE_CTEST_COMMAND} -LE slow --output-on-failure
                   WORKING_DIRECTORY ${CMAKE_BINARY_DIR} COMMENT "quick tests (excluding label slow)")
 add_custom_target(check_full COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
                   WORKING_DIRECTORY ${CMAKE_BINARY_DIR} COMMENT "all tests")
+
+# Tests running in parallel (`ctest -j`) with 8 OpenMP threads each oversubscribe the cores; with the default (spinning) wait policy
+# the threads of fine-grained parallel loops then burn their time slices (test_tbmd_td: 0.5 s alone, 4 minutes next to other tests).
+# Passive waiting makes the suite robust against that.
+get_directory_property(_all_tests TESTS)
+foreach(t ${_all_tests})
+    set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT "OMP_WAIT_POLICY=passive")
+endforeach()
