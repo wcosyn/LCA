@@ -31,19 +31,25 @@ int main() {
     }
     const IsoMatrixElement ref = serial.get(cf0, cf0);
 
-    density_iso_ob_integrand3 par(nu);
-    omp_set_num_threads(8);
+    // (a) as many threads as at construction, (b) more threads than at construction (overflow container; this used
+    // to race on CI machines with fewer cores than the 8 threads requested)
+    const int construct_threads[] = {8, 2};
+    for (int variant = 0; variant < 2; variant++) {
+        omp_set_num_threads(construct_threads[variant]);
+        density_iso_ob_integrand3 par(nu);
+        omp_set_num_threads(8);
 #pragma omp parallel for schedule(dynamic, 7)
-    for (int n = 0; n < entries; n++) {
-        add_entry(par, n);
+        for (int n = 0; n < entries; n++) {
+            add_entry(par, n);
+        }
+        const IsoMatrixElement res = par.get(cf0, cf0);
+        for (int i = 0; i < 4; i++) {
+            CHECK(std::fabs(ref.getValue(i)) > 0);
+            CHECK_NEAR(res.getValue(i), ref.getValue(i), 1e-10 * std::fabs(ref.getValue(i)));
+        }
+        // get() is repeatable (merge happens once)
+        const IsoMatrixElement again = par.get(cf0, cf0);
+        CHECK_NEAR(again.getValue(0), res.getValue(0), 0.);
     }
-    const IsoMatrixElement res = par.get(cf0, cf0);
-    for (int i = 0; i < 4; i++) {
-        CHECK(std::fabs(ref.getValue(i)) > 0);
-        CHECK_NEAR(res.getValue(i), ref.getValue(i), 1e-10 * std::fabs(ref.getValue(i)));
-    }
-    // get() is repeatable (merge happens once)
-    const IsoMatrixElement again = par.get(cf0, cf0);
-    CHECK_NEAR(again.getValue(0), res.getValue(0), 0.);
     return test_report();
 }

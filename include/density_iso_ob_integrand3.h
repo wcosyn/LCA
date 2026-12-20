@@ -154,7 +154,9 @@ private:
     std::atomic<bool> merged;
     /// protects merge()
     std::mutex merge_mutex;
-    /// protects the rare add() from a thread number beyond the bucket count
+    /// container of the threads whose number is beyond the bucket count (more threads than at construction); only used under overflow_mutex
+    IntegralMap overflow;
+    /// protects overflow
     std::mutex overflow_mutex;
 
 
