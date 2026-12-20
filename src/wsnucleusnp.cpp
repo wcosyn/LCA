@@ -1,3 +1,4 @@
+#include "log.h"
 #include "wsnucleusnp.h"
 
 #include <vector>
@@ -27,7 +28,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
     for( it= getShells1()->begin(); it!= getShells1()->end() && cont; it++ ) {
         stringstream wsfile;
         wsfile << wsexp_inputdir <<  "/WF" << name << (*it)->getN() << (*it)->getL() << (*it)->getTwo_j() << getT1() << ".dat";
-        cout << wsfile.str().c_str() << endl;
+        lca::logger::debug() << wsfile.str().c_str() << endl;
         WSWF* wswf = new WSWF( wsfile.str().c_str() );
 
         int amount= (*it)->getTwo_j()+ 1;
@@ -88,7 +89,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
         check_integralp+= p_dens[i]*i*i*dP*dP*dP;
     }
     file.close();
-    cout << "INTEGRATION CHECK " << getT1() << ":\t" << check_integraln << "/" << getA1() << endl;
-    cout << "INTEGRATION CHECK " << getT2() << ":\t" << check_integralp << "/" << getA2() << endl;
+    lca::logger::info() << "INTEGRATION CHECK " << getT1() << ":\t" << check_integraln << "/" << getA1() << endl;
+    lca::logger::info() << "INTEGRATION CHECK " << getT2() << ":\t" << check_integralp << "/" << getA2() << endl;
 
 }

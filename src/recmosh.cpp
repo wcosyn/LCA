@@ -1,3 +1,4 @@
+#include "log.h"
 #include "recmosh.h"
 #include <mutex>
 #include <iomanip>
@@ -67,7 +68,7 @@ RecMosh::~RecMosh()
     if( updated ) {
         writeToFile();
     }
-    cout << n1 << l1 << n2 << l2 << " recmosh removed " << endl;
+    lca::logger::debug() << n1 << l1 << n2 << l2 << " recmosh removed " << endl;
 }
 
 void RecMosh::use()
@@ -82,7 +83,7 @@ void RecMosh::remove()
     std::lock_guard<std::mutex> lock( mosh_mutex );
     used--;
     if( used < 1 ) {
-        cout << "test" << __FILE__ << __LINE__ << endl;
+        lca::logger::debug() << "test" << __FILE__ << __LINE__ << endl;
         // maprecmosh.remove( n1*1e3+ l1*1e2+ n2*10+ l2 );
         //delete this;
     }
@@ -94,7 +95,7 @@ void RecMosh::writeToFile()
     if( updated ) {
         stringstream name;
         name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
-        cout << "[recmosh][RecMosh::writeToFile] write to " << name.str().c_str() << endl;
+        lca::logger::info() << "[recmosh][RecMosh::writeToFile] write to " << name.str().c_str() << endl;
         ofstream dataFile ( name.str().c_str(), ofstream::out );
         if( !dataFile.is_open() ) {
             cerr << "[recmosh][RecMosh::writeToFile] File could not be opened! Output written to stdout" << endl;
@@ -102,7 +103,7 @@ void RecMosh::writeToFile()
 
             map<int, double>::iterator it;
             for( it =coefficients.begin(); it!= coefficients.end(); it++ ) {
-                cout << (it)->first << " " << (it)->second << endl;
+                lca::logger::debug() << (it)->first << " " << (it)->second << endl;
             }
         }
         dataFile << 1000*n1 + 100*l1 + 10*n2 + l2  << endl;
@@ -196,7 +197,7 @@ double RecMosh::calculate( const int n, const int l, const int N, const int L,
                             const int n1, const int l1, const int n2, const int l2, const int Lambda) const
 {
     { std::lock_guard<std::mutex> lock( mosh_mutex ); // (iostream formatting state is not thread safe)
-        cout << "[recmosh][RecMosh::calculate] new recmosh value calculated " << endl; }
+        lca::logger::debug() << "[recmosh][RecMosh::calculate] new recmosh value calculated " << endl; }
 // 	cout << "<(" << n << l << N << L << ")" << Lambda;
 //	cout << "|(0" << l1 << 0 << l2 << ")" << Lambda << "> = " << endl;
 
@@ -401,7 +402,7 @@ void MapRecMosh::remove( int key )
 
 MapRecMosh::~MapRecMosh()
 {
-    cout << "~MapRecMosh "<< maprecmosh.size() << endl;
+    lca::logger::debug() << "~MapRecMosh "<< maprecmosh.size() << endl;
     map< int, RecMosh* >::iterator it;
     for( it= maprecmosh.begin(); it!= maprecmosh.end(); it++ ) {
         delete it->second;

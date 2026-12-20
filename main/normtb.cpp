@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "log.h"
 #include "provenance.h"
 #include "norm_tb.h"
 #include "nucleusall.h"
@@ -8,6 +9,7 @@
 int main(int argc, char* argv[])
 {
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
     try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "normtb   (no arguments: 12C is hard-coded; legacy)"); }
     int A=12;
     int Z=6;

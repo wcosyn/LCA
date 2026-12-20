@@ -1,3 +1,4 @@
+#include "log.h"
 #include "kinenergy_ob.h"
 #include <iostream>
 #include <cstdlib>
@@ -9,8 +10,8 @@ using std::cerr;
 kinenergy_ob::kinenergy_ob(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm )
     : operator_virtual_ob( nucleus, central, tensor, isospin, norm )
 {
-    cout << "kinenergy_ob operator made" << endl;
-    cout << "NU " << nu << endl;
+    lca::logger::debug() << "kinenergy_ob operator made" << endl;
+    lca::logger::debug() << "NU " << nu << endl;
 }
 
 

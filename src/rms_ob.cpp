@@ -1,3 +1,4 @@
+#include "log.h"
 #include "rms_ob.h"
 
 #include "correlation_functions.h"
@@ -9,7 +10,7 @@ using std::cerr;
 rms_ob::rms_ob(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm )
     : operator_virtual_ob( nucleus, central, tensor, isospin, norm )
 {
-    cout << "ob_d rms operator made" << endl;
+    lca::logger::debug() << "ob_d rms operator made" << endl;
 }
 
 double rms_ob::get_me( Pair* pair, void* params )

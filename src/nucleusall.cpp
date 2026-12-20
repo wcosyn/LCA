@@ -1,3 +1,4 @@
+#include "log.h"
 #include "nucleusall.h"
 
 #include <vector>
@@ -89,7 +90,7 @@ void Nucleusall::maketriplets( )
 // DEPRECATED
 void Nucleusall::maketriplets( int t3 )
 {
-    cout << "TEST" << endl;
+    lca::logger::debug() << "TEST" << endl;
     if( tripletsMade== true) return;
     t1= 1;
     t2= 1;

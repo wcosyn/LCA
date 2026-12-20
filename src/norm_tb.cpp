@@ -1,3 +1,4 @@
+#include "log.h"
 #include "norm_tb.h"
 
 #include "correlation_functions.h"
@@ -8,7 +9,7 @@ using std::endl;
 norm_tb::norm_tb(Nucleus* nucleus, bool central, bool tensor, bool isospin)
     : operator_virtual( nucleus, central, tensor, isospin )
 {
-    cout << "norm_tb operator made" << endl;
+    lca::logger::debug() << "norm_tb operator made" << endl;
 
 }
 

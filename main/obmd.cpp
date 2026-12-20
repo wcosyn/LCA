@@ -1,4 +1,5 @@
 #include "density_ob3.h"
+#include "log.h"
 #include "paths.h"
 #include "integration_params.h"
 #include "density_iso_ob3.h"
@@ -68,6 +69,7 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool har
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
     const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
@@ -187,5 +189,6 @@ int main(int argc,char* argv[]){
     else if(!pairs.compare("iso")){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob(nucl_name,outputdir,&nuc,hard,a,b,run.corr,run.qmax);
+        lca::logger::info() << "[obmd] momentum distributions of " << nucl_name << " written to " << outputdir << std::endl;
     }
 }

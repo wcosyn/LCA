@@ -1,3 +1,4 @@
+#include "log.h"
 #include "density_rel.h"
 #include "wavefunctionp.h"
 
@@ -19,7 +20,7 @@ using std::cerr;
 density_rel::density_rel(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm, int qmax)
     : operator_virtual( nucleus, central, tensor, isospin, norm ), qmax(qmax)
 {
-    cout << "[density_rel] rel density operator made" << endl;
+    lca::logger::debug() << "[density_rel] rel density operator made" << endl;
 }
 
 void density_rel::write( const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf, double* int2b, double* int3b )
@@ -82,7 +83,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      * works similar as density_ob3
      */
 
-    cout << "[density rel] start initialization" << endl;
+    lca::logger::debug() << "[density rel] start initialization" << endl;
     density_rel_integrand2* ic= new density_rel_integrand2( A );
     density_rel_integrand2* it= new density_rel_integrand2( A );
     density_rel_integrand2* is= new density_rel_integrand2( A );
@@ -94,17 +95,17 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     density_rel_integrand2* its= new density_rel_integrand2( A );
 
     dens_rel_params drp = { 0, nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
-    cout << "[density rel] init mf " << endl;
+    lca::logger::debug() << "[density rel] init mf " << endl;
     sum_me( &drp );
-    cout << "[density rel] init 2b " << endl;
+    lca::logger::debug() << "[density rel] init 2b " << endl;
     sum_me_corr_coefs( &drp );
-    cout << "[density rel] init 3b " << endl;
+    lca::logger::debug() << "[density rel] init 3b " << endl;
     sum_me_3b_corr_coefs( &drp );
 //     sum_me_3b_corr( &drp );
 
 
 
-    cout << "[density rel] initialization done ... " << endl;
+    lca::logger::debug() << "[density rel] initialization done ... " << endl;
 
     /*
      * All the to-be-calculated integrals and their prefactors are known
@@ -216,7 +217,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         }
 
         if ( !(int_k%10) ) {
-            cout << "[density_rel] " << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+            lca::logger::debug() << "[density_rel] " << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
         }
     }
 
@@ -226,11 +227,11 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "# tot integral is " << integral+ integral_mf+ integral_3b << endl;
     file << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
     file.close();
-    cout << "[density_rel] written to file " << filename.str().c_str() << endl;
-    cout << "[density_rel] mf integral is " << integral_mf << endl;
-    cout << "[density_rel] corr integral is " << integral << endl;
-    cout << "[density_rel] corr 3b integral is " << integral_3b << endl;
-    cout << "[density_rel] total integral is " << integral+ integral_mf+ integral_3b << endl;
+    lca::logger::info() << "[density_rel] written to file " << filename.str().c_str() << endl;
+    lca::logger::info() << "[density_rel] mf integral is " << integral_mf << endl;
+    lca::logger::info() << "[density_rel] corr integral is " << integral << endl;
+    lca::logger::info() << "[density_rel] corr 3b integral is " << integral_3b << endl;
+    lca::logger::info() << "[density_rel] total integral is " << integral+ integral_mf+ integral_3b << endl;
     *intmf= integral_mf;
     *int2b= integral;
     *int3b= integral_3b;
@@ -779,9 +780,9 @@ double density_rel::get_me_3b_corr_both( Triplet* triplet, void* params)
                                                 /*
                                                 else
                                                 {
-                                                  cout << S12A << MS12A <<  coefi->gettwo_ms3();
-                                                  cout << "\t" << S12B << MS12B <<  coefj->gettwo_ms3();
-                                                  cout << ": " << Ss << " : \t " << Sval << endl;
+                                                  lca::logger::debug() << S12A << MS12A <<  coefi->gettwo_ms3();
+                                                  lca::logger::debug() << "\t" << S12B << MS12B <<  coefj->gettwo_ms3();
+                                                  lca::logger::debug() << ": " << Ss << " : \t " << Sval << endl;
                                                   valj*= Tval;
                                                 }
                                                 */

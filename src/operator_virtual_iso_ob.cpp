@@ -1,3 +1,4 @@
+#include "log.h"
 #include "operator_virtual_iso_ob.h"
 
 //#include <gsl/gsl_sf_hyperg.h>
@@ -67,7 +68,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_corr( void* params )
             
         }
         if( !(i%1000) ) {
-            cout << "[operator_virtual_iso_ob::sum_me_corr] " << i << " of the " << max << " done " << endl;
+            lca::logger::debug() << "[operator_virtual_iso_ob::sum_me_corr] " << i << " of the " << max << " done " << endl;
         }
 
     }
@@ -131,7 +132,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs( void* params )
 
         }
         if( !(i%1000) ) {
-            cout << "[operator_virtual_iso_ob::sum_me_coefs] " << i << " of the " << max << " done mf" << endl;
+            lca::logger::debug() << "[operator_virtual_iso_ob::sum_me_coefs] " << i << " of the " << max << " done mf" << endl;
         }
 
     }

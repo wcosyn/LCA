@@ -1,3 +1,4 @@
+#include "log.h"
 #include "nucleus.h"
 #include "provenance.h"
 #include <cassert>
@@ -70,7 +71,7 @@ Nucleus::~Nucleus()
     }
     delete tripletcoefs;
     // Shell::deleteShells();
-    cout << "Nucleus deleted" << endl;
+    lca::logger::debug() << "Nucleus deleted" << endl;
 }
 
 /*
@@ -82,7 +83,7 @@ void Nucleus::maketriplets()
 {
     if( tripletsMade== true) return;
 
-    cout << "MAKE TRIPLETS " << endl;
+    lca::logger::debug() << "MAKE TRIPLETS " << endl;
     int t1 = getT1();
     int t2 = getT2();
     if( t1 == t2 ) {
@@ -251,9 +252,9 @@ void Nucleus::maketriplets( int t3 )
         }
     }
     number_of_triplets = triplets->size();
-    cout << t1 << t2 << t3 << " triplets made." << endl;
-    cout << "sum " << totalsum << endl;
-    cout << "total triplets " << number_of_triplets << endl;
+    lca::logger::debug() << t1 << t2 << t3 << " triplets made." << endl;
+    lca::logger::debug() << "sum " << totalsum << endl;
+    lca::logger::debug() << "total triplets " << number_of_triplets << endl;
     tripletsMade= true;
 }
 
@@ -378,8 +379,8 @@ void Nucleus::makepairs()
         }
     }
     number_of_pairs = pairs.size();
-    cout << ((t1==1)?"p":"n") << ((t2==1)?"p":"n") << " pairs made." << endl;
-    cout << "total pairs " << number_of_pairs << endl;
+    lca::logger::debug() << ((t1==1)?"p":"n") << ((t2==1)?"p":"n") << " pairs made." << endl;
+    lca::logger::debug() << "total pairs " << number_of_pairs << endl;
     pairsMade= true;
 }
 
@@ -394,7 +395,7 @@ void Nucleus::makepairs()
 void Nucleus::makepaircoefs()
 {
     if( pairsMade == false ) makepairs();
-    cout << "Make Pair Coefs ... " << endl;
+    lca::logger::debug() << "Make Pair Coefs ... " << endl;
     // summ over the pairs
     for( int i= 0; i < get_number_of_pairs(); i++ ) { // loop over \f$ \braket{ \alpha_1 \alpha_2 } \f$ pairs
         Pair* pair= getPair(i);
@@ -432,7 +433,7 @@ void Nucleus::makepaircoefs()
             }
         }
     }
-    cout << "pair coefs " << paircoefs.size() << endl;
+    lca::logger::debug() << "pair coefs " << paircoefs.size() << endl;
     number_of_paircoefs= paircoefs.size();
     paircoefsMade= true;
 }
@@ -445,7 +446,7 @@ void Nucleus::makepaircoefs()
 void Nucleus::maketripletcoefs()
 {
     if( tripletsMade == false ) maketriplets();
-    cout << "MAKE TRIPLET COEFS" << endl;
+    lca::logger::debug() << "MAKE TRIPLET COEFS" << endl;
     int max= get_number_of_triplets();
     for( int i= 0; i < max; i++ ) {
         Triplet* triplet= getTriplet(i);
@@ -486,7 +487,7 @@ void Nucleus::maketripletcoefs()
         // REMOVE TRIPLETS IF NOT NEEDED NAY MORE
         delete triplet;
     }
-    cout << "triplet coefs " << tripletcoefs->size() << endl;
+    lca::logger::debug() << "triplet coefs " << tripletcoefs->size() << endl;
     number_of_tripletcoefs= tripletcoefs->size();
 
 // REMOVE TRIPLETS IF NOT NEEDED

@@ -11,6 +11,7 @@
  */
 #include <string>
 #include "paths.h"
+#include "log.h"
 #include <vector>
 #include <stdexcept>
 #include <iostream>
@@ -254,7 +255,7 @@ inline void check_argc(int argc, int minargs, int maxargs) {
  * @param usage usage line of the driver
  */
 [[noreturn]] inline void fail(const Error& e, const std::string& usage) {
-    std::cerr << "[Error] " << e.what() << std::endl << "usage: " << usage << std::endl;
+    std::cerr << "[Error] " << e.what() << std::endl << "usage: " << usage << std::endl << lca::logger::usage() << std::endl;
     std::exit(2);
 }
 

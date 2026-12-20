@@ -1,3 +1,4 @@
+#include "log.h"
 #include "operator_virtual_ob.h"
 
 //#include <gsl/gsl_sf_hyperg.h>
@@ -42,7 +43,7 @@ double operator_virtual_ob::sum_me_corr_pairs( void* params )
         sum+= me*pair_norm ;
 
         if( !(i%1000) ) {
-            cout << "[operator_virtual_ob::sum_me_corr_pairs] " << i << " of the " << max << " done corr pairs" << endl;
+            lca::logger::debug() << "[operator_virtual_ob::sum_me_corr_pairs] " << i << " of the " << max << " done corr pairs" << endl;
         }
     }
 
@@ -95,7 +96,7 @@ double operator_virtual_ob::sum_me_corr( void* params )
             sum_i+= me;
         }
         if( !(i%1000) ) {
-            cout << "[operator_virtual_ob::sum_me_corr] " << i << " of the " << max << " done " << endl;
+            lca::logger::debug() << "[operator_virtual_ob::sum_me_corr] " << i << " of the " << max << " done " << endl;
         }
 
         sum+= sum_i;
@@ -183,7 +184,7 @@ double operator_virtual_ob::sum_me_coefs( void* params )
             sum_i+= me;
         }
         if( !(i%1000) ) {
-            cout << "[operator_virtual_ob::sum_me_coefs] " << i << " of the " << max << " done mf" << endl;
+            lca::logger::debug() << "[operator_virtual_ob::sum_me_coefs] " << i << " of the " << max << " done mf" << endl;
         }
 
         sum+= sum_i;

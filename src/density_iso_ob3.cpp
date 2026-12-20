@@ -1,3 +1,4 @@
+#include "log.h"
 #include "provenance.h"
 #include "options.h"
 #include "density_iso_ob3.h"
@@ -27,7 +28,7 @@ density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &no
     : operator_virtual_iso_ob( nucleus,norm , a, b , hard, central, tensor, isospin),
       qmax( qmax )
 {
-    cout << "[Density_ob3] ob density operator made" << endl;
+    lca::logger::debug() << "[Density_ob3] ob density operator made" << endl;
 }
 
 density_iso_ob3::~density_iso_ob3()
@@ -127,7 +128,7 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
      * But stores something in the void* params they receive.
      * Works similar as density_rel
      */
-    cout << "[Density_ob3] start initialization" << endl;
+    lca::logger::debug() << "[Density_ob3] start initialization" << endl;
     density_iso_ob_integrand3 icc = density_iso_ob_integrand3(nu);
     density_iso_ob_integrand3 itt = density_iso_ob_integrand3(nu);
     density_iso_ob_integrand3 iss = density_iso_ob_integrand3(nu);
@@ -140,11 +141,11 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
     density_iso_ob_integrand3 is  = density_iso_ob_integrand3(nu);
     dens_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
-    cout << "[Density_ob3] : initializing MF " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] : initializing MF " << endl; lca::logger::debug().flush();
     sum_me_coefs( &dop );
-    cout << "[Density_ob3] : initialize corr " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] : initialize corr " << endl; lca::logger::debug().flush();
     sum_me_corr( &dop );
-    cout << "[Density_ob3] initialization done ... " << endl; cout.flush();
+    lca::logger::debug() << "[Density_ob3] initialization done ... " << endl; lca::logger::debug().flush();
 
     /*
      * All the to-be-calculated integrals and their prefactors are known
@@ -203,7 +204,7 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
             }
         }
         if ( !(int_k%10) ) {
-            cout << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+            lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
             //      cout << k << " done" << endl;
         }
     }

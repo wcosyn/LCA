@@ -1,3 +1,4 @@
+#include "log.h"
 #include "density_angle.h"
 #include "wavefunctionp.h"
 
@@ -15,12 +16,12 @@ using std::cerr;
 density_angle::density_angle(Nucleus* nucleus, bool central, bool tensor, bool isospin)
     : operator_virtual( nucleus, central, tensor, isospin )
 {
-    cout << "angle density operator made" << endl;
+    lca::logger::debug() << "angle density operator made" << endl;
 }
 
 void density_angle::write( char* outputdir, const char* name, double costh )
 {
-    cout << "costh " << costh << endl;
+    lca::logger::debug() << "costh " << costh << endl;
     stringstream filename;
     filename << outputdir << "/dens_ang." << name;
     ofstream file( filename.str().c_str() );
@@ -64,8 +65,8 @@ void density_angle::write( char* outputdir, const char* name, double costh )
         file << endl << endl;
     }
     file.close();
-    cout << "integral is " << integral << endl;
-    cout << "mf integral is " << mf_integral << endl;
+    lca::logger::info() << "integral is " << integral << endl;
+    lca::logger::info() << "mf integral is " << mf_integral << endl;
 }
 
 double density_angle::get_me2( Newcoef* coef1, Newcoef* coef2, void* params )
@@ -100,7 +101,7 @@ double density_angle::get_me2( Newcoef* coef1, Newcoef* coef2, void* params )
 //    return 0;
         f=-1;
     } else {
-        cout << mod << " " << ph << endl;
+        lca::logger::debug() << mod << " " << ph << endl;
         return 0;
         if ( mod == 3 || mod == -1 ) {
             f=1;
@@ -195,7 +196,7 @@ double density_angle::get_me( Newcoef* coef1, Newcoef* coef2, void* params )
 //    return 0;
         f=-1;
     } else {
-        cout << mod << " " << ph << endl;
+        lca::logger::debug() << mod << " " << ph << endl;
         return 0;
         if ( mod == 3 || mod == -1 ) {
             f=1;
@@ -296,7 +297,7 @@ double density_angle::get_me_corr_left( Newcoef* coef1, Newcoef* coef2, void* pa
 //    return 0;
         f=-1;
     } else {
-        cout << mod << " " << ph << endl;
+        lca::logger::debug() << mod << " " << ph << endl;
         return 0;
         if ( mod == 3 || mod == -1 ) {
             f=1;
@@ -425,7 +426,7 @@ double density_angle::get_me_corr_right( Newcoef* coef1, Newcoef* coef2, void* p
 //    return 0;
         f=-1;
     } else {
-        cout << mod << " " << ph << endl;
+        lca::logger::debug() << mod << " " << ph << endl;
         return 0;
         if ( mod == 3 || mod == -1 ) {
             f=1;
@@ -550,7 +551,7 @@ double density_angle::get_me_corr_both( Newcoef* coef1, Newcoef* coef2, void* pa
 //    return 0;
         f=-1;
     } else {
-        cout << mod << " " << ph << endl;
+        lca::logger::debug() << mod << " " << ph << endl;
         return 0;
         if ( mod == 3 || mod == -1 ) {
             f=1;

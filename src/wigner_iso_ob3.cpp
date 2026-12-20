@@ -1,3 +1,4 @@
+#include "log.h"
 #include "provenance.h"
 #include "options.h"
 #include "wigner_iso_ob3.h"
@@ -27,7 +28,7 @@ wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement & nor
     : operator_virtual_iso_ob( nucleus, norm, a,b, hard, central, tensor, isospin),
       qmax( qmax )
 {
-    cout << "[Wigner_ob3] ob density operator made" << endl;
+    lca::logger::debug() << "[Wigner_ob3] ob density operator made" << endl;
 }
 
 wigner_iso_ob3::~wigner_iso_ob3()
@@ -127,7 +128,7 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
      * But stores something in the void* params they receive.
      * Works similar as density_rel
      */
-    cout << "[Wigner_ob] start initialization" << endl;
+    lca::logger::debug() << "[Wigner_ob] start initialization" << endl;
     wigner_iso_ob_integrand3 icc = wigner_iso_ob_integrand3( A, nu);
     wigner_iso_ob_integrand3 itt = wigner_iso_ob_integrand3( A, nu);
     wigner_iso_ob_integrand3 iss = wigner_iso_ob_integrand3( A, nu);
@@ -140,11 +141,11 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
     wigner_iso_ob_integrand3 is  = wigner_iso_ob_integrand3( A, nu);
     wigner_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
-    cout << "[Wigner_ob] : initializing MF " << endl; cout.flush();
+    lca::logger::debug() << "[Wigner_ob] : initializing MF " << endl; lca::logger::debug().flush();
     sum_me_coefs( &dop );
-    cout << "[Wigner_ob] : initialize corr " << endl; cout.flush();
+    lca::logger::debug() << "[Wigner_ob] : initialize corr " << endl; lca::logger::debug().flush();
     sum_me_corr( &dop );
-    cout << "[Wigner_ob] initialization done ... " << endl; cout.flush();
+    lca::logger::debug() << "[Wigner_ob] initialization done ... " << endl; lca::logger::debug().flush();
 
     /*
      * All the to-be-calculated integrals and their prefactors are known
@@ -215,8 +216,8 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
             obmd_corr+=rstep*r*r*(corr.getValue(6));
 
         }
-        cout << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
-        cout << "obmd intermediate " << k << " " << obmd << " " << obmd_corr << " " << obmd+obmd_corr << endl;
+        lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+        lca::logger::debug() << "obmd intermediate " << k << " " << obmd << " " << obmd_corr << " " << obmd+obmd_corr << endl;
     }
     for(int i=0;i<7;i++){
         *(files[i]) << "# mf  integral is: " << integral_mf_vec[i] << endl;

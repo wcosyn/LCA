@@ -1,3 +1,4 @@
+#include "log.h"
 #include "speedy.h"
 
 #include <gsl/gsl_sf_bessel.h>
@@ -20,7 +21,7 @@ speedy::speedy( int lmax, double delta)
     : lmax( lmax ), delta( delta )
 {
     gsl_set_error_handler_off();
-    cout << "[Speedy] create bessel " << endl;
+    lca::logger::debug() << "[Speedy] create bessel " << endl;
     rmax= 60;
     imax= floor( rmax/delta );
     rmax= (imax-1)*delta;
@@ -42,7 +43,7 @@ speedy::speedy( int lmax, double delta)
 //  cout << array[3] << " " << bessel.at(i*(lmax+1)+3) << endl;
     }
 //  cout << bessel.size() << endl;
-    cout << "[Speedy] create exp " << endl;
+    lca::logger::debug() << "[Speedy] create exp " << endl;
     neg_exp= vector< double >( imax, 0 );
     gsl_sf_result exp;
     for( int i= 0; i < imax; i++ ) {
@@ -53,30 +54,30 @@ speedy::speedy( int lmax, double delta)
         neg_exp.at(i)= exp.val;
     }
 
-    cout << "[Speedy] create tensor " << endl;
+    lca::logger::debug() << "[Speedy] create tensor " << endl;
     tensor= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
         tensor.at(i)= tensor_fit( i*delta );
     }
-    cout << "[Speedy] create min_central hard and soft" << endl;
+    lca::logger::debug() << "[Speedy] create min_central hard and soft" << endl;
     min_central_Hard= vector< double >( imax, 0 );
     min_central_VMC= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
         min_central_Hard.at(i) = min_central_fit_Hard( i*delta );
         min_central_VMC.at(i) = min_central_fit_VMC( i*delta );
     }
-    cout << "[Speedy] create spinisospin " << endl;
+    lca::logger::debug() << "[Speedy] create spinisospin " << endl;
     spinisospin= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
         spinisospin.at(i)= spinisospin_fit( i*delta );
     }
 
-    cout << "[Speedy] done. Functions discretized and ready to be evaluated trough interpolation " << endl;
+    lca::logger::debug() << "[Speedy] done. Functions discretized and ready to be evaluated trough interpolation " << endl;
 }
 
 speedy::~speedy()
 {
-    cout << "[Speedy] speedy removed" << endl;
+    lca::logger::debug() << "[Speedy] speedy removed" << endl;
 }
 
 double speedy::get_bessel( int l, double r )

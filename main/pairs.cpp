@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "log.h"
 #include "provenance.h"
 #include "paths.h"
 #include "nucleusall.h"
@@ -13,6 +14,7 @@
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
 
     int A, Z;
     try {

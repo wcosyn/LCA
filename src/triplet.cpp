@@ -1,3 +1,4 @@
+#include "log.h"
 #include "triplet.h"
 
 #include <vector>
@@ -69,7 +70,7 @@ double Triplet::getSum()
             sum+= vali*valj;
         }
     }
-    cout << sum << endl;
+    lca::logger::debug() << sum << endl;
     return sum;
 }
 

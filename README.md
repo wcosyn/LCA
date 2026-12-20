@@ -42,6 +42,8 @@ ones. The locations can be set with environment variables, so a driver can be ru
 Example: `LCA_MOSH_DIR=$HOME/LCA/data/mosh LCA_CACHE_DIR=/scratch/mosh obmd 4 2 He4 all iso hardcore out`. The resolved
 locations are recorded in the provenance header. Every driver checks its arguments and prints a usage line on error (exit status 2).
 
+**Console output:** the library is quiet by default except for short result summaries. `-v` / `--verbose` (anywhere on the command line) also prints the internal progress messages, `-q` / `--quiet` suppresses all library messages; `LCA_VERBOSE=0|1|2` sets the default (a flag wins). Errors and warnings (stderr) and the drivers' own result tables are not affected. In library code use `lca::logger::info()` (summaries) and `lca::logger::debug()` (progress / internal state) from `include/log.h` instead of `std::cout`.
+
 | driver | usage | output |
 |---|---|---|
 | `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin]` | 7 files `dens_iso_ob5.*` for `iso` |

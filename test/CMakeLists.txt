@@ -172,6 +172,15 @@ if(Python3_Interpreter_FOUND)
     endif()
 endif()
 
+# verbosity streams (log.h)
+add_executable(test_log test_log.cpp)
+target_link_libraries(test_log ${LIBS} nmd)
+add_test(NAME test_log COMMAND test_log)
+# the initial level comes from LCA_VERBOSE
+add_test(NAME test_log_env COMMAND ${CMAKE_COMMAND} -E env LCA_VERBOSE=2 $<TARGET_FILE:test_log_env_probe>)
+add_executable(test_log_env_probe test_log_env_probe.cpp)
+target_link_libraries(test_log_env_probe ${LIBS} nmd)
+
 # configurable data locations (paths.h, RecMosh fallback directory)
 add_executable(test_paths test_paths.cpp)
 target_link_libraries(test_paths ${LIBS} nmd)
@@ -183,9 +192,16 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/paths_results)
 add_test(NAME driver_paths
          COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
                  LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
-                 $<TARGET_FILE:pairs> 4 2
+                 $<TARGET_FILE:pairs> 4 2 -v
          WORKING_DIRECTORY /tmp)
 set_tests_properties(driver_paths PROPERTIES PASS_REGULAR_EXPRESSION "total pairs 6")
+# without -v the library is silent
+add_test(NAME driver_quiet
+         COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
+                 LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
+                 $<TARGET_FILE:pairs> 4 2
+         WORKING_DIRECTORY /tmp)
+set_tests_properties(driver_quiet PROPERTIES FAIL_REGULAR_EXPRESSION "pairs made|Speedy|recmosh")
 
 # Slow tests (each 20-90 s on its own): label "slow". The quick suite is `ctest -LE slow`
 # (about 40 s; also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
