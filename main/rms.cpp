@@ -27,6 +27,10 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "rms [number of nuclei 1-11]   (legacy pair-based version; see rms_iso)"); }
     paths::setup();
+    provenance::init(argc, argv);
+    provenance::set("number of nuclei", limit);
+    provenance::set("correlations", "central, tensor, spin-isospin");
+    std::cout << provenance::header(); // stdout only: the lines start with '# ', so the output can be piped to a file
 
     int A[11] = {4,9,12,16,27,40,48,56,108,197,208};
     int Z[11] = {2,4,6,8,13,20,20,26,47,79,82};

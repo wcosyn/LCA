@@ -491,6 +491,11 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, "normob coef(0|1) pairs(0|1) [number of nuclei 1-12]   (legacy pair-based version; see normob_iso)"); }
     paths::setup();
+    provenance::init(argc, argv);
+    provenance::set("coef", coef);
+    provenance::set("pairs", pairs);
+    provenance::set("number of nuclei", nmax);
+    std::cout << provenance::header(); // stdout only: the lines start with '# ', so the output can be piped to a file
     bool succes = normsRun(bool(coef),bool(pairs),nmax);
     printf("[norm] normsRun() ");
     if (succes){
