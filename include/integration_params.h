@@ -46,6 +46,19 @@ struct FixedGL {
 extern FixedGL cf_fixed;
 
 /**
+ * @brief Settings of the radial P integral of the Wigner distribution (`wigner_iso_ob_integrand3`).
+ *
+ * The integrand contains the linearly interpolated chi(P) of `density_ob_integrand_cf`, so the integral is done per cell of its P
+ * grid with a Gauss-Legendre rule (exact up to the rule's order for the smooth rest of the integrand).
+ */
+struct WignerRadial {
+    double pmax;   ///< upper limit of the integral in P [fm^-1], rounded down to a grid point (the grid ends at 9.9)
+    int order;     ///< Gauss-Legendre points per grid cell
+};
+/// Rule of `wigner_iso_ob_integrand3` (the adaptive `obwd_radial` qag stays as the reference `radial_adaptive`). Mutable for the test.
+extern WignerRadial wigner_fixed;
+
+/**
  * @brief One-line description of a setting for the provenance.
  * @param q the settings
  * @return e.g. "gsl qag epsabs 1e-08 epsrel 0.001 limit 10000 key 1"
@@ -60,6 +73,13 @@ inline std::string describe(const Qag& q) {
 inline std::string describe(const FixedGL& g) {
     std::ostringstream s;
     s << "composite gauss-legendre upper " << g.upper << " panel " << g.panel << " order " << g.order;
+    return s.str();
+}
+
+/** @brief One-line description of the Wigner rule, e.g. "gauss-legendre per P grid cell, pmax 9.9, order 6". */
+inline std::string describe(const WignerRadial& g) {
+    std::ostringstream s;
+    s << "gauss-legendre per P grid cell, pmax " << g.pmax << ", order " << g.order;
     return s.str();
 }
 

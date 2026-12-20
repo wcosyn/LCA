@@ -21,6 +21,9 @@ using std::vector;
 using std::cerr;
 using std::endl;
 #include <gsl/gsl_sf_bessel.h>
+#include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
+#include <cmath>
 
 wigner_iso_ob_integrand3::wigner_iso_ob_integrand3( const int A, double nu)
     : A(A),nu(nu), buckets( std::max( 1, omp_get_max_threads() ) ), merged(true)
@@ -128,37 +131,104 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
 
     IsoMatrixElement sum(0.,0.,0.,0.);
     merge();
+    const double r_dimless= r*sqrt(nu);
+    const double nu32= pow(sqrt(nu),3.);
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
         const doi3_struct& integral= it->second;
+        const vector< vector<IsoMatrixElement> >& key_vector = integral.pow_values;
 
-        const vector< vector<IsoMatrixElement> >* key_vector = &integral.pow_values;
-
-        for( size_t i= 0;  i< key_vector->size(); i++ ) { //loop over powers of P
-            for(size_t j=0; j<key_vector->at(i).size(); j++){
-                IsoMatrixElement val= key_vector->at(i).at(j); //[dimmensionless]
+        // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
+        // every factor is computed at most once per key
+        std::vector<double> left( key_vector.size(), 0. ), right;
+        std::vector<char> left_done( key_vector.size(), 0 ), right_done;
+        for( size_t i= 0;  i< key_vector.size(); i++ ) { //loop over powers of P
+            if( right.size() < key_vector[i].size() ) {
+                right.resize( key_vector[i].size(), 0. );
+                right_done.resize( key_vector[i].size(), 0 );
+            }
+            for(size_t j=0; j<key_vector[i].size(); j++){
+                const IsoMatrixElement& val= key_vector[i][j]; //[dimmensionless]
                 if( val.norm() == 0. ) {
-    //        cerr << "val == 0 " << endl;
                     continue;
                 }
-                double result= calculate( r*sqrt(nu), integral.n1, integral.l1, integral.k1, integral.n2, integral.l2,
-                    integral.k2, integral.k, integral.q, i, j, doic1, doic2); //[]
-                sum+= val*result; //[]
+                if( !left_done[i] ) {
+                    left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
+                    left_done[i]= 1;
+                }
+                if( !right_done[j] ) {
+                    right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
+                    right_done[j]= 1;
+                }
+                sum+= val*(left[i]*right[j]*nu32); //[]
             }
         }
     }
     return sum;//[]
 }
 
-
-double wigner_iso_ob_integrand3::calculate( double r_dimless, int nA, int lA, int la, int nB, int lB, int l, int k, int q, uint index1, uint index2,
-                                    density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
-{
-    const double result1 = radial( r_dimless, nB, lB, l, k, q, index1, doic1 );
-    const double result2 = radial( r_dimless, nA, lA, la, k, q, index2, doic2 );
-    return result1*result2*pow(sqrt(nu),3.); //[dimensionless]
+namespace integration {
+WignerRadial wigner_fixed = { 8.0, 4 };
 }
 
-double wigner_iso_ob_integrand3::radial( double r_dimless, int n, int lw, int la, int k, int q, uint index, density_ob_integrand_cf& doic )
+namespace {
+/**
+ * @brief Per-thread cache of the Gauss-Legendre coefficients c_i(r, index, q) of the Wigner radial integral.
+ *
+ * For a cell [P_i, P_{i+1}] of the P grid the interpolated chi is (1-t) chi_i + t chi_{i+1}, t = (P-P_i)/step; the coefficient vector
+ * collects w (1-t) f and w t f of all nodes of the cells, f = X^{index+2} exp(-X^2/2) j_q(sqrt2 r X), X = P/sqrt(nu).
+ * Keyed by (r, nu, pstep, index, q, rule); the cache is dropped when the rule changes.
+ */
+struct WignerCoefficients {
+    integration::WignerRadial rule = { 0., 0 };
+    std::map< std::vector<double>, std::vector<double> > cache; ///< key {r, nu, pstep, index, q} -> coefficients
+    const std::vector<double>& get( double r_dimless, double nu, double pstep, int ngrid, uint index, int q ) {
+        if( rule.pmax != integration::wigner_fixed.pmax || rule.order != integration::wigner_fixed.order ) {
+            cache.clear();
+            rule= integration::wigner_fixed;
+        }
+        std::vector<double> key( 5 );
+        key[0]= r_dimless; key[1]= nu; key[2]= pstep; key[3]= index; key[4]= q;
+        std::map< std::vector<double>, std::vector<double> >::iterator it = cache.find( key );
+        if( it != cache.end() ) {
+            return it->second;
+        }
+        std::vector<double> c( ngrid, 0. );
+        const double sqrtnu = sqrt( nu );
+        int ncell = (int)floor( rule.pmax/pstep + 1e-9 );
+        if( ncell > ngrid-1 ) {
+            ncell= ngrid-1; // the grid values end at ngrid-1
+        }
+        gsl_integration_glfixed_table* gl = gsl_integration_glfixed_table_alloc( rule.order );
+        for( int i= 0; i < ncell; i++ ) {
+            const double X0 = i*pstep/sqrtnu, X1 = (i+1)*pstep/sqrtnu;
+            for( int g= 0; g < rule.order; g++ ) {
+                double X, w;
+                gsl_integration_glfixed_point( X0, X1, g, &X, &w, gl );
+                const double t = (X-X0)/(X1-X0);
+                const double f = w*gsl_pow_uint( X, index+2 )*std::exp( -0.5*X*X )*lca::sph_bessel_jl( q, r_dimless*X*M_SQRT2 );
+                c[i]+= (1.-t)*f;
+                c[i+1]+= t*f;
+            }
+        }
+        gsl_integration_glfixed_table_free( gl );
+        return cache.insert( std::make_pair( key, c ) ).first->second;
+    }
+};
+thread_local WignerCoefficients wigner_coefficients;
+}
+
+double wigner_iso_ob_integrand3::radial_fixed( double r_dimless, int n, int lw, int la, int k, int q, uint index, density_ob_integrand_cf& doic )
+{
+    const std::vector<double>& y = doic.get_grid( k, la, n, lw );
+    const std::vector<double>& c = wigner_coefficients.get( r_dimless, nu, doic.get_pstep(), doic.grid_size(), index, q );
+    double result = 0;
+    for( size_t i= 0; i < y.size(); i++ ) {
+        result+= c[i]*y[i];
+    }
+    return result;
+}
+
+double wigner_iso_ob_integrand3::radial_adaptive( double r_dimless, int n, int lw, int la, int k, int q, uint index, density_ob_integrand_cf& doic )
 {
     gsl_integration_workspace* w = gsl_integration_workspace_alloc( integration::obwd_radial.limit );
     gsl_function F ;

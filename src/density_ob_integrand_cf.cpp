@@ -165,6 +165,20 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
     return N*result; // [fm^{3/2}] result of the complete chi integral
 }
 
+const std::vector<double>& density_ob_integrand_cf::get_grid( int k, int l, int nA, int lA )
+{
+    const long key = ((((long)k*64+l)*64+nA)*64+lA);
+    std::map< long, std::vector<double> >::iterator it = grids.find( key );
+    if( it == grids.end() ) {
+        std::vector<double> g( max );
+        for( int i= 0; i < max; i++ ) {
+            g[i]= get_value( k, l, nA, lA, i );
+        }
+        it= grids.insert( std::make_pair( key, g ) ).first;
+    }
+    return it->second;
+}
+
 /*
  * k and l are the order of the bessel functions
  * nA, lA, qn of the rel wave function
