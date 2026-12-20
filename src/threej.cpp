@@ -5,6 +5,7 @@
 #include <cmath>
 #include <utility> // for swap method
 #include <vector>
+#include <algorithm>
 
 
 // The cache of computed 3j symbols is thread_local: every OpenMP thread fills its own map, so
@@ -23,6 +24,42 @@ threej::Table& threej::local()
     return table;
 }
 
+double* threej::Table::allocate_block( int two_j1, int two_j2, int two_j3 )
+{
+    const size_t nvalues = (size_t)(two_j1+1)*(two_j2+1);
+    storage.push_back( std::vector<double>( nvalues + (two_j1+1), 0. ) );
+    std::vector<double>& s = storage.back();
+    std::fill( s.begin(), s.begin() + nvalues, EMPTY ); // the row flags behind the values stay 0
+    blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ] = &s[0];
+    return &s[0];
+}
+
+const double* threej::Table::row( int two_j1, int two_j2, int two_j3, int two_m1 )
+{
+    if( two_j1 < 0 || two_j2 < 0 || two_j3 < 0 || two_j1 >= DIM || two_j2 >= DIM || two_j3 >= DIM ) {
+        return 0;
+    }
+    const int a = two_m1 + two_j1;
+    if( (a & 1) || a < 0 || a > 2*two_j1 || threej::threejs.triangle_selection_fails( two_j1, two_j2, two_j3 ) ) {
+        return 0;
+    }
+    double*& blk = blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ];
+    if( !blk ) {
+        blk = allocate_block( two_j1, two_j2, two_j3 );
+    }
+    double* r = blk + (size_t)(a/2)*(two_j2+1);
+    double* flag = blk + (size_t)(two_j1+1)*(two_j2+1) + a/2;
+    if( *flag == 0. ) {
+        for( int b= 0; b <= 2*two_j2; b+= 2 ) { // b = two_m2 + two_j2
+            if( r[b/2] == EMPTY ) {
+                compute( two_j1, two_j2, two_j3, two_m1, b - two_j2, -two_m1 - (b - two_j2) );
+            }
+        }
+        *flag= 1.;
+    }
+    return r;
+}
+
 double threej::Table::compute( int two_j1, int two_j2, int two_j3, int two_m1, int two_m2, int two_m3 )
 {
     const bool fails = threej::threejs.triangle_selection_fails(two_j1, two_j2, two_j3)
@@ -32,8 +69,7 @@ double threej::Table::compute( int two_j1, int two_j2, int two_j3, int two_m1, i
         // are valid indices; failed selection rules (triangle, integer sum) are stored as 0
         double*& blk = blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ];
         if( !blk ) {
-            storage.push_back( std::vector<double>( (two_j1+1)*(two_j2+1), EMPTY ) );
-            blk = &storage.back()[0];
+            blk = allocate_block( two_j1, two_j2, two_j3 );
         }
         const int a = two_m1 + two_j1;
         const int b = two_m2 + two_j2;

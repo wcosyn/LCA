@@ -82,8 +82,20 @@ public:
             }
             return compute( two_j1, two_j2, two_j3, two_m1, two_m2, two_m3 );
         }
+        /**
+         * @brief Pointer to a whole row of the table: all 3j symbols (j1 j2 j3; m1 m2 -m1-m2) for fixed m1, as a function of m2.
+         *
+         * The row is computed completely on first use. Entry m2 is `row[(two_m2 + two_j2)/2]` (= m2 + j2 in units of the
+         * actual quantum numbers), 0 where |m3| > j3. It replaces get() in a loop over m2 with fixed (j1, j2, j3, m1): the
+         * lookup is then one contiguous array read. The pointer stays valid for the lifetime of the table.
+         * @return the row, or 0 if the arguments are outside the dense range (2j >= DIM), violate the selection rules of j1 j2 j3
+         *         or m1 (the caller then falls back on get(), which returns 0 or uses the hash map)
+         */
+        const double* row( int two_j1, int two_j2, int two_j3, int two_m1 );
     private:
         static const double EMPTY;           ///< sentinel of a value not computed yet
+        /// allocate the block of a triple (values filled with EMPTY, then one flag per row: row computed completely), @return its start
+        double* allocate_block( int two_j1, int two_j2, int two_j3 );
         std::vector<double*> blocks;         ///< DIM^3 block pointers, 0 = not allocated
         std::vector< std::vector<double> > storage; ///< owner of the blocks
         /// slow path: allocate the block, compute with GSL and store, or use the hash map for large arguments
