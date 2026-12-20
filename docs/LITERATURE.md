@@ -20,23 +20,15 @@ context.
 
 | Paper | Content | Where it shows up |
 |---|---|---|
-| Vanhalst, *Quantifying short-range correlations in nuclei*, PhD thesis, Ghent (2013-14) | Master reference: HO two-/three-nucleon states (ch. 2.1), the LCA and its matrix elements (2.2), appendices A (Moshinsky brackets), B (Woods-Saxon), C (correlation functions), D (matrix elements). Chapter 3 reprints the papers below. | Manual sections "Definitions", "Nucleus", "Pair coupling", "Matrix elements", "One body momentum distribution". Known errors: Eq. D.37, Eq. C.6 (see CLAUDE.md, TODO #44). |
-| Ryckebusch, Cosyn, Vanhalst, PRC 83, 054601 (2011), arXiv:1102.0905, *Density dependence of quasifree single-nucleon knockout reactions* | Central/spin-isospin/tensor correlation operators in knockout; origin of the `get_central_pow` style expansions. | `correlation_functions.h` |
+| Vanhalst, *Quantifying short-range correlations in nuclei*, PhD thesis, Ghent (2013-14) | Master reference: HO two-/three-nucleon states (ch. 2.1), the LCA and its matrix elements (2.2), appendices A (Moshinsky brackets), B (Woods-Saxon), C (correlation functions), D (matrix elements). Chapter 3 reprints the papers below (and some reaction-theory ones not listed here: factorization of two-nucleon knockout, section 3.3). | Manual sections "Definitions", "Nucleus", "Pair coupling", "Matrix elements", "One body momentum distribution". Known errors: Eq. D.37, Eq. C.6 (see CLAUDE.md, TODO #44). |
 | Vanhalst, Cosyn, Ryckebusch, PRC 84, 031302(R) (2011), arXiv:1105.1038, *Counting the number of correlated pairs in a nucleus* | Pair counting in the LCA, pp/nn/np composition. | `main/pairs.cpp`, `Nucleus*`, `Pair::setfnorm` |
 | Vanhalst, Cosyn, Ryckebusch, PRC 86, 044619 (2012), arXiv:1206.5151, *Quantifying short-range correlations in nuclei* | Mass dependence of correlated pairs, relation to cross-section ratios. | pair counting, `norm_ob`, `results/norms*.dat` |
-| Colle, Cosyn, Ryckebusch, Vanhalst, PRC 89, 024603 (2014), arXiv:1311.1980, *Factorization of exclusive electron-induced two-nucleon knockout* | Two-body (pair) distributions. | `tbmd_rel`, `density_rel`, `norm_tb` |
 | Ryckebusch, Cosyn, Vanhalst, J. Phys. G 42, 055104 (2015), arXiv:1405.3814, *Stylized features of single-nucleon momentum distributions* | **The LCA definition for momentum distributions.** G = S prod(1 + l(i,j)), l = -g_c + f_{sigma tau} sigma.sigma tau.tau + f_{t tau} S_ij tau.tau (Eq. 2, 3); effective operator Omega_eff = G^dagger Omega G expanded to terms linear and quadratic in l (Eqs. 6-12, one-body operator becomes one- plus two-body); normalisation N expanded to the same order (Eq. 15, Table 1 gives N); HO frequency hbar omega = 45 A^{-1/3} - 25 A^{-2/3} MeV (Eq. 16), i.e. the defaults `a=45`, `b=25`; pair states in (r12, R12) coordinates |n l S j m_j, N L M_L, T M_T> (Eqs. 17, 18); hard (Gearhart) central function and VMC spin-isospin/tensor functions (Pieper), the `hardcore|vmc` switch. | `density_iso_ob3` (`get_me`, `get_me_corr_left/right/both` = the terms Omega^{[1]}, Omega^{[1],l}, Omega^{[1],q}), `norm_iso_ob`, `correlation_functions.h`, manual "One body momentum distribution" |
-| Colle, Hen, Cosyn et al, PRC 92, 024604 (2015), arXiv:1503.06050, *Extracting the mass dependence and quantum numbers of short-range correlated pairs from A(e,e'p) and A(e,e'pp) scattering* | Quantum numbers of correlated pairs. | pair quantum numbers, `Pair`, `IsoPaircoef` |
-| Colle, Cosyn, Ryckebusch, PRC 93, 034608 (2016), arXiv:1512.07841, *Final-state interactions in two-nucleon knockout reactions* | FSI (not in this code base, Colle's notes in `~/writings/Notes/Camille_notes/COM_FSI`). | none |
 | Ryckebusch, Cosyn, Stevens, Casert, Nys, PLB 792, 21 (2019), arXiv:1808.09859, *The isospin and neutron-to-proton excess dependence of short-range correlations* | LCA for 14 nuclei A = 4 to 208 including N != Z; pair composition. | `NucleusIso`, `normob_iso`, `results/norms*.dat` |
 | Ryckebusch, Cosyn, Vieijra, Casert, PRC 100, 054620 (2019), arXiv:1907.07259, *Isospin composition of the high-momentum fluctuations in nuclei from asymptotic momentum distributions* | np/pp/nn split of the high-momentum tail; the iso output channels. | `obmd ... iso`, reference `dens_iso_ob5*` |
 | Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, *Phase-space distributions of nuclear short-range correlations* | Wigner distributions w(r,k) in the LCA; kinetic energy and rms radius from w(r,k) (12C, 40Ca, 48Ca; SRC reduce the 48Ca neutron skin by up to 10%). Derivations: `~/writings/Notes/wigner/Wigner_LCA_derivation.pdf`, `LCA_rms_derivation.pdf`. | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob`, `obwd`, `rms_calc` |
-| Cosyn, Ryckebusch, Physics 4 (2022), arXiv:2206.03374 | C(e,e'p) transparencies (proceedings), uses the same nuclear densities. | none |
-| Kolar et al (A1), PRC 110, L061302 (2024); Fomin, Hen, Kahlbow et al, arXiv:2601.09568 | Experiments / review that use LCA densities and pair numbers. | none |
 
-Related Ghent proceedings: arXiv:1210.6175 and arXiv:1308.5583 (mass
-dependence of SRC and the EMC effect); Colle's PhD thesis was not found on
-INSPIRE (look in the Ghent university repository).
+Reaction-theory papers of the Ghent group (knockout factorization, FSI, transparencies, density-dependence of knockout) are left out on purpose: they do not use this code. Colle's PhD thesis was not found on INSPIRE (look in the Ghent university repository).
 
 ## 3. Method references (mathematical machinery)
 
@@ -61,7 +53,7 @@ INSPIRE (look in the Ghent university repository).
 | LCA matrix elements | 2.2.2, App. D | Matrix elements, One body operators on coupled states | `norm_ob`, `norm_iso_ob`, `density_*_integrand*`, `isolinkstrength.h` |
 | Correlation functions | App. C | Definitions | `correlation_functions.h`, `fitcode` |
 | Momentum distribution | 3.4 | One body momentum distribution | `density_iso_ob3`, `density_ob_integrand_cf` |
-| Two-body distributions | 3.6 | Two-body operators | `density_rel`, `density_td`, `norm_tb` |
+| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Two-body operators | `density_rel`, `density_td`, `norm_tb` |
 | Wigner, rms, kinetic energy | not in thesis | not in manual, handwritten notes | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
 
 Gaps worth closing: the Wigner/rms/kinetic-energy derivations exist only as
