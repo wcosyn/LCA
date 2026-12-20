@@ -98,6 +98,19 @@ add_test(NAME test_tbmd_rel_d COMMAND test_tbmd_rel d)
 add_test(NAME test_tbmd_rel_He4 COMMAND test_tbmd_rel He4)
 set_tests_properties(test_tbmd_rel_d test_tbmd_rel_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
+# density_td (n2(k,P)): integrals of the mf / correlated parts vs norm_tb
+add_executable(test_tbmd_td test_tbmd_td.cpp)
+target_link_libraries(test_tbmd_td ${LIBS} nmd)
+target_compile_definitions(test_tbmd_td PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_tbmd_td_d COMMAND test_tbmd_td d)
+add_test(NAME test_tbmd_td_He4 COMMAND test_tbmd_td He4)
+set_tests_properties(test_tbmd_td_d test_tbmd_td_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+
+# Woods-Saxon side branch (WSWF, WSexpansion) for 16O proton shells
+add_executable(test_ws test_ws.cpp)
+target_link_libraries(test_ws ${LIBS} nmd)
+add_test(NAME test_ws COMMAND test_ws)
+
 # Command-line checking of the drivers: bad input must be rejected (exit status 2, "[Error]" message)
 # before any computation starts. Each case is fast; the argument checks run before the data-dir check.
 function(cli_bad_arg_test name)
