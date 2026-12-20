@@ -84,6 +84,56 @@ double scan(const integration::FixedGL& rule, const integration::FixedGL& fine, 
     return worst;
 }
 
+/**
+ * @brief Effect of dropping the negligible tail nodes (integration::cf_tail_cut) in calculate_powers.
+ * @param nu HO parameter [fm^-2]
+ * @return max over the scan of |I(cut) - I(no cut)| / max|I(no cut)| per (f, q, power)
+ */
+double tail_scan(double nu) {
+    const Case cases[] = {{"nothing", nothing},
+                          {"hard", speedy::min_central_fit2_Hard},
+                          {"vmc", speedy::min_central_fit2_VMC},
+                          {"tensor", speedy::tensor_fit2},
+                          {"spinisospin", speedy::spinisospin_fit2}};
+    const double qs[] = {0.3, 2.5, 4.9, 10.};
+    const int ps[] = {0, 3, 10, 25, 50, 99};
+    const int imax = 16;
+    const double saved = integration::cf_tail_cut;
+    double worst = 0;
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
+        for (size_t iq = 0; iq < sizeof(qs) / sizeof(qs[0]); iq++) {
+            std::vector<double> maxref(imax + 1, 0), maxerr(imax + 1, 0);
+            for (int k = 0; k <= 6; k++) {
+                for (int l = 0; l <= 6; l++) {
+                    for (size_t ip = 0; ip < sizeof(ps) / sizeof(ps[0]); ip++) {
+                        std::vector<unsigned> pw;
+                        for (int i = 0; i <= imax; i++) {
+                            pw.push_back(i);
+                        }
+                        integration::cf_tail_cut = saved;
+                        density_ob_integrand_cf a(12, qs[iq], cases[c].f, nu);
+                        std::vector<double> ra = a.calculate_powers(k, l, pw, ps[ip]);
+                        integration::cf_tail_cut = 0.;
+                        density_ob_integrand_cf b(12, qs[iq], cases[c].f, nu);
+                        std::vector<double> rb = b.calculate_powers(k, l, pw, ps[ip]);
+                        for (int i = 0; i <= imax; i++) {
+                            maxref[i] = std::max(maxref[i], std::fabs(rb[i]));
+                            maxerr[i] = std::max(maxerr[i], std::fabs(ra[i] - rb[i]));
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i <= imax; i++) {
+                if (maxref[i] > 0) {
+                    worst = std::max(worst, maxerr[i] / maxref[i]);
+                }
+            }
+        }
+    }
+    integration::cf_tail_cut = saved;
+    return worst;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -103,5 +153,8 @@ int main(int argc, char** argv) {
     std::printf("rule %s: vs fine %.2e, vs qag %.2e\n", integration::describe(rule).c_str(), e_fine, e_qag);
     CHECK(e_fine < 1e-4);
     CHECK(e_qag < 1e-4);
+    const double e_tail = tail_scan(nu);
+    std::printf("tail cut %.1e: vs no cut %.2e\n", integration::cf_tail_cut, e_tail);
+    CHECK(e_tail < 1e-6); // the rule itself has 5e-5, the dropped tail must stay far below
     return test_report();
 }

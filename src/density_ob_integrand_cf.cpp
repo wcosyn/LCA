@@ -20,6 +20,7 @@ using std::cerr;
 
 namespace integration {
 FixedGL cf_fixed = { 12., 0.25, 12 };
+double cf_tail_cut = 1e-13;
 }
 
 density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(double), double nu, double pstep)
@@ -170,13 +171,20 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
 const std::vector<double>& density_ob_integrand_cf::get_grid( int k, int l, int nA, int lA )
 {
     const long key = ((((long)k*64+l)*64+nA)*64+lA);
+    // only the grid points that the radial rules use (P <= pmax of the rule): the points beyond are never read
+    const double rule_pmax = std::max( integration::obmd_fixed.pmax, integration::wigner_fixed.pmax );
+    const int need = std::min( max, (int)std::floor( rule_pmax/pstep + 1e-9 ) + 1 );
     std::map< long, std::vector<double> >::iterator it = grids.find( key );
-    if( it == grids.end() ) {
-        std::vector<double> g( max );
-        for( int i= 0; i < max; i++ ) {
+    if( it == grids.end() || (int)it->second.size() < need ) { // (re)compute when a rule with a larger pmax was set after the first call
+        std::vector<double> g( need );
+        for( int i= 0; i < need; i++ ) {
             g[i]= get_value( k, l, nA, lA, i );
         }
-        it= grids.insert( std::make_pair( key, g ) ).first;
+        if( it == grids.end() ) {
+            it= grids.insert( std::make_pair( key, g ) ).first;
+        } else {
+            it->second= g;
+        }
     }
     return it->second;
 }
@@ -234,6 +242,25 @@ struct BesselTables {
 thread_local BesselTables bessel_tables;
 }
 
+namespace {
+/**
+ * @brief Number of leading entries of a row that matter: everything after the last entry with |b| > cf_tail_cut * max|b| is dropped.
+ * The spherical Bessel functions are bounded by 1, so the dropped part of the dot product is at most n * cf_tail_cut * max|b|.
+ */
+size_t tail_cut( const std::vector<double>& b )
+{
+    double m = 0.;
+    for( size_t j= 0; j < b.size(); j++ ) {
+        m= std::max( m, std::fabs( b[j] ) );
+    }
+    size_t n = b.size();
+    while( n > 0 && std::fabs( b[n-1] ) <= integration::cf_tail_cut*m ) {
+        n--;
+    }
+    return n;
+}
+}
+
 std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, const std::vector<uint>& powers, int intp )
 {
     const size_t n = nodes.size();
@@ -241,6 +268,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
 
     // per order k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu)) r_n^i for every power i (grown on demand)
     std::vector< std::vector<double> >& bp = base_pow[k];
+    std::vector<size_t>& cut = base_cut[k];
     uint maxpow = 0;
     for( size_t m= 0; m < powers.size(); m++ ) {
         maxpow= std::max( maxpow, powers[m] );
@@ -254,6 +282,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
                 b[j]= weights[j]*r*r*f( r/sqrtnu )*std::exp( -0.5*r*r )*jk[j];
             }
             bp.push_back( b );
+            cut.push_back( tail_cut( b ) );
         }
         while( bp.size() <= maxpow ) {
             const std::vector<double>& prev = bp.back();
@@ -262,6 +291,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
                 t[j]= prev[j]*nodes[j];
             }
             bp.push_back( t );
+            cut.push_back( tail_cut( t ) );
         }
     }
 
@@ -270,7 +300,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
 
     std::vector<double> out( powers.size() );
     for( size_t m= 0; m < powers.size(); m++ ) {
-        out[m]= lca::dot( &bp[powers[m]][0], &jl[0], n ); //dimensionless
+        out[m]= lca::dot( &bp[powers[m]][0], &jl[0], cut[powers[m]] ); //dimensionless (the omitted tail is below integration::cf_tail_cut of the largest term)
     }
     return out;
 }
