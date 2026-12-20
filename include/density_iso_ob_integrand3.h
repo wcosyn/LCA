@@ -8,6 +8,7 @@
 #include <mutex>
 #include <atomic>
 #include "isomatrixelement.h"
+#include "flat_key_map.h"
 
 /**
  * \brief Collection of integrals used for the calculations in density_ob3.
@@ -150,7 +151,7 @@ private:
     /// Key of an integral: nA, lA, la, nB, lB, l, k (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
     /// Containers of the integrals
-    typedef std::map< Key, doi3_struct > IntegralMap;
+    typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
 
     /// Move the per-thread containers into mapintegrals (idempotent, thread safe)
     void merge();
