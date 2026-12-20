@@ -129,16 +129,16 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
      * Works similar as density_rel
      */
     lca::logger::debug() << "[Wigner_ob] start initialization" << endl;
-    wigner_iso_ob_integrand3 icc = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 itt = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 iss = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 ict = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 ics = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 ist = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 i0  = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 ic  = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 it  = wigner_iso_ob_integrand3( A, nu);
-    wigner_iso_ob_integrand3 is  = wigner_iso_ob_integrand3( A, nu);
+    wigner_iso_ob_integrand3 icc( A, nu);
+    wigner_iso_ob_integrand3 itt( A, nu);
+    wigner_iso_ob_integrand3 iss( A, nu);
+    wigner_iso_ob_integrand3 ict( A, nu);
+    wigner_iso_ob_integrand3 ics( A, nu);
+    wigner_iso_ob_integrand3 ist( A, nu);
+    wigner_iso_ob_integrand3 i0( A, nu);
+    wigner_iso_ob_integrand3 ic( A, nu);
+    wigner_iso_ob_integrand3 it( A, nu);
+    wigner_iso_ob_integrand3 is( A, nu);
     wigner_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
     lca::logger::debug() << "[Wigner_ob] : initializing MF " << endl; lca::logger::debug().flush();
@@ -338,7 +338,6 @@ double wigner_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, v
                     if( fabs(sum)< 1e-10 ) {
                         continue;
                     }
-                    #pragma omp critical(add)
                     {
                         integrand->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(sum*ifactor) );
                     }
@@ -458,7 +457,6 @@ double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPairc
                             continue;
                         }
 
-                        #pragma omp critical(add)
                         {
                             if( bcentral && mec1_check ) {
                                 integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(mec1*sum*ifactor));
@@ -591,7 +589,6 @@ double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairco
                             continue;
                         }
 
-                        #pragma omp critical(add)
                         {
                             if( bcentral && mec1_check ) {
                                 integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*sum*ifactor*factor_right) );
@@ -732,7 +729,6 @@ double wigner_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairco
                                 continue;
                             }
 
-                            #pragma omp critical(add)
                             {
                                 if( bcentral && mec1_check && mec2_check) {
                                     integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*mec2*sum*ifactor) );
