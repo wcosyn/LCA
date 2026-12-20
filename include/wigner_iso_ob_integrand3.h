@@ -142,6 +142,13 @@ private:
      * @struct doi3_struct
      * \brief Structure which contains all information of an integral.
      */
+    /// One non-zero entry pow_values[i][j] (get() only loops over these, the table is mostly zero)
+    struct Nonzero {
+        unsigned i; ///< power of P on the bra side
+        unsigned j; ///< power of P on the ket side
+        IsoMatrixElement val; ///< value
+    };
+
     struct doi3_struct {
         int n1; ///< parameter of the integral, n in master formula (56) of LCA manual
         int l1; ///< parameter of the integral, lp in master formula (56) of LCA manual
@@ -152,6 +159,8 @@ private:
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
         int q; ///< parameter of the integral, q in master formula (56) of LCA manual
         std::vector< std::vector<IsoMatrixElement> > pow_values; ///< integral values for different powers of P/sqrt(nu)
+        std::vector<Nonzero> nonzero; ///< the non-zero entries of pow_values in (i, j) order, filled by merge() for get()
+        size_t nj; ///< largest row length of pow_values, filled by merge()
     };
 
     /// Key of an integral: nA, lA, la, nB, lB, l, k, q (each < 64) packed in 6 bits each

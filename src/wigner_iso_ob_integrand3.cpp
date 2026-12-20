@@ -61,7 +61,7 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     doi3_struct* entry = mapint.find( key );
     if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ) };
+        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ), std::vector<Nonzero>(), 0 };
         entry= &mapint.insert( key, key_struct );
     } else {
         // resize the integral values if they are not big enough (other pair coefficients of the same key can have larger N, L)
@@ -125,6 +125,22 @@ void wigner_iso_ob_integrand3::merge()
     }
     buckets.pop_back();
     mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
+    // list of the non-zero (i, j) entries for get(): same order as the full loop, so the sums are unchanged
+    for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); ++it ) {
+        doi3_struct& integral= *mapintegrals.find( it->key );
+        integral.nonzero.clear();
+        integral.nj= 0;
+        for( size_t i= 0; i < integral.pow_values.size(); i++ ) {
+            const std::vector<IsoMatrixElement>& row= integral.pow_values[i];
+            integral.nj= std::max( integral.nj, row.size() );
+            for( size_t j= 0; j < row.size(); j++ ) {
+                if( !row[j].is_zero() ) {
+                    Nonzero nz = { (unsigned) i, (unsigned) j, row[j] };
+                    integral.nonzero.push_back( nz );
+                }
+            }
+        }
+    }
     merged= true;
 }
 
@@ -137,36 +153,25 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
     const double nu32= pow(sqrt(nu),3.);
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
         const doi3_struct& integral= it->value;
-        const vector< vector<IsoMatrixElement> >& key_vector = integral.pow_values;
-
         // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
-        // every factor is computed at most once per key
+        // every factor is computed at most once per key, only the non-zero entries of the table are visited
         static thread_local std::vector<double> left, right; // scratch buffers, reused between the integrals
         static thread_local std::vector<char> left_done, right_done;
-        left.assign( key_vector.size(), 0. );
-        left_done.assign( key_vector.size(), 0 );
-        right.clear();
-        right_done.clear();
-        for( size_t i= 0;  i< key_vector.size(); i++ ) { //loop over powers of P
-            if( right.size() < key_vector[i].size() ) {
-                right.resize( key_vector[i].size(), 0. );
-                right_done.resize( key_vector[i].size(), 0 );
+        left.assign( integral.pow_values.size(), 0. );
+        left_done.assign( integral.pow_values.size(), 0 );
+        right.assign( integral.nj, 0. );
+        right_done.assign( integral.nj, 0 );
+        for( std::vector<Nonzero>::const_iterator nz = integral.nonzero.begin(); nz != integral.nonzero.end(); ++nz ) {
+            const size_t i= nz->i, j= nz->j;
+            if( !left_done[i] ) {
+                left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
+                left_done[i]= 1;
             }
-            for(size_t j=0; j<key_vector[i].size(); j++){
-                const IsoMatrixElement& val= key_vector[i][j]; //[dimmensionless]
-                if( val.is_zero() ) {
-                    continue;
-                }
-                if( !left_done[i] ) {
-                    left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
-                    left_done[i]= 1;
-                }
-                if( !right_done[j] ) {
-                    right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
-                    right_done[j]= 1;
-                }
-                sum+= val*(left[i]*right[j]*nu32); //[]
+            if( !right_done[j] ) {
+                right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
+                right_done[j]= 1;
             }
+            sum+= nz->val*(left[i]*right[j]*nu32); //[]
         }
     }
     return sum;//[]

@@ -45,6 +45,7 @@ Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #56, #57 | manual reorganisation (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors) and the Wigner and rms derivations typed from the handwritten notes |
 | #58 | provenance block in the two-body outputs and on stdout of `normtb`, `normob`, `rms`, `fitcode` |
 | #59 | Wigner / rms angular structure of the code checked against the angular integrals (`manual/checks/angular_checks.py`); manual corrected (hats $\hat A^2\hat B^2\hat C^2$ and the signs of the m arguments in the Wigner formula) |
+| #60 | obwd: `wigner_iso_ob_integrand3::get` loops over a list of the non-zero (i, j) entries built in `merge()` (40Ca obwd 1 thread 23 -> 15 s, output identical) |
 
 ### To do
 Decisions needed from the owner:
