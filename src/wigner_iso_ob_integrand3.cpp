@@ -1,5 +1,6 @@
 #include "wigner_iso_ob_integrand3.h"
 #include "integration_params.h"
+#include "sphbessel.h"
 
 #include <map>
 using std::map;
@@ -155,7 +156,7 @@ double wigner_iso_ob_integrand3::integrand( double X, void* params )
 
     double res1= p->doic->get_value( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
 
-    return gsl_pow_uint(X, p->index+2) *res1 *exp*gsl_sf_bessel_jl(p->q,p->r_dimless*X*M_SQRT2); //[fm^3/2]
+    return gsl_pow_uint(X, p->index+2) *res1 *exp*lca::sph_bessel_jl(p->q,p->r_dimless*X*M_SQRT2); //[fm^3/2]
 }
 
 

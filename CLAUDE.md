@@ -52,7 +52,8 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Cost / performance
 
-- Light nuclei (He4, C12, O16) run in seconds-minutes; A >~ 20 is dominated by 3j evaluations; heavy nuclei (Pb208, with l=6 shells) take very long. Tests should be limited to light nuclei.
+- `obmd` wall times with 8 threads (after the Bessel speed-up): 4He 0.8 s, 12C 3.7 s, 16O 3.9 s, 40Ca 33 s (was 5.8 / 36 / 32 s for the first three). Profile of 12C: ~90% in the correlation-function integrals (`density_ob_integrand_cf::calculate`, ~290 integrand evaluations per integral, 2/3 of that in `sph_bessel_jl`); for 40Ca 55% there, ~18% in the 3j cache (`threej::get`, hash lookups) and ~29% inclusive in `operator_virtual_iso_ob::sum_me_corr`. Heavy nuclei (Pb208, with l=6 shells) still take very long. Tests should be limited to light nuclei. `perf`/`gprof`/`gdb -p` may be unavailable: use `tools/profile/` (self-sampling profiler, README there).
+- Use `lca::sph_bessel_jl` (`include/sphbessel.h`) instead of `gsl_sf_bessel_jl` in hot code (order <= 12, agrees with GSL to 2e-14 of the envelope, `test_ho`).
 - OpenMP is used inside the library.
 
 ## Conventions and gotchas
