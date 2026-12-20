@@ -91,6 +91,7 @@ void callback (const size_t iter, void *params, const gsl_multifit_nlinear_works
 };
 
 int main (int argc, char* argv[]){
+    provenance::handle_version(argc, argv);
     try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "fitcode   (no arguments; fits a, b to the rms data hard-coded in the source)"); }
     paths::setup();
     const gsl_multifit_nlinear_type *T = gsl_multifit_nlinear_trust;

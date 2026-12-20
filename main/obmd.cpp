@@ -1,5 +1,6 @@
 #include "density_ob3.h"
 #include "paths.h"
+#include "integration_params.h"
 #include "density_iso_ob3.h"
 #include "nucleusall.h"
 #include "nucleusnp.h"
@@ -66,6 +67,7 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool har
 }
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
     const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
@@ -97,6 +99,8 @@ int main(int argc,char* argv[]){
     provenance::set("correlations", options::describe(run.corr, options::name(central)));
     provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("qmax", run.qmax);
+    provenance::set("radial integral", integration::describe(integration::obmd_radial) + ", upper limit " + std::to_string(integration::radial_upper) + "/sqrt(nu)");
+    provenance::set("correlation function integrals", integration::describe(integration::cf_hankel) + ", upper limit " + std::to_string(integration::cf_hankel_upper));
     provenance::set("output directory", outputdir);
 
     if(!pairs.compare("all")&&!isospin.compare("all")){

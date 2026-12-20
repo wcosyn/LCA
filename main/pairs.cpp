@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "provenance.h"
 #include "paths.h"
 #include "nucleusall.h"
 #include "nucleusnp.h"
@@ -11,6 +12,7 @@
 #include "threej.h"
 
 int main(int argc,char* argv[]){
+    provenance::handle_version(argc, argv);
 
     int A, Z;
     try {
@@ -21,6 +23,8 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
         cli::check_dir(paths::results_dir(), "results directory", "Moshinsky files are written there");
     } catch (cli::Error& e) { cli::fail(e, "pairs A Z   (run from a directory with ../data/mosh and ../results, or set LCA_MOSH_DIR, LCA_CACHE_DIR, LCA_RESULTS_DIR)"); }
+    provenance::init(argc, argv);
+    provenance::set("A", A); provenance::set("Z", Z);
     paths::setup();
 
     NucleusPP  nucpp(paths::cache_dir(),paths::results_dir(),A,Z); // idem

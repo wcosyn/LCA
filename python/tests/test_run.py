@@ -56,7 +56,18 @@ class TestRun(unittest.TestCase):
     def test_norm_table(self):
         with lca.Runner(threads=2) as r:
             t = r.normob_iso(2, "hardcore")
-        self.assertAlmostEqual(t[(4, 2)]["total"], 1.3268, places=4)
+            self.assertAlmostEqual(t[(4, 2)]["total"], 1.3268, places=4)
+            pj = lca.read_provenance_json(os.path.join(r.workdir, "results", "norms.dat"))
+        self.assertIn("normob_iso", pj["command"])
+        self.assertEqual(pj["parameters"]["number of nuclei"], "2")
+        self.assertIn(pj["code"]["state"], ("clean", "dirty", "unknown"))
+        self.assertEqual(pj["parameters"]["Moshinsky data directory"], os.path.join(REPO, "data", "mosh"))
+        self.assertTrue(pj["run"]["omp_max_threads"] >= 1)
+
+    def test_obmd_records_integration_settings(self):
+        with lca.Runner(threads=2) as r:
+            a = r.obmd(4, 2, "He4", "hardcore")["all"]
+        self.assertIn("epsabs 1e-08 epsrel 0.001", a.provenance["radial integral"])
 
 
 if __name__ == "__main__":

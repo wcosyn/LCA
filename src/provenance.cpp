@@ -7,11 +7,15 @@
 #include <iomanip>
 #include <omp.h>
 #include <unistd.h>
+#include <cstring>
+#include <cstdlib>
+#include <iostream>
 
 namespace provenance {
 namespace build { // defined in the generated nmd_gitversion.cpp
 extern const char* const git_describe; extern const char* const git_hash; extern const char* const git_branch;
 extern const char* const git_state; extern const char* const build_type; extern const char* const flags;
+extern const char* const git_diff_sha; extern const char* const git_changed;
 }
 
 namespace {
@@ -51,14 +55,64 @@ std::string header() {
         s << "# provenance: " << params()[i].first << " = " << params()[i].second << "\n";
     s << "# provenance: code = " << build::git_describe << " " << build::git_state << " commit " << build::git_hash
       << " branch " << build::git_branch << "\n";
+    if (std::string(build::git_state) == "dirty")
+        s << "# provenance: uncommitted changes = diff sha1 " << build::git_diff_sha << ", files " << build::git_changed << "\n";
     s << "# provenance: build = " << build::build_type << ", " << build::flags << "\n";
     s << "# provenance: run = " << buf << " on " << host << ", omp_max_threads " << omp_get_max_threads() << "\n";
+    return s.str();
+}
+
+namespace {
+/// JSON string literal (escapes quotes, backslashes and control characters)
+std::string quote(const std::string& in) {
+    std::string o = "\"";
+    for (size_t i = 0; i < in.size(); ++i) {
+        const unsigned char c = in[i];
+        if (c == '"') o += "\\\"";
+        else if (c == '\\') o += "\\\\";
+        else if (c == '\n') o += "\\n";
+        else if (c == '\t') o += "\\t";
+        else if (c < 0x20) { char b[8]; snprintf(b, sizeof(b), "\\u%04x", c); o += b; }
+        else o += c;
+    }
+    return o + "\"";
+}
+}
+
+std::string json() {
+    char host[256] = "unknown";
+    gethostname(host, sizeof(host) - 1);
+    host[sizeof(host) - 1] = '\0';
+    time_t now = time(0);
+    char buf[100];
+    struct tm tm_;
+    localtime_r(&now, &tm_);
+    strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &tm_);
+    std::ostringstream s;
+    s << "{\n  \"command\": " << quote(cmdline()) << ",\n  \"parameters\": {";
+    for (size_t i = 0; i < params().size(); ++i)
+        s << (i ? "," : "") << "\n    " << quote(params()[i].first) << ": " << quote(params()[i].second);
+    s << "\n  },\n  \"code\": {\"describe\": " << quote(build::git_describe) << ", \"state\": " << quote(build::git_state)
+      << ", \"commit\": " << quote(build::git_hash) << ", \"branch\": " << quote(build::git_branch)
+      << ", \"diff_sha1\": " << quote(build::git_diff_sha) << ", \"changed_files\": " << quote(build::git_changed) << "},\n"
+      << "  \"build\": {\"type\": " << quote(build::build_type) << ", \"compiler\": " << quote(build::flags) << "},\n"
+      << "  \"run\": {\"time\": " << quote(buf) << ", \"host\": " << quote(host) << ", \"omp_max_threads\": " << omp_get_max_threads() << "}\n}\n";
     return s.str();
 }
 
 void write_sidecar(const std::string& file) {
     std::ofstream out((file + ".provenance").c_str());
     out << header();
+    std::ofstream js((file + ".provenance.json").c_str());
+    js << json();
+}
+
+void handle_version(int argc, char** argv) {
+    if (argc == 2 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-V"))) {
+        std::cout << argv[0] << ": LCA code " << version() << ", commit " << build::git_hash << ", " << build::build_type << " build ("
+                  << build::flags << ")" << std::endl;
+        exit(0);
+    }
 }
 
 void reset() { cmdline().clear(); params().clear(); }

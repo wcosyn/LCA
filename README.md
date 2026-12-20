@@ -82,7 +82,7 @@ commit / branch / clean-or-dirty of the compiled code, build, host, threads), th
 - `obwd`: `k`, `r [fm]`, then the same columns. Here `mf` is the **un-normalised** mean field and
   `total = mf/norm + corr` with the channel norm from the header; int d^3r W(k, r) = n(k) (x 4 pi).
 
-`normob_iso` writes tables without comment lines and puts the provenance in `<table>.provenance`.
+`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (`gsl qag` tolerances, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. Every driver prints its code version with `--version`.
 Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-1) + (-11).n`, `00 = 00.p + 00.n`.
 
 ## 3. Layout

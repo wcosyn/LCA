@@ -14,6 +14,8 @@
 #include <cstring>
 #include <string>
 #include <iostream>
+#include <fstream>
+#include <unistd.h>
 
 #ifndef DATA_MOSH_DIR
 #error "DATA_MOSH_DIR must point at data/mosh"
@@ -37,6 +39,21 @@ static void run(int A, int Z) {
     Nucleusall all(in, out, A, Z);
 
     const double npp = Z * (Z - 1) / 2., nnn = N * (N - 1) / 2., nnp = double(N) * Z, nall = A * (A - 1) / 2.;
+
+    // the Pairs.* table starts with the provenance header (comment lines only)
+    {
+        char tmpl[] = "/tmp/pairs_provXXXXXX";
+        const std::string dir = mkdtemp(tmpl);
+        Nucleusall nuc(in, dir, A, Z);
+        nuc.printPairs();
+        std::ifstream f((dir + "/Pairs." + std::to_string(A) + "." + std::to_string(Z) + ".0.0").c_str());
+        std::string l1, l2;
+        std::getline(f, l1);
+        CHECK(l1.compare(0, 14, "# provenance: ") == 0);
+        std::string last;
+        while (std::getline(f, l2) && l2.compare(0, 14, "# provenance: ") == 0) last = l2;
+        CHECK(last.find("omp_max_threads") != std::string::npos); // complete header before the table
+    }
 
     // explicit weights over the pair list
     CHECK_NEAR(weight(pp), npp, tol);

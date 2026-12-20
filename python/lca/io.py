@@ -189,6 +189,18 @@ def read_wigner(path):
     return Wigner(k, r, cols, read_header(path), meta, path)
 
 
+def read_provenance_json(path):
+    """Read the machine-readable sidecar ``<output>.provenance.json`` written by ``normob_iso`` / ``rms_calc``.
+    ``path`` is the output file (the suffix is added) or the sidecar itself. Returns the dict with the keys
+    ``command``, ``parameters`` (str -> str), ``code`` (describe, state, commit, branch, diff_sha1, changed_files),
+    ``build`` and ``run``."""
+    import json
+    if not path.endswith(".provenance.json"):
+        path += ".provenance.json"
+    with open(path) as f:
+        return json.load(f)
+
+
 def read_norms(path):
     """Read ``norms.dat`` / ``norms_VMC.dat``. Returns a dict (A, Z) -> dict(pp, nn, np_p, np_n, p, n, total).
     A ``<path>.provenance`` sidecar, if present, is available through ``read_header``."""

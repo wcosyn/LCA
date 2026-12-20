@@ -9,7 +9,8 @@
  * provenance::header() at the top of each file: every line starts with "# " so that existing readers
  * (which skip '#' lines) keep working. The git commit, branch and clean/dirty state of the *compiled*
  * sources are generated at build time (cmake/GitVersion.cmake), not looked up at run time.
- * Programs that write tables without a header (norms.dat) use provenance::write_sidecar().
+ * Programs that write tables without a header (norms.dat) use provenance::write_sidecar(), which also writes a machine-readable `.provenance.json`.
+ * Every driver understands `--version` (provenance::handle_version()). A dirty build records the SHA1 of the tracked diff and the changed files.
  */
 #include <string>
 
@@ -44,7 +45,22 @@ inline void set(const std::string& key, const char* value) { set(key, std::strin
 std::string header();
 
 /**
- * @brief Write header() to `<file>.provenance`, for outputs that must stay free of comment lines.
+ * @brief The same information as header(), as a JSON object (keys: command, parameters, code, build, run).
+ * @return JSON text terminated by a newline
+ */
+std::string json();
+
+/**
+ * @brief Print the code version and exit if the only argument is `--version` (or `-V`); otherwise do nothing.
+ *
+ * Call first in main(), before any argument checking.
+ * @param argc argument count of main()
+ * @param argv argument vector of main()
+ */
+void handle_version(int argc, char** argv);
+
+/**
+ * @brief Write header() to `<file>.provenance` and json() to `<file>.provenance.json`, for outputs that must stay free of comment lines.
  * @param file path of the output the sidecar belongs to
  */
 void write_sidecar(const std::string& file);

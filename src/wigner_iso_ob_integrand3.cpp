@@ -1,4 +1,5 @@
 #include "wigner_iso_ob_integrand3.h"
+#include "integration_params.h"
 
 #include <map>
 using std::map;
@@ -112,7 +113,7 @@ double wigner_iso_ob_integrand3::calculate( double r_dimless, int nA, int lA, in
                                     density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
 {
 
-    gsl_integration_workspace* w = gsl_integration_workspace_alloc( 200000 );
+    gsl_integration_workspace* w = gsl_integration_workspace_alloc( integration::obwd_radial.limit );
     gsl_function F ;
     struct params_int2 params1= {nB, lB, l, k, q, index1, sqrt(nu), r_dimless, &doic1};
     struct params_int2 params2= {nA, lA, la, k, q, index2, sqrt(nu), r_dimless, &doic2 };
@@ -120,7 +121,7 @@ double wigner_iso_ob_integrand3::calculate( double r_dimless, int nA, int lA, in
     F.params = &params1;
     double abserr, result1,result2; //[]
 //  int succes = gsl_integration_qagiu( &F, 0, 1e-7, 1e-3, 20000,  w, &result, &abserr );
-    int succes = gsl_integration_qag( &F, 0, 10/sqrt(nu), 1e-8, 1e-3, 200000, 6, w, &result1, &abserr );
+    int succes = gsl_integration_qag( &F, 0, integration::radial_upper/sqrt(nu), integration::obwd_radial.epsabs, integration::obwd_radial.epsrel, integration::obwd_radial.limit, integration::obwd_radial.key, w, &result1, &abserr );
 //  size_t neval;
 //  int succes = gsl_integration_qng( &F, 0, 10, 1e-5, 1e-2, &result, &abserr, &neval );
 
@@ -130,9 +131,9 @@ double wigner_iso_ob_integrand3::calculate( double r_dimless, int nA, int lA, in
         cerr << nB << lB << l << k << q << " " << index1 << "\t" << result1 << "\t" << abserr << endl;
     }
     gsl_integration_workspace_free(w);
-    w=gsl_integration_workspace_alloc( 200000 );
+    w=gsl_integration_workspace_alloc( integration::obwd_radial.limit );
     F.params = &params2;
-    succes = gsl_integration_qag( &F, 0, 10/sqrt(nu), 1e-8, 1e-3, 200000, 6, w, &result2, &abserr );
+    succes = gsl_integration_qag( &F, 0, integration::radial_upper/sqrt(nu), integration::obwd_radial.epsabs, integration::obwd_radial.epsrel, integration::obwd_radial.limit, integration::obwd_radial.key, w, &result2, &abserr );
     if( succes ) {
         cerr << "integration failed: " << succes << __FILE__ << __LINE__ << endl;
         cerr << "nA lA la k q index r " << endl;
