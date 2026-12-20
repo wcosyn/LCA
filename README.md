@@ -139,7 +139,7 @@ files unchanged, and builds the Docker image.
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
 code (reproduced to the printed digits). The full suite takes about one to two minutes with 8 threads; tests that are sensitive
-to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests. Details and
+to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; `ctest -LE slow` (or `make check_fast`) skips the seven slow tests (about 45 s instead of 7 min), plain `ctest` runs everything. Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
 ## 7. Conventions

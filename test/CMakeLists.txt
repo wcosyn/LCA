@@ -166,3 +166,14 @@ if(Python3_Interpreter_FOUND)
         message(STATUS "[info] numpy not found: python wrapper tests disabled")
     endif()
 endif()
+
+# Slow tests (each 20-90 s on its own): label "slow". The quick suite is `ctest -LE slow`
+# (about 40 s; also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
+foreach(t test_obmd_legacy_He3 test_obmd_legacy_He4 test_obmd_legacy_Li7
+          test_obmd_Li7 test_obmd_C12 test_tbmd_rel_He4 test_norms_heavy)
+    set_property(TEST ${t} APPEND PROPERTY LABELS slow)
+endforeach()
+add_custom_target(check_fast COMMAND ${CMAKE_CTEST_COMMAND} -LE slow --output-on-failure
+                  WORKING_DIRECTORY ${CMAKE_BINARY_DIR} COMMENT "quick tests (excluding label slow)")
+add_custom_target(check_full COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
+                  WORKING_DIRECTORY ${CMAKE_BINARY_DIR} COMMENT "all tests")
