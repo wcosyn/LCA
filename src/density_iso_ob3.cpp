@@ -328,13 +328,16 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
                         // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
                         const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
                         const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        // the two m-dependent 3j symbols as rows (contiguous in m_q): (kB l k; mkB ml mk) at l+ml, (kA la k; -mkA -mla -mk) at la-mla
+                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
+                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
                             int ml= -mq-MLA;
                             int mla= -mq-MLB;
                             int mk= -ml-mkB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                            * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                            * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                            * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
+                                            * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
                             if ( threej2 == 0 ) {
                                 continue;
                             }
@@ -462,13 +465,16 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                             // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
                         const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
                         const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        // the two m-dependent 3j symbols as rows (contiguous in m_q): (kB l k; mkB ml mk) at l+ml, (kA la k; -mkA -mla -mk) at la-mla
+                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
+                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
                             int ml= -mq-MLA;
                             int mla= -mq-MLB;
                             int mk= -ml-mkB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                                * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
+                                                * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
@@ -610,13 +616,16 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                             // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
                         const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
                         const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        // the two m-dependent 3j symbols as rows (contiguous in m_q): (kB l k; mkB ml mk) at l+ml, (kA la k; -mkA -mla -mk) at la-mla
+                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
+                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
                             int ml= -mq-MLA;
                             int mla= -mq-MLB;
                             int mk= -ml-mkB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                                * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
+                                                * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
@@ -767,13 +776,16 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
                                 // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
                                 const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
                                 const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                                // the two m-dependent 3j symbols as rows (contiguous in m_q): (kB l k; mkB ml mk) at l+ml, (kA la k; -mkA -mla -mk) at la-mla
+                                const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
+                                const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
                                 for( int mq= mqlo; mq<= mqhi; mq++ ) {
                                     int ml= -mq-MLA;
                                     int mla= -mq-MLB;
                                     int mk= -ml-mkB;
                                     double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                    * t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk )
-                                                    * t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk );
+                                                    * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
+                                                    * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
                                     if ( threej2 == 0 ) {
                                         continue;
                                     }

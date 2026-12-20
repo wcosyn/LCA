@@ -58,5 +58,33 @@ int main() {
         }
         CHECK_NEAR(s, 1., 1e-12);
     }
+    // Table::row: whole rows (fixed j1 j2 j3 m1, all m2) equal get() and GSL; 0 for rows that violate the selection rules
+    {
+        threej::Table& t = threej::local();
+        int rows = 0, nullrows = 0;
+        for (int j1 = 0; j1 <= 14; j1++)
+        for (int j2 = 0; j2 <= 14; j2++)
+        for (int j3 = 0; j3 <= 14; j3++)
+        for (int m1 = -j1; m1 <= j1; m1 += 2) {
+            const double* r = t.row(j1, j2, j3, m1);
+            const bool allowed = j3 >= std::abs(j1 - j2) && j3 <= j1 + j2 && ((j1 + j2 + j3) % 2 == 0);
+            CHECK((r != 0) == allowed);
+            if (!r) {
+                nullrows++;
+                continue;
+            }
+            rows++;
+            for (int m2 = -j2; m2 <= j2; m2 += 2) {
+                const double ref = gsl_sf_coupling_3j(j1, j2, j3, m1, m2, -m1 - m2); // 0 when |m3| > j3
+                CHECK_NEAR(r[(m2 + j2) / 2], ref, 1e-14);
+                CHECK_NEAR(t.get(j1, j2, j3, m1, m2, -m1 - m2), ref, 1e-14);
+            }
+        }
+        CHECK(rows > 1000 && nullrows > 1000);
+        CHECK(t.row(1, 1, 2, 2) == 0);                       // m1 of the wrong parity for j1 = 1/2
+        CHECK(t.row(2, 2, 2, 4) == 0);                       // |m1| > j1
+        CHECK(t.row(threej::Table::DIM, 2, 2, 0) == 0);      // outside the dense range
+        CHECK(t.row(2, 2, 2, 0) == t.row(2, 2, 2, 0));       // stable pointer
+    }
     return test_report();
 }
