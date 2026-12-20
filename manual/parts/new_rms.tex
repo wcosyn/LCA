@@ -44,8 +44,8 @@ with $M_{L'}+m=M_L$ and $m_{l_q}-m=m_{l_p}$ (so $M_L-M_{L'}=m_{l_q}-m_{l_p}$).
 
 \subsection{What to check}
 \begin{itemize}
-\item The note has red corrections on $L$ and $M_L$ (marked with a star) that are hard to read in the scan. I read them as plain $L$, $M_L$ (the bra), and $L'$, $M_{L'}$ for the ket. The final line of the note has $\hat{L}'\hat{L}$ and the index pattern above, but the phase $(-1)^{M_L+m_{l_p}}$ and which of $\hat{l}_q$, $\hat{l}_p$ stands in numerator or denominator before the conversion to $3j$ symbols should be checked.
-\item The diagonal term $\delta_{T_AT_B}(R^2+r^2)$ is not worked out in the note. It follows the same steps with $m=0$ and no $Y_{1m}$ (the integrals over $R$ and $r$ with two powers).
+\item The red corrections on $L$ and $M_L$ (marked with a star in the note) are plain $L$, $M_L$ for the bra and $L'$, $M_{L'}$ for the ket, as read here (confirmed by the owner).
+\item The diagonal term $\delta_{T_AT_B}(R^2+r^2)$ is not worked out in the note; it is trivial (the same steps with the $R^2$ and $r^2$ radial integrals and no $Y_{1m}$).
 \item The code is checked on the physics: the proton and neutron parts of the np channels agree with the $r^2$ moment of the Wigner distribution (\texttt{test\_obwd}, and the \texttt{rms\_calc} note about the LCA/LCA2/LCA3 variants in Part~III). A term by term comparison of Eq.~(\ref{eq:rms_cross}) with the loops in \texttt{rms\_iso\_ob::get\_me*} is not done.
 \item The first line of the note is cut off at the right edge. The bra and ket of the first line have the same structure as the one-body momentum distribution.
 \end{itemize}
