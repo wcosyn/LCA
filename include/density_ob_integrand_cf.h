@@ -1,5 +1,7 @@
 #ifndef DENS_OB_INT_CF_H
 #define DENS_OB_INT_CF_H
+#include "flat_key_map.h"
+#include <deque>
 #include "correlation_functions.h"
 
 #include <gsl/gsl_integration.h>
@@ -153,7 +155,8 @@ private:
     /// Quadrature weights of the fixed rule
     std::vector<double> weights;
     /// cached grid tables of get_grid(), key (k, l, nA, lA) packed
-    std::map< long, std::vector<double> > grids;
+    lca::FlatKeyMap<size_t> grid_index; ///< key (k, l, nA, lA) packed -> index into grid_store
+    std::deque< std::vector<double> > grid_store; ///< the tables (a deque: references stay valid when more are added)
     /// per k and power i: w_n r_n^(i+2) f exp(-r_n^2/2) j_k(q r_n ...) (the base times r_n^i)
     std::map< int, std::vector< std::vector<double> > > base_pow;
     /// per order k and power: number of leading nodes that matter in calculate_powers (the tail of base_pow is below integration::cf_tail_cut of its maximum)

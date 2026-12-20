@@ -141,8 +141,12 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
 
         // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
         // every factor is computed at most once per key
-        std::vector<double> left( key_vector.size(), 0. ), right;
-        std::vector<char> left_done( key_vector.size(), 0 ), right_done;
+        static thread_local std::vector<double> left, right; // scratch buffers, reused between the integrals
+        static thread_local std::vector<char> left_done, right_done;
+        left.assign( key_vector.size(), 0. );
+        left_done.assign( key_vector.size(), 0 );
+        right.clear();
+        right_done.clear();
         for( size_t i= 0;  i< key_vector.size(); i++ ) { //loop over powers of P
             if( right.size() < key_vector[i].size() ) {
                 right.resize( key_vector[i].size(), 0. );
@@ -150,7 +154,7 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
             }
             for(size_t j=0; j<key_vector[i].size(); j++){
                 const IsoMatrixElement& val= key_vector[i][j]; //[dimmensionless]
-                if( val.norm() == 0. ) {
+                if( val.is_zero() ) {
                     continue;
                 }
                 if( !left_done[i] ) {
@@ -182,19 +186,36 @@ namespace {
  */
 struct WignerCoefficients {
     integration::GridRule rule = { 0., 0 };
-    std::map< std::vector<double>, std::vector<double> > cache; ///< key {r, nu, pstep, index, q} -> coefficients
+    /// all coefficient vectors of one (r, nu, pstep): table[index*QSTRIDE+q], an empty vector = not computed yet
+    struct Context {
+        std::vector< std::vector<double> > table;
+    };
+    static const int QSTRIDE = 64;
+    std::map< std::vector<double>, Context > cache; ///< key {r, nu, pstep} -> Context (node pointers stay valid)
+    double last_r = 0., last_nu = 0., last_pstep = 0.;
+    Context* last = 0; ///< context of the previous call: the get() of the integrand keeps r fixed, so this almost always hits
     const std::vector<double>& get( double r_dimless, double nu, double pstep, int ngrid, uint index, int q ) {
         if( rule.pmax != integration::wigner_fixed.pmax || rule.order != integration::wigner_fixed.order ) {
             cache.clear();
+            last= 0;
             rule= integration::wigner_fixed;
         }
-        std::vector<double> key( 5 );
-        key[0]= r_dimless; key[1]= nu; key[2]= pstep; key[3]= index; key[4]= q;
-        std::map< std::vector<double>, std::vector<double> >::iterator it = cache.find( key );
-        if( it != cache.end() ) {
-            return it->second;
+        if( !last || r_dimless != last_r || nu != last_nu || pstep != last_pstep ) {
+            std::vector<double> key( 3 );
+            key[0]= r_dimless; key[1]= nu; key[2]= pstep;
+            last= &cache[key];
+            last_r= r_dimless; last_nu= nu; last_pstep= pstep;
         }
-        std::vector<double> c( ngrid, 0. );
+        assert( q >= 0 && q < QSTRIDE );
+        const size_t pos = (size_t)index*QSTRIDE + q;
+        if( last->table.size() <= pos ) {
+            last->table.resize( (index+1)*QSTRIDE );
+        }
+        std::vector<double>& c = last->table[pos];
+        if( !c.empty() ) {
+            return c;
+        }
+        c.assign( ngrid, 0. );
         const double sqrtnu = sqrt( nu );
         int ncell = (int)floor( rule.pmax/pstep + 1e-9 );
         if( ncell > ngrid-1 ) {
@@ -213,7 +234,7 @@ struct WignerCoefficients {
             }
         }
         gsl_integration_glfixed_table_free( gl );
-        return cache.insert( std::make_pair( key, c ) ).first->second;
+        return c;
     }
 };
 thread_local WignerCoefficients wigner_coefficients;

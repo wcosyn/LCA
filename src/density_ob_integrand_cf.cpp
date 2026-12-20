@@ -174,19 +174,19 @@ const std::vector<double>& density_ob_integrand_cf::get_grid( int k, int l, int 
     // only the grid points that the radial rules use (P <= pmax of the rule): the points beyond are never read
     const double rule_pmax = std::max( integration::obmd_fixed.pmax, integration::wigner_fixed.pmax );
     const int need = std::min( max, (int)std::floor( rule_pmax/pstep + 1e-9 ) + 1 );
-    std::map< long, std::vector<double> >::iterator it = grids.find( key );
-    if( it == grids.end() || (int)it->second.size() < need ) { // (re)compute when a rule with a larger pmax was set after the first call
-        std::vector<double> g( need );
+    size_t* idx = grid_index.find( key );
+    if( !idx ) {
+        grid_store.push_back( std::vector<double>() );
+        idx= &grid_index.insert( key, grid_store.size()-1 );
+    }
+    std::vector<double>& g = grid_store[*idx];
+    if( (int)g.size() < need ) { // (re)compute when a rule with a larger pmax was set after the first call
+        g.resize( need );
         for( int i= 0; i < need; i++ ) {
             g[i]= get_value( k, l, nA, lA, i );
         }
-        if( it == grids.end() ) {
-            it= grids.insert( std::make_pair( key, g ) ).first;
-        } else {
-            it->second= g;
-        }
     }
-    return it->second;
+    return g;
 }
 
 /*
