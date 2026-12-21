@@ -6,7 +6,7 @@ Usage: test_lca_all.py <lca_all> <radius> <kinenergy> <obmd> <obwd> <regenerate.
    every step and the total, and honours steps=;
  - a wrong step is rejected with exit status 2;
  - the nucleus list of the script is consistent (A and Z agree with the name, no duplicates, ascending A plan, the requested nuclei are in)
-   and a dry run lists one lca_all process per nucleus.
+   and a dry run lists one lca_all process per nucleus, with obwd only for the Wigner nuclei (in the same process).
 """
 import glob
 import os
@@ -108,10 +108,11 @@ for n in ["He4", "Be8", "Be9", "C12", "O16", "Ne20", "Ar40", "Ca40", "Ca48", "Cr
     check(n in names, "nucleus missing from the script: " + n)
 check(set(mod.WIGNER) == {"C12", "Ca40", "Ca48"}, "Wigner list")
 p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all), "--out", os.path.join(tmp, "plan")], stdout=subprocess.PIPE, universal_newlines=True)
-lines = [l for l in p.stdout.splitlines() if " stage " in l]
-check(p.returncode == 0 and len(lines) == len(names) + 3, "dry run: %d processes" % len(lines))
-As = [int(l.split()[4]) for l in lines if "stage 1" in l]
-check(As == sorted(As), "stage 1 in ascending A")
+lines = [l for l in p.stdout.splitlines() if " lca_all " in l and "steps=" in l]
+check(p.returncode == 0 and len(lines) == len(names), "dry run: %d processes" % len(lines))
+check(all(("obwd" in l) == (l.split()[0] in mod.WIGNER) for l in lines), "obwd only for the Wigner nuclei, in the same process")
+As = [int(l.split()[2]) for l in lines]
+check(As == sorted(As), "ascending A")
 
 if failures:
     print("%d checks failed" % len(failures))

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate the LCA results for many nuclei in the tree layout, timing and logging every calculation.
 
-Stage 1 (per nucleus, ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution);
-stage 2: `obwd` (Wigner distribution) for the nuclei in WIGNER. Every nucleus is one `lca_all` process: the nucleus (pair data,
+Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution), and for the nuclei
+in WIGNER (12C, 40Ca, 48Ca) also `obwd` (Wigner distribution) right after them. Every nucleus is one `lca_all` process: the nucleus (pair data,
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). All with hard-core central correlation and all correlations
 (tensor, spin-isospin), a = 45, b = 25, qmax = 10 (the driver defaults), `layout=tree`:
     <out>/<name>/hardcore_all_a45_b25_q10/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
@@ -11,7 +11,7 @@ Output (never inside the repository, never in ~/Calculations/Momdistr/results):
     <out>/timing.tsv     per nucleus one line per phase (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time)
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
-    <out>/logs/<name>.<stage>.log   stdout/stderr of the driver (stage = stage1 or stage2)
+    <out>/logs/<name>.log           stdout/stderr of the driver
     <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
 
@@ -20,7 +20,7 @@ Safety: the drivers run in their own process group; SIGINT/SIGTERM of this scrip
 would take the desktop with it). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--stage 1|2|all] [--only He4,C12] [--bindir DIR] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--only He4,C12] [--no-wigner] [--bindir DIR] [--force] [--dry-run]
 """
 import argparse
 import os
@@ -88,15 +88,16 @@ class Runner:
             except ProcessLookupError:
                 pass
 
-    STAGE_STEPS = {"1": ["radius", "kinenergy", "obmd"], "2": ["obwd"]}
+    def steps_for(self, name):
+        return ["radius", "kinenergy", "obmd"] + (["obwd"] if name in WIGNER and not self.a.no_wigner else [])
 
-    def run_job(self, name, A, Z, stage):
-        """One lca_all process for the steps of `stage` that are not done yet."""
-        todo = [st for st in self.STAGE_STEPS[stage] if self.a.force or not os.path.exists(os.path.join(self.logdir, "%s.%s.done" % (name, st)))]
+    def run_job(self, name, A, Z):
+        """One lca_all process for the steps of the nucleus that are not done yet."""
+        todo = [st for st in self.steps_for(name) if self.a.force or not os.path.exists(os.path.join(self.logdir, "%s.%s.done" % (name, st)))]
         if not todo:
-            self.log("skip %-6s stage %s (done)" % (name, stage))
+            self.log("skip %-6s (done)" % name)
             return "skipped"
-        logfile = os.path.join(self.logdir, "%s.stage%s.log" % (name, stage))
+        logfile = os.path.join(self.logdir, "%s.log" % name)
         argv = [os.path.join(self.bindir, "lca_all"), str(A), str(Z), name, "hardcore", self.out, "layout=tree", "steps=" + ",".join(todo)]
         self.log("start %-6s %-9s  %s" % (name, ",".join(todo), " ".join(argv[1:])))
         t0 = time.time()
@@ -172,18 +173,13 @@ class Runner:
         if sel and not sel <= known:
             sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
         nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
-        jobs = []
-        if self.a.stage in ("1", "all"):
-            jobs += [(n, A, Z, "1") for n, A, Z in nuclei]
-        if self.a.stage in ("2", "all"):
-            jobs += [(n, A, Z, "2") for n, A, Z in nuclei if n in WIGNER]
-        return jobs
+        return nuclei
 
     def main(self):
         steps = self.plan()
         if self.a.dry_run:
-            for n, A, Z, stage in steps:
-                print("%-6s stage %s: lca_all %d %d %s hardcore %s layout=tree steps=%s" % (n, stage, A, Z, n, self.out, ",".join(self.STAGE_STEPS[stage])))
+            for n, A, Z in steps:
+                print("%-6s lca_all %d %d %s hardcore %s layout=tree steps=%s" % (n, A, Z, n, self.out, ",".join(self.steps_for(n))))
             print("%d processes, output %s" % (len(steps), self.out))
             return 0
         for d in (self.out, self.logdir, os.path.join(self.out, "mosh_cache"), os.path.join(self.out, "scratch_results")):
@@ -200,10 +196,10 @@ class Runner:
         self.log("code: %s  (drivers in %s)" % (ver, self.bindir))
         t0 = time.time()
         counts = {}
-        for n, A, Z, stage in steps:
+        for n, A, Z in steps:
             if self.stop:
                 break
-            st = self.run_job(n, A, Z, stage)
+            st = self.run_job(n, A, Z)
             counts[st] = counts.get(st, 0) + 1
             if st == "lowmem":
                 self.log("available memory below %d MB: the calculation was killed; continuing with the next one" % self.a.min_free_mb)
@@ -223,7 +219,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--out", default=os.path.expanduser("~/Calculations/Momdistr/regen_tree"), help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
-    ap.add_argument("--stage", choices=["1", "2", "all"], default="all", help="1: radius+kinenergy+obmd, 2: obwd for %s, default all" % ",".join(WIGNER))
+    ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distribution of %s" % ",".join(WIGNER))
     ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")
