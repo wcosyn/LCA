@@ -33,6 +33,15 @@ public:
      */
     wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=false, int qmax= 7);
     /**
+     * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
+     * \param nucleus nucleus the operator is evaluated for
+     * \param norm normalisation (pair counts) of the isospin channels
+     * \param s the settings
+     */
+    wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s)
+        : wigner_iso_ob3(nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin, s.qmax) {}
+
+    /**
      * \brief Destructor
      */
     virtual ~wigner_iso_ob3();

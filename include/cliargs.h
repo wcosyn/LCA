@@ -148,12 +148,7 @@ inline options::Correlations parse_correlations(const std::string& s, const std:
  * Given either as the legacy positional pair `a b`, or as key=value options a=, b=, qmax=, correlations=
  * (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV), qmax=10, correlations=all.
  */
-struct RunOptions {
-    double a = 45.;  ///< HO-parameter fit constant a [MeV]
-    double b = 25.;  ///< HO-parameter fit constant b [MeV]
-    int qmax = 10;   ///< upper limit of the q sum in the correlated terms (see manual, thesis Eq. D.37)
-    options::Correlations corr; ///< correlation operators switched on
-};
+using RunOptions = options::Settings; ///< the parsed run parameters are an options::Settings (central is set by the driver from its own argument)
 /**
  * @brief Parse the optional run parameters at the end of a driver command line.
  * @param argv command-line argument vector

@@ -9,6 +9,7 @@
  * names so that command lines, provenance headers and output headers say what was run.
  * Parsing accepts the names and, for backward compatibility, the old numeric forms.
  */
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,39 @@ struct Correlations {
     bool spinisospin; ///< spin-isospin correlation
     /** @param c central  @param t tensor  @param s spin-isospin */
     Correlations(bool c = true, bool t = true, bool s = true) : central(c), tensor(t), spinisospin(s) {}
+};
+
+/**
+ * @brief All settings that define a calculation besides the nucleus: one object that is built by the driver and passed on.
+ *
+ * It replaces the (a, b, hard, central, tensor, spinisospin, qmax) argument lists of the operator classes and of the drivers:
+ * the library constructors taking a Settings (operator_virtual_iso_ob and the iso operators), the provenance block
+ * (provenance::set_settings) and the command-line parser (cli::parse_run_options) all use it, so they cannot disagree.
+ * Defaults are the driver defaults.
+ */
+struct Settings {
+    Central central = Central::HardCore; ///< central correlation function
+    Correlations corr;                   ///< correlation operators switched on
+    double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
+    double b = 25.;                      ///< HO-parameter fit constant b [MeV]
+    int qmax = 10;                       ///< upper limit of the q sum in the correlated terms (manual, thesis Eq. D.37)
+
+    /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
+    bool hard() const { return central == Central::HardCore; }
+    /**
+     * @brief HO parameter nu of a nucleus, nu = 938 hbar omega / (197.327)^2 [fm^-2].
+     * @param A mass number
+     * @return nu in fm^-2
+     */
+    double nu(int A) const {
+        const double hbaromega = a * std::pow(double(A), -1. / 3.) - b * std::pow(double(A), -2. / 3.); // MeV
+        return 938. * hbaromega / 197.327 / 197.327;
+    }
+    /**
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q10" (correlations: all, or the letters c, t, s).
+     * @return the tag, no spaces or separators other than '_' and '.'
+     */
+    std::string tag() const;
 };
 
 /** @brief Readable name of a central correlation ("hardcore" or "vmc"). @param c the enum value @return static string */

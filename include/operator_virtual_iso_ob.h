@@ -2,6 +2,7 @@
 #define OPERATOR_OB_ISO_V_H
 #include "nucleus_iso.h"
 #include "isomatrixelement.h"
+#include "options.h"
 #include <gsl/gsl_vector.h>
 
 /**
@@ -27,6 +28,15 @@ public:
      * @param nu2 coefficient A^(-2/3) of hbaromega calculation for nu
      */
     operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central=true, bool tensor=true, bool isospin=false);
+
+    /**
+     * \brief Constructor from a Settings object (same as the constructor above with a, b, hard and the correlation switches taken from it)
+     * \param nucleus nucleus the operator is evaluated for
+     * \param norm normalisation (pair counts) of the isospin channels
+     * \param s the settings
+     */
+    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s )
+        : operator_virtual_iso_ob( nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin ) {}
 
     /**
      * \brief Gives the two-body operator EV of the mean field part, using sum over coupled states in NucleusIso::isopaircoefs map

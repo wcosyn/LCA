@@ -12,6 +12,16 @@ std::string describe(const Correlations& c, const std::string& central_type) {
     return s.empty() ? "none" : s;
 }
 
+std::string Settings::tag() const {
+    std::ostringstream s;
+    s << name(central) << "_";
+    if (corr.central && corr.tensor && corr.spinisospin) s << "all";
+    else if (!corr.central && !corr.tensor && !corr.spinisospin) s << "none";
+    else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
+    s << "_a" << a << "_b" << b << "_q" << qmax;
+    return s.str();
+}
+
 Correlations parse_correlations(const std::string& s) {
     if (s == "all") return Correlations(true, true, true);
     Correlations c(false, false, false);

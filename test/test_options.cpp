@@ -55,5 +55,11 @@ int main() {
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=0"}; cli::parse_run_options(v, 1, 2); }));            // range
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=7", (char*)"45"}; cli::parse_run_options(v, 1, 3); })); // mixed
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"correlations=tensor"}; cli::parse_run_options(v, 1, 2); }));
+    { // RunOptions is a Settings; central is set by the driver
+        char* argv[] = {(char*)"x", (char*)"a=40", (char*)"correlations=central"};
+        cli::RunOptions r = cli::parse_run_options(argv, 1, 3);
+        r.central = Central::VMC;
+        CHECK(r.tag() == "vmc_c_a40_b25_q10" && !r.hard());
+    }
     return test_report();
 }

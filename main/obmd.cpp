@@ -43,7 +43,7 @@ void ob(int A,int Z,std::string name, int isospin, Nucleus *nuc){
     dob3.write(".",name.c_str(),-1,-1,-1,-1, isospin,&mf,&corr); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
 }
 
-void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool hard, double a, double b, const options::Correlations& cor, int qmax){
+void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const options::Settings& s){
 
 
     //NucleusPP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
@@ -53,18 +53,18 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const bool har
     // NucleusIso nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
     int N=nuc->getA()-nuc->getZ();
     norm_iso_ob no(nuc,IsoMatrixElement((nuc->getZ()>1? double(nuc->getZ())*(nuc->getZ()-1)/(nuc->getA()*(nuc->getA()-1)):1),(N>1? double(N)*(N-1)/(nuc->getA()*(nuc->getA()-1)):1),
-            double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),a,b,hard,cor.central,cor.tensor,cor.spinisospin);
+            double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),s);
     norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
     IsoMatrixElement norm_mf  = no.sum_me_coefs( &nob );
     IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
     IsoMatrixElement norm_all = norm_mf+norm_corr;
 
-    density_iso_ob3 dob3(nuc,norm_all,a,b,hard,cor.central,cor.tensor,cor.spinisospin,qmax); // nuc, central,tensor,nucl,norm,qmax (default=7)
+    density_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings
     /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
      * note that this equation is incorrect/incomplete, see manual
      */
     double mf,corr;
-    dob3.write(outputdir,name,mf,corr,-1,-1,-1,-1,hard); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
+    dob3.write(outputdir,name,mf,corr,-1,-1,-1,-1,s.hard()); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
 }
 
 int main(int argc,char* argv[]){
@@ -88,7 +88,7 @@ int main(int argc,char* argv[]){
         cli::parse_choice(pairs, "pair type (5th argument)", {"pp", "nn", "np", "pn", "all", "iso"});
         central = cli::parse_central(argv[6]); hard = options::is_hard(central);
         outputdir = argv[7];
-        run = cli::parse_run_options(argv, 8, argc); a = run.a; b = run.b;
+        run = cli::parse_run_options(argv, 8, argc); run.central = central; a = run.a; b = run.b;
         if (pairs != "iso" && !(run.corr.central && run.corr.tensor && run.corr.spinisospin)) throw cli::Error("correlations= is only implemented for the iso mode");
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
@@ -97,10 +97,7 @@ int main(int argc,char* argv[]){
     paths::setup();
     provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
     provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
-    provenance::set("central correlation function", options::name(central));
-    provenance::set("correlations", options::describe(run.corr, options::name(central)));
-    provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
-    provenance::set("qmax", run.qmax);
+    provenance::set_settings(run);
     provenance::set("radial integral", integration::describe(integration::obmd_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
     provenance::set("output directory", outputdir);
@@ -188,8 +185,8 @@ int main(int argc,char* argv[]){
     }
     else if(!pairs.compare("iso")){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob(nucl_name,outputdir,&nuc,hard,a,b,run.corr,run.qmax);
-        provenance::write_json(outputdir + "/obmd." + nucl_name + "." + options::name(central) + "." + options::describe(run.corr));
+        ob(nucl_name,outputdir,&nuc,run);
+        provenance::write_json(outputdir + "/obmd." + nucl_name + "." + run.tag());
         lca::logger::info() << "[obmd] momentum distributions of " << nucl_name << " written to " << outputdir << std::endl;
     }
 }
