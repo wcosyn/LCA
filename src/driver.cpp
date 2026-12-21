@@ -1,4 +1,5 @@
 #include "driver.h"
+#include "driver_steps.h"
 #include "cliargs.h"
 #include "norm_iso_ob.h"
 #include "log.h"
@@ -37,9 +38,7 @@ IsoMatrixElement pair_weights(int A, int Z, bool placeholder) {
 }
 
 IsoMatrixElement total_norm(NucleusIso& nuc, const options::Settings& s) {
-    norm_iso_ob no(&nuc, pair_weights(nuc.getA(), nuc.getZ()), s);
-    norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-    return no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
+    return compute_norms(nuc, s).total;
 }
 
 std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec) {

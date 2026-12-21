@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #98 (#99 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #99 (#100 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -11,7 +11,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- Large regeneration run (Wigner, rms, kinetic energy, obmd for many nuclei): the owner will request it with the nucleus list and settings (central type, a/b, qmax, correlation set, `layout`). 208Pb takes minutes per quantity.
+- (Started with #100: `tools/regenerate/regenerate.py` runs norm, kinetic energy, radii and obmd for 35 nuclei, then Wigner for 12C, 40Ca, 48Ca; the owner decides what to keep.) - Large regeneration run (Wigner, rms, kinetic energy, obmd for many nuclei): the owner will request it with the nucleus list and settings (central type, a/b, qmax, correlation set, `layout`). 208Pb takes minutes per quantity.
 - Output from before the fixes is slightly off (README section 8): Wigner files of N != Z nuclei before #66 (np.p / np.n split), rms for N != Z before #67. Regenerate 9Be, 27Al, 48Ca, 56Fe into a scratch dir for the owner to swap into `~/Calculations/Momdistr/results` (never write there directly).
 - Refit of the correlation/HO parameters with `fitcode` (integer vs floating-point N/Z, see B): the owner will schedule it; it needs a long run (hours, ~1.3 GB per run, run with enough free memory: the scratch runs were probably OOM-killed) and regenerates the stored sets in `rms_calc` and the rms references.
 - Make `layout=tree` the default once existing results are migrated.
@@ -125,6 +125,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #97 | manual: section "Radial parts of the correlated terms" (`parts/new_radial.tex`: chi integral and its power expansion, composite Gauss-Legendre rule, P grid with per-cell coefficients; Wigner variant) and `manual/checks/radial_checks.py` (5 checks, mutation-checked) |
 | #98 | common driver skeleton: `driver::start` (`--version` + logger flags), `driver::parse_or_fail` (replaces the try/catch + `cli::fail` of every driver), `driver::begin_run` (provenance init, `paths::setup`, `record_run`) in all 12 drivers; outputs of `obmd` and `kinenergy` identical, quick suite unchanged |
 | #99 | ROADMAP: results of the scratch `fitcode` runs (integer-division vs floating-point N/Z): integer form reproduces the stored `hardfitcorr`, floating-point form shifts a by -0.09 and b by -0.15; refit decision pending |
+| #100 | batch regeneration: `radius` driver (norms + rms radii of any nucleus, `test_radius_driver`), `lca_all` (nucleus and norm built once, then radius / kinenergy / obmd / obwd, `[timing]` lines; calculations moved to `driver_steps`, single drivers unchanged: output identical), `tools/regenerate/regenerate.py` (35 nuclei, tree layout, timing log, resumable, memory watchdog), `test_lca_all` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

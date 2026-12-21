@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Regenerate the LCA results for many nuclei in the tree layout, timing and logging every calculation.
+
+Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution), and for the nuclei
+in WIGNER (12C, 40Ca, 48Ca) also `obwd` (Wigner distribution) right after them. Every nucleus is one `lca_all` process: the nucleus (pair data,
+Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). All with hard-core central correlation and all correlations
+(tensor, spin-isospin), a = 45, b = 25, qmax = 10 (the driver defaults), `layout=tree`:
+    <out>/<name>/hardcore_all_a45_b25_q10/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
+
+Output (never inside the repository, never in ~/Calculations/Momdistr/results):
+    <out>/timing.tsv     per nucleus one line per phase (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
+                         `process` line (status, wall/user/sys seconds, peak RSS, start time)
+    <out>/run.log        human-readable log, flushed after every line (tail -f it)
+    <out>/logs/<name>.log           stdout/stderr of the driver
+    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all)
+    <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
+
+Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
+`interrupted`. A watchdog kills the driver (`lowmem`) if the available memory falls below --min-free-mb (an out-of-memory kill
+would take the desktop with it). `--dry-run` only prints the plan.
+
+Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
+Usage: regenerate.py [--out DIR] [--threads 4] [--only He4,C12] [--no-wigner] [--bindir DIR] [--force] [--dry-run]
+"""
+import argparse
+import os
+import resource
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+# (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
+NUCLEI = [
+    ("He4", 4, 2), ("Be8", 8, 4), ("Be9", 9, 4), ("Be10", 10, 4), ("Be11", 11, 4), ("B10", 10, 5), ("B11", 11, 5),
+    ("C12", 12, 6), ("O16", 16, 8), ("O18", 18, 8), ("Ne20", 20, 10), ("Al27", 27, 13), ("Ar40", 40, 18), ("Ca40", 40, 20),
+    ("Ca48", 48, 20), ("Cr52", 52, 24), ("Fe54", 54, 26), ("Fe56", 56, 26), ("Ni56", 56, 28), ("Ni58", 58, 28),
+    ("Cu63", 63, 29), ("Kr84", 84, 36), ("Kr86", 86, 36), ("Ag108", 108, 47), ("Sn118", 118, 50), ("Sn120", 120, 50),
+    ("Xe124", 124, 54), ("Xe132", 132, 54), ("Nd142", 142, 60), ("W184", 184, 74), ("Pt196", 196, 78), ("Au197", 197, 79),
+    ("Hg200", 200, 80), ("Hg202", 202, 80), ("Pb208", 208, 82),
+]
+WIGNER = ["C12", "Ca40", "Ca48"]
+TAG = "hardcore_all_a45_b25_q10"   # Settings::tag() of the defaults (hard core, all correlations, a = 45, b = 25, qmax = 10)
+
+
+def mem_available_mb():
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024.0
+    return float("inf")
+
+
+class Runner:
+    def __init__(self, args):
+        self.a = args
+        self.out = os.path.abspath(args.out)
+        self.bindir = os.path.abspath(args.bindir)
+        self.logdir = os.path.join(self.out, "logs")
+        self.child = None
+        self.stop = False
+        self.timing = None
+        self.runlog = None
+
+    def log(self, msg):
+        line = "%s  %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg)
+        print(line, flush=True)
+        self.runlog.write(line + "\n")
+        self.runlog.flush()
+
+    def env(self):
+        e = dict(os.environ)
+        e["OMP_NUM_THREADS"] = str(self.a.threads)
+        e["LCA_MOSH_DIR"] = os.path.join(REPO, "data", "mosh")
+        e["LCA_CACHE_DIR"] = os.path.join(self.out, "mosh_cache")
+        e["LCA_RESULTS_DIR"] = os.path.join(self.out, "scratch_results")
+        return e
+
+    def on_signal(self, signum, _frame):
+        self.stop = True
+        self.log("signal %d received: stopping the running calculation" % signum)
+        if self.child is not None:
+            try:
+                os.killpg(self.child.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+    def steps_for(self, name):
+        return ["radius", "kinenergy", "obmd"] + (["obwd"] if name in WIGNER and not self.a.no_wigner else [])
+
+    def run_job(self, name, A, Z):
+        """One lca_all process for the steps of the nucleus that are not done yet."""
+        todo = [st for st in self.steps_for(name) if self.a.force or not os.path.exists(os.path.join(self.logdir, "%s.%s.done" % (name, st)))]
+        if not todo:
+            self.log("skip %-6s (done)" % name)
+            return "skipped"
+        logfile = os.path.join(self.logdir, "%s.log" % name)
+        argv = [os.path.join(self.bindir, "lca_all"), str(A), str(Z), name, "hardcore", self.out, "layout=tree", "steps=" + ",".join(todo)]
+        self.log("start %-6s %-9s  %s" % (name, ",".join(todo), " ".join(argv[1:])))
+        t0 = time.time()
+        started = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))
+        lowmem = threading.Event()
+        seen = {}   # phase -> seconds, from the [timing] lines of the driver
+
+        def scan(pos, f):
+            f.seek(pos)
+            while True:
+                line = f.readline()
+                if not line or not line.endswith("\n"):
+                    break
+                pos = f.tell()
+                if line.startswith("[timing] "):
+                    parts = line.split()
+                    if len(parts) == 3 and parts[1] not in seen:
+                        seen[parts[1]] = float(parts[2])
+                        self.log("      %-6s %-9s done in %s" % (name, parts[1], fmt(float(parts[2]))))
+                        if parts[1] in todo:
+                            open(os.path.join(self.logdir, "%s.%s.done" % (name, parts[1])), "w").write(started + "\n")
+            return pos
+
+        with open(logfile, "w") as lf:
+            lf.write("# %s\n" % " ".join(argv))
+            lf.flush()
+            self.child = subprocess.Popen(argv, cwd=self.out, env=self.env(), stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
+            done = threading.Event()
+
+            def watchdog():
+                pos = 0
+                with open(logfile) as rf:
+                    while not done.wait(5.0):
+                        pos = scan(pos, rf)
+                        if mem_available_mb() < self.a.min_free_mb:
+                            lowmem.set()
+                            try:
+                                os.killpg(self.child.pid, signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass
+                            return
+                    scan(pos, rf)
+            wd = threading.Thread(target=watchdog)
+            wd.start()
+            _, rc_status, ru = os.wait4(self.child.pid, 0)
+            done.set()
+            wd.join()
+            self.child.returncode = 0  # reaped by wait4
+            rc = os.waitstatus_to_exitcode(rc_status)
+            self.child = None
+        wall = time.time() - t0
+        status = "ok"
+        if lowmem.is_set():
+            status = "lowmem"
+        elif self.stop:
+            status = "interrupted"
+        elif rc != 0:
+            status = "failed(%d)" % rc
+        elif any(st not in seen for st in todo):
+            status = "incomplete"
+        maxrss = ru.ru_maxrss / 1024.0  # Linux: kB
+        for phase in ["setup"] + todo:
+            if phase in seen:
+                self.timing.write("%s\t%d\t%d\t%s\tok\t%.1f\t\t\t\t%s\n" % (name, A, Z, phase, seen[phase], started))
+        self.timing.write("%s\t%d\t%d\tprocess\t%s\t%.1f\t%.1f\t%.1f\t%.0f\t%s\n" % (name, A, Z, status, wall, ru.ru_utime, ru.ru_stime, maxrss, started))
+        self.timing.flush()
+        self.log("end   %-6s %-9s %-11s wall %s  (user %.0f s, sys %.0f s, peak RSS %.0f MB)" % (name, ",".join(todo), status, fmt(wall), ru.ru_utime, ru.ru_stime, maxrss))
+        return status
+
+    def plan(self):
+        sel = None if not self.a.only else set(self.a.only.split(","))
+        known = {n for n, _, _ in NUCLEI}
+        if sel and not sel <= known:
+            sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
+        nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
+        return nuclei
+
+    def main(self):
+        steps = self.plan()
+        if self.a.dry_run:
+            for n, A, Z in steps:
+                print("%-6s lca_all %d %d %s hardcore %s layout=tree steps=%s" % (n, A, Z, n, self.out, ",".join(self.steps_for(n))))
+            print("%d processes, output %s" % (len(steps), self.out))
+            return 0
+        for d in (self.out, self.logdir, os.path.join(self.out, "mosh_cache"), os.path.join(self.out, "scratch_results")):
+            os.makedirs(d, exist_ok=True)
+        new = not os.path.exists(os.path.join(self.out, "timing.tsv"))
+        self.timing = open(os.path.join(self.out, "timing.tsv"), "a")
+        if new:
+            self.timing.write("nucleus\tA\tZ\tstep\tstatus\twall_s\tuser_s\tsys_s\tmax_rss_MB\tstarted\n")
+        self.runlog = open(os.path.join(self.out, "run.log"), "a")
+        signal.signal(signal.SIGINT, self.on_signal)
+        signal.signal(signal.SIGTERM, self.on_signal)
+        ver = subprocess.run([os.path.join(self.bindir, "lca_all"), "--version"], capture_output=True, text=True).stdout.strip()
+        self.log("=== regenerate: %d processes, %d threads, output %s" % (len(steps), self.a.threads, self.out))
+        self.log("code: %s  (drivers in %s)" % (ver, self.bindir))
+        t0 = time.time()
+        counts = {}
+        for n, A, Z in steps:
+            if self.stop:
+                break
+            st = self.run_job(n, A, Z)
+            counts[st] = counts.get(st, 0) + 1
+            if st == "lowmem":
+                self.log("available memory below %d MB: the calculation was killed; continuing with the next one" % self.a.min_free_mb)
+        self.log("=== finished after %s: %s" % (fmt(time.time() - t0), ", ".join("%s %d" % kv for kv in sorted(counts.items())) or "nothing to do"))
+        return 0
+
+
+def fmt(sec):
+    sec = int(round(sec))
+    d, r = divmod(sec, 86400)
+    h, r = divmod(r, 3600)
+    m, s = divmod(r, 60)
+    return ("%dd " % d if d else "") + "%02d:%02d:%02d" % (h, m, s)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    ap.add_argument("--out", default=os.path.expanduser("~/Calculations/Momdistr/regen_tree"), help="output directory (created; default %(default)s)")
+    ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
+    ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distribution of %s" % ",".join(WIGNER))
+    ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
+    ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
+    ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")
+    ap.add_argument("--force", action="store_true", help="redo calculations that are marked done")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
+    args = ap.parse_args()
+    if not os.path.isfile(os.path.join(args.bindir, "lca_all")):
+        sys.exit("no drivers in %s: run `make install` or give --bindir" % args.bindir)
+    sys.exit(Runner(args).main())
+
+
+if __name__ == "__main__":
+    main()

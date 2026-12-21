@@ -13,20 +13,8 @@
 #include "provenance.h"
 #include "output_layout.h"
 #include "driver.h"
+#include "driver_steps.h"
 
-
-void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
-
-    IsoMatrixElement norm_all = driver::total_norm(*nuc, s); // mean field + correlated norm per isospin channel
-
-    wigner_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings (s.qmax: see below)
-    /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
-     * note that this equation is incorrect/incomplete, see manual
-     */
-    double mf,corr;
-    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obwd", ".", name, s), mf, corr);
-    else dob3.write(".",name,mf,corr,-1,-1,-1,-1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
-}
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
@@ -49,7 +37,5 @@ int main(int argc,char* argv[]){
     provenance::set("correlation function integrals", integration::describe_cf());
 
     std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
-    ob(spec.name,nuc.get(),run);
-    provenance::write_json(layout::json_stem("obwd", ".", spec.name, run));
-    lca::logger::info() << "[obwd] Wigner distributions of " << spec.name << " written to the current directory (" << (run.layout == options::Layout::Tree ? "tree layout: ./" + spec.name + "/" + run.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
+    driver::write_obwd(*nuc, spec, run, driver::compute_norms(*nuc, run), ".");
 }

@@ -56,6 +56,13 @@ target_compile_definitions(test_kinenergy_driver PRIVATE DATA_MOSH_DIR="${CMAKE_
 add_dependencies(test_kinenergy_driver kinenergy)
 add_test(NAME test_kinenergy_driver COMMAND test_kinenergy_driver)
 
+# the radius driver (norms and rms radii of any nucleus; compares with the rms_calc reference table and results/norms.dat)
+add_executable(test_radius_driver test_radius_driver.cpp)
+target_link_libraries(test_radius_driver ${LIBS} nmd)
+target_compile_definitions(test_radius_driver PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" RADIUS_EXE="$<TARGET_FILE:radius>")
+add_dependencies(test_radius_driver radius)
+add_test(NAME test_radius_driver COMMAND test_radius_driver)
+
 # Concurrency regression tests: must run with several threads (a former data race in the
 # shared 3j cache made makepairs segfault/drop pairs in ~25% of 8-thread runs).
 add_test(NAME test_norms_heavy COMMAND test_norms heavy)
@@ -156,6 +163,12 @@ cli_bad_arg_test(obmd_bad_qmax obmd 4 2 He4 all iso hardcore /tmp qmax=0)
 cli_bad_arg_test(obmd_corr_legacy_mode obmd 4 2 He4 all all hardcore /tmp correlations=central)
 cli_bad_arg_test(obwd_bad_correlations obwd 4 2 He4 vmc correlations=foo)
 cli_bad_arg_test(kinenergy_noargs kinenergy)
+cli_bad_arg_test(radius_noargs radius)
+cli_bad_arg_test(lca_all_noargs lca_all)
+cli_bad_arg_test(lca_all_bad_step lca_all 4 2 He4 hardcore /tmp steps=foo)
+cli_bad_arg_test(lca_all_Z_gt_A lca_all 4 5 He4 hardcore /tmp)
+cli_bad_arg_test(radius_Z_gt_A radius 4 5 He4 hardcore /tmp)
+cli_bad_arg_test(radius_bad_central radius 4 2 He4 hard-ish /tmp)
 cli_bad_arg_test(kinenergy_Z_gt_A kinenergy 4 5 He4 hardcore /tmp)
 cli_bad_arg_test(kinenergy_bad_central kinenergy 4 2 He4 hard-ish /tmp)
 cli_bad_arg_test(kinenergy_central_key_bad kinenergy 4 2 He4 /tmp central=foo)
@@ -200,6 +213,13 @@ if(Python3_Interpreter_FOUND)
     else()
         message(STATUS "[info] numpy not found: python wrapper tests disabled")
     endif()
+endif()
+
+# the combined driver lca_all vs the single drivers, and the plan of tools/regenerate/regenerate.py
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME test_lca_all COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/test_lca_all.py $<TARGET_FILE:lca_all> $<TARGET_FILE:radius> $<TARGET_FILE:kinenergy> $<TARGET_FILE:obmd> $<TARGET_FILE:obwd> ${CMAKE_SOURCE_DIR}/tools/regenerate/regenerate.py ${CMAKE_SOURCE_DIR}/data/mosh)
+    set_tests_properties(test_lca_all PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2")
 endif()
 
 # verbosity streams (log.h)
