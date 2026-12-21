@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #95 (#96 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #96 (#97 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -41,7 +41,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image, Python in the image once bindings exist.
 
 **G. Documentation**
-- Manual: split the remaining mixed theory/code sections, iso-version derivation, `angular_checks.py`: the angular sums (also those of the correlated `get_me_corr_*`, which are the mean-field sum with k in place of l) and the tensor matrix elements `get_tensor_me` are verified (#92); still open: the radial parts of the correlated terms and the central/spin-isospin factors (trivial: 1 and (4S-3)(4T-3)).
+- Manual: split the remaining mixed theory/code sections, iso-version derivation, `angular_checks.py`: the angular sums (also those of the correlated `get_me_corr_*`, which are the mean-field sum with k in place of l) and the tensor matrix elements `get_tensor_me` are verified (#92); the radial parts of the correlated terms are written up (`parts/new_radial.tex`, checked by `checks/radial_checks.py`, #97: chi / Laguerre expansion, quadrature, P grid); still open: the central/spin-isospin factors (trivial: 1 and (4S-3)(4T-3)).
 - Keep README (drivers, arguments, output columns), CLAUDE.md and this file in sync in every PR.
 
 ### Done (archive: merged PRs, newest last)
@@ -121,6 +121,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #94 | `RecMosh` guard: pair energy 2n1+l1+2n2+l2 above `RecMosh::max_pair_energy` (12) logs a one-time warning and is counted (the recursion loses unitarity from E = 13; a throw broke the Woods-Saxon `test_ws_nucleus`); the ignored `path` argument of `createRecMosh` documented; `test_recmosh` covers E = 13 (counted) and E = 12 |
 | #95 | CI/Docker pins: `ubuntu:24.04` base image by digest, `actions/checkout` by commit SHA, runner `ubuntu-24.04`; compiler/cmake/GSL versions printed in the CI log and stored in the image (`/opt/toolchain.txt`) |
 | #96 | code health: the three `get_tensor_me` copies (`operator_virtual`, `_ob`, `_iso_ob`) delegate to one `lca::tensor_me` (`include/tensor_me.h`); quick suite unchanged |
+| #97 | manual: section "Radial parts of the correlated terms" (`parts/new_radial.tex`: chi integral and its power expansion, composite Gauss-Legendre rule, P grid with per-cell coefficients; Wigner variant) and `manual/checks/radial_checks.py` (5 checks, mutation-checked) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
