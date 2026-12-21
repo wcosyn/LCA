@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #87 (#88 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #88 (#89 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -24,7 +24,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - **To investigate** `main/fitcode.cpp`: the charge-radius conversion `... - (A[i]-Z[i])/Z[i]*0.116 ...` is an integer division (`(A-Z)/Z` is evaluated in `int` before the `*0.116`, so N/Z is truncated; found by clang-tidy `bugprone-integer-division`). Effect: only nuclei with N/Z > 1 are affected, the missing term is 0.116 (N/Z - 1) fm^2 in r^2 (~0.06 fm^2 for 208Pb, ~0.05 for 48Ca, i.e. ~0.006 fm in the radius, comparable to the data errors of 0.001-0.004 fm), so a and b change slightly. Owner's guess: the truncation was probably unintended ("rounded"). To do: run `fitcode` with `double(A-Z)/Z` (takes minutes, 208Pb) and compare with the parameter sets hard-coded in `rms_calc` (MFfit, hardfit, softfit and the `corr` variants); if the stored sets came from the integer form, decide whether to refit and regenerate the dependent rms tables (`test/reference/rms4_light.txt`, `test_rms`). Left unchanged in #88 (comment in the source).
 
 **C. Features**
-- Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `rms` and `pairs` output are not wrapped in `python/lca` yet.
+- Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `python/lca` wraps `obmd`, `obwd`, `normob_iso`, `rms_calc`, `kinenergy` and `pairs` (the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped).
 - A shared driver layer that builds nucleus + correlation setup from `Settings` (dedupe `obmd`/`obwd`/`rms_iso`/`normob_iso`); `--central=` style long options.
 
 **D. Code health**
@@ -113,6 +113,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #86 | `kinenergy` driver (isospin-resolved kinetic energy per nucleon from `kinenergy_iso_ob`: IPM, LCA, mean-field and correlated part per channel, LCA3 normalisation; legacy and tree layout, provenance header + JSON); `test_kinenergy_driver` (closed-form mean field, independent assembly, row consistency, mutation-checked) and 6 `cli_kinenergy_*` cases |
 | #87 | docs: Colle's PhD thesis located, indexed in `docs/LITERATURE.md` |
 | #88 | code health: `setHard`/`nunorm` removed (`rms_calc`, `fitcode`, tests build operators from `Settings`); `get_shell_max` table lookup (throws beyond 126); one `speedy::interpolate`; clang-tidy fixes (nullptr, unused using, make_unique); `fitcode` integer-division finding documented; tests unchanged (`test_shell` +1 check) |
+| #89 | Python wrapper: `read_kinenergy` / `Runner.kinenergy` (`KinEnergy`), `read_pairs` / `Runner.pairs` (`Pairs`); reader tests on inline files, driver tests pin 4He kinetic energy and the 9Be pair counts |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -60,6 +60,40 @@ class TestRun(unittest.TestCase):
         with self.assertRaises(lca.run.DriverError):
             lca.Runner(threads=2).rms_calc(0)
 
+    def test_kinenergy(self):
+        with lca.Runner(threads=2) as r:
+            k = r.kinenergy(4, 2, "He4", "hardcore")
+            kt = r.kinenergy(4, 2, "He4", "hardcore", layout="tree")
+            kc = r.kinenergy(4, 2, "He4", "vmc", correlations="central")
+        # pinned from the driver (checked against n(k) integrals in the PR that added it)
+        self.assertAlmostEqual(k["all"]["T_IPM"], 13.8162, places=3)
+        self.assertAlmostEqual(k["all"]["T_LCA"], 27.7588, places=3)
+        self.assertAlmostEqual(k["all"]["T_mf"], 10.4246, places=3)
+        self.assertAlmostEqual(k["all"]["T_LCA"], k["all"]["T_mf"] + k["all"]["T_corr"], places=4)
+        self.assertEqual(k.provenance["central correlation function"], "hardcore")
+        # the four pair channels add up to the per-nucleon total
+        for col in lca.KIN_COLUMNS:
+            self.assertAlmostEqual(sum(k[c][col] for c in ("pp", "nn", "np_p", "np_n")), k["all"][col], places=4)
+        for c in lca.KIN_CHANNELS:
+            self.assertAlmostEqual(kt[c]["T_LCA"], k[c]["T_LCA"], places=6)
+        self.assertEqual(kt.provenance["output layout"], "tree")
+        self.assertEqual(kc.provenance["correlations"], "central(vmc)")
+        self.assertNotAlmostEqual(kc["all"]["T_LCA"], k["all"]["T_LCA"], places=1)
+        with self.assertRaises(lca.run.DriverError):
+            lca.Runner(threads=2).kinenergy(4, 5, "He4")
+
+    def test_pairs(self):
+        with lca.Runner(threads=2) as r:
+            t = r.pairs(9, 4)
+        self.assertEqual(set(t), {(1, 1), (-1, -1), (-1, 1), (0, 0)})
+        self.assertEqual(t[(1, 1)].total, 6.)        # Z(Z-1)/2 proton pairs
+        self.assertEqual(t[(-1, -1)].total, 10.)     # N(N-1)/2 with N = 5
+        self.assertEqual(t[(-1, 1)].total, 20.)      # N Z
+        self.assertEqual(t[(0, 0)].total, 36.)       # A(A-1)/2
+        self.assertAlmostEqual(t[(1, 1)].counts["(0 0 0)"], 2.19444, places=5)
+        self.assertAlmostEqual(t[(1, 1)].l_distribution.sum(), t[(1, 1)].l_sum, places=5)
+        self.assertIn("pairs", t[(1, 1)].provenance["command"])
+
     def test_norm_table(self):
         with lca.Runner(threads=2) as r:
             t = r.normob_iso(2, "hardcore")

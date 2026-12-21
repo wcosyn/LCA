@@ -97,7 +97,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 - CI/Docker: `.github/workflows/ci.yml` runs build + `make install` + `ctest` (and builds the `Dockerfile`) on every push/PR; check the PR's checks before merging. `.dockerignore` keeps `results/norms*.dat` (tracked test references), the build context has no `.git` (version via `GIT_DESCRIBE` build arg). The README is the user-facing doc; keep it in sync (drivers, arguments, output columns).
 
-- Python wrapper: `python/lca` (`io.py` readers, `run.py` sandbox runner; numpy only). Its readers encode the output conventions (column names, unsorted raw rows, Wigner `mf` un-normalised); keep them in sync when file formats change (add the new columns/header lines to `io.py` and a test).
+- Python wrapper: `python/lca` (`io.py` readers, `run.py` sandbox runner for obmd, obwd, normob_iso, rms_calc, kinenergy, pairs; numpy only). Its readers encode the output conventions (column names, unsorted raw rows, Wigner `mf` un-normalised); keep them in sync when file formats change (add the new columns/header lines to `io.py` and a test).
 
 ## Workflow (how we work in this repo)
 

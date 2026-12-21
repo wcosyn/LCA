@@ -109,6 +109,30 @@ class Runner:
         self._run("rms_calc", [nuclei, "variants=" + variants])
         return lio.read_rms(os.path.join(self.bindir, "rms4.txt"))
 
+    def kinenergy(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, outdir=None, layout=None):
+        """Run ``kinenergy A Z name <central> <outdir> [options]`` and return a ``KinEnergy`` (kinetic energy per nucleon in MeV per
+        isospin channel: ``kin["all"]["T_LCA"]``). There is no ``qmax`` (the momentum integral is analytic)."""
+        outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "kinenergy_%s_%s" % (name, central)))
+        os.makedirs(outdir, exist_ok=True)
+        self._run("kinenergy", [A, Z, name, central, outdir] + self._options(a, b, None, correlations, layout))
+        if layout == "tree":
+            return lio.read_kinenergy(os.path.join(lio.find_run(outdir, name), "kinenergy.dat"))
+        files = [f for f in os.listdir(outdir) if f.startswith("kinenergy_iso.%s." % name) and f.endswith(".dat")]
+        if len(files) != 1:
+            raise DriverError("kinenergy: expected one output file in %s, found %s" % (outdir, files))
+        return lio.read_kinenergy(os.path.join(outdir, files[0]))
+
+    def pairs(self, A, Z):
+        """Run ``pairs A Z`` and return {(T1, T2): Pairs} for the four tables (pp (1, 1), nn (-1, -1), np (-1, 1) and all (0, 0))."""
+        self._run("pairs", [A, Z])
+        res = {}
+        rdir = os.path.join(self.workdir, "results")
+        for fn in sorted(os.listdir(rdir)):
+            if fn.startswith("Pairs.%d.%d." % (A, Z)):
+                p = lio.read_pairs(os.path.join(rdir, fn))
+                res[(p.T1, p.T2)] = p
+        return res
+
     def close(self):
         if self._tmp is not None:
             self._tmp.cleanup()

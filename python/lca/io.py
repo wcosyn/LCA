@@ -268,6 +268,115 @@ def read_rms(path):
     return out
 
 
+#: columns of the kinetic-energy table written by ``kinenergy`` (MeV per nucleon)
+KIN_COLUMNS = ("T_IPM", "T_LCA", "T_mf", "T_corr")
+#: rows of the kinetic-energy table: the four pair channels (contributions to the per-nucleon total) and the per-proton / per-neutron / per-nucleon values
+KIN_CHANNELS = ("pp", "nn", "np_p", "np_n", "all_p", "all_n", "all")
+
+
+class KinEnergy:
+    """Kinetic energy per nucleon (MeV) from the ``kinenergy`` driver, per isospin channel.
+
+    ``rows`` is {channel: {"T_IPM", "T_LCA", "T_mf", "T_corr"}}; ``kin[channel]`` is the same dict. ``pp``, ``nn``, ``np_p``, ``np_n``
+    are the contributions of the pair channels to the kinetic energy per nucleon of the nucleus (they add up to ``all``), ``all_p`` /
+    ``all_n`` / ``all`` the kinetic energy per proton / neutron / nucleon. T_IPM = mean field with unit norm, T_LCA = T_mf + T_corr, each
+    channel divided by its own norm (the LCA3 definition, as for the radii). Also ``provenance`` and ``meta`` (file name info)."""
+
+    def __init__(self, rows, header, meta=None, path=None):
+        self.rows = rows
+        self.provenance = header["provenance"]
+        self.params = header["params"]
+        self.meta = meta or {}
+        self.path = path
+
+    def __getitem__(self, channel):
+        return self.rows[channel]
+
+    def __repr__(self):
+        return "KinEnergy(%s, T_IPM=%.3f, T_LCA=%.3f MeV/nucleon)" % (self.meta.get("name", self.path), self.rows["all"]["T_IPM"], self.rows["all"]["T_LCA"])
+
+
+def read_kinenergy(path):
+    """Read a ``kinenergy_iso.<name>.<tag>.dat`` file (or ``kinenergy.dat`` of the tree layout)."""
+    rows = {}
+    with open(path) as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            parts = line.split()
+            if len(parts) != 1 + len(KIN_COLUMNS) or parts[0] not in KIN_CHANNELS:
+                raise ValueError("%s: unexpected row %r" % (path, line.strip()))
+            rows[parts[0]] = dict(zip(KIN_COLUMNS, map(float, parts[1:])))
+    missing = [c for c in KIN_CHANNELS if c not in rows]
+    if missing:
+        raise ValueError("%s: missing channels %s" % (path, missing))
+    header = read_header(path)
+    prov = header["provenance"]
+    meta = {"name": prov.get("name"), "A": int(prov["A"]) if "A" in prov else None, "Z": int(prov["Z"]) if "Z" in prov else None}
+    return KinEnergy(rows, header, meta, path)
+
+
+class Pairs:
+    """Pair counting of ``pairs`` for one isospin combination (file ``Pairs.<A>.<Z>.<T1>.<T2>``).
+
+    Attributes: ``A``, ``Z``, ``T1``, ``T2`` (+1 proton, -1 neutron, 0 all), ``A1``, ``A2`` (nucleons of the two species);
+    ``total`` (number of pairs); ``l_distribution`` (number of pairs per relative orbital momentum l, array; the file stops when 99.9% are
+    counted, ``l_sum`` = counted pairs); ``counts`` maps the labels of the file, e.g. ``"(0 0 0)"`` (n l S) or ``"(0 0 0 0)"`` (n l S L),
+    with ``-`` for a summed index, to the number of pairs."""
+
+    def __init__(self, A, Z, T1, T2, A1, A2, counts, l_distribution, l_sum, total, header, path=None):
+        self.A, self.Z, self.T1, self.T2, self.A1, self.A2 = A, Z, T1, T2, A1, A2
+        self.counts = counts
+        self.l_distribution = np.array(l_distribution)
+        self.l_sum = l_sum
+        self.total = total
+        self.provenance = header["provenance"]
+        self.path = path
+
+    def __repr__(self):
+        return "Pairs(A=%d, Z=%d, T1=%d, T2=%d, %g pairs)" % (self.A, self.Z, self.T1, self.T2, self.total)
+
+
+def read_pairs(path):
+    """Read a ``Pairs.<A>.<Z>.<T1>.<T2>`` table written by ``pairs`` (the ``PairsPerShell.*`` tables are not parsed)."""
+    A = Z = T1 = T2 = A1 = A2 = None
+    counts, ldist = {}, []
+    l_sum = total = None
+    with open(path) as f:
+        for line in f:
+            s = line.strip()
+            if s.startswith("#"):
+                body = s[1:].strip()
+                m = re.match(r"^(\d+) (\d+)$", body)
+                if m:
+                    A, Z = int(m.group(1)), int(m.group(2))
+                m = re.match(r"^T([12]) (-?\d+)\s+A[12] (\d+)$", body)
+                if m:
+                    if m.group(1) == "1":
+                        T1, A1 = int(m.group(2)), int(m.group(3))
+                    else:
+                        T2, A2 = int(m.group(2)), int(m.group(3))
+                continue
+            m = re.match(r"^(\([^)]*\))\s+(\S+)$", s)
+            if not m:
+                continue
+            label, val = m.group(1), m.group(2)
+            if label == "(- - -)":
+                a, _, b = val.partition("/")
+                l_sum, total = float(a), float(b)
+                continue
+            lm = re.match(r"^\(- (\d+) -\)$", label)
+            if lm:
+                if int(lm.group(1)) != len(ldist):
+                    raise ValueError("%s: l rows out of order at %s" % (path, label))
+                ldist.append(float(val))
+            else:
+                counts[label] = float(val)
+    if None in (A, Z, T1, T2, A1, A2, l_sum):
+        raise ValueError("%s: not a Pairs table" % path)
+    return Pairs(A, Z, T1, T2, A1, A2, counts, ldist, l_sum, total, read_header(path), path)
+
+
 def load_channels(directory, kind="dens", name=None):
     """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
 

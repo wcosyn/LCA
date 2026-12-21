@@ -116,5 +116,64 @@ class TestReaders(unittest.TestCase):
                 lca.read_wigner(fn)
 
 
+class TestKinPairsReaders(unittest.TestCase):
+    KIN = """# provenance: A = 4
+# provenance: Z = 2
+# provenance: name = He4
+# columns: channel  T_IPM  T_LCA  T_mf  T_corr   [MeV]
+pp\t2.3\t3.8\t1.8\t2.0
+nn\t2.3\t3.8\t1.8\t2.0
+np_p\t4.6\t10.0\t3.4\t6.6
+np_n\t4.6\t10.0\t3.4\t6.6
+all_p\t13.8\t27.7\t10.4\t17.3
+all_n\t13.8\t27.7\t10.4\t17.3
+all\t13.8\t27.7\t10.4\t17.3
+"""
+    PAIRS = """# provenance: A = 9
+# 9 4
+# T1 1 \t A1 4
+# T2 1 \t A2 4
+ (n l S) 
+ (0 0 0) \t2.19444
+ (- - 1) \t3.61111
+ (- 0 -) \t2.25
+ (- 1 -) \t3.61111
+ (- 2 -) \t0.138889
+ (- - -) \t6/6
+# (n l S L) 
+ (0 0 0 0) \t1.05556
+"""
+
+    def _write(self, text):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "f")
+        with open(p, "w") as f:
+            f.write(text)
+        return p
+
+    def test_kinenergy(self):
+        k = lca.read_kinenergy(self._write(self.KIN))
+        self.assertEqual(set(k.rows), set(lca.KIN_CHANNELS))
+        self.assertEqual(k["np_p"]["T_corr"], 6.6)
+        self.assertEqual((k.meta["name"], k.meta["A"], k.meta["Z"]), ("He4", 4, 2))
+        self.assertAlmostEqual(k["all"]["T_LCA"], k["all"]["T_mf"] + k["all"]["T_corr"], places=6)
+
+    def test_kinenergy_rejects_bad_files(self):
+        with self.assertRaises(ValueError):
+            lca.read_kinenergy(self._write(self.KIN.replace("all_n\t13.8\t27.7\t10.4\t17.3\n", "")))   # missing channel
+        with self.assertRaises(ValueError):
+            lca.read_kinenergy(self._write(self.KIN.replace("pp\t2.3\t3.8\t1.8\t2.0", "pp\t2.3\t3.8")))  # short row
+
+    def test_pairs(self):
+        p = lca.read_pairs(self._write(self.PAIRS))
+        self.assertEqual((p.A, p.Z, p.T1, p.T2, p.A1, p.A2), (9, 4, 1, 1, 4, 4))
+        self.assertEqual((p.l_sum, p.total), (6., 6.))
+        np.testing.assert_allclose(p.l_distribution, [2.25, 3.61111, 0.138889])
+        self.assertEqual(p.counts["(0 0 0)"], 2.19444)
+        self.assertEqual(p.counts["(0 0 0 0)"], 1.05556)
+        with self.assertRaises(ValueError):
+            lca.read_pairs(self._write("# nothing\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

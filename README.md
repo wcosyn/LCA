@@ -131,6 +131,8 @@ with lca.Runner(threads=8) as r:                    # sandbox in a temp dir, rea
     mom = r.obmd(4, 2, "He4", "hardcore")           # {"pp", "nn", "np_p", "np_n", "all_p", "all_n", "all"} -> Distribution
     wig = r.obwd(4, 2, "He4", "hardcore")           # same keys -> Wigner (arrays of shape (nk, nr))
     norms = r.normob_iso(4, "hardcore")             # {(A, Z): {"pp": ..., "total": ...}}
+    kin = r.kinenergy(4, 2, "He4", "hardcore")      # KinEnergy: kin["all"]["T_LCA"] in MeV per nucleon, rows pp nn np_p np_n all_p all_n all
+    pairs = r.pairs(9, 4)                           # {(T1, T2): Pairs} with .total, .l_distribution, .counts
 
 d = mom["all"]
 d.k, d.mf, d.corr, d.total                          # sorted by k; mf, total divided by the channel norm
@@ -140,7 +142,7 @@ wig["pp"].momentum_distribution()                   # int d^3r W(k, r)
 ```
 
 Existing output (also the reference files in `test/reference/`) is read with `lca.read_distribution(path)`,
-`lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.read_rms(path)` (`Runner.rms_calc(n)` runs `rms_calc`), `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
+`lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.read_rms(path)` (`Runner.rms_calc(n)` runs `rms_calc`), `lca.read_kinenergy(path)` (`Runner.kinenergy`), `lca.read_pairs(path)` (`Runner.pairs`; the `PairsPerShell.*` tables are not parsed), `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
 decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The root of the installation is taken from
 `LCA_ROOT` or from the location of the package. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
 `python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`); bindings to the C++ library itself are on the roadmap.
