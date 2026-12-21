@@ -86,5 +86,30 @@ int main() {
         CHECK(t.row(threej::Table::DIM, 2, 2, 0) == 0);      // outside the dense range
         CHECK(t.row(2, 2, 2, 0) == t.row(2, 2, 2, 0));       // stable pointer
     }
+    // TODO #6: in density_ob3.cpp every m-dependent 3j (l1 l2 l3; m1 m2 m3) is paired with (l1 l2 l3; 0 0 0) of the same
+    // orbital momenta, and the code calls the m-dependent ones with a mixed choice of signs (some with -m, some with +m).
+    // That is allowed because (l1 l2 l3; 000) != 0 forces l1+l2+l3 even and m -> -m gives (-1)^(l1+l2+l3) = +1.
+    // Check it for all integer triples up to l = 10: whenever the 000 symbol is non-zero, flipping all m leaves the value (to rounding)
+    // unchanged; whenever it is zero because the sum is odd (triangle fulfilled), the flip changes the sign (so the check
+    // below would fail if the argument were wrong, and the test is not vacuous).
+    {
+        int even_triples = 0, odd_triples = 0;
+        for (int l1 = 0; l1 <= 10; l1++)
+        for (int l2 = 0; l2 <= 10; l2++)
+        for (int l3 = std::abs(l1 - l2); l3 <= l1 + l2 && l3 <= 10; l3++) {
+            const bool nonzero000 = threej::threejs.get(2 * l1, 2 * l2, 2 * l3, 0, 0, 0) != 0.;
+            CHECK(nonzero000 == ((l1 + l2 + l3) % 2 == 0));
+            for (int m1 = -l1; m1 <= l1; m1++)
+            for (int m2 = -l2; m2 <= l2; m2++) {
+                const int m3 = -m1 - m2;
+                if (std::abs(m3) > l3) continue;
+                const double a = threej::threejs.get(2 * l1, 2 * l2, 2 * l3, 2 * m1, 2 * m2, 2 * m3);
+                const double b = threej::threejs.get(2 * l1, 2 * l2, 2 * l3, -2 * m1, -2 * m2, -2 * m3);
+                if (nonzero000) { CHECK_NEAR(a, b, 1e-14); even_triples++; }
+                else { CHECK_NEAR(a, -b, 1e-14); if (std::fabs(a) > 1e-12) odd_triples++; }
+            }
+        }
+        CHECK(even_triples > 10000 && odd_triples > 1000);
+    }
     return test_report();
 }

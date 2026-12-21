@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #80. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #81. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Items from the old root `TODO` file are merged in here (marked `TODO #n`); the old `TODO` / `pending_issues.txt` files were deleted in #80 (they stay in the git history; the two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, only the legacy `density_ob3` keeps the old signature).
@@ -18,7 +18,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The `kinenergy` drivers' k grid stays as is on purpose (do not extend or make configurable).
 
 **B. Correctness checks (small, could change results)**
-- Check that the signs of the 3j symbols of the form (*,*,*,0,0,0) in `density_ob3.cpp` do not matter (`TODO #6`): numerical test.
 - Numerical check of thesis Eq. C.6 (we get k+1 arguments instead of k+3/2 and an overall 2/sqrt(pi); recorded in the manual, `TODO #44`), and make those integrals dimensionless.
 - `WavefunctionP` grid sizes should be max+1 (`TODO #43`); `MapWavefunctionP` must clear its tables when A or the step change (`TODO #45`; the map is only safe in serial loops, see race audit).
 - Legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 for tensor-only and spin-isospin-only correlations (7Li); not investigated (moot if the legacy classes are retired).
@@ -107,6 +106,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #78 | C++17 (`CMAKE_CXX_STANDARD 17`, GCC >= 9): `std::filesystem::create_directories` / `is_directory` replace the hand-written `mkdir` loops in `paths.cpp`, `output_layout.cpp` and `cliargs.h` |
 | #79 | `.clang-format` (K&R, 4 spaces, no reflow; for new/touched code) and a conservative advisory `.clang-tidy` (bugprone, performance, few modernize checks) |
 | #80 | ROADMAP restructured: one consolidated "To do" list (old root `TODO` items merged in, `TODO` and `pending_issues.txt` deleted) placed first, the PR table moved below it as an archive, stale "still to do" notes in the older sections updated |
+| #81 | `TODO #6` settled: the mixed m-signs of the 3j symbols in `density_ob3.cpp` are harmless because each m-dependent (l1 l2 l3) is paired with (l1 l2 l3; 000), which forces l1+l2+l3 even so m -> -m gives +1; `test_threej` checks it for all triples up to l = 10 (and that the flip does change the sign when the sum is odd) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
