@@ -110,6 +110,10 @@ set_tests_properties(test_tbmd_td_d test_tbmd_td_He4 PROPERTIES ENVIRONMENT "OMP
 add_executable(test_ws test_ws.cpp)
 target_link_libraries(test_ws ${LIBS} nmd)
 add_test(NAME test_ws COMMAND test_ws)
+add_executable(test_ws_nucleus test_ws_nucleus.cpp)
+target_link_libraries(test_ws_nucleus ${LIBS} nmd)
+target_compile_definitions(test_ws_nucleus PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_ws_nucleus COMMAND test_ws_nucleus)
 
 # Command-line checking of the drivers: bad input must be rejected (exit status 2, "[Error]" message)
 # before any computation starts. Each case is fast; the argument checks run before the data-dir check.

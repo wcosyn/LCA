@@ -35,12 +35,19 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double nu1, double nu2, char* outputP
     l = wf->getL();
     two_t= wf->getTwo_t();
 
+    // The expansion stops after three successive small coefficients (a single one is not enough: for the 4He s state
+    // c_1^2 = 7e-6 but c_2^2 = 4e-3, the old test stopped at n_HO = 1 and lost 0.4% of the norm).
+    int small = 0;
     for( int n_HO = 0; n_HO <= 20 ; n_HO++ ) {
         double res;
         integrate( n_HO, l, &res );
         lca::logger::debug() << ".";
         lca::logger::debug().flush();
-        if( res*res < 1e-5 && n_HO > n) break;
+        if( res*res < 1e-5 && n_HO > n) {
+            if( ++small >= 3 ) break;
+        } else {
+            small = 0;
+        }
 
         // We can sum coefficients with same n_HO, l_HO because radial wavefunction only dependent of these 2 quantum numbers.
         //coeff.push_back( sum );
@@ -183,9 +190,9 @@ void WSexpansion::integrate( int n_HO, int l_HO, double* result)
         cerr << "INTEGRATION FAILED" << endl;
         status = gsl_integration_qagiu( &F, 0.00,  1e-3, 1e-3, 1e5, w, result, &error);
         if(status) {
+            // (an early exit(-1) used to be here, which made the fallbacks below unreachable; the neutron 0p3/2 state of 16O
+            // needed them)
             cerr << n_HO << " " << status << endl;
-            gsl_integration_workspace_free(w);
-            exit(-1);
             status = gsl_integration_qagiu( &F, 0.01,  1e-4, 1e-3, 1e5, w, result, &error);
             if( status ) {
                 cerr << n_HO << " " << status << endl;
