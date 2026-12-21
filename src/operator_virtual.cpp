@@ -1,3 +1,4 @@
+#include "tensor_me.h"
 #include <vector>
 #include "log.h"
 #include "operator_virtual.h"
@@ -226,35 +227,7 @@ int operator_virtual::get_central_me( int la, int l, int /*S*/, int /*J*/, int /
 
 int operator_virtual::get_tensor_me( int la, int l, int S, int J, int T, double* result )
 {
-    *result=0;
-    if( S != 1 )
-        return 0;
-
-    int fT= (4*T-3);
-//  if( T == 0 ) fT= -3;
-//  else if( T == 1 ) fT= 1;
-
-    double Smatrix= 0;
-    if( l == J-1 ) {
-        if( la== J-1 ) {
-            Smatrix= -2.*(J-1)/(2*J+1.)*fT;
-        } else if( la== J+1) {
-            Smatrix= 6.*sqrt( J*(J+1) )/(2*J+1.)*fT;
-        } else return 0;
-    } else if( l == J) {
-        if( la == J ) {
-            Smatrix= 2*fT;
-        } else return 0;
-    } else if( l == J+1 ) {
-        if( la == J-1 ) {
-            Smatrix= 6.*sqrt(J*(J+1))/(2*J+1.)*fT;
-        } else if( la == J+1 ) {
-            Smatrix= -2.*(J+2)/(2*J+1.)*fT;
-        } else return 1; // why return 1 here? should be 0?
-    } else return 0;
-
-    *result = Smatrix;
-    return 1;
+    return lca::tensor_me( la, l, S, J, T, *result );
 }
 
 int operator_virtual::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
