@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #84. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #85. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -20,7 +20,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **B. Correctness checks (small, could change results)**
 - `RecMosh` brackets lose unitarity (deviations 0.004-0.15) for pair energies E >= 13: never reached by real nuclei (208Pb pairs have E <= 12), but guard or document it; `RecMosh` ignores its path argument once a bracket is cached in memory (static map keyed on the quantum numbers).
-- Legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 for tensor-only and spin-isospin-only correlations (7Li); not investigated (moot if the legacy classes are retired).
 - `density_td`: no parallelisation, no 3-body part, open sqrt(2) comment, no driver (`test_tbmd_td` covers the integrals).
 
 **C. Features**
@@ -110,6 +109,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #82 | ROADMAP checklists made consistent: every item of the detail log and sections 1-4 now carries `[x]` / `[~]` / `[ ]`; open leftovers (RecMosh unitarity at E >= 13, `MapWavefunctionP` before `setA`) moved into the To do list |
 | #83 | `TODO #44` settled: thesis Eq. C.6 is correct (only the index `i` -> `j` typo; the old k+1 / 2/sqrt(pi) claim was wrong), checked numerically (`manual/checks/c6_checks.py`, 3e-27) and the code's closed form `wf_central_*_p3` against a numerical integral in `test_ho` (1e-7, mutation-checked); manual updated |
 | #84 | `WavefunctionP` fixes (`TODO #43`, `#45`): grid includes p = 10 (the last cell no longer interpolates towards 0), `MapWavefunctionP` members initialised and `get` throws before `setA`, a change of A/nu/step discards the cached grids (a second `setpstep` used to be ignored), lookups synchronised (`vector<char>`, one critical section, container growth inside `critical(mapwf)`); `test_wavefunctionp` (mutation-checked) |
+| #85 | Legacy `rms_ob` 2e-3 discrepancy settled: pp, nn and the all-nucleon r^2 agree with `rms_iso_ob` to 1e-13 for central, tensor, spin-isospin and all correlations (7Li); the only difference is the np proton/neutron split: legacy `rms_ob` has no R.r cross term (r_p^2 - r_n^2 = 2 R.r), so its np.p and np.n are identical by construction (the iso code includes it and is validated against the Wigner r^2 moment); `test_obwd_corr` now checks pp, nn and all nucleons against the legacy operator to 1e-9 for every correlation set |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
