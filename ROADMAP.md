@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #64 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #65 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -50,6 +50,7 @@ Last updated after #64 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #62 | `density_angle` (abstract, old `Newcoef*` interface, unused) moved to `attic/` (not built) |
 | #63 | rms: LCA3 (each isospin channel normalised with its own norm) is the definition, LCA/LCA2 kept and documented with typical differences (manual `new_rms.tex`) |
 | #64 | overall docs brought up to date (README layout/tests/rms, CLAUDE.md test counts, ROADMAP status) |
+| #65 | `rms_calc`: default table has only the IPM and LCA3 columns, LCA1/LCA2 behind `variants=all`; manual explains why p2/n2 fail (proton/neutron norm share is not Z/A) and corrects the N=Z and p1/p3 statements |
 
 ### To do
 Decisions needed from the owner:

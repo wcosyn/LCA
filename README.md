@@ -53,7 +53,7 @@ locations are recorded in the provenance header. Every driver checks its argumen
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
-Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); columns `allLCA`, `allLCA2`, `allLCA3` (and p/n `LCA1-3`) are three normalisations of the same r^2 channels, **LCA3 is the definition** (each isospin channel normalised with its own norm; the others differ by up to 4e-3 fm for N != Z, see the manual); the legacy
+Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual); the legacy
 pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too. `tbmd_rel A Z name` writes `dens_rel.*` and prints the norms and integrals of the mean-field, two-body and three-body parts, which should agree; 4He takes ~40 s.)
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
