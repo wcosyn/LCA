@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #82. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #83. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -19,7 +19,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The `kinenergy` drivers' k grid stays as is on purpose (do not extend or make configurable).
 
 **B. Correctness checks (small, could change results)**
-- Numerical check of thesis Eq. C.6 (we get k+1 arguments instead of k+3/2 and an overall 2/sqrt(pi); recorded in the manual, `TODO #44`), and make those integrals dimensionless.
 - `RecMosh` brackets lose unitarity (deviations 0.004-0.15) for pair energies E >= 13: never reached by real nuclei (208Pb pairs have E <= 12), but guard or document it; `RecMosh` ignores its path argument once a bracket is cached in memory (static map keyed on the quantum numbers).
 - `WavefunctionP` grid sizes should be max+1 (`TODO #43`); `MapWavefunctionP` members are only set by `setA` (using the maps before is undefined) and it must clear its tables when A or the step change (`TODO #45`; the map is only safe in serial loops, see race audit).
 - Legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 for tensor-only and spin-isospin-only correlations (7Li); not investigated (moot if the legacy classes are retired).
@@ -110,6 +109,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #80 | ROADMAP restructured: one consolidated "To do" list (old root `TODO` items merged in, `TODO` and `pending_issues.txt` deleted) placed first, the PR table moved below it as an archive, stale "still to do" notes in the older sections updated |
 | #81 | `TODO #6` settled: the mixed m-signs of the 3j symbols in `density_ob3.cpp` are harmless because each m-dependent (l1 l2 l3) is paired with (l1 l2 l3; 000), which forces l1+l2+l3 even so m -> -m gives +1; `test_threej` checks it for all triples up to l = 10 (and that the flip does change the sign when the sum is odd) |
 | #82 | ROADMAP checklists made consistent: every item of the detail log and sections 1-4 now carries `[x]` / `[~]` / `[ ]`; open leftovers (RecMosh unitarity at E >= 13, `MapWavefunctionP` before `setA`) moved into the To do list |
+| #83 | `TODO #44` settled: the analytic central-correlated momentum-space wave function (`wf_central_*_p3`, thesis Eq. C.6 form, 1F1 with b = k+3/2, factor sqrt(2/pi)) is checked against a numerical integral in `test_ho` (1e-7, mutation-checked); manual updated |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

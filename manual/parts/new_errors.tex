@@ -14,7 +14,14 @@ In short:
 The sum over $q$ in (D.37) is incomplete because of this; the code follows the derivation of this manual.
 
 \subsection{Eq.~(C.6)}
-Comparing with an explicit calculation we get $k+1$ arguments in the function where the thesis has $k+3/2$, and an overall factor $2/\sqrt{\pi}$ (item 44 of the \texttt{TODO}). The code does not use the thesis form of this integral, but it has not been checked again against a numerical Hankel transform of the fits, so this is still open.
+Comparing with an explicit calculation we get $k+1$ arguments in the function where the thesis has $k+3/2$, and an overall factor $2/\sqrt{\pi}$ (item 44 of the \texttt{TODO}). The analytic form of the integral is implemented in \texttt{WavefunctionP::wf\_central\_\{Hard,VMC\}\_p3} (the drivers use the numerical \texttt{wf\_central\_*\_p} instead). It is now checked against a direct numerical integral (\texttt{test\_ho}, $n\le2$, $l\le3$, $|k-l|\le2$, three momenta, hard core and VMC, agreement $10^{-7}$ relative):
+\begin{multline}
+\sqrt{\tfrac{2}{\pi}}\int_0^\infty r^2 j_k(pr)\,R_{nl}(r)\,f_c(r)\,dr
+= -\sqrt{\tfrac{2}{\pi}}\,N_{nl}\sum_{i,\lambda} a_{nli}\,a_\lambda\;
+\frac{\sqrt\pi\,\Gamma(3+2i+k+l+\lambda)}{2^{k+2}\,\Gamma(2k+3)}\\
+\times\; p^k\, e^{-(3+2i+k+l+\lambda)/2}\;{}_1F_1\!\Big(\tfrac{3+2i+k+l+\lambda}{2};\,k+\tfrac32;\,-\tfrac{p^2}{4e}\Big),
+\end{multline}
+with $e=\nu/2+a_c$ the exponent of $R_{nl}\,e^{-a_c r^2}$ and $f_c=-\sum_\lambda a_\lambda r^\lambda e^{-a_c r^2}$. So the second argument of ${}_1F_1$ is $k+3/2$ and the overall factor is $\sqrt{2/\pi}$ as in the code; a test with $k+1$ or with $\sqrt\pi$ instead of $\sqrt{\pi/2}$ in the prefactor fails. The printed equation of the thesis is not available here, so which of its factors differ is as noted before, but the form in the code is verified.
 
 \subsection{The c.m.\ momentum integral in the code}
 \texttt{density\_ob\_integrand3::add} had a double sum with binomial coefficients and Pochhammer symbols (Eq.~(\ref{eq:cm_mom_integral_code_maarten})) that could not be found in appendix C.2. In the end it is equivalent to the simple form of Eq.~(\ref{eq:cm_mom_integral}), the proof is in the manual, and the code was changed to the short form (30 lines to 10).

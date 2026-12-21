@@ -70,6 +70,14 @@ static double hankel_integrand(double r, void* q) {
     return r * r * gsl_sf_bessel_jl(p->l, p->k * r) * scaled_wf(p->n, p->l, r, p->nu);
 }
 
+// r^2 j_k(p r) R_{n,l}(r; nu) f(r) with f the central correlation fit minus one (the integrand behind thesis Eq. C.3)
+struct CentralParams { int n, l, k; double nu, p; bool hard; };
+static double central_integrand(double r, void* q) {
+    const CentralParams* c = static_cast<CentralParams*>(q);
+    const double f = c->hard ? min_central_fit_Hard(r) : min_central_fit_VMC(r);
+    return r * r * gsl_sf_bessel_jl(c->k, c->p * r) * uncorrelatedradialwf(c->n, c->l, r, c->nu) * f;
+}
+
 // Maarten's expression for the power expansion of the momentum-space wave function (D.37 form);
 // returns coefficients of k^(l+2i) times 1/(sqrt(nu^(l+3/2))) etc., see manual "hoft".
 static double ft_closed_form(int n, int l, double nu, double k) {
@@ -235,6 +243,32 @@ int main() {
         std::cout << "[test] speedy get_bessel vs GSL (parallel first use): worst abs " << worst << std::endl;
         CHECK(worst < 1e-6); // linear interpolation on a grid of 0.0015
         CHECK_NEAR(speedy::speedies.get_neg_exp(1.), std::exp(-1.), 1e-6);
+    }
+    // thesis Eq. C.6 (TODO #44): the analytic momentum-space form of the central-correlated radial wave function,
+    //   sqrt(2/pi) int r^2 j_k(pr) R_nl(r) f_c(r) dr  with f_c = -sum_lambda a_lambda r^lambda exp(-a r^2),
+    // is a sum of 1F1((3+2i+k+l+lambda)/2; k+3/2; -p^2/(4 e)) terms (e = nu/2 + a; implemented in wf_central_*_p3, not
+    // used by the drivers). Compare with a direct numerical integral: this fixes the argument k + 3/2 of the 1F1 and the
+    // overall factor sqrt(2/pi) (= 1 / sqrt(pi/2)) that the thesis form is said to get wrong.
+    WavefunctionP::mapwfcentralp_Hard.setA(12, 45., 25.);
+    WavefunctionP::mapwfcentralp_VMC.setA(12, 45., 25.);
+    for (int hard = 0; hard <= 1; hard++) {
+        const double nu = hard ? WavefunctionP::mapwfcentralp_Hard.getNu() : WavefunctionP::mapwfcentralp_VMC.getNu();
+        for (int n = 0; n <= 2; n++)
+            for (int l = 0; l <= 3; l++)
+                for (int k = std::max(0, l - 2); k <= l + 2; k += 1)
+                    for (double pp : {0.2, 1.1, 2.7}) {
+                        CentralParams c = {n, l, k, nu, pp, hard == 1};
+                        gsl_integration_workspace* w = gsl_integration_workspace_alloc(4000);
+                        gsl_function F;
+                        F.function = &central_integrand;
+                        F.params = &c;
+                        double num, err;
+                        gsl_integration_qag(&F, 0, 40. / std::sqrt(nu), 1e-13, 1e-12, 4000, 6, w, &num, &err);
+                        gsl_integration_workspace_free(w);
+                        num *= std::sqrt(2. / M_PI);
+                        const double ana = hard ? WavefunctionP::wf_central_Hard_p3(n, l, k, pp) : WavefunctionP::wf_central_VMC_p3(n, l, k, pp);
+                        CHECK_NEAR(ana, num, 1e-8 + 1e-7 * std::fabs(num));
+                    }
     }
     return test_report();
 }
