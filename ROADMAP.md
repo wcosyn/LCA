@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #66 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #67 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -52,9 +52,10 @@ Last updated after #66 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #64 | overall docs brought up to date (README layout/tests/rms, CLAUDE.md test counts, ROADMAP status) |
 | #65 | `rms_calc`: default table has only the IPM and LCA3 columns, LCA1/LCA2 behind `variants=all`; manual explains why p2/n2 fail (proton/neutron norm share is not Z/A) and corrects the N=Z and p1/p3 statements |
 | #66 | correlated-term check of Wigner / rms (`test_obwd_corr` 7Li, 12C: Wigner marginal and r^2 moment vs `density_iso_ob3` / `rms_iso_ob`, per column and channel); **bug fixed in `wigner_iso_ob3::write`**: argument order of the c-t, c-s, s-t radial functions (np.p / np.n of the c-s column interchanged for N != Z); open: central np r^2 moment differs by 1.5e-3 between rms and Wigner for N != Z |
+| #67 | fix `rms_iso_ob::get_me_corr_left` (np cross term 2 R.r, T_A != T_B: factor 2 for left = right was missing, central correlations, N != Z): rms and Wigner now agree to 3e-5 on a large grid, legacy `rms_ob` species r^2 to 4e-4; 9Be reference table updated (species radii change <= 1e-3 fm); `test_obwd_corr` also compares with the legacy `rms_ob`. Re-run `rms_calc` / `rms_iso` results of N != Z nuclei produced before |
 
 ### To do
-- **Open (found by `test_obwd_corr`)**: the np.p / np.n split of the central-correlation `r^2` moment differs by ~1.5e-3 between `rms_iso_ob` and `wigner_iso_ob3` for N != Z (opposite for p and n, sum equal; pp, nn, tensor and spin-isospin agree to 1e-4 on a double-size grid); not located. Re-run Wigner outputs of N != Z nuclei produced before PR #66.
+- Observation (low priority, legacy code): the legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 (ratio total/mean field, 7Li) for tensor-only and spin-isospin-only correlations, where `rms_iso_ob` and `wigner_iso_ob3` agree to 1e-4; the central part agrees to 4e-4. Not investigated (candidate for the legacy retirement).
 Decisions needed from the owner:
 - `kinenergy_ob`: spin-isospin is now implemented and validated (pair-based, all nucleons or p/n); the iso version `kinenergy_iso_ob` is done (this PR); the drivers' k grid stays as is on purpose (non-relativistic, k >> m_N is questionable physics; the operator integrates analytically to k = infinity);
 - papers / method for the spectral function (section 4); location of the papers for the index (section 2).

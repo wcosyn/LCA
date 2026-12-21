@@ -338,7 +338,9 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
                         *pow( -1, mjA+mjB+kA+kB)*threej1*me_r;
             total+=angular;
         }// kA
-        return 2.*total*me_R/nu/A; // nu for units
+        // factor_right: right (correlation on the ket) is not computed for the diagonal selection (it returns 0 there), left stands for
+        // both, as in the TA == TB branch. It was missing here, so the linear central term of the np cross term was counted once.
+        return factor_right*2.*total*me_R/nu/A; // nu for units
     }//TA!=TB
     
 }
