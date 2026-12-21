@@ -3,6 +3,8 @@
 #include "paths.h"
 #include "provenance.h"
 #include <iostream>
+#include <map>
+#include <string>
 #include <fstream>
 #include <iomanip>  
 using namespace std;
@@ -16,7 +18,24 @@ using namespace std;
 
 #include "isomatrixelement.h"
 
-void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myfile, double a, double b){
+/**
+ * @brief rms radii of one parameter set (one line of rms4.txt).
+ *
+ * The four channels of rms_iso_ob (pp, nn, p(n), n(p)) are each divided by their own norm; LCA3 is their sum (the definition,
+ * `allLCA3`, `p LCA3`, `n LCA3`). LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) are only written
+ * if `all_variants` is set; p LCA2 / n LCA2 assume that the proton (neutron) share of the correlated norm is Z/A (N/A), which
+ * is wrong for N != Z (off by up to 0.06 fm for 48Ca), see the manual.
+ *
+ * @param A mass number
+ * @param Z proton number
+ * @param no norm operator (parameters set with `setHard`)
+ * @param rms_all rms operator (parameters set with `setHard`)
+ * @param myfile output table, one row is appended (the caller has written the label)
+ * @param a hbar omega = a A^-1/3 - b A^-2/3 [MeV]
+ * @param b see a
+ * @param all_variants also write the LCA1 and LCA2 columns (16 columns instead of 8)
+ */
+void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myfile, double a, double b, bool all_variants){
 
     int N=A-Z;
 
@@ -59,6 +78,11 @@ void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myf
     std::cout << "RMS all MF " << rIPM << "\tCORR " << rLCA << " " << rLCA2 << "\tratio " << rLCA / rIPM << " " << rLCA2/rIPM << std::endl;
     std::cout << "RMS p MF " << rIPMp << "\tCORR " << rLCAp1 << " " << rLCAp2 << "\tratio " << rLCAp1 / rIPMp << " " << rLCAp2/rIPMp << std::endl;
     std::cout << "RMS n MF " << rIPMn << "\tCORR " << rLCAn1 << " " << rLCAn2 << "\tratio " << rLCAn1 / rIPMn << " " << rLCAn2/rIPMn  << std::endl << std::endl;
+    if(!all_variants){
+        myfile << std::fixed << std::setprecision(4) << A << "\t" << Z << "\t" << rIPM << "\t" << rLCA3 << "\t" << rIPMp << "\t" << rLCAp3
+               << "\t" << rIPMn << "\t" << rLCAn3 << "\t" << rIPMn-rIPMp << "\t" << rLCAn3-rLCAp3 << std::endl;
+        return;
+    }
     myfile << std::fixed << std::setprecision(4) << A << "\t" << Z << "\t" << rIPM << "\t" << rLCA << "\t" << rLCA2 << "\t" << rLCA3 << "\t" << rIPMp << "\t" << rLCAp1 
             << "\t" << rLCAp2 << "\t" << rLCAp3 << "\t" << rIPMn << "\t" << rLCAn1 << "\t" << rLCAn2 << "\t" << rLCAn3
             << "\t" << rIPMn-rIPMp << "\t" << rLCAn1-rLCAp1 << "\t" << rLCAn2-rLCAp2 << "\t" << rLCAn3-rLCAp3 <<  std::endl;
@@ -71,15 +95,18 @@ int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
     lca::logger::init(argc, argv);
 
-    int limit;
+    int limit; bool all_variants = false;
     try {
-        cli::check_argc(argc, 1, 1);
+        cli::check_argc(argc, 1, 2);
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
+        std::map<std::string, std::string> kv = cli::parse_keyvalues(argv, 2, argc, {"variants"});
+        if (kv.count("variants")) all_variants = cli::parse_choice(kv["variants"], "variants", {"lca3", "all"}) == 1;
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "rms_calc [number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb]\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves"); }
+    } catch (cli::Error& e) { cli::fail(e, "rms_calc N [variants=lca3|all]\n       N = number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves\n       variants=lca3 (default): columns IPM and LCA3 (each isospin channel normalised with its own norm, the definition)\n       variants=all: also the LCA1 and LCA2 normalisations (16 columns; p LCA2 / n LCA2 are not reliable for N != Z)"); }
     provenance::init(argc, argv);
     paths::setup();
     provenance::set("number of nuclei", limit);
+    provenance::set("variants", all_variants ? "all (LCA1, LCA2, LCA3)" : "lca3");
     provenance::set("a, b", "45, 25 for hard/soft; the fitted parameter sets are listed in the source (main/rms_calc.cpp)");
 
     int A[11] = {4,9,12,16,27,40,48,56,108,197,208};
@@ -87,7 +114,8 @@ int main(int argc,char* argv[]){
 
     ofstream myfile;
     myfile.open ("rms4.txt");
-    myfile << "#A\tZ\tallIPM\tallLCA\tallLCA2\tallLCA3\tp IPM\tp LCA1\tp LCA2\tp LCA3\tn IPM\tn LCA1\tn LCA2\tn LCA3\ts IPM\ts LCA1\ts LCA2\ts LCA3" << std::endl;
+    if(all_variants) myfile << "#A\tZ\tallIPM\tallLCA\tallLCA2\tallLCA3\tp IPM\tp LCA1\tp LCA2\tp LCA3\tn IPM\tn LCA1\tn LCA2\tn LCA3\ts IPM\ts LCA1\ts LCA2\ts LCA3" << std::endl;
+    else myfile << "#A\tZ\tallIPM\tallLCA3\tp IPM\tp LCA3\tn IPM\tn LCA3\ts IPM\ts LCA3" << std::endl;
 
     for(int i=0;i<limit;i++){
         double a=45.,b=25.;
@@ -101,14 +129,14 @@ int main(int argc,char* argv[]){
 
         rms_iso_ob rms_all( &nuc, IsoMatrixElement(1.,1.,1.,1.), a,b,true, true, true, true);
  
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
         no.setHard(0);
         rms_all.setHard(0);
         std::cout << "soft A: " << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "soft ";
 
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
 
         //MF fitted
@@ -117,12 +145,12 @@ int main(int argc,char* argv[]){
         a = 41.3478, b = 15.6617;
         std::cout << "MFfit A:" << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "MFfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
         //proton charge radius with corr
         a = 40.0221, b = 2.7847;
         std::cout << "MFfitcorr A:" << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "MFfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
 
         //hard fitted
@@ -132,12 +160,12 @@ int main(int argc,char* argv[]){
         rms_all.setHard(1);
         std::cout << "hardfit A: " << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "hardfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
         a = 36.6787, b = 4.1070;
         std::cout << "hardfitcorr A: " << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "hardfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
 
     //soft fitted
@@ -147,12 +175,12 @@ int main(int argc,char* argv[]){
         rms_all.setHard(0);
         std::cout << "softfit A: " << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "softfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
         a = 36.4603, b = 0.0113;
         std::cout << "softfitcorr A: " << A[i] << "\tZ: " << Z[i] << std::endl;
         myfile << "softfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b);
+        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
     }
     myfile.close();

@@ -44,10 +44,17 @@ class TestRun(unittest.TestCase):
 
     def test_rms_calc(self):
         with lca.Runner(threads=2) as r:
-            t = r.rms_calc(2)
+            t = r.rms_calc(2, variants="all")
+            t3 = r.rms_calc(2)
         ref = lca.read_rms(os.path.join(REPO, "test", "reference", "rms4_light.txt"))
         self.assertEqual(len(t), 16)                       # 8 parameter sets x 2 nuclei
         for key, row in t.items():
+            self.assertEqual(set(row), set(lca.RMS_COLUMNS))
+            for col, v in row.items():
+                self.assertAlmostEqual(v, ref[key][col], delta=1e-4)
+        self.assertEqual(set(t3), set(t))                  # default table: IPM and LCA3 columns only, same numbers
+        for key, row in t3.items():
+            self.assertEqual(set(row), set(lca.RMS_COLUMNS_LCA3))
             for col, v in row.items():
                 self.assertAlmostEqual(v, ref[key][col], delta=1e-4)
         with self.assertRaises(lca.run.DriverError):

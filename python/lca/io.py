@@ -218,18 +218,26 @@ def read_norms(path):
 RMS_COLUMNS = ("allIPM", "allLCA", "allLCA2", "allLCA3", "pIPM", "pLCA1", "pLCA2", "pLCA3",
                "nIPM", "nLCA1", "nLCA2", "nLCA3", "sIPM", "sLCA1", "sLCA2", "sLCA3")
 
+#: columns of the default table (``rms_calc N``, ``variants=lca3``): mean field and the LCA3 definition only
+RMS_COLUMNS_LCA3 = ("allIPM", "allLCA3", "pIPM", "pLCA3", "nIPM", "nLCA3", "sIPM", "sLCA3")
+
 
 def read_rms(path):
     """Read the table written by ``rms_calc`` (``rms4.txt``). Returns {(label, A, Z): {column: value}} with the labels
     hard, soft, MFfit, MFfitcorr, hardfit, hardfitcorr, softfit, softfitcorr (parameter sets, see main/rms_calc.cpp).
-    IPM = mean field, LCA/LCA2/LCA3 = the three definitions of the correlated radius (they differ at the 1e-3 level)."""
+    IPM = mean field, LCA3 = the definition of the correlated radius (each isospin channel normalised with its own norm).
+    The default table has the columns ``RMS_COLUMNS_LCA3``; a table written with ``variants=all`` has all ``RMS_COLUMNS``
+    (also the LCA/LCA1 and LCA2 normalisations, which differ by up to 4e-3 fm; the proton/neutron LCA2 columns are unreliable)."""
     out = {}
     with open(path) as f:
         for line in f:
             parts = line.split()
-            if line.startswith("#") or len(parts) != 3 + len(RMS_COLUMNS):
+            if line.startswith("#"):
                 continue
-            out[(parts[0], int(parts[1]), int(parts[2]))] = dict(zip(RMS_COLUMNS, map(float, parts[3:])))
+            cols = {3 + len(RMS_COLUMNS): RMS_COLUMNS, 3 + len(RMS_COLUMNS_LCA3): RMS_COLUMNS_LCA3}.get(len(parts))
+            if cols is None:
+                continue
+            out[(parts[0], int(parts[1]), int(parts[2]))] = dict(zip(cols, map(float, parts[3:])))
     return out
 
 
