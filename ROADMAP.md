@@ -6,7 +6,7 @@ Derived from `claude_initial.txt`. Order matters: tests first, since later chang
 Last updated after #80. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
-Items from the old root `TODO` file are merged in here (marked `TODO #n`); the old `TODO` / `pending_issues.txt` files are now history.
+Items from the old root `TODO` file are merged in here (marked `TODO #n`); the old `TODO` / `pending_issues.txt` files were deleted in #80 (they stay in the git history; the two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, only the legacy `density_ob3` keeps the old signature).
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
@@ -106,7 +106,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #77 | Moshinsky cache format v2: 17 significant digits (was 7), `#recmosh 2 <code>` header, atomic write (temp + rename), validation on load (invalid files ignored and recomputed, legacy files still read); shipped `data/mosh` regenerated (<= 4.6e-7 relative change, no test pin moved); default cache dir `$XDG_CACHE_HOME/lca/mosh` / `~/.cache/lca/mosh` instead of the tracked `data/mosh`; `test_recmosh_cache` |
 | #78 | C++17 (`CMAKE_CXX_STANDARD 17`, GCC >= 9): `std::filesystem::create_directories` / `is_directory` replace the hand-written `mkdir` loops in `paths.cpp`, `output_layout.cpp` and `cliargs.h` |
 | #79 | `.clang-format` (K&R, 4 spaces, no reflow; for new/touched code) and a conservative advisory `.clang-tidy` (bugprone, performance, few modernize checks) |
-| #80 | ROADMAP restructured: one consolidated "To do" list (old root `TODO` items merged in) placed first, the PR table moved below it as an archive, stale "still to do" notes in the older sections updated |
+| #80 | ROADMAP restructured: one consolidated "To do" list (old root `TODO` items merged in, `TODO` and `pending_issues.txt` deleted) placed first, the PR table moved below it as an archive, stale "still to do" notes in the older sections updated |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
