@@ -107,6 +107,11 @@ void write_sidecar(const std::string& file) {
     js << json();
 }
 
+void write_json(const std::string& file) {
+    std::ofstream js((file + ".provenance.json").c_str());
+    js << json();
+}
+
 void handle_version(int argc, char** argv) {
     if (argc == 2 && (!strcmp(argv[1], "--version") || !strcmp(argv[1], "-V"))) {
         std::cout << argv[0] << ": LCA code " << version() << ", commit " << build::git_hash << ", " << build::build_type << " build ("
