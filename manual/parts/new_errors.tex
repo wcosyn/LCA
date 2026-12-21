@@ -28,7 +28,7 @@ Comparing with an explicit calculation we get $k+1$ arguments in the function wh
 
 \section{Open points}
 \begin{itemize}
-\item \textbf{rms radius.} For $N\neq Z$ three versions of the all-nucleon LCA radius (\texttt{rms\_calc}: LCA, LCA2, LCA3) differ at the $10^{-3}$ level. Which one is the definition is not decided. The proton and neutron parts are checked against the $r^2$ moment of the Wigner distribution.
+\item \textbf{rms radius.} For $N\neq Z$ three versions of the all-nucleon LCA radius (\texttt{rms\_calc}: LCA, LCA2, LCA3) differ by up to $4\times10^{-3}$\,fm. LCA (proton and neutron norms separately) is the definition, the others are kept for comparison, see Sec.~\ref{sec:rms_variants}. The proton and neutron parts are checked against the $r^2$ moment of the Wigner distribution.
 \item \textbf{Kinetic energy.} The operator (\texttt{kinenergy\_iso\_ob}) is validated against $n(k)$, but the $k$ grid of the drivers (0--4.9 fm$^{-1}$) is too short to get $T$ from $n(k)$, it is about 6\% low for $^4$He.
 \item \textbf{Derivations}: Wigner and rms are in Part I but only partly checked term by term against the code (see the end of each section); the kinetic energy has no derivation in the manual.
 \item \textbf{Obsolete isospin projection.} The end of \texttt{manual.tex} (after \texttt{\textbackslash end\{document\}}) has an old, wrong calculation of the isospin projection with $\vec\tau_1\cdot\vec\tau_2$. It is not in this version. The right one is in Sec.\ ``Isospin projection part''.
