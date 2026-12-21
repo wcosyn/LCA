@@ -49,6 +49,7 @@ locations are recorded in the provenance header. Every driver checks its argumen
 | `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*` for `iso` |
 | `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=legacy\|tree]` | 7 files `wigner_iso_ob2.*` in the cwd |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
+| `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: legacy `<outputdir>/kinenergy_iso.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/kinenergy.dat`) with the `# provenance:` header, plus `kinenergy.<name>.<tag>.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `rms_iso` | `rms_iso [number of nuclei 1-11]` | check against stored radii, printed |
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
