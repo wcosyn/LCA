@@ -163,3 +163,18 @@ See also `docs/LITERATURE.md` for the papers behind the code and where each is i
 
 K&R style with 4 spaces (`astyle --style=kr --indent=spaces=4`); Doxygen comments in the headers; units fm and fm^-1.
 Work happens on branches and pull requests, see `CLAUDE.md` ("Workflow").
+
+## 8. Known issues in older results
+
+Results written before these fixes are slightly off. The code version of an output file is in its `# provenance: code = ...` line
+(`git describe`; files from before the provenance header have none and count as affected); a file is fine if its commit contains the fix
+(`git merge-base --is-ancestor <fix> <commit>`).
+
+| fix (PR, commit) | affects | size |
+|---|---|---|
+| #66, `f2d9919`: `wigner_iso_ob3` passed the radial functions of the interference terms (central-tensor, central-spin-isospin, spin-isospin-tensor) in the wrong order | `obwd` output (`wigner_iso_ob2.*`), all nuclei | for N != Z the np.p / np.n split of the central-spin-isospin column was interchanged (that column is about 1% of the np channels at k = 0, so the np.p and np.n files change by up to 1%); the other cross columns and N = Z change by about 1e-3 of the column |
+| #67, `b207337`: `rms_iso_ob::get_me_corr_left` lacked a factor 2 in the np cross term of the central correlation | `rms_calc`, `rms_iso` (and the rms moment of the Wigner check) for N != Z | proton and neutron radii by up to 3e-3 fm (48Ca; 9Be 1e-3 fm); the all-nucleon radii not at the printed digits; N = Z unchanged |
+| #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
+
+Not affected: `obmd` (momentum distributions, checked against the legacy pair-based code), the norms, the kinetic energy, and any nucleus with N = Z
+for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
