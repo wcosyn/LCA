@@ -1,0 +1,54 @@
+\section{Radial parts of the correlated terms}
+\label{sec:radial}
+This section collects what the code does with the radial integrals of the momentum distribution (and, with the same objects, of the Wigner distribution): the Hankel-type integral $\chi$ of the relative wave function with a correlation function, its expansion in powers, the composite quadrature rule, and the integral over the c.m.\ momentum on the interpolated grid. The angular and isospin parts are in the sections above. It is derived from the code (\texttt{density\_ob\_integrand\_cf}, \texttt{density\_iso\_ob\_integrand3}, \texttt{norm\_laguerre.h}) and checked with \texttt{checks/radial\_checks.py} (numpy/scipy).
+
+\subsection{Functions in the integrals}
+The relative wave functions are $R_{nl}(r)=\nu^{3/4}\,\mathcal{N}_{nl}\,x^{l}e^{-x^2/2}L_n^{l+1/2}(x^2)$ with $x=\sqrt{\nu}\,r$ and (\texttt{ho\_norm})
+\begin{align}
+\mathcal{N}_{nl}=\sqrt{\frac{2\,n!}{\Gamma(n+l+\frac32)}}\, ,\qquad \int r^2R_{nl}^2\mathrm{d}r=1\, .
+\end{align}
+The Laguerre polynomial is expanded in powers (\texttt{laguerre\_coeff}), $L_n^{l+1/2}(y)=\sum_{i=0}^n a_{nl,i}\,y^i$ with
+\begin{align}
+a_{nl,i}=\frac{(-1)^i}{i!}\binom{n+l+\frac12}{n-i}\, .
+\end{align}
+The correlation-function objects (\texttt{density\_ob\_integrand\_cf}, one per function and per one-body momentum $q$) hold a function $f(r)$ of the relative distance $r$ in fm: $f=1$ for the mean field (\texttt{nothing}, the object \texttt{cf0}), $h_c(r)=g_c(r)-1=-\sum_{i=0}^{10}c_ir^i e^{-a r^2}$ for the central correlation (\texttt{min\_central\_fit2\_Hard/VMC}; $c_0=1$ for the hard core, so $g_c(0)=0$), and the fitted tensor and spin-isospin functions $f_t$, $f_s$. The linear terms of the matrix element combine one correlated and one plain function (\texttt{get(cfc, cf0)}), the quadratic ones two correlated functions (\texttt{get(cfc, cfc)}, \texttt{get(cfc, cft)}, \dots), the mean field two plain ones.
+
+\subsection{The integral $\chi$}
+For one wave function $nl$, one correlation function $f$, the order $k$ of the Bessel function with the one-body momentum $q$ and the order $K$ of the one with the c.m.\ momentum $P$ (the manual's Eq.~\eqref{eq:chi} with $p_1\to q$),
+\begin{align}
+\chi_{f,nl}^{kK}(q,P)=\int_0^\infty\mathrm{d}r\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2\,qr)\,j_K(Pr)\, .
+\end{align}
+With $r=x/\sqrt\nu$ and the expansion of $L_n^{l+1/2}$, $\chi$ becomes a sum of dimensionless integrals,
+\begin{align}
+\chi_{f,nl}^{kK}(q,P)&=\frac{\mathcal{N}_{nl}}{\nu^{3/4}}\sum_{i=0}^n a_{nl,i}\;I^{kK}_{l+2i}(P)\, ,\label{eq:rad_chi}\\
+I^{kK}_{m}(P)&=\int_0^\infty\mathrm{d}x\;x^{m+2}\,j_K\!\Big(\frac{xP}{\sqrt\nu}\Big)j_k\!\Big(\frac{x\,q\sqrt2}{\sqrt\nu}\Big)f\Big(\frac{x}{\sqrt\nu}\Big)e^{-x^2/2}\, .
+\end{align}
+Eq.~\eqref{eq:rad_chi} is \texttt{get\_value(k, l, nA, lA, intp)}: \texttt{calculate\_powers} returns $I_m$ for all powers $m=l+2i$ that are still missing (they share the table $j_K(x_jP/\sqrt\nu)$), \texttt{ho\_norm}$/\nu^{3/4}$ is the prefactor. The integrals $I_m$ depend on $(k,K,m,P)$ and $f$ only, not on $n$, so $n_A=0,1,2,\dots$ with the same $l$ reuse them.
+
+\subsection{Quadrature of $I_m$}
+$I_m$ is evaluated on a fixed composite Gauss-Legendre rule on $[0,12]$ (\texttt{integration::cf\_fixed}: panels of width $0.25$, 12 points per panel; $e^{-x^2/2}<10^{-31}$ at $x=12$). The integrand oscillates with the phases $xP/\sqrt\nu$ and $xq\sqrt2/\sqrt\nu$; at $P=8$ fm$^{-1}$ and $\nu=0.35$ fm$^{-2}$ that is about 14 rad per unit $x$, i.e.\ 3.4 rad per panel, which 12 points resolve to rounding. The weights $w_jx_j^2f\,e^{-x_j^2/2}j_k$ and the products with $x_j^{m}$ are tabulated once per $(f,k)$; trailing nodes below \texttt{cf\_tail\_cut}$=10^{-13}$ of the row maximum are dropped (the Bessel functions are bounded by 1, so the omitted part of the dot product is at most that fraction of the largest term). The old adaptive GSL rule is kept as \texttt{calculate\_adaptive} for reference.
+
+\subsection{The c.m.\ integral on the $P$ grid}
+The $P$ integral of Eq.~\eqref{eq:cm_mom_integral} is $\int\mathrm{d}X\,X^{\mathrm{idx}+2}e^{-X^2}\chi_1(X\sqrt\nu)\chi_2(X\sqrt\nu)$ with $\mathrm{idx}=L+L'+2i+2j$ the total power of $P$. The powers come from the expansion of the two c.m.\ functions: \texttt{add()} stores for every key the coefficients
+\begin{align}
+(-1)^{N+N'}\,c^{NL}_i\,c^{N'L'}_j\ \text{at power } L+L'+2i+2j,\qquad c^{NL}_i=\mathcal{N}_{NL}\,a_{NL,i}
+\end{align}
+(\texttt{norm\_laguerre}; the sign is the phase $(-1)^{N+N'}$ of Eq.~\eqref{eq:cm_mom_integral}), multiplied by the isospin/angular weight of the term, so that
+\begin{align}
+\sum_{i,j}(-1)^{N+N'}c_ic_jX^{L+L'+2i+2j}=(-1)^{N+N'}\mathcal{N}_{NL}\mathcal{N}_{N'L'}X^{L+L'}L_N^{L+\frac12}(X^2)L_{N'}^{L'+\frac12}(X^2)\, .
+\end{align}
+The grid is $P_i=i\,h$ with $h=0.1$ fm$^{-1}$; $\chi$ is computed at the grid points only (\texttt{get\_grid}, up to $P=8$ fm$^{-1}$, the radial rule's \texttt{pmax}) and interpolated linearly in between. In the cell $[P_i,P_{i+1}]$, with $t=(P-P_i)/h$, $\chi_1=(1-t)y_i+ty_{i+1}$, $\chi_2=(1-t)z_i+tz_{i+1}$, so
+\begin{align}
+\int\mathrm{d}X\,X^{\mathrm{idx}+2}e^{-X^2}\chi_1\chi_2=\sum_i\Big[A^{(0)}_i\,y_iz_i+A^{(1)}_i\,(y_iz_{i+1}+y_{i+1}z_i)+A^{(2)}_i\,y_{i+1}z_{i+1}\Big]\, ,
+\end{align}
+\begin{align}
+A^{(0)}_i=\int_{\mathrm{cell}}(1-t)^2w\,,\quad A^{(1)}_i=\int_{\mathrm{cell}}t(1-t)w\,,\quad A^{(2)}_i=\int_{\mathrm{cell}}t^2w\,,\qquad w=X^{\mathrm{idx}+2}e^{-X^2}\, .
+\end{align}
+The cell integrals of the smooth weight $w$ are done with a 4-point Gauss-Legendre rule (\texttt{integration::obmd\_fixed}); the coefficients depend on $(\nu,h,\mathrm{idx})$ only and are cached per thread. The result is exact for the interpolated functions up to the rule's error, so the only approximation of the $P$ integral is the linear interpolation of $\chi$. The adaptive version (\texttt{calculate\_adaptive}) integrates the interpolated $\chi$ with GSL qag and is the less accurate reference (the fixed rule changed the outputs by up to $4\cdot10^{-3}$ of the column maximum, the old qag error). For the Wigner distribution the $P$ integral factorises into a left and a right integral, each linear in one $\chi$ (from the same grids), with the weight $X^{\mathrm{idx}+2}e^{-X^2/2}j_q(\sqrt2\,rX)$ that depends on the position $r$; the cell coefficients are then $\int(1-t)w$ and $\int tw$ (\texttt{wigner\_fixed}, same order and \texttt{pmax}), and the results are memoised per $r$ (\texttt{radial\_memo}). The cell check of \texttt{radial\_checks.py} covers the $\chi\chi$ form of the momentum distribution only.
+
+\subsection{What is checked}
+\begin{itemize}
+\item $\int r^2R_{nl}^2=1$, the Laguerre coefficients, Eq.~\eqref{eq:rad_chi} on the composite rule against the direct integral of $\chi$ (adaptive quadrature), the rule against a finer one for $P\le8$ fm$^{-1}$, the cell coefficients against a dense integral of the interpolants, and the power expansion above: \texttt{checks/radial\_checks.py} (agreement $10^{-13}$ to $10^{-14}$; the cell check is limited by its trapezoid reference, $3\cdot10^{-7}$; perturbing the sign of $a_{nl,i}$, the $\sqrt2$ of the $q$ argument, a cell coefficient or the phase is detected).
+\item The same rule changes in the code: \texttt{test\_cf\_quadrature}, \texttt{test\_obmd\_quadrature}, \texttt{test\_wigner\_quadrature}.
+\item The accuracy of the linear interpolation in $P$ itself (step 0.1 fm$^{-1}$) is not covered by these checks.
+\end{itemize}
