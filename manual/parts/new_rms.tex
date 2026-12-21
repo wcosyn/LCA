@@ -42,6 +42,28 @@ and in $3j$ symbols
 \end{multline}
 with $M_{L'}+m=M_L$ and $m_{l_q}-m=m_{l_p}$ (so $M_L-M_{L'}=m_{l_q}-m_{l_p}$).
 
+\subsection{Normalisation variants in \texttt{rms\_calc}}
+\label{sec:rms_variants}
+The operator \texttt{rms\_iso\_ob} returns four channels (pp, nn, p(n), n(p)), each divided by its own norm (mean field plus correlated part of that channel, which contains the pair fraction). The channels add up to $r^2$ in fm$^2$, a single channel is not the radius of that pair type. $\mathrm{x}_c$ is the unnormalised channel contribution (the result times \texttt{norm}), $n_c$ its norm, and $n_{p}=n_{pp}+n_{p(n)}$, $n_{n}=n_{nn}+n_{n(p)}$, $n=n_p+n_n$ (\texttt{IsoMatrixElement::norm\_p, norm\_n, norm}, which carry the pair counts $Z(Z-1)$, $N(N-1)$, $NZ$ over $A(A-1)$). Three all-nucleon radii are built:
+\begin{align}
+r^2_{\rm LCA}  &= \frac{1}{A}\Big[Z\,\frac{x_{pp}+x_{p(n)}}{n_p}+N\,\frac{x_{nn}+x_{n(p)}}{n_n}\Big] \, ,\\
+r^2_{\rm LCA2} &= \frac{\sum_c x_c}{n} \, ,\\
+r^2_{\rm LCA3} &= \sum_c \frac{x_c}{n_c} \, .
+\end{align}
+LCA3 is what \texttt{getValue(6)} returns directly, LCA2 is the normalisation of the pre-\texttt{\_iso\_} code (one global denominator). In LCA3 every isospin channel is normalised with its own norm: the pair fractions carry meaning there, they are fixed by the total pair counts ($Z(Z-1)/2$, $N(N-1)/2$, $NZ$). \textbf{LCA3 is the definition to use} (owner's decision); LCA and LCA2 are kept for comparison. In LCA the proton and neutron parts are normalised on their own (pp and p(n) share one norm), in LCA2 everything is divided by one global norm. For $N=Z$ the three coincide. The proton radius is $\sqrt{(x_{pp}+x_{p(n)})/n_p}$ (p1), the neutron one the same with $n$ (n1); p2/n2 divide by the total norm $n$ and multiply by $A/Z$, $A/N$, p3/n3 (the species radii to use) are $\sum x_c/n_c$ over the proton (neutron) channels times $A/Z$ ($A/N$).
+
+Typical differences (hard-core correlations, \texttt{rms4.txt}, fm):
+\begin{center}
+\begin{tabular}{lcccc}
+ & LCA & LCA2 & LCA3 & IPM\\
+\hline
+$^{9}$Be & 2.2126 & 2.2122 & 2.2139 & 2.3198\\
+$^{27}$Al & 2.9043 & 2.9042 & 2.9066 & 3.0613\\
+$^{48}$Ca & 3.3934 & 3.3899 & 3.3971 & 3.5863
+\end{tabular}
+\end{center}
+so the all-nucleon variants differ by up to $4\times10^{-3}$\,fm ($^{48}$Ca), much less than the correlation effect ($0.1$--$0.2$\,fm). For the separate radii p1 and p3 (n1, n3) agree to $10^{-3}$\,fm, but p2/n2 are off by up to $0.06$\,fm for $^{48}$Ca (proton: p1 3.2689, p2 3.3329, p3 3.2684; neutron: n1 3.4796, n2 3.4301, n3 3.4862), because dividing the species by the total norm assumes equal proton and neutron norms. Do not use p2/n2.
+
 \subsection{What to check}
 \begin{itemize}
 \item The red corrections on $L$ and $M_L$ (marked with a star in the note) are plain $L$, $M_L$ for the bra and $L'$, $M_{L'}$ for the ket, as read here (confirmed by the owner).
