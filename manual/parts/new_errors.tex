@@ -14,14 +14,12 @@ In short:
 The sum over $q$ in (D.37) is incomplete because of this; the code follows the derivation of this manual.
 
 \subsection{Eq.~(C.6)}
-Comparing with an explicit calculation we get $k+1$ arguments in the function where the thesis has $k+3/2$, and an overall factor $2/\sqrt{\pi}$ (item 44 of the \texttt{TODO}). The analytic form of the integral is implemented in \texttt{WavefunctionP::wf\_central\_\{Hard,VMC\}\_p3} (the drivers use the numerical \texttt{wf\_central\_*\_p} instead). It is now checked against a direct numerical integral (\texttt{test\_ho}, $n\le2$, $l\le3$, $|k-l|\le2$, three momenta, hard core and VMC, agreement $10^{-7}$ relative):
-\begin{multline}
-\sqrt{\tfrac{2}{\pi}}\int_0^\infty r^2 j_k(pr)\,R_{nl}(r)\,f_c(r)\,dr
-= -\sqrt{\tfrac{2}{\pi}}\,N_{nl}\sum_{i,\lambda} a_{nli}\,a_\lambda\;
-\frac{\sqrt\pi\,\Gamma(3+2i+k+l+\lambda)}{2^{k+2}\,\Gamma(2k+3)}\\
-\times\; p^k\, e^{-(3+2i+k+l+\lambda)/2}\;{}_1F_1\!\Big(\tfrac{3+2i+k+l+\lambda}{2};\,k+\tfrac32;\,-\tfrac{p^2}{4e}\Big),
-\end{multline}
-with $e=\nu/2+a_c$ the exponent of $R_{nl}\,e^{-a_c r^2}$ and $f_c=-\sum_\lambda a_\lambda r^\lambda e^{-a_c r^2}$. So the second argument of ${}_1F_1$ is $k+3/2$ and the overall factor is $\sqrt{2/\pi}$ as in the code; a test with $k+1$ or with $\sqrt\pi$ instead of $\sqrt{\pi/2}$ in the prefactor fails. The printed equation of the thesis is not available here, so which of its factors differ is as noted before, but the form in the code is verified.
+The printed equation is correct, except that the summation index of the Laguerre sum is called $i$ in the arguments of $\Gamma$ and ${}_1F_1$ and $j$ elsewhere; it should be $j$ everywhere. This was checked in two ways.
+First, an independent derivation: with $\int_0^\infty r^{s} e^{-e r^2} j_k(pr)\,dr=\frac{\sqrt\pi\,p^k\,\Gamma(w)}{2^{k+2}\,e^{w}\,\Gamma(k+\frac32)}\,{}_1F_1(w;k+\tfrac32;-\tfrac{p^2}{4e})$, $w=\frac{s+k+1}{2}$, $e=\frac\nu2+b$, the power of $r$ being $s=2+l+\lambda+2j$, one obtains exactly the printed prefactors $2^{\frac12(2j+l+\lambda-k)}\nu^{-\frac34-\frac\lambda2-\frac k2}(1+2b/\nu)^{-w}$, the ratio $\Gamma(w)/\Gamma(\frac32+k)$, the second argument $\frac32+k$ and $-p^2/(2\nu+4b)$ of the hypergeometric function; the overall $\sqrt{2/\pi}$ of (C.3) is absorbed (the $\sqrt\pi$ of the integral cancels it against the $\sqrt2$ that makes $2^{w}$).
+Second, numerically: \texttt{manual/checks/c6\_checks.py} (mpmath) evaluates the printed (C.6) with $j$ for $i$ and the thesis fit parameters (Table C.1, central) for $n\le2$, $l\le3$, $|k-l|\le2$, two $\nu$ and two momenta, and compares with direct numerical integration of (C.3): agreement to the working precision ($3\times10^{-27}$).
+The earlier note of this point (``we get $k+1$ arguments instead of $k+3/2$ and an overall factor $2/\sqrt\pi$'', item 44 of the old \texttt{TODO}) is therefore not a thesis error: it came from the explicit calculation, not from the printed equation.
+
+The code does not use C.6 in the drivers (they integrate (C.3) numerically, \texttt{WavefunctionP::wf\_central\_*\_p}); the closed form is implemented in \texttt{wf\_central\_\{Hard,VMC\}\_p3} (with \texttt{hiGamma(x)}$=\Gamma(x/2)$), identical to C.6 apart from the sign convention of the fit ($f_c=-\sum a_\lambda r^\lambda e^{-a_cr^2}$), and \texttt{test\_ho} compares it with the numerical integral ($10^{-7}$ relative, mutation-checked).
 
 \subsection{The c.m.\ momentum integral in the code}
 \texttt{density\_ob\_integrand3::add} had a double sum with binomial coefficients and Pochhammer symbols (Eq.~(\ref{eq:cm_mom_integral_code_maarten})) that could not be found in appendix C.2. In the end it is equivalent to the simple form of Eq.~(\ref{eq:cm_mom_integral}), the proof is in the manual, and the code was changed to the short form (30 lines to 10).

@@ -109,7 +109,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #80 | ROADMAP restructured: one consolidated "To do" list (old root `TODO` items merged in, `TODO` and `pending_issues.txt` deleted) placed first, the PR table moved below it as an archive, stale "still to do" notes in the older sections updated |
 | #81 | `TODO #6` settled: the mixed m-signs of the 3j symbols in `density_ob3.cpp` are harmless because each m-dependent (l1 l2 l3) is paired with (l1 l2 l3; 000), which forces l1+l2+l3 even so m -> -m gives +1; `test_threej` checks it for all triples up to l = 10 (and that the flip does change the sign when the sum is odd) |
 | #82 | ROADMAP checklists made consistent: every item of the detail log and sections 1-4 now carries `[x]` / `[~]` / `[ ]`; open leftovers (RecMosh unitarity at E >= 13, `MapWavefunctionP` before `setA`) moved into the To do list |
-| #83 | `TODO #44` settled: the analytic central-correlated momentum-space wave function (`wf_central_*_p3`, thesis Eq. C.6 form, 1F1 with b = k+3/2, factor sqrt(2/pi)) is checked against a numerical integral in `test_ho` (1e-7, mutation-checked); manual updated |
+| #83 | `TODO #44` settled: thesis Eq. C.6 is correct (only the index `i` -> `j` typo; the old k+1 / 2/sqrt(pi) claim was wrong), checked numerically (`manual/checks/c6_checks.py`, 3e-27) and the code's closed form `wf_central_*_p3` against a numerical integral in `test_ho` (1e-7, mutation-checked); manual updated |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

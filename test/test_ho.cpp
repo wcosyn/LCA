@@ -248,7 +248,7 @@ int main() {
     //   sqrt(2/pi) int r^2 j_k(pr) R_nl(r) f_c(r) dr  with f_c = -sum_lambda a_lambda r^lambda exp(-a r^2),
     // is a sum of 1F1((3+2i+k+l+lambda)/2; k+3/2; -p^2/(4 e)) terms (e = nu/2 + a; implemented in wf_central_*_p3, not
     // used by the drivers). Compare with a direct numerical integral: this fixes the argument k + 3/2 of the 1F1 and the
-    // overall factor sqrt(2/pi) (= 1 / sqrt(pi/2)) that the thesis form is said to get wrong.
+    // overall factor sqrt(2/pi) (= 1 / sqrt(pi/2)); the printed thesis form agrees with it (manual/checks/c6_checks.py).
     WavefunctionP::mapwfcentralp_Hard.setA(12, 45., 25.);
     WavefunctionP::mapwfcentralp_VMC.setA(12, 45., 25.);
     for (int hard = 0; hard <= 1; hard++) {
