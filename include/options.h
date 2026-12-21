@@ -17,6 +17,8 @@ namespace options {
 
 /** @brief Central correlation function: standard hard-core (legacy `hard=1`) or VMC (`hard=0`). */
 enum class Central { HardCore, VMC };
+/** @brief Layout of the output files of obmd / obwd: the historical file names, or one directory per run (see output_layout.h). */
+enum class Layout { Legacy, Tree };
 /** @brief Nucleon species an observable refers to; the value is the legacy isospin projection t. */
 enum class Nucleon { Neutron = -1, All = 0, Proton = 1 };
 /** @brief Which pairs of nucleons contribute (Iso = all isospin channels in one pass). */
@@ -45,6 +47,7 @@ struct Settings {
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
     int qmax = 10;                       ///< upper limit of the q sum in the correlated terms (manual, thesis Eq. D.37)
+    Layout layout = Layout::Legacy;      ///< output file naming (only used by the drivers, not part of the physics: not in tag())
 
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
     bool hard() const { return central == Central::HardCore; }
@@ -98,6 +101,15 @@ Correlations parse_correlations(const std::string& s);
  * @throws std::invalid_argument if s is not accepted
  */
 Central parse_central(const std::string& s);
+/**
+ * @brief Parse an output layout.
+ * @param s legacy or tree
+ * @return the enum value
+ * @throws std::invalid_argument if s is not accepted
+ */
+Layout parse_layout(const std::string& s);
+/** @brief Readable name of an output layout ("legacy" or "tree"). @param l the enum value @return static string */
+inline const char* name(Layout l) { return l == Layout::Tree ? "tree" : "legacy"; }
 /**
  * @brief Parse a nucleon type.
  * @param s p|n|all (the legacy numbers 1|-1|0 are not accepted, it was always text)

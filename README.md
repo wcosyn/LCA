@@ -46,8 +46,8 @@ locations are recorded in the provenance header. Every driver checks its argumen
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin]` | 7 files `dens_iso_ob5.*` for `iso` |
-| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...]` | 7 files `wigner_iso_ob2.*` in the cwd |
+| `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*` for `iso` |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=legacy\|tree]` | 7 files `wigner_iso_ob2.*` in the cwd |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `rms_iso` | `rms_iso [number of nuclei 1-11]` | check against stored radii, printed |
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
@@ -74,7 +74,16 @@ Cost: light nuclei (4He, 12C, 16O) take seconds; beyond A ~ 20 the sums over pai
 
 `dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
 `11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
-type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). The file names keep this historical form on purpose.
+type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). This is the default (`layout=legacy`), kept so that existing scripts and results stay valid. It has the drawbacks that `a`, `b` and `qmax` are not in the name (runs differing only in those overwrite each other) and that the channel is a digit code.
+
+**Tree layout** (`layout=tree`, `obmd` iso mode and `obwd`): one directory per run, named by the settings, readable channel names, same file content:
+
+```
+<outputdir>/<name>/<tag>/obmd.<channel>.dat       (obwd: ./<name>/<tag>/obwd.<channel>.dat)
+<outputdir>/<name>/<tag>/obmd.provenance.json
+```
+
+with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q10`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
 Each file starts with `#` comment lines: timestamp, **provenance** (full command line, resolved parameters, git
 commit / branch / clean-or-dirty of the compiled code, build, host, threads), the correlation operators, and the norms
 `# norm(s) = pp nn np_p np_n p n total`. Then columns:
@@ -84,7 +93,7 @@ commit / branch / clean-or-dirty of the compiled code, build, host, threads), th
 - `obwd`: `k`, `r [fm]`, then the same columns. Here `mf` is the **un-normalised** mean field and
   `total = mf/norm + corr` with the channel norm from the header; int d^3r W(k, r) = n(k) (x 4 pi).
 
-`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `<outputdir>/obmd.<name>.<tag>.provenance.json` (`obwd`: `obwd.<name>.<tag>.provenance.json` in the cwd; `<tag>` is e.g. `hardcore_all_a45_b25_q10`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
+`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `<outputdir>/obmd.<name>.<tag>.provenance.json` (tree layout: `obmd.provenance.json` in the run directory) (`obwd`: `obwd.<name>.<tag>.provenance.json` in the cwd; `<tag>` is e.g. `hardcore_all_a45_b25_q10`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
 Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-1) + (-11).n`, `00 = 00.p + 00.n`.
 
 ## 3. Layout

@@ -84,6 +84,27 @@ class TestRun(unittest.TestCase):
             self.assertEqual(pw["parameters"]["A"], "4")
             self.assertIn("obwd", pw["command"])
 
+    def test_tree_layout(self):
+        # same numbers as the legacy layout, in <name>/<tag>/obmd.<channel>.dat, with the settings read from the directory
+        with lca.Runner() as r:
+            # Li7 (N != Z): np_p and np_n differ, so a swapped channel order would show
+            leg = r.obmd(7, 3, "Li7", "vmc", qmax=6)
+            tree = r.obmd(7, 3, "Li7", "vmc", qmax=6, layout="tree")
+            self.assertEqual(sorted(leg), sorted(tree))
+            self.assertEqual(sorted(tree), sorted(lca.CHANNELS))
+            for ch in lca.CHANNELS:
+                for col in ("mf", "corr", "total"):
+                    np.testing.assert_allclose(getattr(tree[ch], col), getattr(leg[ch], col), rtol=1e-9, atol=1e-12)
+            m = tree["np_p"].meta
+            self.assertEqual((m["kind"], m["channel"], m["name"], m["tag"]), ("obmd", "np_p", "Li7", "vmc_all_a45_b25_q6"))
+            self.assertTrue(not m["hard"] and m["qmax"] == 6 and m["central"] and m["tensor"] and m["spinisospin"])
+            self.assertEqual(tree["np_p"].provenance["output layout"], "tree")
+            pj = lca.read_provenance_json(os.path.join(os.path.dirname(tree["pp"].path), "obmd"))
+            self.assertEqual(pj["parameters"]["output layout"], "tree")
+            w = r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central", layout="tree")
+            self.assertEqual(sorted(w), sorted(lca.CHANNELS))
+            self.assertEqual(w["all"].meta["tag"], "hardcore_c_a45_b25_q6")
+
     def test_obmd_records_integration_settings(self):
         with lca.Runner(threads=2) as r:
             a = r.obmd(4, 2, "He4", "hardcore")["all"]

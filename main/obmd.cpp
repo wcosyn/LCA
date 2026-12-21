@@ -17,6 +17,7 @@
 #include "threej.h"
 #include "cliargs.h"
 #include "provenance.h"
+#include "output_layout.h"
 
 
 
@@ -64,16 +65,18 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const options:
      * note that this equation is incorrect/incomplete, see manual
      */
     double mf,corr;
-    dob3.write(outputdir,name,mf,corr,-1,-1,-1,-1,s.hard()); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
+    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, name, s), mf, corr);
+    else dob3.write(outputdir,name,mf,corr,-1,-1,-1,-1,s.hard()); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
 }
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
     lca::logger::init(argc, argv);
-    const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin]\n"
+    const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
-        "        correlations other than all are only implemented for the iso mode)";
+        "        correlations other than all and layout=tree are only implemented for the iso mode;\n"
+        "        layout=tree writes <outputdir>/<name>/<settings>/obmd.<channel>.dat, see include/output_layout.h)";
     int A, Z, nucl; bool hard; double a, b; cli::RunOptions run; options::Central central;
     std::string isospin, pairs, nucl_name, outputdir;
     try {
@@ -90,6 +93,7 @@ int main(int argc,char* argv[]){
         outputdir = argv[7];
         run = cli::parse_run_options(argv, 8, argc); run.central = central; a = run.a; b = run.b;
         if (pairs != "iso" && !(run.corr.central && run.corr.tensor && run.corr.spinisospin)) throw cli::Error("correlations= is only implemented for the iso mode");
+        if (pairs != "iso" && run.layout == options::Layout::Tree) throw cli::Error("layout=tree is only implemented for the iso mode");
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
@@ -186,7 +190,7 @@ int main(int argc,char* argv[]){
     else if(!pairs.compare("iso")){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob(nucl_name,outputdir,&nuc,run);
-        provenance::write_json(outputdir + "/obmd." + nucl_name + "." + run.tag());
+        provenance::write_json(layout::json_stem("obmd", outputdir, nucl_name, run));
         lca::logger::info() << "[obmd] momentum distributions of " << nucl_name << " written to " << outputdir << std::endl;
     }
 }

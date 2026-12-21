@@ -4,6 +4,7 @@ set( SRC
 	density_iso_ob3.cpp
 	provenance.cpp
 	options.cpp
+	output_layout.cpp
 	density_ob_integrand3.cpp
 	density_iso_ob_integrand3.cpp
 	density_ob_integrand_cf.cpp

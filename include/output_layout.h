@@ -1,0 +1,66 @@
+#ifndef OUTPUT_LAYOUT_H
+#define OUTPUT_LAYOUT_H
+/**
+ * @file output_layout.h
+ * @brief File names of the drivers' output.
+ *
+ * Legacy layout (default, what all older results use): everything in the output directory, the settings encoded in the file
+ * name (`dens_iso_ob5.hard1.nu0.3412.00.111.He4.-1-1-1-1`, `wigner_iso_ob2....`), see density_iso_ob3::write.
+ *
+ * Tree layout (`layout=tree`): one directory per run, named by the settings, and readable file names for the channels
+ * @code
+ * <outdir>/<name>/<tag>/obmd.<channel>.dat        e.g. He4/hardcore_all_a45_b25_q10/obmd.np_p.dat
+ * <outdir>/<name>/<tag>/obwd.<channel>.dat
+ * <outdir>/<name>/<tag>/obmd.provenance.json      (obwd.provenance.json)
+ * @endcode
+ * with `<tag>` = options::Settings::tag() and `<channel>` one of channels() (pp, nn, np_p, np_n, all_p, all_n, all; the
+ * same names as `lca.CHANNELS` in the Python wrapper). A run restricted to one pair of shells (nA, lA, nB, lB != -1) gets
+ * `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. The content of the files is the same in both layouts.
+ */
+#include "options.h"
+#include <string>
+#include <vector>
+
+namespace layout {
+
+/** @brief The seven channel names in the order of the files written by density_iso_ob3 / wigner_iso_ob3: pp, nn, np_p, np_n, all_p, all_n, all. @return the names */
+const std::vector<std::string>& channels();
+
+/**
+ * @brief Directory of a run in the tree layout, `<outdir>/<name>/<tag>`; created (with the parents) if it does not exist.
+ * @param outdir top output directory
+ * @param name nucleus name
+ * @param s run settings
+ * @return the directory path
+ * @throws std::runtime_error if it cannot be created
+ */
+std::string run_dir(const std::string& outdir, const std::string& name, const options::Settings& s);
+
+/**
+ * @brief The seven output file names of a run in the tree layout (the directory is created).
+ * @param program "obmd" or "obwd"
+ * @param outdir top output directory
+ * @param name nucleus name
+ * @param s run settings
+ * @param nA shell quantum numbers of the pair restriction (-1: all)
+ * @param lA see nA
+ * @param nB see nA
+ * @param lB see nA
+ * @return the file names, in the order of channels()
+ */
+std::vector<std::string> tree_files(const std::string& program, const std::string& outdir, const std::string& name, const options::Settings& s,
+                                    int nA = -1, int lA = -1, int nB = -1, int lB = -1);
+
+/**
+ * @brief Path stem of the JSON provenance file of a run: `<run_dir>/<program>` in the tree layout (the writer appends .provenance.json),
+ * `<outdir>/<program>.<name>.<tag>` in the legacy layout.
+ * @param program "obmd" or "obwd"
+ * @param outdir top output directory
+ * @param name nucleus name
+ * @param s run settings
+ * @return the stem
+ */
+std::string json_stem(const std::string& program, const std::string& outdir, const std::string& name, const options::Settings& s);
+
+}
+#endif

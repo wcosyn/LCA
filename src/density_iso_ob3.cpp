@@ -70,13 +70,19 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
     filenamen << ".n";
     
 
-    ofstream filepp( filenamepp.str().c_str() );
-    ofstream filenn( filenamenn.str().c_str() );
-    ofstream filenpp( filenamenpp.str().c_str() );
-    ofstream filenpn( filenamenpn.str().c_str() );
-    ofstream filep( filenamep.str().c_str() );
-    ofstream filen( filenamen.str().c_str() );
-    ofstream fileall( filenameall.str().c_str() );
+    std::vector<std::string> fn = {filenamepp.str(), filenamenn.str(), filenamenpp.str(), filenamenpn.str(), filenamep.str(), filenamen.str(), filenameall.str()};
+    write_files(fn, intmf, intcorr, nA, lA, nB, lB);
+}
+
+void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& intmf, double& intcorr, int nA, int lA, int nB, int lB)
+{
+    ofstream filepp( fn[0].c_str() );
+    ofstream filenn( fn[1].c_str() );
+    ofstream filenpp( fn[2].c_str() );
+    ofstream filenpn( fn[3].c_str() );
+    ofstream filep( fn[4].c_str() );
+    ofstream filen( fn[5].c_str() );
+    ofstream fileall( fn[6].c_str() );
     ofstream* files[7]={&filepp,&filenn,&filenpp,&filenpn,&filep,&filen,&fileall};
 
     time_t now = time(0);

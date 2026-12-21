@@ -43,6 +43,12 @@ Central parse_central(const std::string& s) {
     throw std::invalid_argument("'" + s + "' is not one of hardcore|hard|1 (standard) or vmc|soft|0 (VMC)");
 }
 
+Layout parse_layout(const std::string& s) {
+    if (s == "legacy") return Layout::Legacy;
+    if (s == "tree") return Layout::Tree;
+    throw std::invalid_argument("'" + s + "' is not one of legacy|tree");
+}
+
 Nucleon parse_nucleon(const std::string& s) {
     if (s == "p") return Nucleon::Proton;
     if (s == "n") return Nucleon::Neutron;

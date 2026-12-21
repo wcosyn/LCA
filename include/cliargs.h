@@ -132,6 +132,16 @@ inline options::Central parse_central(const std::string& s, const std::string& w
     try { return options::parse_central(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
 }
 /**
+ * @brief Parse an output layout with a CLI error.
+ * @param s legacy|tree
+ * @param what name of the argument for the error message
+ * @return the layout
+ * @throws Error if not accepted
+ */
+inline options::Layout parse_layout(const std::string& s, const std::string& what = "layout") {
+    try { return options::parse_layout(s); } catch (std::invalid_argument& e) { throw Error(what + ": " + e.what()); }
+}
+/**
  * @brief Parse the correlations= option ("all" or a comma separated subset of central,tensor,spinisospin).
  * @param s token to parse
  * @param what name of the argument, used in the error message
@@ -162,17 +172,18 @@ inline RunOptions parse_run_options(char** argv, int first, int argc) {
     if (first >= argc) return r;
     std::string t = argv[first];
     if (t.find('=') == std::string::npos) { // legacy: a b
-        if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=)");
+        if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=, layout=)");
         r.a = parse_double(argv[first], "a", 1e-6, 1e3);
         r.b = parse_double(argv[first + 1], "b", 0., 1e3);
         return r;
     }
-    const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, {"a", "b", "qmax", "correlations"});
+    const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, {"a", "b", "qmax", "correlations", "layout"});
     std::map<std::string, std::string>::const_iterator it;
     if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
     if ((it = m.find("b")) != m.end()) r.b = parse_double(it->second, "b", 0., 1e3);
     if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
     if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
+    if ((it = m.find("layout")) != m.end()) r.layout = parse_layout(it->second);
     return r;
 }
 

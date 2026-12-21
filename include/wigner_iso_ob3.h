@@ -8,6 +8,7 @@
 #include "isomatrixelement.h"
 
 #include <string>
+#include <vector>
 
 /**
  * \brief calculates the one-nucleon wigner distribution w_1(p,r), outputs all relevant isospin combinations at once
@@ -63,6 +64,18 @@ public:
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      */
     void write( const std::string& outputdir , const std::string& name, double& intmf, double& intcorr, int nA= -1, int lA=-1, int nB=-1, int lB=-1);
+
+    /**
+     * @brief Same as write(), to explicitly given file names (the layouts of output_layout.h).
+     * @param files the seven output files in the order pp, nn, np_p, np_n, all_p, all_n, all (layout::channels())
+     * @param intmf mean-field integral (output)
+     * @param intcorr correlated integral (output)
+     * @param nA shell quantum numbers of the pair restriction, -1 for all (also nB, lA, lB)
+     * @param lA see nA
+     * @param nB see nA
+     * @param lB see nA
+     */
+    void write_files( const std::vector<std::string>& files, double& intmf, double& intcorr, int nA= -1, int lA=-1, int nB=-1, int lB=-1);
     /**
      * @brief returns the factor arising from a one-body operator acting on a coupled state
      * @param a the power in \f$ i^{a}[ 1 - (-1)^{a} ] \f$

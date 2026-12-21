@@ -43,6 +43,7 @@ void set_settings(const options::Settings& s) {
     set("correlations", options::describe(s.corr, options::name(s.central)));
     set("a", s.a); set("b", s.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     set("qmax", s.qmax);
+    set("output layout", options::name(s.layout));
 }
 
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }

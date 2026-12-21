@@ -31,10 +31,37 @@ _NAME_RE = re.compile(
     r"\.(?P<pairs>11|-1-1|-11|00)\.(?P<flags>\d{3})\.(?P<name>.+?)\.-1-1-1-1(?:\.(?P<nucleon>[pn]))?(?:_sorted)?$")
 
 
+#: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
+_TREE_RE = re.compile(r"^(?P<kind>obmd|obwd)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?:\.shell(?P<shell>-?\d+_-?\d+_-?\d+_-?\d+))?\.dat$")
+_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+)_q(?P<qmax>\d+)$")
+
+
+def parse_tag(tag):
+    """Settings encoded in the directory name ``<central>_<correlations>_a<a>_b<b>_q<qmax>`` of the tree layout
+    (``options::Settings::tag()``): dict with hard, central, tensor, spinisospin, a, b, qmax."""
+    m = _TAG_RE.match(tag)
+    if not m:
+        raise ValueError("not a settings tag: %s" % tag)
+    d = m.groupdict()
+    corr = {"all": "cts", "none": ""}.get(d["corr"], d["corr"])
+    return {"hard": d["central"] == "hardcore", "central": "c" in corr, "tensor": "t" in corr, "spinisospin": "s" in corr,
+            "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"])}
+
+
 def parse_filename(path):
     """Metadata encoded in an output file name: kind, hard (None for old files), nu, pairs, flags, name, nucleon.
 
-    ``channel`` combines pairs and nucleon suffix into one of CHANNELS."""
+    ``channel`` combines pairs and nucleon suffix into one of CHANNELS. For a file of the tree layout
+    (``<name>/<tag>/obmd.<channel>.dat``) the nucleus name and the settings come from the directories (keys ``name``, ``tag``,
+    ``hard``, ``central``, ``tensor``, ``spinisospin``, ``a``, ``b``, ``qmax``; no ``nu``)."""
+    t = _TREE_RE.match(os.path.basename(path))
+    if t:
+        d = t.groupdict()
+        parent = os.path.dirname(os.path.abspath(path))
+        d["tag"] = os.path.basename(parent)
+        d["name"] = os.path.basename(os.path.dirname(parent))
+        d.update(parse_tag(d["tag"]))
+        return d
     m = _NAME_RE.match(os.path.basename(path))
     if not m:
         raise ValueError("not an LCA output file name: %s" % path)
@@ -244,18 +271,29 @@ def read_rms(path):
 def load_channels(directory, kind="dens", name=None):
     """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
 
-    ``kind`` is ``"dens"`` or ``"wigner"``; ``name`` restricts to one nucleus name."""
+    ``kind`` is ``"dens"`` or ``"wigner"``; ``name`` restricts to one nucleus name. ``directory`` is the output directory of the
+    legacy layout or a run directory ``<name>/<tag>`` of the tree layout (see ``find_run``)."""
     prefix = "dens_iso_ob" if kind == "dens" else "wigner_iso_ob"
+    tree_prefix = "obmd." if kind == "dens" else "obwd."
     reader = read_distribution if kind == "dens" else read_wigner
     res = {}
     for fn in sorted(os.listdir(directory)):
-        if not fn.startswith(prefix):
+        if not (fn.startswith(prefix) or (fn.startswith(tree_prefix) and fn.endswith(".dat"))):
             continue
         try:
-            meta = parse_filename(fn)
+            meta = parse_filename(os.path.join(directory, fn))
         except ValueError:
             continue
         if name is not None and meta["name"] != name:
             continue
         res[meta["channel"]] = reader(os.path.join(directory, fn))
     return res
+
+
+def find_run(outdir, name, tag=None):
+    """Run directory ``<outdir>/<name>/<tag>`` of the tree layout (``layout=tree``). Without ``tag`` the directory must be unique."""
+    base = os.path.join(outdir, name)
+    tags = sorted(d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))) if tag is None else [tag]
+    if len(tags) != 1:
+        raise ValueError("%s: expected one run directory, found %s" % (base, tags))
+    return os.path.join(base, tags[0])
