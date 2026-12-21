@@ -1,6 +1,7 @@
 #ifndef DENS_OB_INT_CF_H
 #define DENS_OB_INT_CF_H
 #include "flat_key_map.h"
+#include "radial_memo.h"
 #include <deque>
 #include "correlation_functions.h"
 
@@ -81,6 +82,24 @@ public:
     const std::vector<double>& get_grid( int k, int l, int nA, int lA );
     /// @return number of grid points of the P grid (P = i*get_pstep(), i < grid_size())
     int grid_size() const { return max; }
+    /**
+     * @brief Memo of the radial integrals that were computed from this object's grids at the current r (see wigner_iso_ob_integrand3::get).
+     *
+     * The table is emptied when r, nu or the radial rule differ from the previous call, so the values of one r are shared by all the
+     * integrals and integrand objects that use this correlation-function object. Not thread safe (like the object itself).
+     * @param r_dimless [] r sqrt(nu)
+     * @param nu [fm^-2] HO parameter
+     * @param pmax cutoff of the radial rule
+     * @param order order of the radial rule
+     * @return the table
+     */
+    lca::RadialMemo& radial_memo( double r_dimless, double nu, double pmax, int order ) {
+        if( !memo_valid || r_dimless != memo_r || nu != memo_nu || pmax != memo_pmax || order != memo_order ) {
+            memo.reset();
+            memo_r= r_dimless; memo_nu= nu; memo_pmax= pmax; memo_order= order; memo_valid= true;
+        }
+        return memo;
+    }
     /// @return [fm^-1] step of the P grid
     double get_pstep() const { return pstep; }
 
@@ -154,6 +173,10 @@ private:
     std::vector<double> nodes;
     /// Quadrature weights of the fixed rule
     std::vector<double> weights;
+    lca::RadialMemo memo; ///< see radial_memo()
+    bool memo_valid = false; ///< memo has been set up for (memo_r, memo_nu, memo_pmax, memo_order)
+    double memo_r = 0., memo_nu = 0., memo_pmax = 0.; ///< arguments the memo is valid for
+    int memo_order = 0; ///< see memo_r
     /// cached grid tables of get_grid(), key (k, l, nA, lA) packed
     lca::FlatKeyMap<size_t> grid_index; ///< key (k, l, nA, lA) packed -> index into grid_store
     std::deque< std::vector<double> > grid_store; ///< the tables (a deque: references stay valid when more are added)

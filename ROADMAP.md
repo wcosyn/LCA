@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #89 (#90 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #90 (#91 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -15,7 +15,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Output from before the fixes is slightly off (README section 8): Wigner files of N != Z nuclei before #66 (np.p / np.n split), rms for N != Z before #67. Regenerate 9Be, 27Al, 48Ca, 56Fe into a scratch dir for the owner to swap into `~/Calculations/Momdistr/results` (never write there directly).
 - Make `layout=tree` the default once existing results are migrated.
 - Retire the legacy code (`mainop.cpp`, `mainwswf.cpp`, non-iso operator classes, `density_ob3`, `rms_ob`, `kinenergy_ob`) and the Woods-Saxon side branch: ask first; some tests still use the legacy classes as cross-checks.
-- The `kinenergy` drivers' k grid stays as is on purpose (do not extend or make configurable).
+- The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
 - `RecMosh` brackets lose unitarity (deviations 0.004-0.15) for pair energies E >= 13: never reached by real nuclei (208Pb pairs have E <= 12), but guard or document it; `RecMosh` ignores its path argument once a bracket is cached in memory (static map keyed on the quantum numbers).
@@ -35,7 +35,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
-- 208Pb still takes minutes (pair setup alone ~140 s with an empty Moshinsky cache). 40Ca profile (1 thread): `lca::dot` 32%, 3j lookups, `get`; candidates: tabulate the (kB l k) / (kA la k) factors per (kA, kB, l, la, k, MS) outside the m_q loop; the same hoisting in the legacy classes; thread scaling of the k loop (50 points, dynamic,1).
+- 208Pb still takes minutes (pair setup alone ~140 s with an empty Moshinsky cache). The `obwd` hot loop was cut by 38% in #91 (radial-integral memo); what is left in the 40Ca `obwd` profile (1 thread): `wigner_iso_ob_integrand3::get` 23%, `get_grid` 11%, `get_me_corr_both` 10%, `dot` 10%. Ideas not done: the same memo idea for `obmd` (`density_iso_ob_integrand3::get` is one integral per k over both grids, no factorisation, small share of the `obmd` time), a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking), hoisting in the legacy classes (they are to be retired), thread scaling of the k loop (50 points, dynamic,1).
 
 **F. Infrastructure**
 - Docker/CI: pin compiler and GSL versions, record the image digest in the provenance, Apptainer/Singularity recipe, publish the image, Python in the image once bindings exist.
@@ -115,6 +115,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #88 | code health: `setHard`/`nunorm` removed (`rms_calc`, `fitcode`, tests build operators from `Settings`); `get_shell_max` table lookup (throws beyond 126); one `speedy::interpolate`; clang-tidy fixes (nullptr, unused using, make_unique); `fitcode` integer-division finding documented; tests unchanged (`test_shell` +1 check) |
 | #89 | Python wrapper: `read_kinenergy` / `Runner.kinenergy` (`KinEnergy`), `read_pairs` / `Runner.pairs` (`Pairs`); reader tests on inline files, driver tests pin 4He kinetic energy and the 9Be pair counts |
 | #90 | shared driver layer: `include/driver.h` (`parse_nucleus`, `pair_weights`, `total_norm`, `make_nucleus`, `record_run`) used by `obmd`, `obwd`, `kinenergy`, `rms_iso`, `rms_calc`, `normob_iso`; `--key=value` options; `test_driver`, `test_options` extended; outputs unchanged (obwd 3H checked bit-identical) |
+| #91 | performance: memo of the radial integrals per r (`density_ob_integrand_cf::radial_memo`, `lca::RadialMemo`) and scalar accumulation in `wigner_iso_ob_integrand3::get`: 40Ca `obwd` 1 thread 24 -> 15 s, output unchanged at the printed digits; `test_radial_memo` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

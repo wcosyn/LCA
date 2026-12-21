@@ -144,13 +144,23 @@ void wigner_iso_ob_integrand3::merge()
     merged= true;
 }
 
+namespace {
+/// Key of one radial integral in the memo: n, l (wave function), la (correlation order k of the grid), k, q, index (power), 8 bits each
+inline uint64_t memo_key( int n, int l, int la, int k, int q, size_t index ) {
+    return ((((( (uint64_t)n*256 + (uint64_t)l )*256 + (uint64_t)la )*256 + (uint64_t)k )*256 + (uint64_t)q )*65536 + (uint64_t)index);
+}
+}
+
 IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
 {
 
-    IsoMatrixElement sum(0.,0.,0.,0.);
+    double s_pp= 0., s_nn= 0., s_np_p= 0., s_np_n= 0.;
     merge();
     const double r_dimless= r*sqrt(nu);
     const double nu32= pow(sqrt(nu),3.);
+    // radial integrals shared between keys (and between the integrand objects at this r) through the memo of the correlation-function object
+    lca::RadialMemo& memo1= doic1.radial_memo( r_dimless, nu, integration::wigner_fixed.pmax, integration::wigner_fixed.order );
+    lca::RadialMemo& memo2= doic2.radial_memo( r_dimless, nu, integration::wigner_fixed.pmax, integration::wigner_fixed.order );
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
         const doi3_struct& integral= it->value;
         // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
@@ -164,17 +174,32 @@ IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integ
         for( std::vector<Nonzero>::const_iterator nz = integral.nonzero.begin(); nz != integral.nonzero.end(); ++nz ) {
             const size_t i= nz->i, j= nz->j;
             if( !left_done[i] ) {
-                left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
+                const uint64_t mkey= memo_key( integral.n2, integral.l2, integral.k2, integral.k, integral.q, i );
+                const double* hit= memo1.find( mkey );
+                if( hit ) {
+                    left[i]= *hit;
+                } else {
+                    left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
+                    memo1.insert( mkey, left[i] );
+                }
                 left_done[i]= 1;
             }
             if( !right_done[j] ) {
-                right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
+                const uint64_t mkey= memo_key( integral.n1, integral.l1, integral.k1, integral.k, integral.q, j );
+                const double* hit= memo2.find( mkey );
+                if( hit ) {
+                    right[j]= *hit;
+                } else {
+                    right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
+                    memo2.insert( mkey, right[j] );
+                }
                 right_done[j]= 1;
             }
-            sum+= nz->val*(left[i]*right[j]*nu32); //[]
+            const double w= left[i]*right[j]*nu32; //[]
+            s_pp+= nz->val.pp_res*w; s_nn+= nz->val.nn_res*w; s_np_p+= nz->val.np_p_res*w; s_np_n+= nz->val.np_n_res*w; // same sums as IsoMatrixElement::operator+=, without the temporaries
         }
     }
-    return sum;//[]
+    return IsoMatrixElement( s_pp, s_nn, s_np_p, s_np_n );//[]
 }
 
 namespace integration {
