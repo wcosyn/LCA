@@ -40,6 +40,14 @@ int main() {
         cli::RunOptions r = cli::parse_run_options(argv, 1, 4);
         CHECK(r.qmax == 7 && r.a == 40.5 && r.b == 25. && r.corr.central && r.corr.tensor && !r.corr.spinisospin);
     }
+    { // --key=value is the same as key=value, also mixed
+        char* argv[] = {(char*)"x", (char*)"--qmax=7", (char*)"correlations=central", (char*)"--layout=tree", (char*)"--a=40.5"};
+        cli::RunOptions r = cli::parse_run_options(argv, 1, 5);
+        CHECK(r.qmax == 7 && r.a == 40.5 && r.corr.central && !r.corr.tensor && r.layout == options::Layout::Tree);
+    }
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"--qmax=7", (char*)"qmax=8"}; cli::parse_run_options(v, 1, 3); }));  // duplicate across forms
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"--foo=1"}; cli::parse_run_options(v, 1, 2); }));                    // unknown
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"--"}; cli::parse_run_options(v, 1, 2); }));                          // no key
     { // defaults
         char* argv[] = {(char*)"x"};
         cli::RunOptions r = cli::parse_run_options(argv, 1, 1);

@@ -44,6 +44,8 @@ locations are recorded in the provenance header. Every driver checks its argumen
 
 **Console output:** the library is quiet by default except for short result summaries. `-v` / `--verbose` (anywhere on the command line) also prints the internal progress messages, `-q` / `--quiet` suppresses all library messages; `LCA_VERBOSE=0|1|2` sets the default (a flag wins). Errors and warnings (stderr) and the drivers' own result tables are not affected. In library code use `lca::logger::info()` (summaries) and `lca::logger::debug()` (progress / internal state) from `include/log.h` instead of `std::cout`.
 
+The optional `key=value` parameters can also be written `--key=value` (`--a=40 --layout=tree`).
+
 | driver | usage | output |
 |---|---|---|
 | `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*` for `iso` |

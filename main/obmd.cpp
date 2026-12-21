@@ -18,6 +18,7 @@
 #include "cliargs.h"
 #include "provenance.h"
 #include "output_layout.h"
+#include "driver.h"
 
 
 
@@ -52,13 +53,7 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const options:
     // NucleusNN  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
 
     // NucleusIso nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
-    int N=nuc->getA()-nuc->getZ();
-    norm_iso_ob no(nuc,IsoMatrixElement((nuc->getZ()>1? double(nuc->getZ())*(nuc->getZ()-1)/(nuc->getA()*(nuc->getA()-1)):1),(N>1? double(N)*(N-1)/(nuc->getA()*(nuc->getA()-1)):1),
-            double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),s);
-    norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-    IsoMatrixElement norm_mf  = no.sum_me_coefs( &nob );
-    IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
-    IsoMatrixElement norm_all = norm_mf+norm_corr;
+    IsoMatrixElement norm_all = driver::total_norm(*nuc, s); // mean field + correlated norm per isospin channel
 
     density_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings
     /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
@@ -78,13 +73,12 @@ int main(int argc,char* argv[]){
         "        correlations other than all and layout=tree are only implemented for the iso mode;\n"
         "        layout=tree writes <outputdir>/<name>/<settings>/obmd.<channel>.dat, see include/output_layout.h)";
     int A, Z, nucl; cli::RunOptions run; options::Central central;
+    driver::NucleusSpec spec;
     std::string isospin, pairs, nucl_name, outputdir;
     try {
         cli::check_argc(argc, 7, 11);
-        A = cli::parse_int(argv[1], "A", 1, 300);
-        Z = cli::parse_int(argv[2], "Z", 0, 300);
-        cli::check_nucleus(A, Z);
-        nucl_name = cli::check_name(argv[3]);
+        spec = driver::parse_nucleus(argv, 1);
+        A = spec.A; Z = spec.Z; nucl_name = spec.name;
         isospin = argv[4];
         nucl = cli::parse_choice(isospin, "nucleon type (4th argument)", {"n", "all", "p"}) - 1; // p=1, all=0, n=-1
         pairs = argv[5];
@@ -99,9 +93,8 @@ int main(int argc,char* argv[]){
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
     paths::setup();
-    provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
+    driver::record_run(spec, run);
     provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
-    provenance::set_settings(run);
     provenance::set("radial integral", integration::describe(integration::obmd_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
     provenance::set("output directory", outputdir);

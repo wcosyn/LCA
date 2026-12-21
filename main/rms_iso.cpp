@@ -8,6 +8,7 @@
 #include "rms_iso_ob.h"
 
 #include "isomatrixelement.h"
+#include "driver.h"
 
 
 int main(int argc,char* argv[]){
@@ -38,8 +39,7 @@ int main(int argc,char* argv[]){
 
     for(int i=0;i<limit;i++){
         NucleusIso nuc( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
-        int N=A[i]-Z[i];
-        norm_iso_ob no( &nuc, IsoMatrixElement((Z[i]>1?double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)):1),(N>1?double(N)*(N-1)/(A[i]*(A[i]-1)):1),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1))), 45.,25., true, true, true, true );
+        norm_iso_ob no( &nuc, driver::pair_weights(A[i],Z[i]), 45.,25., true, true, true, true );
         norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
         IsoMatrixElement norm_mf= no.sum_me_coefs( &nob );
         IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
