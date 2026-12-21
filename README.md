@@ -1,6 +1,6 @@
 # LCA: Low-order Correlation Operator Approach
 
-C++11 code that computes nuclear short-range-correlation observables of closed- and open-shell nuclei in the
+C++17 code that computes nuclear short-range-correlation observables of closed- and open-shell nuclei in the
 **Low-order Correlation Operator Approach**: a harmonic-oscillator (HO) mean field dressed with central, tensor and
 spin-isospin correlation operators, expanded to low order. Per isospin channel (pp, nn, np; protons, neutrons, all) it gives
 
@@ -14,7 +14,7 @@ classes are the current version: all isospin combinations come out of a single p
 
 ## 1. Build
 
-Requirements: a C++11 compiler with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
+Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
 
 ```
 mkdir -p build results && cd build

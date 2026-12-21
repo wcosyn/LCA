@@ -18,7 +18,8 @@
 #include <cstdlib>
 #include <cerrno>
 #include <cmath>
-#include <sys/stat.h>
+#include <filesystem>
+#include <system_error>
 #include <map>
 #include "options.h"
 
@@ -216,8 +217,8 @@ inline std::string check_name(const std::string& s, const std::string& what = "n
  * @return true if p exists and is a directory
  */
 inline bool dir_exists(const std::string& p) {
-    struct stat st;
-    return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+    std::error_code ec;
+    return std::filesystem::is_directory(p, ec);
 }
 
 /**

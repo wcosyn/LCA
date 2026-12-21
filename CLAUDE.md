@@ -4,7 +4,7 @@ Guidance for working in this repo. See also `claude_initial.txt` (the owner's or
 
 ## What this is
 
-C++11 code for the **Low-order Correlation Operator Approach (LCA)** to nuclear short-range correlations. It computes, for closed/open-shell nuclei with a harmonic-oscillator (HO) mean field plus central/tensor/spin-isospin correlation operators:
+C++17 code for the **Low-order Correlation Operator Approach (LCA)** to nuclear short-range correlations. It computes, for closed/open-shell nuclei with a harmonic-oscillator (HO) mean field plus central/tensor/spin-isospin correlation operators:
 
 - one-body momentum distributions (`obmd`) and Wigner distributions (`obwd`), also per isospin (p, n, all; and per pair type pp/nn/np)
 - norms (`normob*`, `normtb`), rms radii (`rms*`), kinetic energy, pair counting (`pairs`)

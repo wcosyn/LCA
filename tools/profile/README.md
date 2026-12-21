@@ -7,8 +7,8 @@ OpenMP regions; on a machine where none of them works use the self-sampling prof
 cd <scratch dir>
 SRC=<repo>
 ls $SRC/src/*.cpp | grep -v /main > srcs.txt; echo $SRC/main/obmd.cpp >> srcs.txt; echo $SRC/build/nmd_gitversion.cpp >> srcs.txt
-cat srcs.txt | xargs -P8 -I{} sh -c 'g++ -O2 -g -fopenmp -march=native -std=c++11 -I'$SRC'/include -c {} -o $(basename {} .cpp).o'
-g++ -O2 -g -fopenmp -std=c++11 -c $SRC/tools/profile/sprof.cpp -o sprof.o
+cat srcs.txt | xargs -P8 -I{} sh -c 'g++ -O2 -g -fopenmp -march=native -std=c++17 -I'$SRC'/include -c {} -o $(basename {} .cpp).o'
+g++ -O2 -g -fopenmp -std=c++17 -c $SRC/tools/profile/sprof.cpp -o sprof.o
 g++ -no-pie -rdynamic -fopenmp *.o -lgsl -lgslcblas -o obmd_sp
 LCA_MOSH_DIR=$SRC/data/mosh LCA_CACHE_DIR=$PWD/cache OMP_NUM_THREADS=1 ./obmd_sp 12 6 C12 all iso hardcore $PWD/out
 python3 $SRC/tools/profile/report.py
