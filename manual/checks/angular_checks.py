@@ -6,14 +6,23 @@ For random quantum numbers it compares
  1. the angular sum in wigner_iso_ob3::get_me (transcribed from src/wigner_iso_ob3.cpp) with the angular
     integrals of the partial wave expansion (products of four Gaunt integrals),
  2. the 3j formula of the manual (Eq. wigner_master) with the same integrals,
- 3. the angular sum in rms_iso_ob::get_me (np branch, src/rms_iso_ob.cpp) with its Gaunt integrals.
+ 3. the angular sum in rms_iso_ob::get_me (np branch, src/rms_iso_ob.cpp) with its Gaunt integrals,
+ 4. the tensor-correlation matrix elements of operator_virtual_iso_ob::get_tensor_me (the S12 matrix in the coupled
+    (l, S=1, J) basis times the isospin factor 4T-3) with S12 = 3 (s1.r)(s2.r) - s1.s2 integrated over the angles
+    explicitly (spin-1 matrices, spherical harmonics, Clebsch-Gordan coupling; needs numpy).
+    The angular sum of the correlated terms (get_me_corr_*) is the sum of check 1 with the orbital quantum numbers
+    kA, kB in place of lA, lB (the correlation operators only change l -> k at fixed j and S, see the loops over kB in
+    src/wigner_iso_ob3.cpp), so check 1 with the generator below covers it: kB runs over jB-1..jB+1, i.e. the same
+    set of (l, j, S) triples that gen_wigner draws.
 In each case the ratio must be one constant (printed), anything else is a mismatch.
-Expected: 1. 1/(16 pi^2); 2. 1/(16 pi^2) (m arguments and hats as in the corrected manual); 3. 3/(4 pi).
+Expected: 1. 1/(16 pi^2); 2. 1/(16 pi^2) (m arguments and hats as in the corrected manual); 3. 3/(4 pi); 4. difference 0.
 """
 import random
 from functools import lru_cache
 from math import sqrt, pi
 from sympy.physics.wigner import wigner_3j, gaunt
+import numpy as np
+import sympy as sp
 
 @lru_cache(maxsize=None)
 def w3(a,b,c,d,e,f):
@@ -129,6 +138,98 @@ def fp_rms(lA,lB,S,jA,jB,mjA,mjB,LA,LB,MLA,MLB):
             F+=c*(-1)**(m%2)*G1*G2
     return F
 
+
+# ---- 4. tensor correlation: S12 in the coupled basis vs the explicit angular integral
+def _ylm_table(lmax, theta, phi):
+    th, ph = sp.symbols('th ph')
+    tab = {}
+    for l in range(lmax+1):
+        for m in range(-l, l+1):
+            f = sp.lambdify((th, ph), sp.Ynm(l, m, th, ph).expand(func=True), 'numpy')
+            tab[(l, m)] = f(theta, phi)
+    return tab
+
+def tensor_matrix_elements(J, lmax=6):
+    """{(la, l): <(la 1) J M| S12 |(l 1) J M>} from the explicit operator, for all allowed l, la, M-independence checked."""
+    xg, wg = np.polynomial.legendre.leggauss(24)
+    nph = 40
+    phis = 2*np.pi*(np.arange(nph)+0.5)/nph
+    cth, ph = np.meshgrid(xg, phis, indexing='ij')
+    th = np.arccos(cth)
+    w = np.outer(wg, np.full(nph, 2*np.pi/nph))
+    Y = _ylm_table(lmax, th, ph)
+    sx = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])/np.sqrt(2)          # spin 1, basis m = +1, 0, -1
+    sy = np.array([[0, -1j, 0], [1j, 0, -1j], [0, 1j, 0]])/np.sqrt(2)
+    sz = np.diag([1., 0., -1.])
+    rx, ry, rz = np.sin(th)*np.cos(ph), np.sin(th)*np.sin(ph), cth
+    out = {}
+    def state(l, M):
+        """|(l 1) J M> as {(m_l, ms_index): coefficient}"""
+        c = {}
+        for ms in (1, 0, -1):
+            ml = M-ms
+            if abs(ml) <= l:
+                c[(ml, 1-ms)] = cg(l, ml, 1, ms, J, M)
+        return c
+    for l in range(max(J-1, 0), J+2):
+        for la in range(max(J-1, 0), J+2):
+            vals = []
+            for M in range(-J, J+1):
+                bra, ket = state(la, M), state(l, M)
+                tot = 0.
+                for (mla, ia), ca in bra.items():
+                    for (ml, ib), cb in ket.items():
+                        # <ia| (S.r)^2 |ib> at every angle: (S.r)^2 = sum_ij S_i S_j r_i r_j
+                        sr = None
+                        smat = [sx, sy, sz]; rr = [rx, ry, rz]
+                        elem = 0
+                        for i in range(3):
+                            for j in range(3):
+                                elem = elem + (smat[i] @ smat[j])[ia, ib]*rr[i]*rr[j]
+                        s12 = 6*elem - 4*(1.0 if ia == ib else 0.)
+                        tot += ca*cb*np.sum(w*np.conj(Y[(la, mla)])*Y[(l, ml)]*s12)
+                vals.append(tot)
+            vals = np.array(vals)
+            assert np.allclose(vals, vals[0], atol=1e-9), "M dependence for J=%d l=%d la=%d" % (J, l, la)
+            out[(la, l)] = vals[0]
+    return out
+
+def code_tensor_me(la, l, S, J, T):
+    """operator_virtual_iso_ob::get_tensor_me transcribed (returns None where the code returns 0 / false)."""
+    if S != 1: return None
+    fT = 4*T-3
+    if l == J-1:
+        if la == J-1: s = -2.*(J-1)/(2*J+1.)*fT
+        elif la == J+1: s = 6.*sqrt(J*(J+1))/(2*J+1.)*fT
+        else: return None
+    elif l == J:
+        if la == J: s = 2*fT
+        else: return None
+    elif l == J+1:
+        if la == J-1: s = 6.*sqrt(J*(J+1))/(2*J+1.)*fT
+        elif la == J+1: s = -2.*(J+2)/(2*J+1.)*fT
+        else: return None
+    else: return None
+    return s
+
+def check_tensor():
+    worst = 0.; n = 0
+    for J in range(0, 5):
+        me = tensor_matrix_elements(J)
+        for (la, l), v in me.items():
+            for T in (0, 1):
+                c = code_tensor_me(la, l, 1, J, T)
+                # explicit value: S12 (x) tau1.tau2, tau1.tau2 = 4T-3; parity: l and la must have the same parity, S=1 needs l+S+T odd
+                if (l-la) % 2 != 0 or l < 0 or la < 0: continue
+                if abs(l-1) > J or abs(la-1) > J: continue  # (l, S=1, J) violates the triangle rule: no such state (e.g. J=0, l=0)
+                if c is None:
+                    # the code claims zero: the explicit element must vanish
+                    assert abs(v) < 1e-9, "code returns 0 but S12 element is %g (J=%d l=%d la=%d)" % (v, J, l, la)
+                else:
+                    worst = max(worst, abs(c-v*(4*T-3))); n += 1
+    print("4. tensor matrix elements: %d code values checked, max |code - explicit| = %.2e" % (n, worst))
+    assert worst < 1e-9
+
 def run(name, gen, f1, f2, n=12, seed=1):
     random.seed(seed); rs=set(); k=0
     while k<n:
@@ -158,3 +259,4 @@ if __name__=="__main__":
     run("1. get_me vs integrals", gen_wigner, code_sum, lambda *a: first_principles(*a))
     run("2. manual 3j vs integrals", gen_free, lambda *a: manual_3j(*a), lambda *a: fp(*a))
     run("3. rms angular vs integrals", gen_rms, code_angular, fp_rms)
+    check_tensor()
