@@ -43,7 +43,8 @@ struct Error : public std::runtime_error {
  * @throws Error if s is not an integer or lies outside [lo, hi]
  */
 inline int parse_int(const std::string& s, const std::string& what, int lo, int hi) {
-    char* end = 0; errno = 0;
+    char* end = nullptr;
+    errno = 0;
     const long v = std::strtol(s.c_str(), &end, 10);
     if (s.empty() || *end != '\0' || errno == ERANGE) throw Error(what + ": '" + s + "' is not an integer");
     if (v < lo || v > hi) throw Error(what + ": " + s + " is outside the allowed range [" + std::to_string(lo) + ", " + std::to_string(hi) + "]");
@@ -60,7 +61,8 @@ inline int parse_int(const std::string& s, const std::string& what, int lo, int 
  * @throws Error if s is not a finite number or lies outside [lo, hi]
  */
 inline double parse_double(const std::string& s, const std::string& what, double lo, double hi) {
-    char* end = 0; errno = 0;
+    char* end = nullptr;
+    errno = 0;
     const double v = std::strtod(s.c_str(), &end);
     if (s.empty() || *end != '\0' || errno == ERANGE || !std::isfinite(v)) throw Error(what + ": '" + s + "' is not a number");
     if (v < lo || v > hi) throw Error(what + ": " + s + " is outside the allowed range [" + std::to_string(lo) + ", " + std::to_string(hi) + "]");

@@ -126,8 +126,7 @@ int main(int argc, char** argv) {
         const bool all = cf.c && cf.t && cf.s;
         if (all) { density_iso_ob3 dob(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s, 10); dob.write(out, which, mf, corr, -1, -1, -1, -1, 1); }
 
-        rms_iso_ob rms(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, cf.c, cf.t, cf.s);
-        rms.nunorm(45., 25., norm_all);
+        rms_iso_ob rms(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s);
         rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
         const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
 

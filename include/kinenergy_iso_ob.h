@@ -125,15 +125,6 @@ public:
     virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
 
     /**
-     * @brief Reset the oscillator parameter, the normalisation and the tabulated correlation function coefficients
-     * (the correlation function type, hard or soft, is the one currently set with setHard()).
-     * @param nu1 [MeV] new a in \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$
-     * @param nu2 [MeV] new b
-     * @param newnorm new denominator of the matrix elements
-     */
-    virtual void nunorm(double nu1, double nu2, IsoMatrixElement newnorm);
-
-    /**
      * @brief Tridiagonal HO matrix element of the kinetic energy of one oscillator coordinate between radial states n1 and n2
      *
      * \f$ \langle n_1 l | p^2/2m | n_2 l \rangle = \nu\,[(2n+l+3/2)\delta_{n_1 n_2} + \sqrt{n_>(n_<+l+3/2)}\,\delta_{|n_1-n_2|,1}] \f$

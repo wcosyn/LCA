@@ -350,38 +350,3 @@ double norm_iso_ob::getExp_ts(const int i) const{
     if(i<64) return exp_ts_norm[i];
     else throw lca::Error("exp_ts_norm array not big enough");
 }
-
-void norm_iso_ob:: nunorm(double nu1, double nu2)
-{
-    double hbaromega = nu1 * pow(A,-1./3.) - nu2 * pow(A,-2./3.);
-    nu = 938. * hbaromega / 197.327/197.327;
-    double sqrtnu = sqrt(nu);
-
-    for(int i=0;i<11;i++){
-        // division because dimensionless variable x in D.19
-        central_pow_norm[i]=get_central_pow( i, hard )/ pow( sqrtnu, i );
-        tensor_pow_norm[i]=get_tensor_pow( i )/ pow( sqrtnu, i );
-        spinisospin_pow_norm[i]=get_spinisospin_pow( i )/ pow( sqrtnu, i );
-    }
-
-    for(int i=0;i<64;i++){
-        double arg=1./sqrt(1.+get_central_exp(hard)/nu);
-        exp_c_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+get_tensor_exp()/nu);
-        exp_t_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+get_spinisospin_exp()/nu);
-        exp_s_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_central_exp(hard)/nu);
-        exp_cc_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_tensor_exp()/nu);
-        exp_tt_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_spinisospin_exp()/nu);
-        exp_ss_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_central_exp(hard)+get_tensor_exp())/nu);
-        exp_ct_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_spinisospin_exp()+get_tensor_exp())/nu);
-        exp_ts_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_central_exp(hard)+get_spinisospin_exp())/nu);
-        exp_cs_norm[i]=pow(arg, i);
-    }
-}

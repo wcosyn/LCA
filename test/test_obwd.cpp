@@ -153,8 +153,7 @@ int main(int argc, char** argv) {
         w.write(out, "He4", mf, corr, -1, -1, -1, -1);
 
         // rms_iso_ob per channel (same calls as main/rms_calc.cpp): ra = mean field / norm, rca = correlated / norm, per pair weight
-        rms_iso_ob rms(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, true, true, true);
-        rms.nunorm(45., 25., norm_all);
+        rms_iso_ob rms(&nuc, norm_all, 45., 25., true, true, true, true);
         rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
         const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
         // ratio (r^2 of mf+corr) / (r^2 of mf) for the pp (index 0) and np (index 2) channels

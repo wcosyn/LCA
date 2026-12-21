@@ -1,5 +1,6 @@
 #include "lca_error.h"
 #include "cliargs.h"
+#include "options.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -29,22 +30,22 @@ using namespace std;
  *
  * @param A mass number
  * @param Z proton number
- * @param no norm operator (parameters set with `setHard`)
- * @param rms_all rms operator (parameters set with `setHard`)
+ * @param nuc the nucleus
+ * @param s settings (central type, a, b; all correlations on): the norm and rms operators are built from it
  * @param myfile output table, one row is appended (the caller has written the label)
- * @param a hbar omega = a A^-1/3 - b A^-2/3 [MeV]
- * @param b see a
  * @param all_variants also write the LCA1 and LCA2 columns (16 columns instead of 8)
  */
-void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myfile, double a, double b, bool all_variants){
+void calcrms(int A, int Z, NucleusIso& nuc, const options::Settings& s, ofstream &myfile, bool all_variants){
 
     int N=A-Z;
+    const IsoMatrixElement prenorm(double(Z)*(Z-1)/(A*(A-1)),double(N)*(N-1)/(A*(A-1)),
+                                   double(N)*Z/(A*(A-1)),double(N)*Z/(A*(A-1)));
+    norm_iso_ob no( &nuc, prenorm, s );
 
     // IsoMatrixElement defnorm(double(Z)*(Z-1)/(A*(A-1)),double(N)*(N-1)/(A*(A-1)),
     //                                             double(N)*Z/(A*(A-1)),double(N)*Z/(A*(A-1)));
 
     norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
-    no.nunorm(a,b);
     IsoMatrixElement norm_mf= no.sum_me_coefs( &nob );
     IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
     IsoMatrixElement norm=norm_mf+norm_corr;
@@ -54,7 +55,7 @@ void calcrms(int A, int Z, norm_iso_ob & no, rms_iso_ob & rms_all, ofstream &myf
     // cout << norm_mf.norm_p(A,Z) << " " << (norm_mf*defnorm).getValue(4) <<  endl;
     // cout << norm.getValue(0) << " " << norm.getValue(1)  << " " << norm.getValue(2)  << " " << norm.getValue(3)  << endl;
     struct rms_iso_ob::rms_ob_params nob_params =  {-1, -1, -1, -1};
-    rms_all.nunorm(a,b,norm);
+    rms_iso_ob rms_all( &nuc, norm, s );
     IsoMatrixElement ra = rms_all.sum_me_coefs( &nob_params );
     // cout << "blaaa " << sqrt((ra).getValue(4)*A/Z) << " " << sqrt((ra).getValue(5)*A/N) << " " << sqrt((ra).getValue(6)) << endl;
     // exit(1);
@@ -119,70 +120,25 @@ int main(int argc,char* argv[]){
     else myfile << "#A\tZ\tallIPM\tallLCA3\tp IPM\tp LCA3\tn IPM\tn LCA3\ts IPM\ts LCA3" << std::endl;
 
     for(int i=0;i<limit;i++){
-        double a=45.,b=25.;
         NucleusIso nuc( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
-        int N=A[i]-Z[i];
-        norm_iso_ob no( &nuc, IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),
-                                                double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1))), 
-                                                a,b,true, true, true, true);
-        std::cout << "hard A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "hard ";
-
-        rms_iso_ob rms_all( &nuc, IsoMatrixElement(1.,1.,1.,1.), a,b,true, true, true, true);
- 
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-        no.setHard(0);
-        rms_all.setHard(0);
-        std::cout << "soft A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "soft ";
-
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-
-        //MF fitted
-        //a=46.19588; b=26.90295;  //old fit to total matter radius
-        //proton charge radius direct
-        a = 41.3478, b = 15.6617;
-        std::cout << "MFfit A:" << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "MFfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-        //proton charge radius with corr
-        a = 40.0221, b = 2.7847;
-        std::cout << "MFfitcorr A:" << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "MFfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-
-        //hard fitted
-        //a=41.5040; b=23.4984;
-        a = 37.7716, b = 14.8646;
-        no.setHard(1);
-        rms_all.setHard(1);
-        std::cout << "hardfit A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "hardfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-        a = 36.6787, b = 4.1070;
-        std::cout << "hardfitcorr A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "hardfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-
-    //soft fitted
-    //    a = 41.7015, b = 21.1711;
-        a = 37.7306, b = 11.8701;
-        no.setHard(0);
-        rms_all.setHard(0);
-        std::cout << "softfit A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "softfit ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
-        a = 36.4603, b = 0.0113;
-        std::cout << "softfitcorr A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-        myfile << "softfitcorr ";
-        calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
-
+        // label, central correlation, a, b (hbar omega = a A^-1/3 - b A^-2/3 [MeV]); the fitted sets are described in the manual
+        struct Run { const char* label; options::Central central; double a, b; };
+        const Run runs[] = {
+            {"hard",        options::Central::HardCore, 45.,     25.},
+            {"soft",        options::Central::VMC,      45.,     25.},
+            {"MFfit",       options::Central::VMC,      41.3478, 15.6617}, // proton charge radius direct (older fit to the matter radius: 46.19588, 26.90295)
+            {"MFfitcorr",   options::Central::VMC,      40.0221, 2.7847},  // proton charge radius with correlations
+            {"hardfit",     options::Central::HardCore, 37.7716, 14.8646},
+            {"hardfitcorr", options::Central::HardCore, 36.6787, 4.1070},
+            {"softfit",     options::Central::VMC,      37.7306, 11.8701},
+            {"softfitcorr", options::Central::VMC,      36.4603, 0.0113}};
+        for(const Run& r : runs){
+            options::Settings s;
+            s.central = r.central; s.a = r.a; s.b = r.b;
+            std::cout << r.label << " A: " << A[i] << "\tZ: " << Z[i] << std::endl;
+            myfile << r.label << " ";
+            calcrms(A[i],Z[i],nuc,s,myfile,all_variants);
+        }
     }
     lca::close_out(myfile, "rms4.txt");
     provenance::write_sidecar("rms4.txt");

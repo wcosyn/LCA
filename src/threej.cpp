@@ -37,11 +37,11 @@ double* threej::Table::allocate_block( int two_j1, int two_j2, int two_j3 )
 const double* threej::Table::row( int two_j1, int two_j2, int two_j3, int two_m1 )
 {
     if( two_j1 < 0 || two_j2 < 0 || two_j3 < 0 || two_j1 >= DIM || two_j2 >= DIM || two_j3 >= DIM ) {
-        return 0;
+        return nullptr;
     }
     const int a = two_m1 + two_j1;
     if( (a & 1) || a < 0 || a > 2*two_j1 || threej::threejs.triangle_selection_fails( two_j1, two_j2, two_j3 ) ) {
-        return 0;
+        return nullptr;
     }
     double*& blk = blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ];
     if( !blk ) {

@@ -27,14 +27,6 @@ void kinenergy_iso_ob::init_tables()
     exp_s= get_spinisospin_exp()/nu;
 }
 
-void kinenergy_iso_ob::nunorm(double nu1, double nu2, IsoMatrixElement newnorm)
-{
-    const double hbaromega= nu1* pow( A, -1./3. ) - nu2* pow( A, -2./3. );
-    nu= 938.* hbaromega/ 197.327/ 197.327;
-    norm= newnorm;
-    init_tables();
-}
-
 double kinenergy_iso_ob::ho_kinetic(int n1, int n2, int l) const
 {
     if( n1 == n2 ) return ( 2*n1+ l+ 1.5 )* nu;

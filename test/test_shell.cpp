@@ -1,5 +1,6 @@
 // Unit test: shell table and Shell::get_shell_max (valence-shell bookkeeping for A = 1..126).
 #include "check.h"
+#include "lca_error.h"
 #include "shell.h"
 #include <cstdlib>
 
@@ -45,5 +46,9 @@ int main() {
         CHECK(max >= A);                            // A nucleons fit
         CHECK(shell_max == 0 || cum[shell_max - 1] < A); // and the valence shell is really occupied
     }
+    // more than 126 nucleons of one species: no shell, must not leave the outputs untouched silently
+    bool threw = false;
+    try { int s = -1, m = -1; Shell::get_shell_max(127, s, m); } catch (const lca::Error&) { threw = true; }
+    CHECK(threw);
     return test_report();
 }

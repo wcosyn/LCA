@@ -46,9 +46,7 @@ public:
      * \param int3b return integral over 3-body part
      *
      */
-    void write( const char* outputdir , const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf=NULL, double* int2b=NULL, double* int3b=NULL );
-
-
+    void write(const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf = nullptr, double* int2b = nullptr, double* int3b = nullptr);
 
     virtual double get_me( Pair* pair, void* params ) override;
     virtual double get_me_corr_left( Pair* pair, void* params) override;

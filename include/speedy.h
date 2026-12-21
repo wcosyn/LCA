@@ -98,6 +98,13 @@ public:
 
 
 private:
+    /**
+     * @brief Linear interpolation of a function tabulated on the grid i*delta (i = 0..imax-1)
+     * @param grid the tabulated values
+     * @param r argument [fm]; 0 is returned beyond rmax
+     * @return interpolated value
+     */
+    double interpolate( const std::vector< double >& grid, double r ) const;
     int lmax; ///< max spherical bessel function index
     double delta; ///< grid stepsize
     double rmax; ///< max value for grids, bessels go up to 3*rmax, others rmax

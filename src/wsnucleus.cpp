@@ -2,6 +2,7 @@
 #include "log.h"
 #include "wsnucleus.h"
 
+#include <memory>
 #include <vector>
 using std::vector;
 /*
@@ -119,8 +120,7 @@ void WSNucleus::makepairs()
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
                     if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
                     // make pair with combination of it1 and it2;
-                    std::unique_ptr<WSPair> pair( new WSPair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ) );
-
+                    std::unique_ptr<WSPair> pair = std::make_unique<WSPair>(recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
 
                     double factor1 = 1;
                     double factor2 = 1;

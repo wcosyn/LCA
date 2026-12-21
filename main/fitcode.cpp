@@ -13,6 +13,7 @@ using namespace std;
 #include "rms_iso_ob.h"
 
 #include "isomatrixelement.h"
+#include "options.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -27,8 +28,9 @@ using namespace std;
 struct data {
     size_t n;
     double * y;
-    norm_iso_ob **norm_all;
-    rms_iso_ob **rms_all;
+    NucleusIso **nuc_all;             ///< the nuclei (pair data is reused between function evaluations)
+    const IsoMatrixElement *prenorm;  ///< pair-count weights of the norm operator, one per nucleus
+    options::Settings *settings;      ///< central type (a, b are the fit parameters and replaced in every call)
 };
 
 int ho_f (const gsl_vector * x, void *data, gsl_vector * f) { 
@@ -36,8 +38,9 @@ int ho_f (const gsl_vector * x, void *data, gsl_vector * f) {
     size_t n = N;
     double *y = ((struct data *)data)->y;
 
-    norm_iso_ob **norm_all = ((struct data *)data)->norm_all;
-    rms_iso_ob **rms_all = ((struct data *)data)->rms_all;
+    NucleusIso **nuc_all = ((struct data *)data)->nuc_all;
+    const IsoMatrixElement *prenorm = ((struct data *)data)->prenorm;
+    options::Settings s = *((struct data *)data)->settings;
 
 
     double a = gsl_vector_get(x,0);
@@ -52,20 +55,24 @@ int ho_f (const gsl_vector * x, void *data, gsl_vector * f) {
         double Yi;
         if (hbaromega<0) Yi=0.;
         else{
-            norm_all[i]-> nunorm(a,b);
+            // operators for this (a, b): cheap to build, the pair data lives in the nucleus
+            s.a = a; s.b = b;
+            norm_iso_ob norm_op(nuc_all[i], prenorm[i], s);
             norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
-            IsoMatrixElement norm_mf = norm_all[i]->sum_me_coefs( &nob );
-            IsoMatrixElement norm_corr = norm_all[i]->sum_me_corr( &nob );
+            IsoMatrixElement norm_mf = norm_op.sum_me_coefs( &nob );
+            IsoMatrixElement norm_corr = norm_op.sum_me_corr( &nob );
             IsoMatrixElement norm= norm_mf + norm_corr;
-            rms_all[i]-> nunorm(a,b,norm);
+            rms_iso_ob rms_op(nuc_all[i], norm, s);
 
             struct rms_iso_ob::rms_ob_params nob_params= {-1, -1, -1, -1};
-            IsoMatrixElement ra = rms_all[i]->sum_me_coefs( &nob_params);
-            IsoMatrixElement rca = rms_all[i]->sum_me_corr( &nob_params );
+            IsoMatrixElement ra = rms_op.sum_me_coefs( &nob_params);
+            IsoMatrixElement rca = rms_op.sum_me_corr( &nob_params );
 
             //Yi = sqrt((((ra+rca)*norm).getValue(4)/norm.norm_p(A[i],Z[i])*Z[i]+((ra+rca)*norm).getValue(5)/norm.norm_n(A[i],Z[i])*M)/A[i]);
             //Yi = sqrt((ra+rca).getValue(6));
             //Yi = sqrt((ra+rca).getValue(4)*A[i]/Z[i]);
+            // NOTE: (A-Z)/Z is an INTEGER division (clang-tidy bugprone-integer-division), i.e. N/Z*0.116 is rounded down.
+            // Left as it is: the parameter sets hard-coded in rms_calc may come from this form; see ROADMAP (B).
             Yi = sqrt((ra+rca).getValue(4)*A[i]/Z[i]+0.769-(A[i]-Z[i])/Z[i]*0.116+0.033);
         }
         gsl_vector_set (f, i , Yi - y[i]); 
@@ -130,30 +137,16 @@ int main (int argc, char* argv[]){
 
     /* Initializing objects for rms computation */
 
-    norm_iso_ob **norm_all = new norm_iso_ob*[n];
-    rms_iso_ob **rms_all = new rms_iso_ob*[n];
     NucleusIso ** nuc_all = new NucleusIso*[n];
+    IsoMatrixElement prenorm[N];
+    options::Settings settings; // hard-core central correlation first, VMC for the second fit; a, b are the fit parameters
 
     for (i = 0; i < n; i++){
-        nuc_all[i] = new NucleusIso( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );  
+        nuc_all[i] = new NucleusIso( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
         int M = A[i]-Z[i];
-        IsoMatrixElement prenorm = IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(M)*(M-1)/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)));
-        norm_all[i] = new norm_iso_ob(nuc_all[i], prenorm, 45.,25., true);
-        norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
-        IsoMatrixElement norm_mf = norm_all[i]->sum_me_coefs( &nob );
-        IsoMatrixElement norm_corr = norm_all[i]->sum_me_corr( &nob );
-        IsoMatrixElement norm= norm_mf + norm_corr;
-
-        // NucleusIso nuc(paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );  
-        // norm_iso_ob normhere(&nuc, IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(M)*(M-1)/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1))), a,b, true, true, true, true);
-        // IsoMatrixElement norm2_mf = normhere.sum_me_coefs( &nob );
-        // IsoMatrixElement norm2_corr = normhere.sum_me_corr( &nob );
-        // IsoMatrixElement norm2= norm2_mf + norm2_corr;
-        // cout << "norm0 " << ((norm)*prenorm).norm() << " " << ((norm2)*prenorm).norm() << endl;
-
-        rms_all[i] = new rms_iso_ob( nuc_all[i], norm, 45.,25.,1);
+        prenorm[i] = IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(M)*(M-1)/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)),double(M)*Z[i]/(A[i]*(A[i]-1)));
     };
-    struct data d = { n, y, norm_all, rms_all};
+    struct data d = { n, y, nuc_all, prenorm, &settings};
     double x_init[2] = { 45.,25.}; /* starting values */
     gsl_vector_view x = gsl_vector_view_array (x_init, p);
     gsl_vector_view wts = gsl_vector_view_array(weights, n);
@@ -165,8 +158,8 @@ int main (int argc, char* argv[]){
     const double ftol = 0.0;
 
     fdf.f = ho_f;
-    fdf.df = NULL;
-    fdf.fvv = NULL;   
+    fdf.df = nullptr;
+    fdf.fvv = nullptr;
     fdf.n = n;
     fdf.p = p;
     fdf.params = &d;
@@ -182,7 +175,7 @@ int main (int argc, char* argv[]){
     gsl_blas_ddot(f, f, &chisq0);
 
     /* solve the system with a maximum of 100 iterations */
-    status = gsl_multifit_nlinear_driver(20, xtol, gtol, ftol,callback, NULL, &info, w);
+    status = gsl_multifit_nlinear_driver(20, xtol, gtol, ftol, callback, nullptr, &info, w);
 
     /* compute covariance of best fit parameters */
     J = gsl_multifit_nlinear_jac(w);
@@ -221,11 +214,7 @@ int main (int argc, char* argv[]){
     // gsl_multifit_nlinear_free (w);
     // gsl_matrix_free (covar);
 
-     for (i = 0; i < n;i++)
-    {
-        norm_all[i]->setHard(0);
-        rms_all[i]->setHard(0);
-    }
+    settings.central = options::Central::VMC; // second fit: VMC central correlation
 
     x = gsl_vector_view_array (x_init, p);
 
@@ -241,7 +230,7 @@ int main (int argc, char* argv[]){
     gsl_blas_ddot(f, f, &chisq0);
 
     /* solve the system with a maximum of 100 iterations */
-    status = gsl_multifit_nlinear_driver(20, xtol, gtol, ftol,callback, NULL, &info, w);
+    status = gsl_multifit_nlinear_driver(20, xtol, gtol, ftol, callback, nullptr, &info, w);
 
     /* compute covariance of best fit parameters */
     J = gsl_multifit_nlinear_jac(w);
@@ -283,13 +272,9 @@ int main (int argc, char* argv[]){
     
     for (i = 0; i < n;i++)
     {
-        delete rms_all[i];
-        delete norm_all[i];
         delete nuc_all[i];
     };
 
-    delete[] rms_all;
-    delete[] norm_all;
     delete[] nuc_all;
     
   return 0;

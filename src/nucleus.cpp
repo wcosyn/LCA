@@ -4,6 +4,7 @@
 #include "provenance.h"
 #include <cassert>
 #include <gsl/gsl_math.h>
+#include <memory>
 #include <string>
 using std::string;
 using std::stoi;
@@ -157,7 +158,7 @@ void Nucleus::maketriplets( int t3 )
                         for( int two_mj3 = -twoj3; two_mj3 < twoj3+1; two_mj3+=2 ) {
                             if( t1 == t3 && n1==n3 && l1==l3 && twoj1==twoj3 && two_mj3 <= two_mj1 ) continue;
                             if( t2 == t3 && n2==n3 && l2==l3 && twoj2==twoj3 && two_mj3 <= two_mj2 ) continue;
-                            std::unique_ptr<Triplet> triplet1( new Triplet( inputdir, resultdir, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2, n3, l3, twoj3, two_mj3, t3 ) );
+                            std::unique_ptr<Triplet> triplet1 = std::make_unique<Triplet>(inputdir, resultdir, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2, n3, l3, twoj3, two_mj3, t3);
 
                             // Calculation of the according normalization factor for not fully
                             // occupied shells
@@ -299,7 +300,7 @@ void Nucleus::makepairs()
                     std::unique_ptr<Pair> pair;
                     //#pragma omp critical(recmosh)
                     {
-                        pair.reset( new Pair( mosh, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ) );
+                        pair = std::make_unique<Pair>(mosh, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
                     }
 
 
@@ -445,7 +446,7 @@ void Nucleus::maketripletcoefs()
             string keyi= coefi->getkey();
             map < string, std::unique_ptr<Tripletcoef> >::iterator iti = tripletcoefs.find( keyi );
             if( iti == tripletcoefs.end() ) {
-                tripletcoefs[keyi].reset( new Tripletcoef( coefi ) );
+                tripletcoefs[keyi] = std::make_unique<Tripletcoef>(coefi);
                 iti = tripletcoefs.find(keyi);
             }
             Tripletcoef* tci= iti->second.get();
@@ -461,7 +462,7 @@ void Nucleus::maketripletcoefs()
                 string keyj= coefj->getkey();
                 map < string, std::unique_ptr<Tripletcoef> >::iterator itj = tripletcoefs.find( keyj );
                 if( itj == tripletcoefs.end() ) {
-                    tripletcoefs[keyj].reset( new Tripletcoef( coefj ) );
+                    tripletcoefs[keyj] = std::make_unique<Tripletcoef>(coefj);
                     itj = tripletcoefs.find(keyj);
                 }
                 Tripletcoef* tcj= itj->second.get();
