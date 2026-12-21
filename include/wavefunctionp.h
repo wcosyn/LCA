@@ -17,7 +17,9 @@ class MapWavefunctionP;
  * - These are used in the calculation of 2-body momentum distributions
  * - Contains MapWavefunctionP objects that have grids for the standard correlation functions used in the calculations, 
  * these are filled when a certain value has been calculated, so that it can be read out again when needed later.
- * - When used you should first call the MapWavefunctionP::setpstep and MapWavefunctionP::setA functions!!!!
+ * - Before use call MapWavefunctionP::setA (required, an lca::Error is thrown otherwise) and optionally MapWavefunctionP::setpstep
+ *   (default 0.05 fm^-1). Both are meant to be called serially, outside parallel regions; a call that changes the nucleus or
+ *   the step discards the cached grids. The getters (`get`, `getwf`) can be called from parallel regions.
  * 
  * 
  * @see MapWavefunctionP
@@ -48,9 +50,9 @@ private:
     int A; ///< nucleus number
     double pstep; ///< [fm^-1] grid size momentum
     double(*f)(double); ///< pointer to a correlation function, argument in [fm]
-    int max; ///< grid size
+    int max; ///< number of grid points, p = 0 .. 10 fm^-1 inclusive (the last point p = 10 is part of the grid)
     std::vector <std::vector<double> > values; ///< grid with values
-    std::vector <std::vector<bool> > values_set; ///< vector that keeps track if grid points have been calculated
+    std::vector <std::vector<char> > values_set; ///< keeps track if grid points have been calculated (char, not bool: separate bytes can be written by different threads)
     static double integrand( double r, void* params ); ///< integrand needed to be passed to gsl, see Eq. C.3
     /**
      * @brief instance passed as void* to wavefunctionp::integrand
@@ -219,7 +221,6 @@ private:
     double pstep; ///< [fm^-1] grid stepsize 
     bool pstepSet; ///< has pstep been set [1] or not [0]
     double(*f)(double); ///< pointer to a correlation function, argument in [fm]
-    std::map< int, double > overlaps; ///< ????
    /**
      * @brief Returns the value of integral C.3, k=l is assumed
      * 
@@ -241,16 +242,17 @@ private:
     double get( int n, int l, int k, int intp );
 public:
     /**
-     * @brief constructor
+     * @brief constructor (A is unset until setA is called, pstep defaults to 0.05 fm^-1)
      * 
      * @param f pointer to a correlation function, argument in [fm]
      */
     MapWavefunctionP(double(*f)(double));
     /**
-     * @brief 
-     * 
-     * @param pstep 
-     * @return int 
+     * @brief set the momentum grid step; a different value discards the cached grids
+     *
+     * Serial use only (not while other threads call `get`).
+     * @param pstep [fm^-1] grid step
+     * @return 1 if the step was set or changed, 0 if it is the same as the current one (nothing happens)
      */
     int setpstep( double pstep );
     /**
@@ -260,7 +262,12 @@ public:
         return pstep;
     };
     /**
-     * @brief set nucleus number A and HO parameter nu
+     * @brief set nucleus number A and the HO parameter nu = 938 hbar_omega / 197.327^2, hbar_omega = nu1 A^(-1/3) - nu2 A^(-2/3)
+     *
+     * A call that changes A or nu discards the cached grids (their values depend on nu). Serial use only.
+     * @param A mass number
+     * @param nu1 [MeV] coefficient of A^(-1/3), e.g. 45
+     * @param nu2 [MeV] coefficient of A^(-2/3), e.g. 25
      */
     void setA( int A, double nu1, double nu2 );
     /**

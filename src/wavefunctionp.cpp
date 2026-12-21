@@ -38,10 +38,10 @@ WavefunctionP::WavefunctionP( int n, int l, int A, double pstep,double(*f)(doubl
     : n( n ), l( l ), A( A ), pstep( pstep )
 {
     this->f=f;
-    max= int(10./pstep); //gridsize
+    max= int(std::floor(10./pstep + 1e-9)) + 1; // grid points p = 0 .. 10 fm^-1 inclusive (the interpolation of the last cell needs the point at 10)
     // l-2 < k < l+2
     values= vector< vector< double > >( 5,  vector< double >( max, 0 ) );
-    values_set= vector< vector< bool > >( 5,  vector< bool >( max, false ) );
+    values_set= vector< vector< char > >( 5,  vector< char >( max, 0 ) );
 //  calculate_all();
 //  values= vector< double >(max, 0 );
 //  values_set= vector< bool>( max, false);
@@ -60,39 +60,16 @@ double WavefunctionP::getwf( int k, int intp )
     if( intp >= max ) return 0;
 
     bool set;
-//  #pragma omp critical(values_set)
-//  {
-    set = values_set[k-l+2][ intp ] ; //see if value has been calculated before
-//  }
-
-    if( set  == false ) { //calculated it
-        double newwf;
-//    #pragma omp critical(calculate)
-//    {
-//      #pragma omp critical(values_set)
-//      {
-//        set = values_set[k-l+2][ intp ] ;
-//      }
-
-//      if( set  == false )
-//      {
-//        cout << "calc " << n << l << k << " " << intp << endl;
-        newwf = calculate( k, intp ); 
-//      }
-//      else
-//      #pragma omp critical(values)
-//      {
-//        newwf = values[k-l+2][ intp ] ;
-//      }
-//    }
-        return newwf;
+    double wf = 0;
+    #pragma omp critical(wfp_cache)
+    {
+        set = values_set[k-l+2][ intp ] != 0; //see if value has been calculated before
+        if( set ) wf = values[k-l+2][ intp ];
     }
-
-    double wf;
-//  #pragma omp critical(values)
-//  {
-    wf = values[k-l+2][ intp ] ;
-//  }
+    if( !set ) {
+        // computed outside the lock (it can be expensive); two threads may compute the same grid point, the result is identical
+        return calculate( k, intp );
+    }
     return wf;
 }
 
@@ -188,13 +165,10 @@ double WavefunctionP::calculate( int k, int intp )
         }
         gsl_integration_workspace_free( w);
     }
-    #pragma omp critical(values)
+    #pragma omp critical(wfp_cache)
     {
         values[k-l+2][ intp ]= result;
-    }
-    #pragma omp critical(values_set)
-    {
-        values_set[k-l+2][ intp ] = true;
+        values_set[k-l+2][ intp ] = 1;
     }
     return result ;
 }
@@ -406,7 +380,12 @@ double WavefunctionP::wf_p3( int n, int l, int k, double p )
 
 WavefunctionP* MapWavefunctionP::get( int n, int l)
 {
-    vector < std::unique_ptr<WavefunctionP> > *vectorl ;
+    if( A <= 0 ) {
+        throw lca::Error("MapWavefunctionP::get: setA(A, nu1, nu2) must be called before the momentum-space wave functions are used");
+    }
+    WavefunctionP* result = nullptr;
+    // the pointer is taken inside the critical section: another thread growing the (nested) vectors would invalidate
+    // references into them (the WavefunctionP objects themselves stay where they are, they are owned by unique_ptr)
     #pragma omp critical(mapwf)
     {
         int nmax= vectorwfp.size()-1;
@@ -416,17 +395,16 @@ WavefunctionP* MapWavefunctionP::get( int n, int l)
             vectorwfp.back().emplace_back( new WavefunctionP(nmax+1, 0, A, pstep, f) );
             nmax++;
         }
-        vectorl = &vectorwfp[n];
-        int lmax= vectorl->size()-1;
+        vector < std::unique_ptr<WavefunctionP> >& vectorl = vectorwfp[n];
+        int lmax= vectorl.size()-1;
         //we now have n, but not l yet, so create pointers until we reach l
         while ( l > lmax ) {
-//    cout << "create l" << n << lmax+1 << endl;
-            vectorl->emplace_back( new WavefunctionP(n, lmax+1, A, pstep, f ) );
+            vectorl.emplace_back( new WavefunctionP(n, lmax+1, A, pstep, f ) );
             lmax++;
         }
+        result = vectorl[l].get();
     }
-    //pointer to the WavefunctionP object for n and l
-    return (*vectorl)[l].get();
+    return result;
 }
 
 double MapWavefunctionP::get( int n, int l, double p)
@@ -477,7 +455,12 @@ MapWavefunctionP::~MapWavefunctionP()
 
 int MapWavefunctionP::setpstep( double pstep )
 {
-    if( pstepSet == true ) return 0;
+    if( !( pstep > 0 ) ) {
+        throw lca::Error("MapWavefunctionP::setpstep: step must be positive");
+    }
+    if( pstepSet && pstep == this->pstep ) return 0;
+    // the cached grids belong to the old step
+    vectorwfp.clear();
     this->pstep = pstep;
     pstepSet = true;
     return 1;
@@ -485,16 +468,22 @@ int MapWavefunctionP::setpstep( double pstep )
 
 void MapWavefunctionP::setA( int A, double nu1, double nu2 )
 {
-    this->A = A;
+    if( A <= 0 ) {
+        throw lca::Error("MapWavefunctionP::setA: A must be positive");
+    }
     double hbaromega =nu1*pow(A, -1./3.) - nu2 * pow( A, -2./3.); //MeV
-    nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
+    const double newnu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
+    if( A != this->A || newnu != nu ) {
+        // the cached values depend on nu (and the WavefunctionP objects hold A)
+        vectorwfp.clear();
+    }
+    this->A = A;
+    nu = newnu;
 }
 
 MapWavefunctionP::MapWavefunctionP( double(*f)(double) )
+    : A( 0 ), nu( 0 ), pstep( 0.05 ), pstepSet( false ), f( f )
 {
-    pstepSet= false;
-    this->f=f;
-
 }
 
 
