@@ -62,15 +62,15 @@ void speedy::make_bessel()
 //  bessel = vector<double> ( (lmax+1)*imax, 0 );
     bessel.reserve( (lmax+1)*3*imax ); //bessels up to 3 times rmax
 //  cout << bessel.size() << endl;
+    std::vector<double> array( lmax+1 ); // not a variable length array
     for( int i= 0; i < 3*imax; i++ ) {
-        double array[lmax+1];
-        int status= gsl_sf_bessel_jl_array( lmax, i*delta, array );
+        int status= gsl_sf_bessel_jl_array( lmax, i*delta, array.data() );
         if( status ) {
             cerr << "[Speedy] " << __LINE__ << __FILE__ << " errno " << status << endl;
         }
 //  vector< double >::iterator it= bessel.begin();
 //    cout << i*(lmax+1) << " " << i*(lmax+1)+lmax+1 << endl;
-        bessel.insert( bessel.end(), array, array +lmax+1 );
+        bessel.insert( bessel.end(), array.begin(), array.end() );
 //    vector< double > v(array, array + sizeof array / sizeof array[0] );
 //    bessel.push_back( v );
 //  cout << bessel.size() << " " << (i+1)*(lmax+1) <<  endl;

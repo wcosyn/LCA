@@ -18,7 +18,7 @@ Originally Maarten Vanhalst's PhD code (his thesis is the primary reference; the
 cd build && cmake .. && make -j && make install
 ```
 
-- Needs GSL, OpenMP, CMake >= 3.6. Default build type is Release (`-march=native -fopenmp`; `-DNMD_NATIVE=OFF` drops `-march=native` for portable binaries, used by the Dockerfile and CI). Other options: `-DCMAKE_BUILD_TYPE=Debug|Profile`, `-DSTATIC_BUILD=yes`.
+- Needs GSL, OpenMP, CMake >= 3.6. Default build type is Release (`-march=native -fopenmp`; `-DNMD_NATIVE=OFF` drops `-march=native` for portable binaries, used by the Dockerfile and CI). Other options: `-DNMD_SANITIZE=address,undefined` (sanitizer build; CI job `sanitizers` runs the quick suite with it, minus `test_cf_quadrature`; `make install` writes into the source tree's `bin/` and `lib/`, so build it from a separate `git worktree`, not next to the Release build; UBSan only prints unless `UBSAN_OPTIONS=halt_on_error=1`), `-DCMAKE_BUILD_TYPE=Debug|Profile`, `-DSTATIC_BUILD=yes`.
 - `make install` copies executables to `bin/` and the shared lib `libnmd.so` to `lib/` (rpath is set to `lib/`).
 - All of `src/*.cpp` except the `main*.cpp` files goes into the shared library `nmd` (list in `src/CMakeLists.txt`; new source files must be added there by hand).
 - `make doc` builds Doxygen docs (headers are Doxygen-commented).

@@ -18,6 +18,15 @@ set(CMAKE_BUILD_TYPE Release)
 endif()
 
 option(NMD_NATIVE "compile with -march=native (not portable to other CPUs)" ON)
+# e.g. -DNMD_SANITIZE=address,undefined (use -DNMD_SANITIZE=thread alone); also gives the code symbols for the reports
+set(NMD_SANITIZE "" CACHE STRING "comma separated -fsanitize= list (address, undefined, thread); empty = off")
+if(NMD_SANITIZE)
+  message(" -- [info] sanitizers: ${NMD_SANITIZE}")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=${NMD_SANITIZE} -fno-omit-frame-pointer -g")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsanitize=${NMD_SANITIZE} -fno-omit-frame-pointer -g")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=${NMD_SANITIZE}")
+  set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -fsanitize=${NMD_SANITIZE}")
+endif()
 
 if(NOT STATIC_BUILD)
   set(STATIC_BUILD no)
@@ -32,7 +41,7 @@ find_package(GSL REQUIRED)
 find_package(Doxygen)
 find_package(OpenMP REQUIRED)
 
-set(RELEASE_FLAGS -Wall -Wextra -Wunused)
+set(RELEASE_FLAGS -Wall -Wextra -Wunused -Wvla)
 set(DEBUG_FLAGS ${RELEASE_FLAGS})
 set(PROFILE_FLAGS ${RELEASE_FLAGS})
 

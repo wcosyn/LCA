@@ -1,3 +1,4 @@
+#include <memory>
 #include "log.h"
 #include "wsnucleusnp.h"
 
@@ -29,7 +30,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
         stringstream wsfile;
         wsfile << wsexp_inputdir <<  "/WF" << name << (*it)->getN() << (*it)->getL() << (*it)->getTwo_j() << getT1() << ".dat";
         lca::logger::debug() << wsfile.str().c_str() << endl;
-        WSWF* wswf = new WSWF( wsfile.str().c_str() );
+        std::unique_ptr<WSWF> wswf( new WSWF( wsfile.str().c_str() ) ); // was leaked
 
         int amount= (*it)->getTwo_j()+ 1;
         double S= 1;
@@ -55,7 +56,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
     for( it= getShells2()->begin(); it!= getShells2()->end() && cont; it++ ) {
         stringstream wsfile;
         wsfile << wsexp_inputdir << "/WF" << name << (*it)->getN() << (*it)->getL() << (*it)->getTwo_j() << getT2() << ".dat";
-        WSWF* wswf = new WSWF( wsfile.str().c_str() );
+        std::unique_ptr<WSWF> wswf( new WSWF( wsfile.str().c_str() ) ); // was leaked
 
         int amount= (*it)->getTwo_j()+ 1;
         double S= 1;

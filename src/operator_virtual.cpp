@@ -1,3 +1,4 @@
+#include <vector>
 #include "log.h"
 #include "operator_virtual.h"
 
@@ -149,7 +150,7 @@ double operator_virtual::sum_me_corr_coefs( void* params )
      * and sum over the links between the paircoefs
      */
     //this construction is because we cannot use iterator together with omp, so we make array with all the pointers to the values and loop over that
-    Paircoef* loop_array[nucleus->getPaircoefs().size()];
+    std::vector<Paircoef*> loop_array(nucleus->getPaircoefs().size()); // a std::vector, not a variable length array (size 0 is undefined behaviour, large sizes overflow the stack)
     int index=0;
     for (auto& value : nucleus->getPaircoefs()){
         loop_array[index]=&value.second;
