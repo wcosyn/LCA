@@ -106,14 +106,16 @@ inline bool parse_hard(const std::string& s, const std::string& what = "hard") {
  * @param argc number of command-line arguments
  * @param allowed the accepted keys
  * @return map key -> value (still as text)
+ * A leading `--` is accepted (`--a=45` is `a=45`).
  * @throws Error for a token without '=', an unknown key or a key given twice
  */
 inline std::map<std::string, std::string> parse_keyvalues(char** argv, int first, int argc, const std::vector<std::string>& allowed) {
     std::map<std::string, std::string> m;
     for (int i = first; i < argc; ++i) {
-        const std::string t = argv[i];
+        std::string t = argv[i];
+        if (t.compare(0, 2, "--") == 0) t = t.substr(2); // --key=value is the same as key=value
         const size_t eq = t.find('=');
-        if (eq == std::string::npos || eq == 0) throw Error("option '" + t + "' is not of the form key=value");
+        if (eq == std::string::npos || eq == 0) throw Error("option '" + std::string(argv[i]) + "' is not of the form key=value");
         const std::string k = t.substr(0, eq);
         bool ok = false; std::string list;
         for (size_t j = 0; j < allowed.size(); ++j) { ok = ok || allowed[j] == k; list += (j ? ", " : "") + allowed[j]; }

@@ -1,6 +1,7 @@
 set( SRC
 	correlation_functions.cpp
 	density_ob3.cpp
+	driver.cpp
 	density_iso_ob3.cpp
 	provenance.cpp
 	options.cpp

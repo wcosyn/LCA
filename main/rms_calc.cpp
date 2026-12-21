@@ -1,6 +1,7 @@
 #include "lca_error.h"
 #include "cliargs.h"
 #include "options.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -38,9 +39,7 @@ using namespace std;
 void calcrms(int A, int Z, NucleusIso& nuc, const options::Settings& s, ofstream &myfile, bool all_variants){
 
     int N=A-Z;
-    const IsoMatrixElement prenorm(double(Z)*(Z-1)/(A*(A-1)),double(N)*(N-1)/(A*(A-1)),
-                                   double(N)*Z/(A*(A-1)),double(N)*Z/(A*(A-1)));
-    norm_iso_ob no( &nuc, prenorm, s );
+    norm_iso_ob no( &nuc, driver::pair_weights(A,Z), s );
 
     // IsoMatrixElement defnorm(double(Z)*(Z-1)/(A*(A-1)),double(N)*(N-1)/(A*(A-1)),
     //                                             double(N)*Z/(A*(A-1)),double(N)*Z/(A*(A-1)));

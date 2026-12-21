@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -44,8 +45,7 @@ bool normsRun(int max){
         IsoMatrixElement norm_mf,norm_corr;
         bool pass=0;
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
-        int N=A[i]-Z[i];
-        IsoMatrixElement prenorm= IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)));
+        IsoMatrixElement prenorm= driver::pair_weights(A[i],Z[i],false); // plain weights (no placeholder): the tables are defined with them
         norm_iso_ob nopp(&nuc,prenorm,45.,25.,1);
         norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
         norm_mf  = nopp.sum_me_coefs( &nob );
@@ -162,7 +162,7 @@ void normscalc(int max, bool hard){
         IsoMatrixElement norm_mf,norm_corr;
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
         int N=A[i]-Z[i];
-        IsoMatrixElement prenorm= IsoMatrixElement(double(Z[i])*(Z[i]-1)/(A[i]*(A[i]-1)),double(N)*(N-1)/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)),double(N)*Z[i]/(A[i]*(A[i]-1)));
+        IsoMatrixElement prenorm= driver::pair_weights(A[i],Z[i],false); // plain weights (no placeholder): the tables are defined with them
         norm_iso_ob nopp(&nuc,prenorm,45.,25.,hard);
         norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
         norm_mf  = nopp.sum_me_coefs( &nob );

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #88 (#89 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #89 (#90 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -25,7 +25,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **C. Features**
 - Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `python/lca` wraps `obmd`, `obwd`, `normob_iso`, `rms_calc`, `kinenergy` and `pairs` (the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped).
-- A shared driver layer that builds nucleus + correlation setup from `Settings` (dedupe `obmd`/`obwd`/`rms_iso`/`normob_iso`); `--central=` style long options.
+- Driver layer, remaining: `central=` as a key=value option (the central type is still positional in `obmd`/`obwd`/`kinenergy`), and a full common `main()` skeleton (parse, init, provenance, write); the shared pieces `include/driver.h` and `--key=value` are in (#90).
 
 **D. Code health**
 - The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors (`setHard`/`nunorm` of the iso operators are gone, #88).
@@ -114,6 +114,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #87 | docs: Colle's PhD thesis located, indexed in `docs/LITERATURE.md` |
 | #88 | code health: `setHard`/`nunorm` removed (`rms_calc`, `fitcode`, tests build operators from `Settings`); `get_shell_max` table lookup (throws beyond 126); one `speedy::interpolate`; clang-tidy fixes (nullptr, unused using, make_unique); `fitcode` integer-division finding documented; tests unchanged (`test_shell` +1 check) |
 | #89 | Python wrapper: `read_kinenergy` / `Runner.kinenergy` (`KinEnergy`), `read_pairs` / `Runner.pairs` (`Pairs`); reader tests on inline files, driver tests pin 4He kinetic energy and the 9Be pair counts |
+| #90 | shared driver layer: `include/driver.h` (`parse_nucleus`, `pair_weights`, `total_norm`, `make_nucleus`, `record_run`) used by `obmd`, `obwd`, `kinenergy`, `rms_iso`, `rms_calc`, `normob_iso`; `--key=value` options; `test_driver`, `test_options` extended; outputs unchanged (obwd 3H checked bit-identical) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -4,6 +4,7 @@
 #include "paths.h"
 #include "provenance.h"
 #include "output_layout.h"
+#include "driver.h"
 #include "nucleus_iso.h"
 #include "norm_iso_ob.h"
 #include "kinenergy_iso_ob.h"
@@ -20,15 +21,12 @@ int main(int argc, char* argv[]) {
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
         "        legacy layout writes <outputdir>/kinenergy_iso.<name>.<settings>.dat, tree layout <outputdir>/<name>/<settings>/kinenergy.dat)";
-    int A, Z;
-    std::string name, outputdir;
+    driver::NucleusSpec spec;
+    std::string outputdir;
     cli::RunOptions run;
     try {
         cli::check_argc(argc, 5, 9);
-        A = cli::parse_int(argv[1], "A", 1, 300);
-        Z = cli::parse_int(argv[2], "Z", 0, 300);
-        cli::check_nucleus(A, Z);
-        name = cli::check_name(argv[3]);
+        spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc);
         run.central = cli::parse_central(argv[4]);
         outputdir = argv[5];
@@ -37,22 +35,15 @@ int main(int argc, char* argv[]) {
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
     paths::setup();
-    provenance::set("A", A);
-    provenance::set("Z", Z);
-    provenance::set("name", name);
-    provenance::set_settings(run);
+    driver::record_run(spec, run);
     provenance::set("output directory", outputdir);
 
-    const int N = A - Z;
-    NucleusIso nuc(paths::cache_dir(), paths::cache_dir(), A, Z);
-    const double d = double(A) * (A - 1);
-    // pair weights of the channels as in rms_iso / obmd (a nucleus with Z = 1 or N = 1 has no pp or nn pairs: placeholder 1)
-    const IsoMatrixElement prenorm(Z > 1 ? Z * (Z - 1.) / d : 1., N > 1 ? N * (N - 1.) / d : 1., double(N) * Z / d, double(N) * Z / d);
-    norm_iso_ob no(&nuc, prenorm, run);
-    norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-    const IsoMatrixElement norm = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
+    const int A = spec.A, Z = spec.Z, N = A - Z;
+    const std::string& name = spec.name;
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    const IsoMatrixElement norm = driver::total_norm(*nuc, run);
 
-    kinenergy_iso_ob kin(&nuc, norm, run);
+    kinenergy_iso_ob kin(nuc.get(), norm, run);
     kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
     const IsoMatrixElement mf = kin.sum_me_coefs(&kp), co = kin.sum_me_corr(&kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
     const double hb2m = 20.7498; // hbar^2/2m [MeV fm^2], the value used throughout the code

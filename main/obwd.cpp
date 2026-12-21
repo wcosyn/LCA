@@ -12,18 +12,12 @@
 #include "cliargs.h"
 #include "provenance.h"
 #include "output_layout.h"
+#include "driver.h"
 
 
 void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
 
-    int N=nuc->getA()-nuc->getZ();
-    norm_iso_ob no(nuc,IsoMatrixElement(double(nuc->getZ())*(nuc->getZ()-1)/(nuc->getA()*(nuc->getA()-1)),double(N)*(N-1)/(nuc->getA()*(nuc->getA()-1)),
-            double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),
-            s);
-    norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB
-    IsoMatrixElement norm_mf  = no.sum_me_coefs( &nob );
-    IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
-    IsoMatrixElement norm_all = norm_mf+norm_corr;
+    IsoMatrixElement norm_all = driver::total_norm(*nuc, s); // mean field + correlated norm per isospin channel
 
     wigner_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings (s.qmax: see below)
     /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
@@ -41,27 +35,23 @@ int main(int argc,char* argv[]){
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        layout=tree: ./<name>/<settings>/obwd.<channel>.dat, see include/output_layout.h)";
-    int A, Z; cli::RunOptions run; options::Central central;
-    std::string nucl_name;
+    cli::RunOptions run; options::Central central;
+    driver::NucleusSpec spec;
     try {
         cli::check_argc(argc, 4, 8);
-        A = cli::parse_int(argv[1], "A", 1, 300);
-        Z = cli::parse_int(argv[2], "Z", 0, 300);
-        cli::check_nucleus(A, Z);
-        nucl_name = cli::check_name(argv[3]);
+        spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
         run = cli::parse_run_options(argv, 5, argc); run.central = central;
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
     paths::setup();
-    provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
-    provenance::set_settings(run);
+    driver::record_run(spec, run);
     provenance::set("radial integral", integration::describe(integration::wigner_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 
-    NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-    ob(nucl_name,&nuc,run);
-    provenance::write_json(layout::json_stem("obwd", ".", nucl_name, run));
-    lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (" << (run.layout == options::Layout::Tree ? "tree layout: ./" + nucl_name + "/" + run.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    ob(spec.name,nuc.get(),run);
+    provenance::write_json(layout::json_stem("obwd", ".", spec.name, run));
+    lca::logger::info() << "[obwd] Wigner distributions of " << spec.name << " written to the current directory (" << (run.layout == options::Layout::Tree ? "tree layout: ./" + spec.name + "/" + run.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
 }
