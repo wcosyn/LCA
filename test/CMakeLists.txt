@@ -42,7 +42,7 @@ endif(STATIC_BUILD)
 
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -54,6 +54,7 @@ endforeach()
 add_test(NAME test_norms_heavy COMMAND test_norms heavy)
 set_tests_properties(test_norms_heavy PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 set_tests_properties(test_pairs PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+set_tests_properties(test_wavefunctionp PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 add_executable(test_threej_threads test_threej_threads.cpp)
 target_link_libraries(test_threej_threads ${LIBS} nmd)
 add_test(NAME test_threej_threads COMMAND test_threej_threads)
