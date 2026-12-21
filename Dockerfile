@@ -23,6 +23,6 @@ RUN mkdir -p build results && cd build \
 
 # the drivers expect ../data/mosh relative to the working directory
 WORKDIR /opt/lca/bin
-ENV PATH="/opt/lca/bin:${PATH}" PYTHONPATH="/opt/lca/python" LCA_ROOT="/opt/lca"
+ENV PATH="/opt/lca/bin:${PATH}" PYTHONPATH="/opt/lca/python" LCA_ROOT="/opt/lca" LCA_CACHE_DIR="/opt/lca/data/mosh"
 VOLUME ["/opt/lca/data/mosh", "/out"]
 CMD ["bash"]

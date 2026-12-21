@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <string>
 #include <vector>
 #include <unistd.h>
 
@@ -77,7 +78,7 @@ int main() {
         }
     }
 
-    // compare computed values with cached files (7 digits stored)
+    // compare computed values with the shipped files (full precision since the cache format v2)
     int compared = 0;
     for (int E = 0; E <= 6; E++) {
         for (const State& s : states_with_energy(E, 3)) {
@@ -86,13 +87,14 @@ int main() {
             f << DATA_MOSH_DIR << "/recmosh" << s.n1 << s.l1 << s.n2 << s.l2 << ".dat";
             std::ifstream in(f.str().c_str());
             if (!in) continue;
-            int header; in >> header;
+            std::string header; std::getline(in, header); // "#recmosh 2 <code>"
+            CHECK(header.compare(0, 10, "#recmosh 2") == 0);
             int key; double val;
             RecMosh& r = RecMosh::createRecMosh(s.n1, s.l1, s.n2, s.l2, emptydir);
             while (in >> key >> val) {
                 int Lambda = (key / 10) % 10, L = (key / 100) % 10, N = (key / 1000) % 10;
                 int l = (key / 10000) % 10, n = key / 100000;
-                CHECK_NEAR(r.getCoefficient(n, l, N, L, Lambda), val, 2e-7);
+                CHECK_NEAR(r.getCoefficient(n, l, N, L, Lambda), val, 1e-13);
                 compared++;
             }
         }

@@ -30,13 +30,13 @@ By default the code is compiled with `-march=native`; use `-DNMD_NATIVE=OFF` for
 ## 2. Running
 
 The drivers (`main/`) are small single-purpose programs. By default they expect `../data/mosh` (and `../results` for
-`pairs` / `normob_iso`) to resolve, i.e. run from `bin/` or `build/`; new Moshinsky brackets are written next to the shipped
-ones. The locations can be set with environment variables, so a driver can be run from anywhere without touching the tracked data:
+`pairs` / `normob_iso`) to resolve, i.e. run from `bin/` or `build/`; new Moshinsky brackets are cached in
+`$XDG_CACHE_HOME/lca/mosh` (else `~/.cache/lca/mosh`); the shipped ones are only read. The locations can be set with environment variables, so a driver can be run from anywhere without touching the tracked data:
 
 | variable | meaning | default |
 |---|---|---|
 | `LCA_MOSH_DIR` | shipped Moshinsky brackets (`recmosh*.dat`), read only if a separate cache is set | `../data/mosh` |
-| `LCA_CACHE_DIR` | brackets are read here first and new ones written here (created if missing; missing files fall back to `LCA_MOSH_DIR`) | `LCA_MOSH_DIR` |
+| `LCA_CACHE_DIR` | brackets are read here first and new ones written here (created if missing; missing or invalid files fall back to `LCA_MOSH_DIR`) | `$XDG_CACHE_HOME/lca/mosh`, else `~/.cache/lca/mosh` |
 | `LCA_RESULTS_DIR` | output directory of `pairs` and `normob_iso` (must exist) | `../results` |
 
 Example: `LCA_MOSH_DIR=$HOME/LCA/data/mosh LCA_CACHE_DIR=/scratch/mosh obmd 4 2 He4 all iso hardcore out`. The resolved
@@ -102,7 +102,7 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 include/ src/   library libnmd (flat, ~50 classes; see CLAUDE.md "Architecture" for the data flow)
 main/           drivers
 test/           ctest suite + test/reference/ data
-data/mosh/      cached Moshinsky brackets (grows when new ones are computed)
+data/mosh/      shipped Moshinsky brackets (read only; new ones go to the cache dir)
 manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: sympy checks of the Wigner and rms angular sums)
 python/lca/     Python readers and sandbox runner for the drivers
 tools/profile/  self-sampling profiler
@@ -153,7 +153,7 @@ docker build -t lca .                          # --build-arg RUN_TESTS=0 to skip
 docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 He4 all iso hardcore /out
 ```
 
-The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves); the volume keeps the Moshinsky cache between runs.
+The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves); the volume keeps the Moshinsky cache between runs (`LCA_CACHE_DIR` is set to it in the image).
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
 files unchanged, and builds the Docker image.
 
