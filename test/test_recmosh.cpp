@@ -6,7 +6,6 @@
 //  - the cached files in data/mosh (read directly, not through RecMosh, because RecMosh
 //    keeps a static map keyed only on (n1,l1,n2,l2) and ignores the path).
 #include "check.h"
-#include "lca_error.h"
 #include "recmosh.h"
 #include <cstdlib>
 #include <fstream>
@@ -35,16 +34,13 @@ int main() {
     char tmpl[] = "/tmp/recmosh_testXXXXXX"; // empty dir => no cached files used
     const std::string emptydir = mkdtemp(tmpl);
 
-    // guard: pair energies above RecMosh::max_pair_energy throw (the recursion is not unitary there)
+    // guard: pair energies above RecMosh::max_pair_energy are counted (and warned about once)
     {
-        bool threw = false;
-        try { RecMosh::createRecMosh(3, 3, 1, 2, emptydir); } // E = 13
-        catch (const lca::Error&) { threw = true; }
-        CHECK(threw);
-        threw = false;
-        try { RecMosh::createRecMosh(2, 4, 1, 2, emptydir); } // E = 12, allowed
-        catch (const lca::Error&) { threw = true; }
-        CHECK(!threw);
+        const int c0 = RecMosh::above_limit_count();
+        RecMosh::createRecMosh(2, 4, 1, 2, emptydir); // E = 12, allowed
+        CHECK(RecMosh::above_limit_count() == c0);
+        RecMosh::createRecMosh(3, 3, 1, 2, emptydir); // E = 13
+        CHECK(RecMosh::above_limit_count() == c0 + 1);
     }
     // analytic: <00 N=0 L=0|00 00>=1 for two 0s nucleons
     {

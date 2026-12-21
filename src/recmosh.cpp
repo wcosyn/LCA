@@ -1,6 +1,6 @@
-#include "lca_error.h"
 #include "log.h"
 #include "recmosh.h"
+#include <atomic>
 #include <mutex>
 #include <iomanip>
 #include <cmath>
@@ -32,6 +32,9 @@ MapRecMosh RecMosh::maprecmosh; // static object (empty map)
 static std::mutex mosh_mutex;
 
 std::string RecMosh::fallbackdir;
+std::atomic<int> RecMosh::above_limit_count_( 0 );
+
+int RecMosh::above_limit_count() { return above_limit_count_.load(); }
 
 void RecMosh::setFallbackDir(const std::string& dir)
 {
@@ -48,9 +51,12 @@ RecMosh::RecMosh(const int n1, const int l1, const int n2, const int l2, const s
       path(path)
 
 {
-    if( 2*n1+l1+2*n2+l2 > max_pair_energy )
-        throw lca::Error( "RecMosh: pair energy 2n1+l1+2n2+l2 = " + std::to_string( 2*n1+l1+2*n2+l2 ) + " exceeds " +
-                          std::to_string( max_pair_energy ) + ", the recursion loses unitarity beyond that" );
+    if( 2*n1+l1+2*n2+l2 > max_pair_energy ) {
+        if( above_limit_count_.fetch_add( 1 ) == 0 )
+            lca::logger::info() << "[recmosh] warning: pair energy 2n1+l1+2n2+l2 = " << 2*n1+l1+2*n2+l2 << " exceeds " << max_pair_energy
+                                << ", the recursion loses unitarity there (deviations up to ~0.15); results using these brackets are unreliable" << endl;
+    }
+
     if( n1*10+l1 <= n2*10+l2 )
         loadFile();
 
