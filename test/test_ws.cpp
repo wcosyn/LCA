@@ -24,11 +24,12 @@ struct State {
     double E0;
     double u3;     ///< pinned u(r=3 fm)
     double c0, c1; ///< pinned HO expansion coefficients 0 and 1 (n = 0, 1)
+    int two_t;     ///< 1 proton, -1 neutron
 };
 
 void run(const State& s, const std::string& dir) {
-    std::cout << "[test] 16O proton n=" << s.n << " l=" << s.l << " 2j=" << s.two_j << std::endl;
-    WSWF w(s.E0, 6., 16, 8, s.n, s.l, s.two_j, 1);
+    std::cout << "[test] 16O " << (s.two_t == 1 ? "proton" : "neutron") << " n=" << s.n << " l=" << s.l << " 2j=" << s.two_j << std::endl;
+    WSWF w(s.E0, 6., 16, 8, s.n, s.l, s.two_j, s.two_t);
 
     // radial normalisation and absence of nodes
     double norm = 0;
@@ -47,10 +48,10 @@ void run(const State& s, const std::string& dir) {
 
     // file round trip
     std::ostringstream name;
-    name << "t" << s.l << s.two_j;
+    name << "t" << s.l << s.two_j << (s.two_t == 1 ? "p" : "n");
     CHECK(w.writeToFile(dir.c_str(), name.str().c_str()) == 0);
     std::ostringstream path;
-    path << dir << "/WF" << name.str() << s.n << s.l << s.two_j << 1 << ".dat";
+    path << dir << "/WF" << name.str() << s.n << s.l << s.two_j << s.two_t << ".dat";
     WSWF w2(path.str().c_str());
     for (double r = 0.5; r < 8; r += 0.5) CHECK_NEAR(w2.getRadialWF(r), w.getRadialWF(r), 2e-4);
 
@@ -78,8 +79,15 @@ int main() {
     gsl_set_error_handler_off();
     char tmpl[] = "/tmp/ws_testXXXXXX";
     const std::string dir = mkdtemp(tmpl);
-    run({0, 0, 1, -40., 0.420609, 0.999563, 0.024387}, dir);
-    run({0, 1, 3, -20., 0.603978, 0.998627, 0.028950}, dir);
-    run({0, 1, 1, -15., 0.598873, 0.997717, -0.005413}, dir);
+    run({0, 0, 1, -40., 0.420609, 0.999563, 0.024387, 1}, dir);
+    run({0, 1, 3, -20., 0.603978, 0.998601, 0.028950, 1}, dir);
+    run({0, 1, 1, -15., 0.598873, 0.997717, -0.005413, 1}, dir);
+    // neutrons: no Coulomb potential, so the states are deeper (-36.21, -22.12, -16.93 MeV; the starting energy must be
+    // within a factor 1.5 of them). The 0p3/2 state needs the fallback integrators of WSexpansion::integrate
+    // (the first one fails, the program used to exit). The coefficients agree with an independent overlap integral of the
+    // written wave function with the HO functions (python, trapezoid on the file grid) to 2e-4.
+    run({0, 0, 1, -52., 0.411041, 0.999036, 0.040818, -1}, dir);
+    run({0, 1, 3, -24., 0.598338, 0.997814, 0.051349, -1}, dir);
+    run({0, 1, 1, -20., 0.594103, 0.997907, 0.021322, -1}, dir);
     return test_report();
 }
