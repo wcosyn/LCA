@@ -89,6 +89,12 @@ target_link_libraries(test_obwd ${LIBS} nmd)
 target_compile_definitions(test_obwd PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
 add_test(NAME test_obwd_He4 COMMAND test_obwd He4)
 set_tests_properties(test_obwd_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
+add_executable(test_obwd_corr test_obwd_corr.cpp)
+target_link_libraries(test_obwd_corr ${LIBS} nmd)
+target_compile_definitions(test_obwd_corr PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_obwd_corr_Li7 COMMAND test_obwd_corr Li7)
+add_test(NAME test_obwd_corr_C12 COMMAND test_obwd_corr C12)
+set_tests_properties(test_obwd_corr_Li7 test_obwd_corr_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
 # tbmd_rel (two-body relative momentum distribution): normalisation of mf / 2b / 3b parts
 add_executable(test_tbmd_rel test_tbmd_rel.cpp)

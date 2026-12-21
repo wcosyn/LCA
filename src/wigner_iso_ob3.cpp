@@ -183,9 +183,9 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
             IsoMatrixElement corr_c=  ic.get( r, cf0, cfc ) + icc.get( r, cfc, cfc );
             IsoMatrixElement corr_t=  it.get( r, cf0, cft ) + itt.get( r, cft, cft );
             IsoMatrixElement corr_s= is.get( r, cf0, cfs )  + iss.get( r, cfs, cfs );
-            IsoMatrixElement corr_ct= ( ict.get( r, cfc, cft ));
-            IsoMatrixElement corr_cs= ( ics.get( r, cfc, cfs ));
-            IsoMatrixElement corr_st= ( ist.get( r, cfs, cft ));
+            IsoMatrixElement corr_ct= ( ict.get( r, cft, cfc ));
+            IsoMatrixElement corr_cs= ( ics.get( r, cfs, cfc ));
+            IsoMatrixElement corr_st= ( ist.get( r, cft, cfs ));
 
             corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(32./M_PI/M_PI);
 
