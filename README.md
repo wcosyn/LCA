@@ -53,7 +53,7 @@ locations are recorded in the provenance header. Every driver checks its argumen
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
-Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the legacy
+Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); columns `allLCA`, `allLCA2`, `allLCA3` (and p/n `LCA1-3`) are three normalisations of the same r^2 channels, **LCA3 is the definition** (each isospin channel normalised with its own norm; the others differ by up to 4e-3 fm for N != Z, see the manual); the legacy
 pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too. `tbmd_rel A Z name` writes `dens_rel.*` and prints the norms and integrals of the mean-field, two-body and three-body parts, which should agree; 4He takes ~40 s.)
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
@@ -94,7 +94,11 @@ include/ src/   library libnmd (flat, ~50 classes; see CLAUDE.md "Architecture" 
 main/           drivers
 test/           ctest suite + test/reference/ data
 data/mosh/      cached Moshinsky brackets (grows when new ones are computed)
-manual/         LaTeX manual
+manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: sympy checks of the Wigner and rms angular sums)
+python/lca/     Python readers and sandbox runner for the drivers
+tools/profile/  self-sampling profiler
+docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
+attic/          unbuilt legacy code kept for reference (`density_angle`)
 cmake/          build helpers (git version at build time, find modules)
 ```
 
@@ -148,7 +152,7 @@ files unchanged, and builds the Docker image.
 
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
-kinetic energy operator, and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
+kinetic energy operator, the Woods-Saxon side branch (radial states, HO expansion, `WSNucleus*` for 4He), and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
 code (reproduced to the printed digits). The full suite takes about one minute (`ctest -j4`, 8 threads); tests that are sensitive
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; `ctest -LE slow` (or `make check_fast`) skips the slow test (about 25 s instead of 50 s), plain `ctest` runs everything. Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.

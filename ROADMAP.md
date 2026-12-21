@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #64 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -49,6 +49,7 @@ Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #61 | Tests for the Woods-Saxon classes (`test_ws` neutron states, new `test_ws_nucleus`: `WSNucleusNP/PP`, HO pair expansion vs `NucleusNP`); fixes in `WSexpansion` (premature `exit(-1)` before the fallback integrators, HO-expansion stopping rule lost 0.4% norm for 4He protons); `density_angle` found to be abstract (cannot be instantiated, no test possible) |
 | #62 | `density_angle` (abstract, old `Newcoef*` interface, unused) moved to `attic/` (not built) |
 | #63 | rms: LCA3 (each isospin channel normalised with its own norm) is the definition, LCA/LCA2 kept and documented with typical differences (manual `new_rms.tex`) |
+| #64 | overall docs brought up to date (README layout/tests/rms, CLAUDE.md test counts, ROADMAP status) |
 
 ### To do
 Decisions needed from the owner:
