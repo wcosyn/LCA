@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "provenance.h"
 #include <map>
 #include <vector>
@@ -109,15 +110,18 @@ std::string json() {
 }
 
 void write_sidecar(const std::string& file) {
-    std::ofstream out((file + ".provenance").c_str());
+    std::ofstream out; lca::open_out(out, file + ".provenance");
     out << header();
-    std::ofstream js((file + ".provenance.json").c_str());
+    lca::close_out(out, file + ".provenance");
+    std::ofstream js; lca::open_out(js, file + ".provenance.json");
     js << json();
+    lca::close_out(js, file + ".provenance.json");
 }
 
 void write_json(const std::string& file) {
-    std::ofstream js((file + ".provenance.json").c_str());
+    std::ofstream js; lca::open_out(js, file + ".provenance.json");
     js << json();
+    lca::close_out(js, file + ".provenance.json");
 }
 
 void handle_version(int argc, char** argv) {

@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "cliargs.h"
 #include "log.h"
 #include "paths.h"
@@ -113,7 +114,7 @@ int main(int argc,char* argv[]){
     int Z[11] = {2,4,6,8,13,20,20,26,47,79,82};
 
     ofstream myfile;
-    myfile.open ("rms4.txt");
+    lca::open_out(myfile, "rms4.txt");
     if(all_variants) myfile << "#A\tZ\tallIPM\tallLCA\tallLCA2\tallLCA3\tp IPM\tp LCA1\tp LCA2\tp LCA3\tn IPM\tn LCA1\tn LCA2\tn LCA3\ts IPM\ts LCA1\ts LCA2\ts LCA3" << std::endl;
     else myfile << "#A\tZ\tallIPM\tallLCA3\tp IPM\tp LCA3\tn IPM\tn LCA3\ts IPM\ts LCA3" << std::endl;
 
@@ -183,7 +184,7 @@ int main(int argc,char* argv[]){
         calcrms(A[i],Z[i],no,rms_all,myfile,a,b,all_variants);
 
     }
-    myfile.close();
+    lca::close_out(myfile, "rms4.txt");
     provenance::write_sidecar("rms4.txt");
     return 0;
 

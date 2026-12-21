@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "nucleus.h"
 #include "provenance.h"
@@ -115,8 +116,7 @@ void Nucleus::maketriplets( int t3 )
     } else if( t3 == -1 ) {
         A3= N;
     } else {
-        cerr << "error " << __FILE__ << __LINE__ << endl;
-        exit(-1);
+        throw lca::Error(std::string("Nucleus: unsupported isospin selection in ") + __FILE__ + ":" + std::to_string(__LINE__));
     }
     int t1 = getT1();
     int t2 = getT2();
@@ -548,8 +548,7 @@ Triplet* Nucleus::getTriplet( int i )
 {
     if( tripletsMade == false ) maketriplets();
     if( i >= number_of_triplets ) {
-        cerr << "get_triplets " << i << " index out of range" << endl;
-        exit(-1);
+        throw lca::Error("get_triplets " + std::to_string(i) + " index out of range");
     }
     return triplets->at(i);
 }
@@ -558,8 +557,7 @@ Tripletcoef* Nucleus::getTripletcoef( int i )
 {
     if( tripletcoefsMade == false ) maketripletcoefs();
     if( i >= number_of_tripletcoefs ) {
-        cerr << "get_Tripletcoefs " << i << " index out of range" << endl;
-        exit(-1);
+        throw lca::Error("get_Tripletcoefs " + std::to_string(i) + " index out of range");
     }
     map< string, Tripletcoef*>::iterator it= tripletcoefs->begin();
     for( int j= 0; j < i; j++)
@@ -601,7 +599,7 @@ void Nucleus::printPairsPerShell()
 
     stringstream filename;
     filename << resultdir << "/PairsPerShell." << A << "." << Z << "." << getT1() << "." << getT2();
-    ofstream file( filename.str().c_str() );
+    ofstream file; lca::open_out( file, filename.str() );
     file << provenance::header();
     file << "# " << A << " " << Z << endl;
     file << "# T1 " << getT1() << " \t A1 " << getA1() << endl;
@@ -633,7 +631,7 @@ void Nucleus::printPairs()
 {
     stringstream filename;
     filename << resultdir << "/Pairs." << A << "." << Z << "." << getT1() << "." << getT2();
-    ofstream file( filename.str().c_str() );
+    ofstream file; lca::open_out( file, filename.str() );
     file << provenance::header();
 
     file << "# " << A << " " << Z << endl;

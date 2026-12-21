@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "provenance.h"
 #include "density_rel.h"
@@ -34,7 +35,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     filename << central << tensor << spinisospin << "."  << name;
     filename << "." << nA << lA << nB << lB;
     filename << "." << S << T;
-    ofstream file( filename.str().c_str() );
+    ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(0);
     struct tm tstruct;

@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include <memory>
 #include "log.h"
 #include "wsnucleusnp.h"
@@ -76,7 +77,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
 
     stringstream filename;
     filename << resultdir << "/ws_n1_p_" << pmin << "_" << pmax << "." << name;
-    ofstream file( filename.str().c_str() , ofstream::out );
+    ofstream file; lca::open_out( file, filename.str() );
     file << "# com momentum -\t n1 N  -\t n1 P -\t normalised sum -" << endl;
     double check_integraln= 0;
     double check_integralp= 0;

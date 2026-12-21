@@ -3,6 +3,7 @@
  * @brief Implementation of lca::logger.
  */
 #include "log.h"
+#include "lca_error.h"
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
@@ -44,6 +45,7 @@ int level() {
 void set_level(int l) { state().store(l < quiet ? quiet : (l > verbose ? verbose : l)); }
 
 void init(int& argc, char** argv) {
+    lca::install_terminate_handler(); // uncaught lca::Error -> "[Error] message", exit status 1
     int out = 1;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "-v") || !strcmp(argv[i], "--verbose")) set_level(verbose);

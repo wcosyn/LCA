@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include <iostream>
 #include <cmath>
 
@@ -123,8 +124,7 @@ double IsoMatrixElement::getValue(const int i) const{
             return pp_res+nn_res+np_n_res+np_p_res;
             break;
         default:
-            std::cerr << "Invalid choice in IsoMatrixElement::getValue" << std::endl;
-            exit(1);
+            throw lca::Error("Invalid choice " + std::to_string(i) + " in IsoMatrixElement::getValue");
     
     }
 }

@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "density_ob3.h"
 #include "provenance.h"
@@ -46,7 +47,7 @@ void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int 
         filename << ".n";
     }
 
-    ofstream file( filename.str().c_str() );
+    ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(0);
     struct tm tstruct;

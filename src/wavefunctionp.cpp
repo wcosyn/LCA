@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "wavefunctionp.h"
 
@@ -52,8 +53,7 @@ WavefunctionP::WavefunctionP( int n, int l, int A, double pstep,double(*f)(doubl
 double WavefunctionP::getwf( int k, int intp )
 {
     if( k > l+2 || k < l-2 ) {
-        cerr << "k=" << k << " not in range for l=" << l << endl;
-        exit(-1);
+        throw lca::Error("WavefunctionP::getwf: k=" + std::to_string(k) + " not in range for l=" + std::to_string(l));
     }
 
     // double pmax= 10.;
@@ -99,8 +99,7 @@ double WavefunctionP::getwf( int k, int intp )
 double WavefunctionP::getwf( int k, double p )
 {
     if( k > l+2 || k < l-2 ) {
-        cerr << "k=" << k << " not in range for l=" << l << endl;
-        exit(-1);
+        throw lca::Error("WavefunctionP::getwf: k=" + std::to_string(k) + " not in range for l=" + std::to_string(l));
     }
     //intepolate
     int intp= (int)(floor(p/pstep));
@@ -184,7 +183,7 @@ double WavefunctionP::calculate( int k, int intp )
                 cerr << "n l k p " << n << " " << l << " " << k << " " << p << endl;
                 cerr << &f << " " << (*f)(1) << endl;
                 gsl_integration_workspace_free(w);
-                exit(-1);
+                throw lca::Error("WavefunctionP: integration failed (status " + std::to_string(succes) + ") for n l k p = " + std::to_string(n) + " " + std::to_string(l) + " " + std::to_string(k) + " " + std::to_string(p));
             }
         }
         gsl_integration_workspace_free( w);

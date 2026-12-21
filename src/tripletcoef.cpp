@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "tripletcoef.h"
 #include <iostream>
 #include <cmath>
@@ -53,8 +54,7 @@ int Tripletcoef::get_number_of_links()
 void Tripletcoef::get_links( int i, Tripletcoef** pc, double* val )
 {
     if( i >= number_of_links ) {
-        cerr << "get_links " << i << " index out of range" << endl;
-        exit(-1);
+        throw lca::Error("get_links " + std::to_string(i) + " index out of range");
     }
     map< Tripletcoef*, double>::iterator it= links->begin();
     for( int j= 0; j < i; j++)

@@ -1,4 +1,5 @@
 // See header for more information about class and functions
+#include "lca_error.h"
 #include "log.h"
 #include "pair.h"
 #include <gsl/gsl_sf_legendre.h>
@@ -17,8 +18,7 @@ Pair::Pair( RecMosh* mosh,
     // Let the moshinsky bracket know it is being used.
     //mosh->use();
     if(mosh->getn1()!=n1||mosh->getn2()!=n2||mosh->getl1()!=l1||mosh->getl2()!=l2){
-        std::cerr << "moshinsky pointer passed to Pair object does not have the right quantum numbers!!" << std::endl;
-        exit(-1);
+        throw lca::Error("moshinsky pointer passed to Pair object does not have the right quantum numbers");
     }
     norm = 1.;
 }

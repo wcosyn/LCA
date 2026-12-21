@@ -42,7 +42,7 @@ endif(STATIC_BUILD)
 
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_settings test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map)
+foreach(t test_threej test_recmosh test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -207,6 +207,18 @@ add_test(NAME driver_paths
                  $<TARGET_FILE:pairs> 4 2 -v
          WORKING_DIRECTORY /tmp)
 set_tests_properties(driver_paths PROPERTIES PASS_REGULAR_EXPRESSION "total pairs 6")
+# an uncaught lca::Error ends a program that called lca::logger::init with "[Error] <message>" (handler installed there)
+add_test(NAME test_errors_uncaught COMMAND test_errors uncaught)
+set_tests_properties(test_errors_uncaught PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\] boom from the library")
+# a driver that cannot write its output reports it and fails (rms_calc writes rms4.txt into the cwd; /proc is not writable)
+if(EXISTS /proc/self)
+    add_test(NAME driver_unwritable_output
+             COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
+                     LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
+                     $<TARGET_FILE:rms_calc> 1
+             WORKING_DIRECTORY /proc)
+    set_tests_properties(driver_unwritable_output PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\] cannot open 'rms4.txt' for writing")
+endif()
 # the drivers that only print to stdout start with the provenance block (so the output can be piped to a file)
 set(rms_args 1)
 set(normob_args 1 1 1)

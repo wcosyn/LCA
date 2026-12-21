@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "triplet.h"
 
@@ -128,8 +129,7 @@ void Triplet::fillcoefmap( int n1, int l1, int two_j1, int two_mj1, int two_t1, 
 void Triplet::getCoeff( u_int i, Threebodycoef** coef, double* n )
 {
     if( i >= number_of_coeff ) {
-        cerr << "getCoeff " << i << " index out of range" << endl;
-        exit(-1);
+        throw lca::Error("Triplet::getCoeff " + std::to_string(i) + " index out of range");
     }
     if( fnorm < 1e-4 )
         cerr << "fnorm to low " << fnorm << __FILE__ << __LINE__ << endl;

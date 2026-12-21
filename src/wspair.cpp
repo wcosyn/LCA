@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "wspair.h"
 
@@ -229,8 +230,7 @@ double WSPair::getRelPair( int l )
 void WSPair::getHoPair( u_int i, Pair** pair, double* factor )
 {
     if( i >= vectorpair.size() ) {
-        cerr << "Index out of range " << __FILE__ << __LINE__ << endl;
-        exit(-1);
+        throw lca::Error("WSPair::getHoPair " + std::to_string(i) + " index out of range");
     }
     *pair= vectorpair[i];
     int n2max= vector2.size();
