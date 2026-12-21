@@ -91,7 +91,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
     lca::logger::debug() << mass << "\t" << a << "\t" << R0 << "\t" << -1*V0 << "\n" << RSO << "\t" << a << "\t" << VSO << "\n" << Rc << "\t" << Zc << endl;
 
 
-    RadialWF = new vector<vector<double> >(NSTEPS+1, vector<double>(3,0));
+    RadialWF.reset( new vector<vector<double> >(NSTEPS+1, vector<double>(3,0)) );
 
     lca::logger::debug() << "Start" << endl;
     double E = ENER0; // Initial E in MeV
@@ -125,7 +125,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
 WSWF::WSWF(const char* path )
 
 {
-    RadialWF = new vector<vector<double> >(NSTEPS+1, vector<double>(3,0));
+    RadialWF.reset( new vector<vector<double> >(NSTEPS+1, vector<double>(3,0)) );
 
     ifstream dataFile ( path  );
     if( !dataFile ) {
@@ -232,7 +232,6 @@ WSWF::WSWF(const char* path )
 
 WSWF::~WSWF()
 {
-    delete RadialWF;
 }
 
 // void WSWF::calculateMomentumDistribution()

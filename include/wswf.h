@@ -1,6 +1,7 @@
 #ifndef WSWF_H
 #define WSWF_H
 
+#include <memory>
 #include <vector>
 
 /*
@@ -40,7 +41,7 @@ private:
      * Vector in wich WF and diff of WF is saved.
      * Each vector countains r, u (= wf*r), phi (=u')
      */
-    std::vector< std::vector<double> > *RadialWF ;
+    std::unique_ptr< std::vector< std::vector<double> > > RadialWF ; ///< radial wave function table (owned: an exception in a constructor must not leak it)
     double Rmin;
     double Rmax;
     double Rmatchi;
