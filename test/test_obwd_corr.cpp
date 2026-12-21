@@ -9,6 +9,7 @@
 // The interference columns are the sensitive part: with the arguments of the radial correlation functions of the c-t, c-s and
 // s-t terms in the wrong order (the convention of wigner_iso_ob_integrand3::get is the opposite of density_iso_ob_integrand3::get)
 // the central/spin-isospin column of 7Li had the proton and neutron channels interchanged (4.5% of that column).
+// For N != Z and central correlations alone the species r^2 is also compared with the legacy pair-based rms_ob.
 // Output goes to a temporary directory.
 #include "check.h"
 #include "nucleus_iso.h"
@@ -16,6 +17,9 @@
 #include "wigner_iso_ob3.h"
 #include "density_iso_ob3.h"
 #include "rms_iso_ob.h"
+#include "nucleusall.h"
+#include "norm_ob.h"
+#include "rms_ob.h"
 #include "isomatrixelement.h"
 #include <vector>
 #include <array>
@@ -122,6 +126,24 @@ int main(int argc, char** argv) {
         rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
         const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
 
+        if (cf.c && !cf.t && !cf.s && N != Z) {
+            // the legacy pair-based rms_ob (central only, protons / neutrons of all pairs) is independent of both iso operators and
+            // fixes the np cross term (2 R.r) of the central correlation: 1e-3 here, 1.7e-3 before the fix of rms_iso_ob::get_me_corr_left
+            Nucleusall na(DATA_MOSH_DIR, out, A, Z);
+            norm_ob lno(&na, true, false, false);
+            norm_ob::norm_ob_params lnb = {-1, -1, -1, -1, 0};
+            const double lnrm = lno.sum_me_coefs(&lnb) + lno.sum_me_corr(&lnb);
+            rms_ob lro(&na, true, false, false, lnrm);
+            const IsoMatrixElement mfv = ra * norm_all, totv = (ra + rca) * norm_all;
+            for (int s = 0; s < 2; ++s) {
+                rms_ob::rms_ob_params p; p.nA = p.nB = p.lA = p.lB = -1; p.t = s == 0 ? 1 : -1;
+                const double a = lro.sum_me_coefs(&p), b = lro.sum_me_corr(&p);
+                const double iso = totv.getValue(4 + s) / mfv.getValue(4 + s);
+                std::cout << "[test] " << which << " central " << (s == 0 ? "proton" : "neutron") << " r2 total/mf: legacy rms_ob " << (a + b) / a << " rms_iso_ob " << iso << std::endl;
+                CHECK_NEAR((a + b) / a / iso, 1.0, 1e-3);
+            }
+        }
+
         for (int ch = 0; ch < 4; ++ch) {
             std::vector<WRow> wg;
             CHECK(load(fname("wigner_iso_ob2", out, nu, sel[ch], cf.flags, which, ".-1-1-1-1", suf[ch]), &wg, nullptr));
@@ -131,10 +153,9 @@ int main(int argc, char** argv) {
             const double wig = r2moment(wg, 4) / r2moment(wg, 2);
             maxdev_r2 = std::max(maxdev_r2, std::fabs(wig / code - 1));
             std::cout << "[test] " << which << " corr " << cf.flags << " " << chname[ch] << " r2 ratio: Wigner " << wig << " rms_iso_ob " << code << std::endl;
-            // central (and all) correlations: grid truncation, mainly k < 4.9 fm^-1 (on a grid twice as large in k and r the pp, nn
-            // and the tensor / spin-isospin np channels agree to 1e-4, but the np channels with central correlations still differ
-            // by 1.5e-3 in opposite directions for p and n, N != Z: open point, see the manual)
-            CHECK_NEAR(wig / code, 1.0, (cf.c ? 6e-3 : 1.5e-3));
+            // central (and all) correlations: grid truncation, mainly k < 4.9 fm^-1 (on a grid twice as large in k and r all
+            // channels agree to 1e-4)
+            CHECK_NEAR(wig / code, 1.0, (cf.c ? 3e-3 : 1.5e-3));
 
             if (!all) continue;
             std::vector<NRow> ob;
