@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -98,9 +99,8 @@ void callback (const size_t iter, void */*params*/, const gsl_multifit_nlinear_w
 };
 
 int main (int argc, char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
-    try { cli::check_argc(argc, 0, 0); } catch (cli::Error& e) { cli::fail(e, "fitcode   (no arguments; fits a, b to the rms data hard-coded in the source)"); }
+    driver::start(argc, argv);
+    driver::parse_or_fail("fitcode   (no arguments; fits a, b to the rms data hard-coded in the source)", [&] { cli::check_argc(argc, 0, 0); });
     paths::setup();
     provenance::init(argc, argv);
     std::cout << provenance::header(); // stdout only: the lines start with '# ', so the output can be piped to a file

@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -17,15 +18,14 @@
 
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
 
     int limit;
-    try {
+    driver::parse_or_fail("rms [number of nuclei 1-11]   (legacy pair-based version; see rms_iso)", [&] {
         cli::check_argc(argc, 1, 1);
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "rms [number of nuclei 1-11]   (legacy pair-based version; see rms_iso)"); }
+    });
     paths::setup();
     provenance::init(argc, argv);
     provenance::set("number of nuclei", limit);

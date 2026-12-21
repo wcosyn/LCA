@@ -8,6 +8,7 @@
  * run the norm operator, and record the nucleus and the settings in the provenance block. They live here once, so that the
  * drivers cannot drift apart (the weights of a nucleus with Z = 1 or N = 1 were handled differently in two of them).
  */
+#include "cliargs.h"
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
 #include "options.h"
@@ -15,6 +16,31 @@
 #include <string>
 
 namespace driver {
+
+/**
+ * @brief First step of every `main()`: handle `--version` (prints the baked-in code version and exits) and strip `-v/--verbose/-q/--quiet`
+ *        from the arguments (`lca::logger::init`), so that the argument parsing only sees the real arguments.
+ * @param argc argument count (reduced by the logger flags)
+ * @param argv argument vector
+ */
+void start(int& argc, char** argv);
+
+/**
+ * @brief Run the argument parsing of a driver; a `cli::Error` thrown by it prints `[Error] <message>` and the usage and exits with status 2.
+ *
+ * Replaces the `try { ... } catch (cli::Error& e) { cli::fail(e, usage); }` of every driver. The callable assigns to
+ * variables of `main()` by reference.
+ * @param usage usage text shown after the error
+ * @param parse the parsing code, may throw `cli::Error`
+ */
+template <class F>
+void parse_or_fail(const std::string& usage, F&& parse) {
+    try {
+        parse();
+    } catch (cli::Error& e) {
+        cli::fail(e, usage);
+    }
+}
 
 /** @brief The nucleus a driver works on, as given on the command line. */
 struct NucleusSpec {
@@ -66,6 +92,16 @@ std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec);
  * @param s the settings
  */
 void record_run(const NucleusSpec& spec, const options::Settings& s);
+
+/**
+ * @brief After a successful parse: start the provenance block (`provenance::init`), set up the data locations (`paths::setup`, they are
+ *        recorded in the provenance) and record the nucleus and the settings (`record_run`). The order matters for the header.
+ * @param argc argument count (as left by start())
+ * @param argv argument vector
+ * @param spec the nucleus
+ * @param s the settings
+ */
+void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Settings& s);
 
 } // namespace driver
 

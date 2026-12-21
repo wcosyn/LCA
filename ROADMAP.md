@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #96 (#97 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #97 (#98 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -25,7 +25,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **C. Features**
 - Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `python/lca` wraps `obmd`, `obwd`, `normob_iso`, `rms_calc`, `kinenergy` and `pairs` (the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped).
-- Driver layer, remaining: a full common `main()` skeleton (parse, init, provenance, write); the shared pieces `include/driver.h`, `--key=value` (#90) and `central=hardcore|vmc` instead of the positional argument (#93, `cli::take_central_key`) are in.
+- Driver layer: the shared pieces `include/driver.h`, `--key=value` (#90), `central=hardcore|vmc` (#93, `cli::take_central_key`) and the common `main()` skeleton (#98: `driver::start`, `driver::parse_or_fail`, `driver::begin_run`; all 12 drivers) are in. Left: the output-writing tail (each driver writes its own files; they differ too much to share more).
 
 **D. Code health**
 - The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors (`setHard`/`nunorm` of the iso operators are gone, #88).
@@ -122,6 +122,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #95 | CI/Docker pins: `ubuntu:24.04` base image by digest, `actions/checkout` by commit SHA, runner `ubuntu-24.04`; compiler/cmake/GSL versions printed in the CI log and stored in the image (`/opt/toolchain.txt`) |
 | #96 | code health: the three `get_tensor_me` copies (`operator_virtual`, `_ob`, `_iso_ob`) delegate to one `lca::tensor_me` (`include/tensor_me.h`); quick suite unchanged |
 | #97 | manual: section "Radial parts of the correlated terms" (`parts/new_radial.tex`: chi integral and its power expansion, composite Gauss-Legendre rule, P grid with per-cell coefficients; Wigner variant) and `manual/checks/radial_checks.py` (5 checks, mutation-checked) |
+| #98 | common driver skeleton: `driver::start` (`--version` + logger flags), `driver::parse_or_fail` (replaces the try/catch + `cli::fail` of every driver), `driver::begin_run` (provenance init, `paths::setup`, `record_run`) in all 12 drivers; outputs of `obmd` and `kinenergy` identical, quick suite unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

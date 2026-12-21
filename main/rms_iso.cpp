@@ -12,15 +12,14 @@
 
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
 
     int limit;
-    try {
+    driver::parse_or_fail("rms_iso [number of nuclei 1-11, from the list in the source: 4He ... 208Pb]", [&] {
         cli::check_argc(argc, 1, 1);
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "rms_iso [number of nuclei 1-11, from the list in the source: 4He ... 208Pb]"); }
+    });
     provenance::init(argc, argv);
     provenance::set("number of nuclei", limit);
     provenance::set("a", 45.); provenance::set("b", 25.);

@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -70,17 +71,16 @@ void tbmd_rel(int A,int Z,std::string name )
 }
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
     int A, Z; std::string name;
-    try {
+    driver::parse_or_fail("tbmd_rel A Z name", [&] {
         cli::check_argc(argc, 3, 3);
         A = cli::parse_int(argv[1], "A", 1, 300);
         Z = cli::parse_int(argv[2], "Z", 0, 300);
         cli::check_nucleus(A, Z);
         name = cli::check_name(argv[3]);
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "tbmd_rel A Z name"); }
+    });
     paths::setup();
     provenance::init(argc, argv);
     provenance::set("A", A);

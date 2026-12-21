@@ -65,8 +65,7 @@ void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const options:
 }
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
     const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
@@ -75,7 +74,7 @@ int main(int argc,char* argv[]){
     int A, Z, nucl; cli::RunOptions run; options::Central central;
     driver::NucleusSpec spec;
     std::string isospin, pairs, nucl_name, outputdir;
-    try {
+    driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 7, 11);
         spec = driver::parse_nucleus(argv, 1);
@@ -91,10 +90,8 @@ int main(int argc,char* argv[]){
         if (pairs != "iso" && run.layout == options::Layout::Tree) throw cli::Error("layout=tree is only implemented for the iso mode");
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, usage); }
-    provenance::init(argc, argv);
-    paths::setup();
-    driver::record_run(spec, run);
+    });
+    driver::begin_run(argc, argv, spec, run);
     provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
     provenance::set("radial integral", integration::describe(integration::obmd_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
