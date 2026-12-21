@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #98 (docs only: fitcode results). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #98 (#99 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -123,6 +123,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #96 | code health: the three `get_tensor_me` copies (`operator_virtual`, `_ob`, `_iso_ob`) delegate to one `lca::tensor_me` (`include/tensor_me.h`); quick suite unchanged |
 | #97 | manual: section "Radial parts of the correlated terms" (`parts/new_radial.tex`: chi integral and its power expansion, composite Gauss-Legendre rule, P grid with per-cell coefficients; Wigner variant) and `manual/checks/radial_checks.py` (5 checks, mutation-checked) |
 | #98 | common driver skeleton: `driver::start` (`--version` + logger flags), `driver::parse_or_fail` (replaces the try/catch + `cli::fail` of every driver), `driver::begin_run` (provenance init, `paths::setup`, `record_run`) in all 12 drivers; outputs of `obmd` and `kinenergy` identical, quick suite unchanged |
+| #99 | ROADMAP: results of the scratch `fitcode` runs (integer-division vs floating-point N/Z): integer form reproduces the stored `hardfitcorr`, floating-point form shifts a by -0.09 and b by -0.15; refit decision pending |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
