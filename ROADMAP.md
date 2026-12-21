@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #86. Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #86 (+ docs PR for the Colle thesis). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -15,7 +15,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Output from before the fixes is slightly off (README section 8): Wigner files of N != Z nuclei before #66 (np.p / np.n split), rms for N != Z before #67. Regenerate 9Be, 27Al, 48Ca, 56Fe into a scratch dir for the owner to swap into `~/Calculations/Momdistr/results` (never write there directly).
 - Make `layout=tree` the default once existing results are migrated.
 - Retire the legacy code (`mainop.cpp`, `mainwswf.cpp`, non-iso operator classes, `density_ob3`, `rms_ob`, `kinenergy_ob`) and the Woods-Saxon side branch: ask first; some tests still use the legacy classes as cross-checks.
-- Papers index: Colle's PhD thesis not located (`docs/LITERATURE.md`).
 - The `kinenergy` drivers' k grid stays as is on purpose (do not extend or make configurable).
 
 **B. Correctness checks (small, could change results)**
@@ -176,7 +175,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 ## 2. Documentation
 - [x] README rewritten (build, drivers and arguments, output files and column conventions, layout, Docker/CI, tests). The manual reorganisation below is still open.
 - [~] Reorganize `manual/` (first step done: `manual/manual_reorg.tex` + `manual/parts/`, original `manual.tex` kept; Part I theory, Part II code guide with class overview, Part III thesis errors/open points). Wigner and rms derivations are now typed out in Part I (`parts/new_wigner.tex`, `new_rms.tex`, with a list of what is and is not checked against the code); kinetic energy derivation done (#69); still to do (see "To do", G): (Wigner/rms `3j` structure checked against `get_me` by `manual/checks/angular_checks.py`: mean-field terms only, the correlated `get_me_corr_*` angular parts and the radial parts are not covered); split mixed theory/code sections further; iso-version derivation. Original plan: separate (a) theory/derivations, (b) code guide mapping equations to classes, (c) known errors in the thesis. Incorporate the two Wigner/rms derivations (transcribe carefully, verify against code and reference results).
-- [x] Papers index: `docs/LITERATURE.md` (lineage, papers, method references, thesis/manual/code map, spectral-function reading list). Colle's PhD thesis not located.
+- [x] Papers index: `docs/LITERATURE.md` (lineage, papers, method references, thesis/manual/code map, spectral-function reading list). Colle's PhD thesis located by the owner (`~/writings/Referee/Old_students/phd_colle/phd_Colle.pdf`), indexed in `docs/LITERATURE.md`.
 
 ## 3. Improvements (suggestions)
 - [x] Build: portable `-DNMD_NATIVE=OFF`, sanitizer/`-Werror` options, C++17 (#78); paths configurable (#34, default cache outside the repo #77).
