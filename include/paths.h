@@ -9,7 +9,7 @@
  * | variable | meaning | default |
  * |---|---|---|
  * | `LCA_MOSH_DIR` | directory with the shipped Moshinsky brackets (`recmosh*.dat`), only read | `../data/mosh` |
- * | `LCA_CACHE_DIR` | directory where brackets are read first and new ones written | same as `LCA_MOSH_DIR` |
+ * | `LCA_CACHE_DIR` | directory where brackets are read first and new ones written | `$XDG_CACHE_HOME/lca/mosh`, else `$HOME/.cache/lca/mosh`, else `LCA_MOSH_DIR` |
  * | `LCA_RESULTS_DIR` | where `pairs` and `normob_iso` write their tables | `../results` |
  *
  * Set `LCA_CACHE_DIR` to a scratch directory to leave the tracked data untouched: brackets missing there are looked up in
@@ -37,8 +37,21 @@ inline std::string env_or(const char* name, const std::string& def) {
 /** @brief Directory with the shipped Moshinsky brackets (`LCA_MOSH_DIR`, default `../data/mosh`). */
 inline std::string mosh_dir() { return env_or("LCA_MOSH_DIR", "../data/mosh"); }
 
-/** @brief Writable Moshinsky cache (`LCA_CACHE_DIR`, default = mosh_dir()). This is the directory handed to `Nucleus`. */
-inline std::string cache_dir() { return env_or("LCA_CACHE_DIR", mosh_dir()); }
+/**
+ * @brief Writable Moshinsky cache, the directory handed to `Nucleus`.
+ *
+ * `LCA_CACHE_DIR` if set, else `$XDG_CACHE_HOME/lca/mosh`, else `$HOME/.cache/lca/mosh` (so ordinary runs no longer
+ * modify the tracked `data/mosh`), else mosh_dir() when neither variable exists.
+ */
+inline std::string cache_dir() {
+    const std::string explicit_dir = env_or("LCA_CACHE_DIR", "");
+    if (!explicit_dir.empty()) return explicit_dir;
+    const std::string xdg = env_or("XDG_CACHE_HOME", "");
+    if (!xdg.empty()) return xdg + "/lca/mosh";
+    const std::string home = env_or("HOME", "");
+    if (!home.empty()) return home + "/.cache/lca/mosh";
+    return mosh_dir();
+}
 
 /** @brief Output directory of the table-writing drivers (`LCA_RESULTS_DIR`, default `../results`). */
 inline std::string results_dir() { return env_or("LCA_RESULTS_DIR", "../results"); }

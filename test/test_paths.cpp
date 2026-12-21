@@ -18,7 +18,13 @@ static bool is_dir(const std::string& p) { struct stat st; return stat(p.c_str()
 int main() {
     unsetenv("LCA_MOSH_DIR"); unsetenv("LCA_CACHE_DIR"); unsetenv("LCA_RESULTS_DIR");
     CHECK(paths::mosh_dir() == "../data/mosh");
-    CHECK(paths::cache_dir() == "../data/mosh");
+    setenv("HOME", "/nonexistent_home", 1);
+    unsetenv("XDG_CACHE_HOME");
+    CHECK(paths::cache_dir() == "/nonexistent_home/.cache/lca/mosh"); // outside the tracked tree
+    setenv("XDG_CACHE_HOME", "/nonexistent_xdg", 1);
+    CHECK(paths::cache_dir() == "/nonexistent_xdg/lca/mosh");
+    unsetenv("XDG_CACHE_HOME"); unsetenv("HOME");
+    CHECK(paths::cache_dir() == "../data/mosh"); // no place for a cache: the shipped directory
     CHECK(paths::results_dir() == "../results");
 
     char tmpl[] = "/tmp/paths_testXXXXXX";
@@ -27,7 +33,7 @@ int main() {
     mkdir(shipped.c_str(), 0777);
     setenv("LCA_MOSH_DIR", shipped.c_str(), 1);
     CHECK(paths::mosh_dir() == shipped);
-    CHECK(paths::cache_dir() == shipped); // follows the mosh dir unless set
+    CHECK(paths::cache_dir() == shipped); // no HOME: follows the mosh dir
     setenv("LCA_CACHE_DIR", cache.c_str(), 1);
     setenv("LCA_RESULTS_DIR", results.c_str(), 1);
     CHECK(paths::cache_dir() == cache);

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #76 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #77 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -62,6 +62,7 @@ Last updated after #76 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #74 | `exit()` removed from the library: `lca::Error` exceptions (`lca_error.h`), terminate handler in `logger::init` prints `[Error] ...` and exits 1; checked file writes (`open_out`/`close_out`) in the output writers, provenance sidecars and `rms_calc`; `test_errors`, `driver_unwritable_output` |
 | #75 | `override` on all 127 overriding functions, virtual destructors in the operator base classes, `-Wsuggest-override -Wnon-virtual-dtor`; all remaining compiler warnings fixed (unused parameters/variables, sign-compare, narrowing, reorder, `IsoMatrixElement` copy assignment); `-DNMD_WERROR=ON` in the CI build |
 | #76 | Smart-pointer migration: `unique_ptr`/value members for the owning raw pointers (Nucleus pairs/triplets/tripletcoefs, WS pairs, Triplet coefficients, RecMosh map, WavefunctionP map, integrand caches), stack objects in the legacy `density_ob3`/`density_rel`; one more leak fixed (`Nucleus` pairs that failed the `sum < 0.99` check were neither stored nor freed); 40Ca `obmd` not slower |
+| #77 | Moshinsky cache format v2: 17 significant digits (was 7), `#recmosh 2 <code>` header, atomic write (temp + rename), validation on load (invalid files ignored and recomputed, legacy files still read); shipped `data/mosh` regenerated (<= 4.6e-7 relative change, no test pin moved); default cache dir `$XDG_CACHE_HOME/lca/mosh` / `~/.cache/lca/mosh` instead of the tracked `data/mosh`; `test_recmosh_cache` |
 
 ### To do
 - Observation (low priority, legacy code): the legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 (ratio total/mean field, 7Li) for tensor-only and spin-isospin-only correlations, where `rms_iso_ob` and `wigner_iso_ob3` agree to 1e-4; the central part agrees to 4e-4. Not investigated (candidate for the legacy retirement).

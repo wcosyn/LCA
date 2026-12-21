@@ -2,6 +2,11 @@
 #include "recmosh.h"
 #include <mutex>
 #include <iomanip>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <unistd.h>
 
 using std::map;
 using std::fabs;
@@ -92,63 +97,107 @@ void RecMosh::remove()
 
 }
 
+/// first token of the header line of a cache file (format version 2: `#recmosh 2 <1000n1+100l1+10n2+l2>`)
+static const char* const cache_magic = "#recmosh";
+static const int cache_version = 2;
+
 void RecMosh::writeToFile()
 {
-    if( updated ) {
-        stringstream name;
-        name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
-        lca::logger::info() << "[recmosh][RecMosh::writeToFile] write to " << name.str().c_str() << endl;
-        ofstream dataFile ( name.str().c_str(), ofstream::out );
+    if( !updated ) return;
+    std::ostringstream name;
+    name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
+    lca::logger::debug() << "[recmosh][RecMosh::writeToFile] write to " << name.str() << endl;
+
+    // write to a temporary file in the same directory and rename it: a run that is killed (or a second process
+    // reading the cache) never sees a truncated file. The values are written with 17 significant digits (exact round trip).
+    std::ostringstream tmpname;
+    tmpname << name.str() << ".tmp" << getpid();
+    {
+        ofstream dataFile( tmpname.str().c_str(), ofstream::out );
         if( !dataFile.is_open() ) {
-            cerr << "[recmosh][RecMosh::writeToFile] File could not be opened! Output written to stdout" << endl;
-            dataFile.close();
-
-            map<int, double>::iterator it;
-            for( it =coefficients.begin(); it!= coefficients.end(); it++ ) {
-                lca::logger::debug() << (it)->first << " " << (it)->second << endl;
-            }
+            lca::logger::info() << "[recmosh] warning: cache file " << name.str() << " cannot be written, brackets are not cached" << endl;
+            return; // the cache is optional
         }
-        dataFile << 1000*n1 + 100*l1 + 10*n2 + l2  << endl;
-
-        map<int, double>::iterator it;
-        for( it =coefficients.begin(); it!= coefficients.end(); it++ ) {
-            dataFile << std::fixed      << std::setw(12) << (it)->first << "   ";
-            dataFile << std::scientific << std::setw(12) << (it)->second << endl;
+        dataFile << cache_magic << ' ' << cache_version << ' ' << 1000*n1 + 100*l1 + 10*n2 + l2 << '\n';
+        dataFile << std::setprecision(17);
+        for( map<int, double>::const_iterator it = coefficients.begin(); it != coefficients.end(); ++it ) {
+            dataFile << it->first << ' ' << it->second << '\n';
         }
-
         dataFile.close();
-        updated = false;
+        if( !dataFile ) {
+            lca::logger::info() << "[recmosh] warning: write error for " << tmpname.str() << ", brackets are not cached" << endl;
+            std::remove( tmpname.str().c_str() );
+            return;
+        }
     }
+    if( std::rename( tmpname.str().c_str(), name.str().c_str() ) != 0 ) {
+        lca::logger::info() << "[recmosh] warning: cannot rename " << tmpname.str() << " to " << name.str() << endl;
+        std::remove( tmpname.str().c_str() );
+        return;
+    }
+    updated = false;
+}
+
+/**
+ * Read one cache file into `out`. Accepts the current format (`#recmosh 2 <code>` header) and the legacy one (bare
+ * `<code>` header, 7 digit values). Returns false (leaving `out` empty) if the file is missing, belongs to other quantum
+ * numbers, or has a malformed or non-finite row; the caller then recomputes the brackets.
+ */
+static bool read_cache_file( const std::string& file, const int code, std::map<int, double>& out, bool& missing )
+{
+    out.clear();
+    ifstream in( file.c_str() );
+    missing = !in;
+    if( !in ) return false;
+    std::string line;
+    if( !std::getline( in, line ) ) return false;
+    std::istringstream head( line );
+    std::string first;
+    head >> first;
+    int filecode = -1;
+    if( first == cache_magic ) {
+        int version = 0;
+        if( !( head >> version >> filecode ) || version != cache_version ) return false;
+    } else {
+        std::istringstream legacy( line );
+        if( !( legacy >> filecode ) ) return false;
+    }
+    if( filecode != code ) return false;
+    while( std::getline( in, line ) ) {
+        if( line.find_first_not_of( " \t\r" ) == std::string::npos ) continue;
+        std::istringstream row( line );
+        int key;
+        double value;
+        std::string rest;
+        if( !( row >> key >> value ) || ( row >> rest ) || !std::isfinite( value ) ) {
+            out.clear();
+            return false;
+        }
+        out[key] = value;
+    }
+    if( out.empty() ) return false;
+    return true;
 }
 
 void RecMosh::loadFile(  )
 {
-    stringstream name;
-
-    name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
-    ifstream dataFile ( name.str().c_str(), ifstream::in );
-    if( !dataFile && !fallbackdir.empty() ) {
-        // not in the (writable) cache: try the shipped, read-only directory
-        stringstream alt;
-        alt << fallbackdir << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
-        dataFile.clear();
-        dataFile.open( alt.str().c_str(), ifstream::in );
+    const int code = 1000*n1 + 100*l1 + 10*n2 + l2;
+    std::ostringstream name;
+    name << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
+    bool missing = false;
+    if( read_cache_file( path + name.str(), code, coefficients, missing ) ) return;
+    if( !missing ) {
+        lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << path << name.str() << " (recomputing)" << endl;
     }
-    if( !dataFile ) {
-        cerr << "[recmosh][RecMosh::loadFile] File " << name.str() << " not found! " << endl;
-        dataFile.close();
-    } else {
-        int data;
-        dataFile >> data;
-        while(!dataFile.eof()) {
-            int key;
-            double coefficient ;
-            dataFile >> key;
-            dataFile >> coefficient;
-            coefficients[key] = coefficient;
+    if( !fallbackdir.empty() ) {
+        // not usable in the (writable) cache: try the shipped, read-only directory
+        bool missing2 = false;
+        if( read_cache_file( fallbackdir + name.str(), code, coefficients, missing2 ) ) return;
+        if( !missing2 ) {
+            lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << fallbackdir << name.str() << " (recomputing)" << endl;
         }
-        dataFile.close();
     }
+    lca::logger::debug() << "[recmosh][RecMosh::loadFile] no cache file " << path << name.str() << ", brackets are computed" << endl;
 }
 
 double RecMosh::getCoefficient( const int n, const int l, const int N, const int L, const int Lambda )
