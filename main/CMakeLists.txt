@@ -32,11 +32,14 @@ target_link_libraries(fitcode ${LIBS} nmd)
 add_executable(pairs pairs.cpp)
 target_link_libraries(pairs ${LIBS} nmd)
 
-install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs)
+add_executable(kinenergy kinenergy.cpp)
+target_link_libraries(kinenergy ${LIBS} nmd)
+
+install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs kinenergy)
 
 
 
-install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs
+install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs kinenergy
 	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 	if(STATIC_BUILD)
@@ -64,10 +67,13 @@ install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel
 	add_executable(tbmd_relST tbmd_rel.cpp)
 	target_link_libraries(tbmd_relST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
 
+	add_executable(kinenergyST kinenergy.cpp)
+	target_link_libraries(kinenergyST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
+
 	add_executable(fitcodeST fitcode.cpp)
 	target_link_libraries(fitcodeST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
 
-	install(TARGETS rmsST rms_isoST rms_calcST normobST normob_isoST obmdST normtbST tbmd_relST fitcodeST
+	install(TARGETS rmsST rms_isoST rms_calcST normobST normob_isoST obmdST normtbST tbmd_relST fitcodeST kinenergyST
 	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 endif(STATIC_BUILD)

@@ -49,6 +49,13 @@ foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_sh
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 
+# the kinenergy driver (runs the executable, compares with the closed form and an independent assembly from the operators)
+add_executable(test_kinenergy_driver test_kinenergy_driver.cpp)
+target_link_libraries(test_kinenergy_driver ${LIBS} nmd)
+target_compile_definitions(test_kinenergy_driver PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" KINENERGY_EXE="$<TARGET_FILE:kinenergy>")
+add_dependencies(test_kinenergy_driver kinenergy)
+add_test(NAME test_kinenergy_driver COMMAND test_kinenergy_driver)
+
 # Concurrency regression tests: must run with several threads (a former data race in the
 # shared 3j cache made makepairs segfault/drop pairs in ~25% of 8-thread runs).
 add_test(NAME test_norms_heavy COMMAND test_norms heavy)
@@ -148,6 +155,12 @@ cli_bad_arg_test(obmd_tensor_without_central obmd 4 2 He4 all iso hardcore /tmp 
 cli_bad_arg_test(obmd_bad_qmax obmd 4 2 He4 all iso hardcore /tmp qmax=0)
 cli_bad_arg_test(obmd_corr_legacy_mode obmd 4 2 He4 all all hardcore /tmp correlations=central)
 cli_bad_arg_test(obwd_bad_correlations obwd 4 2 He4 vmc correlations=foo)
+cli_bad_arg_test(kinenergy_noargs kinenergy)
+cli_bad_arg_test(kinenergy_Z_gt_A kinenergy 4 5 He4 hardcore /tmp)
+cli_bad_arg_test(kinenergy_bad_central kinenergy 4 2 He4 hard-ish /tmp)
+cli_bad_arg_test(kinenergy_missing_outdir kinenergy 4 2 He4 hardcore /nonexistent/outdir)
+cli_bad_arg_test(kinenergy_unknown_option kinenergy 4 2 He4 hardcore /tmp foo=1)
+cli_bad_arg_test(kinenergy_tensor_without_central kinenergy 4 2 He4 hardcore /tmp correlations=tensor)
 cli_bad_arg_test(obwd_noargs obwd)
 cli_bad_arg_test(obwd_Z_gt_A obwd 4 9 He4 1)
 cli_bad_arg_test(obwd_bad_hard obwd 4 2 He4 maybe)
