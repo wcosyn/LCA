@@ -1,9 +1,7 @@
 #include "output_layout.h"
-#include <cerrno>
-#include <cstring>
+#include <filesystem>
 #include <stdexcept>
-#include <sys/stat.h>
-#include <sys/types.h>
+#include <system_error>
 
 namespace layout {
 
@@ -13,12 +11,9 @@ const std::vector<std::string>& channels() {
 }
 
 static void make_dirs(const std::string& path) {
-    for (size_t pos = 1; pos <= path.size(); pos++) {
-        if (pos != path.size() && path[pos] != '/') continue;
-        const std::string part = path.substr(0, pos);
-        if (mkdir(part.c_str(), 0777) != 0 && errno != EEXIST)
-            throw std::runtime_error("cannot create directory " + part + ": " + std::strerror(errno));
-    }
+    std::error_code ec;
+    std::filesystem::create_directories(path, ec);
+    if (ec) throw std::runtime_error("cannot create directory " + path + ": " + ec.message());
 }
 
 std::string run_dir(const std::string& outdir, const std::string& name, const options::Settings& s) {
