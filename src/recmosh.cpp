@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "recmosh.h"
 #include <mutex>
@@ -47,6 +48,9 @@ RecMosh::RecMosh(const int n1, const int l1, const int n2, const int l2, const s
       path(path)
 
 {
+    if( 2*n1+l1+2*n2+l2 > max_pair_energy )
+        throw lca::Error( "RecMosh: pair energy 2n1+l1+2n2+l2 = " + std::to_string( 2*n1+l1+2*n2+l2 ) + " exceeds " +
+                          std::to_string( max_pair_energy ) + ", the recursion loses unitarity beyond that" );
     if( n1*10+l1 <= n2*10+l2 )
         loadFile();
 
