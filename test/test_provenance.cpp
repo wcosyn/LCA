@@ -56,6 +56,16 @@ int main() {
     CHECK(contains(js, "\"note\": \"say \\\"hi\\\"\\nback\\\\slash\""));
     CHECK(contains(js, "\"A\": \"4\""));
     CHECK(contains(js, "\"diff_sha1\"") && contains(js, "\"changed_files\"") && contains(js, "\"omp_max_threads\""));
+    // write_json: only the JSON file, no text sidecar
+    const std::string fj = "/tmp/test_provenance_json.dat";
+    provenance::write_json(fj);
+    std::ifstream jf((fj + ".provenance.json").c_str());
+    CHECK(bool(jf));
+    std::string jfirst; std::getline(jf, jfirst);
+    CHECK(jfirst == "{");
+    std::ifstream jt((fj + ".provenance").c_str());
+    CHECK(!jt);
+    std::remove((fj + ".provenance.json").c_str());
     // a dirty build records which uncommitted state it is
     if (contains(provenance::version(), "(dirty)")) CHECK(contains(provenance::header(), "# provenance: uncommitted changes = diff sha1 "));
     else CHECK(!contains(provenance::header(), "uncommitted changes"));

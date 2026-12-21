@@ -189,6 +189,7 @@ int main(int argc,char* argv[]){
     else if(!pairs.compare("iso")){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
         ob(nucl_name,outputdir,&nuc,hard,a,b,run.corr,run.qmax);
+        provenance::write_json(outputdir + "/obmd." + nucl_name + "." + options::name(central) + "." + options::describe(run.corr));
         lca::logger::info() << "[obmd] momentum distributions of " << nucl_name << " written to " << outputdir << std::endl;
     }
 }

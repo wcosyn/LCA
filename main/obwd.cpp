@@ -62,5 +62,6 @@ int main(int argc,char* argv[]){
 
     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,hard,a,b,run.corr,run.qmax);
+    provenance::write_json("obwd." + nucl_name + "." + options::name(central) + "." + options::describe(run.corr));
     lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (wigner_iso_ob2*)" << std::endl;
 }

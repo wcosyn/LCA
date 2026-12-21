@@ -71,6 +71,19 @@ class TestRun(unittest.TestCase):
         self.assertEqual(pj["parameters"]["Moshinsky data directory"], os.path.join(REPO, "data", "mosh"))
         self.assertTrue(pj["run"]["omp_max_threads"] >= 1)
 
+    def test_json_provenance_per_run(self):
+        with lca.Runner() as r:
+            r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
+            r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
+            out = os.path.join(r.workdir, "out")
+            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "obmd.He4.vmc.central,tensor"))
+            self.assertEqual(pj["parameters"]["qmax"], "6")
+            self.assertEqual(pj["parameters"]["correlations"], "central(vmc),tensor")
+            self.assertIn("obmd", pj["command"])
+            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "obwd.He4.hardcore.central"))
+            self.assertEqual(pw["parameters"]["A"], "4")
+            self.assertIn("obwd", pw["command"])
+
     def test_obmd_records_integration_settings(self):
         with lca.Runner(threads=2) as r:
             a = r.obmd(4, 2, "He4", "hardcore")["all"]

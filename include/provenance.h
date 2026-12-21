@@ -9,7 +9,7 @@
  * provenance::header() at the top of each file: every line starts with "# " so that existing readers
  * (which skip '#' lines) keep working. The git commit, branch and clean/dirty state of the *compiled*
  * sources are generated at build time (cmake/GitVersion.cmake), not looked up at run time.
- * Programs that write tables without a header (norms.dat) use provenance::write_sidecar(), which also writes a machine-readable `.provenance.json`.
+ * Programs that write tables without a header (norms.dat) use provenance::write_sidecar(), which also writes a machine-readable `.provenance.json`; `obmd` (iso) and `obwd` write one `.provenance.json` per run with provenance::write_json().
  * Every driver understands `--version` (provenance::handle_version()). A dirty build records the SHA1 of the tracked diff and the changed files.
  */
 #include <string>
@@ -64,6 +64,14 @@ void handle_version(int argc, char** argv);
  * @param file path of the output the sidecar belongs to
  */
 void write_sidecar(const std::string& file);
+
+/**
+ * @brief Write only the machine-readable json() to `<file>.provenance.json`.
+ * Used by the drivers that write several output files per run, each already carrying the `# provenance:` header
+ * (obmd, obwd): one JSON file per run, named after the run, not one per output file.
+ * @param file path stem of the JSON file (".provenance.json" is appended)
+ */
+void write_json(const std::string& file);
 
 /**
  * @brief Code version baked in at build time.
