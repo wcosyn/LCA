@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #68 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #69 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -54,6 +54,7 @@ Last updated after #68 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #66 | correlated-term check of Wigner / rms (`test_obwd_corr` 7Li, 12C: Wigner marginal and r^2 moment vs `density_iso_ob3` / `rms_iso_ob`, per column and channel); **bug fixed in `wigner_iso_ob3::write`**: argument order of the c-t, c-s, s-t radial functions (np.p / np.n of the c-s column interchanged for N != Z); open: central np r^2 moment differs by 1.5e-3 between rms and Wigner for N != Z |
 | #67 | fix `rms_iso_ob::get_me_corr_left` (np cross term 2 R.r, T_A != T_B: factor 2 for left = right was missing, central correlations, N != Z): rms and Wigner now agree to 3e-5 on a large grid, legacy `rms_ob` species r^2 to 4e-4; 9Be reference table updated (species radii change <= 1e-3 fm); `test_obwd_corr` also compares with the legacy `rms_ob`. Re-run `rms_calc` / `rms_iso` results of N != Z nuclei produced before |
 | #68 | README section "Known issues in older results" (which outputs are affected by the Wigner interference-term fix #66 and the rms np cross-term fix #67, how to tell from the provenance line, sizes) |
+| #69 | Manual: kinetic-energy section (`parts/new_kinetic.tex`, derived from the code, no handwritten note) and `manual/checks/kinetic_checks.py` (sympy: `ho_kinetic`, radial integrals, gradient factors) |
 
 ### To do
 - Observation (low priority, legacy code): the legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 (ratio total/mean field, 7Li) for tensor-only and spin-isospin-only correlations, where `rms_iso_ob` and `wigner_iso_ob3` agree to 1e-4; the central part agrees to 4e-4. Not investigated (candidate for the legacy retirement).
