@@ -1,6 +1,7 @@
 #ifndef WSNUCLEUS_H
 #define WSNUCLEUS_H
 
+#include <memory>
 #include "wspair.h"
 #include "shell.h"
 #include <vector>
@@ -23,7 +24,7 @@ public:
     void makepairs( );
     double getLPairs( int l );
 private:
-    std::vector< WSPair*> pairs;
+    std::vector< std::unique_ptr<WSPair> > pairs; ///< owned pairs
     virtual int getT1() =0;
     virtual int getT2() =0;
     virtual int getA1() =0;

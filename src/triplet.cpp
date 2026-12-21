@@ -31,9 +31,6 @@ Triplet::Triplet(const std::string & input, const std::string & output, int n1, 
 
 Triplet::~Triplet()
 {
-    vector< Threebodycoef* >::iterator it;
-    for( it= coefficients.begin(); it!= coefficients.end(); it++)
-        delete *it;
 }
 
 
@@ -46,10 +43,10 @@ double Triplet::getSum()
     // Check if permutations indeed cancel each other out
     double sum= 0;
     for( int ci= 0; ci < getSize(); ci++ ) {
-        Threebodycoef* coefi = coefficients[ci];
+        Threebodycoef* coefi = coefficients[ci].get();
         double vali =  coefi->getvalue();
         for( int cj= 0; cj < getSize(); cj++ ) {
-            Threebodycoef* coefj = coefficients[cj];
+            Threebodycoef* coefj = coefficients[cj].get();
             double valj =  coefj->getvalue();
 
             if( coefi->gettwo_ms3() != coefj->gettwo_ms3() ) continue;
@@ -97,18 +94,16 @@ void Triplet::fillcoefmap( int n1, int l1, int two_j1, int two_mj1, int two_t1, 
 //		if( l123 != 0 ) continue;
                                                 for( int ML123= -L123; ML123<= L123; ML123++ ) {
                                                     for( int ml123= -l123; ml123<= l123; ml123++ ) {
-                                                        Threebodycoef* coef;
+                                                        std::unique_ptr<Threebodycoef> coef;
                                                         #pragma omp critical(recmosh)
                                                         {
-                                                            coef = new Threebodycoef( input, output, n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, n3, l3, two_j3, two_mj3, two_t3,
-                                                                                      n12, l12, S12, j12, mj12, T12, MT12, N123, L123, ML123, n123, l123, ml123, two_ms3, perm);
+                                                            coef.reset( new Threebodycoef( input, output, n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, n3, l3, two_j3, two_mj3, two_t3,
+                                                                                      n12, l12, S12, j12, mj12, T12, MT12, N123, L123, ML123, n123, l123, ml123, two_ms3, perm) );
                                                         }
                                                         double result = coef->getvalue();
                                                         if( result*result > 1e-6  ) {
-                                                            coefficients.push_back( coef );
+                                                            coefficients.push_back( std::move(coef) );
                                                             sum += result*result;
-                                                        } else {
-                                                            delete coef;
                                                         }
                                                     }
                                                 }
@@ -133,7 +128,7 @@ void Triplet::getCoeff( u_int i, Threebodycoef** coef, double* n )
     }
     if( fnorm < 1e-4 )
         cerr << "fnorm to low " << fnorm << __FILE__ << __LINE__ << endl;
-    *coef= coefficients[i];
+    *coef= coefficients[i].get();
     *n= sqrt(fnorm);
 }
 
@@ -152,7 +147,7 @@ double Triplet::getClose()
   double sum = 0;
   for( int i = 0; i < getSize(); i++ )
   {
-    Threebodycoef* coeff = coefficients.at( i );
+    Threebodycoef* coeff = coefficients.at( i ).get();
     if( coeff->getn12() == 0 && coeff->getl12() == 0 && coeff->getn123() == 0 && coeff->getl123() == 0 )
     {
       //cout << "test" << endl;

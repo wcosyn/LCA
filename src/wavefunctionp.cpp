@@ -25,11 +25,11 @@ using std::cerr;
 #include <omp.h>
 
 // static public variables
-MapWavefunctionP WavefunctionP::mapwfp = MapWavefunctionP( nothing );
-MapWavefunctionP WavefunctionP::mapwfcentralp_Hard = MapWavefunctionP( min_central_fit_Hard );
-MapWavefunctionP WavefunctionP::mapwfcentralp_VMC = MapWavefunctionP( min_central_fit_VMC );
-MapWavefunctionP WavefunctionP::mapwftensorp = MapWavefunctionP( tensor_fit );
-MapWavefunctionP WavefunctionP::mapwfspinisospinp = MapWavefunctionP( spinisospin_fit );
+MapWavefunctionP WavefunctionP::mapwfp( nothing );
+MapWavefunctionP WavefunctionP::mapwfcentralp_Hard( min_central_fit_Hard );
+MapWavefunctionP WavefunctionP::mapwfcentralp_VMC( min_central_fit_VMC );
+MapWavefunctionP WavefunctionP::mapwftensorp( tensor_fit );
+MapWavefunctionP WavefunctionP::mapwfspinisospinp( spinisospin_fit );
 
 
 
@@ -406,13 +406,14 @@ double WavefunctionP::wf_p3( int n, int l, int k, double p )
 
 WavefunctionP* MapWavefunctionP::get( int n, int l)
 {
-    vector < WavefunctionP* > *vectorl ;
+    vector < std::unique_ptr<WavefunctionP> > *vectorl ;
     #pragma omp critical(mapwf)
     {
         int nmax= vectorwfp.size()-1;
         //we don't have n yet -> create pointers to WavefunctionP objects until we reach n
         while ( n > nmax ) {
-            vectorwfp.push_back( vector<WavefunctionP*>( 1, new WavefunctionP(nmax+1, 0, A, pstep, f) ) );
+            vectorwfp.emplace_back();
+            vectorwfp.back().emplace_back( new WavefunctionP(nmax+1, 0, A, pstep, f) );
             nmax++;
         }
         vectorl = &vectorwfp[n];
@@ -420,12 +421,12 @@ WavefunctionP* MapWavefunctionP::get( int n, int l)
         //we now have n, but not l yet, so create pointers until we reach l
         while ( l > lmax ) {
 //    cout << "create l" << n << lmax+1 << endl;
-            vectorl->push_back( new WavefunctionP(n, lmax+1, A, pstep, f ) );
+            vectorl->emplace_back( new WavefunctionP(n, lmax+1, A, pstep, f ) );
             lmax++;
         }
     }
     //pointer to the WavefunctionP object for n and l
-    return (*vectorl)[l];
+    return (*vectorl)[l].get();
 }
 
 double MapWavefunctionP::get( int n, int l, double p)
@@ -470,9 +471,6 @@ MapWavefunctionP::~MapWavefunctionP()
     lca::logger::debug() << "~MapWavefunctionP " << &f << "\t" << vectorwfp.size() << endl;
     for( u_int i= 0; i < vectorwfp.size(); i++ ) {
         lca::logger::debug() << "\t n=" << i << ": " << vectorwfp[i].size() << endl;
-        for( u_int j= 0; j < vectorwfp[i].size(); j++ ) {
-            delete vectorwfp[i][j];
-        }
     }
 }
 

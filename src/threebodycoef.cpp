@@ -35,9 +35,8 @@ Threebodycoef::Threebodycoef(const string& input, const string& output, int n1, 
     for( int N12= 0; 2*N12+ 2*n12+ l12 <= energy12; N12++ ) {
         int L12= energy12- 2*N12- 2*n12- l12;
         for( int ML12= -L12; ML12<= L12; ML12++ ) {
-            Newcoef* coef= new Newcoef( n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, mosh1, N12, L12, ML12, n12, l12, S12, j12, mj12, T12, MT12 );
-            double coef_val= coef->getCoef();
-            delete coef;
+            Newcoef coef( n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, mosh1, N12, L12, ML12, n12, l12, S12, j12, mj12, T12, MT12 );
+            double coef_val= coef.getCoef();
             if(coef_val*coef_val < 1e-6 ) {
                 continue;
             }

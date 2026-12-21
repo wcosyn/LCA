@@ -33,12 +33,9 @@ Nucleus::Nucleus( const std::string & iinputdir, const std::string & iresultdir,
     /*
      * Create empty containers
      */
-    pairs= vector<Pair*>();
     pairs.reserve(256);
-    triplets= new vector<Triplet*>();
-    triplets->reserve(256);
+    triplets.reserve(256);
     paircoefs= map<string, Paircoef>();
-    tripletcoefs= new map<string, Tripletcoef*>();
 
     pairsMade= false;
     paircoefsMade= false;
@@ -54,23 +51,11 @@ Nucleus::Nucleus( const std::string & iinputdir, const std::string & iresultdir,
 
 Nucleus::~Nucleus()
 {
-    for( u_int i= 0; i < pairs.size(); i++ ) {
-        delete pairs[i];
-    }
-    for( u_int i= 0; i < triplets->size(); i++ ) {
-        delete triplets->at(i);
-    }
-    delete triplets;
     // map< string, Paircoef*>::iterator it;
     // for( it= paircoefs.begin(); it != paircoefs.end(); it++ ) {
     //     delete it->second;
     // }
 
-    map< string, Tripletcoef*>::iterator itt;
-    for( itt= tripletcoefs->begin(); itt != tripletcoefs->end(); itt++ ) {
-        delete itt->second;
-    }
-    delete tripletcoefs;
     // Shell::deleteShells();
     lca::logger::debug() << "Nucleus deleted" << endl;
 }
@@ -172,7 +157,7 @@ void Nucleus::maketriplets( int t3 )
                         for( int two_mj3 = -twoj3; two_mj3 < twoj3+1; two_mj3+=2 ) {
                             if( t1 == t3 && n1==n3 && l1==l3 && twoj1==twoj3 && two_mj3 <= two_mj1 ) continue;
                             if( t2 == t3 && n2==n3 && l2==l3 && twoj2==twoj3 && two_mj3 <= two_mj2 ) continue;
-                            Triplet* triplet1 = new Triplet( inputdir, resultdir, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2, n3, l3, twoj3, two_mj3, t3 );
+                            std::unique_ptr<Triplet> triplet1( new Triplet( inputdir, resultdir, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2, n3, l3, twoj3, two_mj3, t3 ) );
 
                             // Calculation of the according normalization factor for not fully
                             // occupied shells
@@ -235,14 +220,14 @@ void Nucleus::maketriplets( int t3 )
                             // And give error if sum != 0
                             // Both should never happen in current version of the code
                             if( factor1*factor2*factor3*sum < 1e-6 ) {
-                                delete triplet1;
+                                // dropped, triplet1 is freed
                             } else {
                                 // (totalsum and the triplet list are shared between the threads: update both inside the critical section)
                                 #pragma omp critical(triplets_push_back)
                                 {
                                     totalsum+= sum*factor1*factor2*factor3;
                                     if( sum < 0.99 ) cerr << "CHECK " << __FILE__ << ":" << __LINE__ << " " << sum << endl;
-                                    triplets->push_back( triplet1);
+                                    triplets.push_back( std::move(triplet1) );
                                 }
                             }
                         }
@@ -251,7 +236,7 @@ void Nucleus::maketriplets( int t3 )
             }
         }
     }
-    number_of_triplets = triplets->size();
+    number_of_triplets = triplets.size();
     lca::logger::debug() << t1 << t2 << t3 << " triplets made." << endl;
     lca::logger::debug() << "sum " << totalsum << endl;
     lca::logger::debug() << "total triplets " << number_of_triplets << endl;
@@ -311,10 +296,10 @@ void Nucleus::makepairs()
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
                     if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
                     // make pair with combination of it1 and it2;
-                    Pair* pair;
+                    std::unique_ptr<Pair> pair;
                     //#pragma omp critical(recmosh)
                     {
-                        pair = new Pair( mosh, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 );
+                        pair.reset( new Pair( mosh, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ) );
                     }
 
 
@@ -361,12 +346,12 @@ void Nucleus::makepairs()
                     double sum = pair->getSum(); //WIM: check what this does... -> 
                     // Fermi test
                     //                        if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 == two_mj1 ) cerr << "FERMI TEST sum = " << sum << endl;
-                    if( sum < 1e-4 || factor1*factor2 == 0 ) { delete pair;}  //This happens for a pair that comes from the same shell with only 1 nucleon in it for instance 
+                    if( sum < 1e-4 || factor1*factor2 == 0 ) { /* dropped, pair is freed */ }  //This happens for a pair that comes from the same shell with only 1 nucleon in it for instance 
                     else if( sum < 0.99 ) cerr << "CHECK " << sum << " " << __FILE__ << ":" << __LINE__ << endl;
                     else {
                         #pragma omp critical(pairs_push_back)
                         {
-                            pairs.push_back( pair);
+                            pairs.push_back( std::move(pair) );
                         }
                     }
                 }
@@ -458,12 +443,12 @@ void Nucleus::maketripletcoefs()
 
             double vali= normi*coefi->getvalue();
             string keyi= coefi->getkey();
-            map < string, Tripletcoef* >::iterator iti = tripletcoefs->find( keyi );
-            if( iti == tripletcoefs->end() ) {
-                (*tripletcoefs)[keyi]= new Tripletcoef( coefi );
-                iti = tripletcoefs->find(keyi);
+            map < string, std::unique_ptr<Tripletcoef> >::iterator iti = tripletcoefs.find( keyi );
+            if( iti == tripletcoefs.end() ) {
+                tripletcoefs[keyi].reset( new Tripletcoef( coefi ) );
+                iti = tripletcoefs.find(keyi);
             }
-            Tripletcoef* tci= iti->second;
+            Tripletcoef* tci= iti->second.get();
 
             tci->add(vali*vali);
 
@@ -474,26 +459,25 @@ void Nucleus::maketripletcoefs()
 
                 double valj= normj*coefj->getvalue();
                 string keyj= coefj->getkey();
-                map < string, Tripletcoef* >::iterator itj = tripletcoefs->find( keyj );
-                if( itj == tripletcoefs->end() ) {
-                    (*tripletcoefs)[keyj]= new Tripletcoef( coefj );
-                    itj = tripletcoefs->find(keyj);
+                map < string, std::unique_ptr<Tripletcoef> >::iterator itj = tripletcoefs.find( keyj );
+                if( itj == tripletcoefs.end() ) {
+                    tripletcoefs[keyj].reset( new Tripletcoef( coefj ) );
+                    itj = tripletcoefs.find(keyj);
                 }
-                Tripletcoef* tcj= itj->second;
+                Tripletcoef* tcj= itj->second.get();
 
                 tci->add( tcj, vali*valj );
             }
         }
         // REMOVE TRIPLETS IF NOT NEEDED NAY MORE
-        delete triplet;
+        triplets.at(i).reset(); // free this triplet, it is no longer needed
     }
-    lca::logger::debug() << "triplet coefs " << tripletcoefs->size() << endl;
-    number_of_tripletcoefs= tripletcoefs->size();
+    lca::logger::debug() << "triplet coefs " << tripletcoefs.size() << endl;
+    number_of_tripletcoefs= tripletcoefs.size();
 
 // REMOVE TRIPLETS IF NOT NEEDED
-    delete triplets;
-    triplets= new vector<Triplet*>();
-    triplets->reserve(256);
+    triplets.clear();
+    triplets.reserve(256);
     tripletsMade= false;
 
     tripletcoefsMade= true;
@@ -528,7 +512,7 @@ int Nucleus::get_number_of_triplets()
 Pair* Nucleus::getPair( const int i )
 {
     if( pairsMade == false ) makepairs();
-    return pairs.at(i); // std::vector::at(int i) does bounds checking!
+    return pairs.at(i).get(); // std::vector::at(int i) does bounds checking!
 }
 
 // Paircoef* Nucleus::getPaircoef( const int i )
@@ -550,7 +534,7 @@ Triplet* Nucleus::getTriplet( int i )
     if( i >= number_of_triplets ) {
         throw lca::Error("get_triplets " + std::to_string(i) + " index out of range");
     }
-    return triplets->at(i);
+    return triplets.at(i).get();
 }
 
 Tripletcoef* Nucleus::getTripletcoef( int i )
@@ -559,10 +543,10 @@ Tripletcoef* Nucleus::getTripletcoef( int i )
     if( i >= number_of_tripletcoefs ) {
         throw lca::Error("get_Tripletcoefs " + std::to_string(i) + " index out of range");
     }
-    map< string, Tripletcoef*>::iterator it= tripletcoefs->begin();
+    map< string, std::unique_ptr<Tripletcoef> >::iterator it= tripletcoefs.begin();
     for( int j= 0; j < i; j++)
         it++;
-    return it->second;
+    return it->second.get();
 }
 
 
@@ -572,7 +556,7 @@ double Nucleus::getlLPairs( const int n, const int l, const int S, const int L )
 {
     if( pairsMade == false ) makepairs();
     double sum= 0;
-    vector< Pair*>::iterator it;
+    vector< std::unique_ptr<Pair> >::iterator it;
     for( it= pairs.begin(); it!= pairs.end(); it++ ) {
         double val= (*it)->getRelPair( n, l, S, L);
         sum += val;
@@ -585,7 +569,7 @@ double Nucleus::getlPairs( const int n, const int l, const int S )
 {
     if( pairsMade == false ) makepairs();
     double sum= 0;
-    vector< Pair*>::iterator it;
+    vector< std::unique_ptr<Pair> >::iterator it;
     for( it= pairs.begin(); it!= pairs.end(); it++ ) {
         double val= (*it)->getRelPair( n, l, S);
         sum += val;
@@ -609,7 +593,7 @@ void Nucleus::printPairsPerShell()
     file << "\t NORM \t all \t l=0 \t 1 \t 2 \t 3 \t ... ";
     file << endl;
 
-    vector< Pair*>::iterator it;
+    vector< std::unique_ptr<Pair> >::iterator it;
     for( it= pairs.begin(); it!= pairs.end(); it++ ) {
         double totalPairs= (*it)->getRelPair( -1 );
         file << (*it)->getn1() << "\t" << (*it)->getl1() << "\t" << (*it)->gettwo_j1() << "\t" << (*it)->gettwo_mj1() << "\t" << (*it)->gettwo_t1();

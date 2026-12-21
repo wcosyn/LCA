@@ -25,7 +25,7 @@ private:
     int two_ms3;
     int two_t3;
     double value;
-    std::map< Tripletcoef*, double >* links;
+    std::map< Tripletcoef*, double > links;
     int number_of_links;
 public:
     Tripletcoef( int n12, int l12, int S12, int j12, int mj12, int T12, int MT12, int N123, int L123, int ML123, int n123, int l123, int ml123, int two_ms3, int two_t3 );

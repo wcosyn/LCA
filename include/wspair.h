@@ -5,6 +5,7 @@
 //
 #ifndef WSPAIR_H
 #define WSPAIR_H
+#include <memory>
 #include "pair.h"
 #include "wsexpansion.h"
 
@@ -40,7 +41,7 @@ private:
     char* output;
     std::vector< double > vector1;
     std::vector< double > vector2;
-    std::vector< Pair* > vectorpair;
+    std::vector< std::unique_ptr<Pair> > vectorpair; ///< owned pairs
     double sum;
     double norm;
 };

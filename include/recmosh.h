@@ -1,6 +1,7 @@
 #ifndef RECMOSH_H
 #define RECMOSH_H
 
+#include <memory>
 #include <gsl/gsl_sf_gamma.h>
 #include <gsl/gsl_sf_coupling.h>
 #include <cmath>
@@ -10,6 +11,9 @@
 #include <map>
 
 class MapRecMosh;
+class RecMosh;
+/** @brief Deleter for the std::unique_ptr<RecMosh> of MapRecMosh (RecMosh has a private destructor; only the map owns the objects). */
+struct RecMoshDeleter { void operator()( RecMosh* r ) const; };
 
 /**
  * @brief Class of the moshinskybrackets calculated in a recursive way
@@ -28,6 +32,7 @@ class MapRecMosh;
  */class RecMosh
 {
     friend class MapRecMosh;
+    friend struct RecMoshDeleter;
 private:
     int n1; /*!< HO quantum number n of first nucleon */
     int l1; /*!< HO OAM quantum number of first nucleon */
@@ -189,7 +194,7 @@ class MapRecMosh
 {
     friend class RecMosh;
 private:
-    std::map< int, RecMosh* > maprecmosh;/*!< map that stores pointers to RecMosh objects */
+    std::map< int, std::unique_ptr<RecMosh, RecMoshDeleter> > maprecmosh;/*!< map that owns the RecMosh objects */
     MapRecMosh() { };
     /**
      * @brief obtain the RecMosh object for a certain n1l1n2l2 combination.  If it's not in the map already it will be created

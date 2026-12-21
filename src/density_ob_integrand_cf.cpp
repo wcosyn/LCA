@@ -53,24 +53,6 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(do
 
 density_ob_integrand_cf::~density_ob_integrand_cf()
 {
-    map< int, vector< vector< bool >* >* >::iterator it1;
-    for( it1=mapbools.begin(); it1 != mapbools.end(); it1++ ) {
-        vector< vector< bool>* >* vecbools= it1->second;
-        vector< vector< bool>* >::iterator it2;
-        for( it2= vecbools->begin(); it2 != vecbools->end(); it2++ ) {
-            delete (*it2);
-        }
-        delete vecbools;
-    }
-    map< int, vector< vector< double >* >* >::iterator it3;
-    for( it3=mapintegrals.begin(); it3 != mapintegrals.end(); it3++ ) {
-        vector< vector< double>* >* vecint= it3->second;
-        vector< vector< double>* >::iterator it4;
-        for( it4= vecint->begin(); it4 != vecint->end(); it4++ ) {
-            delete (*it4);
-        }
-        delete vecint;
-    }
     if( w ) {
         gsl_integration_workspace_free( w );
     }
@@ -99,26 +81,26 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
 
     // is safe because never l > 99  :p
     int key = 100*k+l;
-    map< int, vector< vector< bool >* >* >::iterator it;
-    map< int, vector< vector<double>* >* >::iterator it2;
+    map< int, vector< vector< bool > > >::iterator it;
+    map< int, vector< vector<double> > >::iterator it2;
 
     it= mapbools.find( key );
     if( it == mapbools.end() ) {
-        mapbools[key] = new vector< vector<bool>* >( 1, new vector< bool >( max, false) );
-        mapintegrals[key] = new vector< vector<double>* >( 1, new vector< double >( max, 0) );
+        mapbools[key] = vector< vector<bool> >( 1, vector< bool >( max, false) );
+        mapintegrals[key] = vector< vector<double> >( 1, vector< double >( max, 0) );
         it= mapbools.find( key );
 
     }
     it2= mapintegrals.find(key);
 
-    vector< vector<bool>* >*  values_set= it->second;
-    vector< vector<double>* >* values = it2->second;
+    vector< vector<bool> >&  values_set= it->second;
+    vector< vector<double> >& values = it2->second;
 
-    int imax = values_set->size()-1;
+    int imax = values_set.size()-1;
     //reserve more memory if needed
     while ( imax < 2*nA+lA ) {
-        values->push_back( new vector< double> ( max, 0 ) );
-        values_set->push_back( new vector< bool> ( max, false ) );
+        values.push_back( vector< double> ( max, 0 ) );
+        values_set.push_back( vector< bool> ( max, false ) );
         imax++;
     }
 
@@ -133,15 +115,15 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
     {
         std::vector<uint> todo;
         for( int i= 0; i <= nA; i++ ) {
-            if( !values_set->at(lA+2*i)->at(intp) ) {
+            if( !values_set.at(lA+2*i).at(intp) ) {
                 todo.push_back( lA+2*i );
             }
         }
         if( !todo.empty() ) {
             std::vector<double> res = calculate_powers( k, l, todo, intp );
             for( size_t j= 0; j < todo.size(); j++ ) {
-                values->at(todo[j])->at(intp)= res[j];
-                values_set->at(todo[j])->at(intp)= true;
+                values.at(todo[j]).at(intp)= res[j];
+                values_set.at(todo[j]).at(intp)= true;
             }
         }
     }
@@ -154,14 +136,14 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
          */
         int index= lA+2*i; 
         double anli= laguerre_coeff( nA, lA, i ); //[]
-        bool set= values_set->at(index)->at(intp);
+        bool set= values_set.at(index).at(intp);
         if( set == false ) {
             double newvalue= calculate_adaptive( k, l, index, intp);
-            values->at(index)->at(intp)= newvalue;
-            values_set->at(index)->at(intp)= true;
+            values.at(index).at(intp)= newvalue;
+            values_set.at(index).at(intp)= true;
             result+= anli* newvalue;
         } else {
-            result += anli* values->at(index)->at(intp);
+            result += anli* values.at(index).at(intp);
         }
     }
     double N= ho_norm( nA, lA ) / nu75;  //normalisation + dimension factor of the integrand [fm^{3/2}]

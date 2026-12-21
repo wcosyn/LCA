@@ -28,9 +28,6 @@ WSNucleus::WSNucleus( char* recmosh_inputdir, char* wsexp_inputdir, char* result
 
 WSNucleus::~WSNucleus()
 {
-    for( u_int i= 0; i < pairs.size(); i++ ) {
-        delete pairs[i];
-    }
     Shell::deleteShells();
     lca::logger::debug() << "wsnucleus removed " << endl;
 
@@ -40,7 +37,7 @@ double WSNucleus::getLPairs( int l )
 {
     if( pairsMade== false ) makepairs();
     double sum= 0;
-    vector< WSPair*>::iterator it;
+    vector< std::unique_ptr<WSPair> >::iterator it;
     for( it= pairs.begin(); it!= pairs.end(); it++ ) {
         double val= (*it)->getRelPair( l);
         sum += val;
@@ -61,7 +58,7 @@ WSPair* WSNucleus::getPair( int i )
     if( i >= number_of_pairs ) {
         throw lca::Error("WSNucleus::get_Pairs " + std::to_string(i) + " index out of range");
     }
-    return pairs[i];
+    return pairs[i].get();
 }
 
 /*void WSNucleus::makepair_test( int n1, int l1, int twoj1, int n2, int l2, int twoj2 )
@@ -78,9 +75,7 @@ WSPair* WSNucleus::getPair( int i )
 			// make pair with combination of it1 and it2;
 			int two_mj1= -twoj1;
 			int two_mj2= -twoj2;
-			WSPair* pair = new WSPair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 );
-			//WSPair* pair = new WSPair( recmoshPath, wsexpPath, A, n1, l1, twoj1, t1, n2, l2, twoj2, t2 );
-			delete pair;
+			WSPair pair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ); // only to make the expansion files
 			//pairs.push_back( pair);
 	//	}
 	//}
@@ -124,7 +119,7 @@ void WSNucleus::makepairs()
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
                     if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
                     // make pair with combination of it1 and it2;
-                    WSPair* pair = new WSPair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 );
+                    std::unique_ptr<WSPair> pair( new WSPair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ) );
 
 
                     double factor1 = 1;
@@ -147,11 +142,11 @@ void WSNucleus::makepairs()
 
 
                     double sum = pair->getSum();
-                    if( sum < 1e-4 ) delete pair;
+                    if( sum < 1e-4 ) { /* dropped, pair is freed */ }
                     else if( sum < 0.9 ) cerr << "CHECK " << __FILE__ << ":" << __LINE__ << ": " << n1 << l1 << twoj1 << two_mj2 << " " << n2 << l2 << twoj2 << two_mj2 << endl;
 
                     else {
-                        pairs.push_back( pair);
+                        pairs.push_back( std::move(pair) );
                     }
                 }
             }

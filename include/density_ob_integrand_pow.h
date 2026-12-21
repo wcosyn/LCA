@@ -23,7 +23,7 @@ private:
     bool updated, loaded;
     int max;
     double step;
-    std::vector< std::vector < double > >* matrix;
+    std::vector< std::vector < double > > matrix; ///< value table (owned)
 
     void calculate();
     void loadFile();

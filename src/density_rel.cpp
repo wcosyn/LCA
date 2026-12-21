@@ -87,15 +87,16 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      */
 
     lca::logger::debug() << "[density rel] start initialization" << endl;
-    density_rel_integrand2* ic= new density_rel_integrand2( A );
-    density_rel_integrand2* it= new density_rel_integrand2( A );
-    density_rel_integrand2* is= new density_rel_integrand2( A );
-    density_rel_integrand2* icc= new density_rel_integrand2( A );
-    density_rel_integrand2* itt= new density_rel_integrand2( A );
-    density_rel_integrand2* iss= new density_rel_integrand2( A );
-    density_rel_integrand2* ict= new density_rel_integrand2( A );
-    density_rel_integrand2* ics= new density_rel_integrand2( A );
-    density_rel_integrand2* its= new density_rel_integrand2( A );
+    // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
+    density_rel_integrand2 ic_obj(  A  ); density_rel_integrand2* ic = &ic_obj;
+    density_rel_integrand2 it_obj(  A  ); density_rel_integrand2* it = &it_obj;
+    density_rel_integrand2 is_obj(  A  ); density_rel_integrand2* is = &is_obj;
+    density_rel_integrand2 icc_obj(  A  ); density_rel_integrand2* icc = &icc_obj;
+    density_rel_integrand2 itt_obj(  A  ); density_rel_integrand2* itt = &itt_obj;
+    density_rel_integrand2 iss_obj(  A  ); density_rel_integrand2* iss = &iss_obj;
+    density_rel_integrand2 ict_obj(  A  ); density_rel_integrand2* ict = &ict_obj;
+    density_rel_integrand2 ics_obj(  A  ); density_rel_integrand2* ics = &ics_obj;
+    density_rel_integrand2 its_obj(  A  ); density_rel_integrand2* its = &its_obj;
 
     dens_rel_params drp = { 0, nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
     lca::logger::debug() << "[density rel] init mf " << endl;
@@ -125,10 +126,12 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         // A sqrt(2) from transformation to jacobi coord and a sqrt(2), due to
         // difference in expression (see appendix eq (D.34) vs (D.66) , for ob, factor sqrt(2), for tb_rel, factor 2 )
 
-        density_ob_integrand_cf* cf0 = new density_ob_integrand_cf( A, k*2, nothing, nu );
-        density_ob_integrand_cf* cfc = new density_ob_integrand_cf( A, k*2, speedy::min_central_fit2_Hard, nu );
-        density_ob_integrand_cf* cft = new density_ob_integrand_cf( A, k*2, speedy::tensor_fit2, nu );
-        density_ob_integrand_cf* cfs = new density_ob_integrand_cf( A, k*2, speedy::spinisospin_fit2, nu );
+        // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
+
+        density_ob_integrand_cf cf0_obj(  A, k*2, nothing, nu  ); density_ob_integrand_cf* cf0 = &cf0_obj;
+        density_ob_integrand_cf cfc_obj(  A, k*2, speedy::min_central_fit2_Hard, nu  ); density_ob_integrand_cf* cfc = &cfc_obj;
+        density_ob_integrand_cf cft_obj(  A, k*2, speedy::tensor_fit2, nu  ); density_ob_integrand_cf* cft = &cft_obj;
+        density_ob_integrand_cf cfs_obj(  A, k*2, speedy::spinisospin_fit2, nu  ); density_ob_integrand_cf* cfs = &cfs_obj;
 
         dens_rel_params drp = { k*sqrt(2), nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
         double mf= sum_me( &drp );
@@ -194,11 +197,6 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         double corr_3b_ts= ( its->get( cfs, cft ));
         double corr_3b= (corr_3b_c+ corr_3b_t+ corr_3b_s+ corr_3b_ct+ corr_3b_cs+
                          corr_3b_ts)*3*2/M_PI*8/norm;
-
-        delete cf0;
-        delete cfc;
-        delete cft;
-        delete cfs;
         #pragma omp critical(write)
         {
             file << std::scientific << std::setprecision(3);
@@ -238,15 +236,6 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     *intmf= integral_mf;
     *int2b= integral;
     *int3b= integral_3b;
-    delete ic;
-    delete it;
-    delete is;
-    delete icc;
-    delete itt;
-    delete ict;
-    delete iss;
-    delete ics;
-    delete its;
 }
 
 

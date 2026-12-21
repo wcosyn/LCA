@@ -24,10 +24,6 @@ density_rel_integrand2::density_rel_integrand2( int A )
 
 density_rel_integrand2::~density_rel_integrand2()
 {
-    map < string, vector <double>* >::iterator it;
-    for( it = mapintegrals.begin(); it!= mapintegrals.end(); it++ ) {
-        delete it->second;
-    }
 }
 
 
@@ -47,14 +43,14 @@ void density_rel_integrand2::add( int nA, int lA, int NA, int LA, int nB, int lB
     strstream << k;
     strstream >> key;
 
-    map < string, vector <double>* >::iterator it1;
+    map < string, vector <double> >::iterator it1;
     it1= mapintegrals.find( key );
     if( it1 == mapintegrals.end() ) {
-        mapintegrals[key]= new vector< double > ( 1, 0 );
+        mapintegrals[key]= vector< double > ( 1, 0 );
         it1= mapintegrals.find( key );
     }
 
-    vector< double >* key_vector = it1->second;
+    vector< double >* key_vector = &it1->second;
     int indexmax= key_vector->size()-1;
 
     while( indexmax < LA+LB+2*NA+2*NB ) {
@@ -102,7 +98,7 @@ double density_rel_integrand2::get( density_ob_integrand_cf* doic1, density_ob_i
 {
 
     double sum= 0;
-    map < string, vector <double>* >::iterator it;
+    map < string, vector <double> >::iterator it;
     for( it = mapintegrals.begin(); it!= mapintegrals.end(); it++ ) {
         string key= it->first;
 
@@ -131,7 +127,7 @@ double density_rel_integrand2::get( density_ob_integrand_cf* doic1, density_ob_i
         int k= stoi( key.substr( prevsep ) ) ;
 
 
-        vector< double >* key_vector = it->second;
+        vector< double >* key_vector = &it->second;
         for( size_t i= 0;  i< key_vector->size(); i++ ) {
             double val= key_vector->at(i);
             if( val == 0 ) {
