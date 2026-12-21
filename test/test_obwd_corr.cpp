@@ -9,7 +9,8 @@
 // The interference columns are the sensitive part: with the arguments of the radial correlation functions of the c-t, c-s and
 // s-t terms in the wrong order (the convention of wigner_iso_ob_integrand3::get is the opposite of density_iso_ob_integrand3::get)
 // the central/spin-isospin column of 7Li had the proton and neutron channels interchanged (4.5% of that column).
-// For N != Z and central correlations alone the species r^2 is also compared with the legacy pair-based rms_ob.
+// For N != Z the pp, nn and all-nucleon r^2 (every correlation set) is also compared with the legacy pair-based rms_ob to 1e-9;
+// the legacy np proton / neutron values lack the R.r cross term and are only printed.
 // Output goes to a temporary directory.
 #include "check.h"
 #include "nucleus_iso.h"
@@ -20,6 +21,10 @@
 #include "nucleusall.h"
 #include "norm_ob.h"
 #include "rms_ob.h"
+#include "nucleusall.h"
+#include "nucleuspp.h"
+#include "nucleusnn.h"
+#include "nucleusnp.h"
 #include "isomatrixelement.h"
 #include <vector>
 #include <array>
@@ -126,21 +131,41 @@ int main(int argc, char** argv) {
         rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
         const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
 
-        if (cf.c && !cf.t && !cf.s && N != Z) {
-            // the legacy pair-based rms_ob (central only, protons / neutrons of all pairs) is independent of both iso operators and
-            // fixes the np cross term (2 R.r) of the central correlation: 1e-3 here, 1.7e-3 before the fix of rms_iso_ob::get_me_corr_left
+        if (N != Z) {
+            // The legacy pair-based rms_ob is independent of both iso operators. It has no R.r cross term (r_p^2 - r_n^2 = 2 R.r
+            // for an np pair), so its proton and neutron values of the np pairs are equal by construction; everything else must agree
+            // with rms_iso_ob to rounding, for every correlation set: pp, nn and the all-nucleon sum (the cross term cancels there).
+            // The np_p / np_n split is validated against the Wigner r^2 moment below (ROADMAP #85, was "2e-3 discrepancy").
             Nucleusall na(DATA_MOSH_DIR, out, A, Z);
-            norm_ob lno(&na, true, false, false);
-            norm_ob::norm_ob_params lnb = {-1, -1, -1, -1, 0};
-            const double lnrm = lno.sum_me_coefs(&lnb) + lno.sum_me_corr(&lnb);
-            rms_ob lro(&na, true, false, false, lnrm);
-            const IsoMatrixElement mfv = ra * norm_all, totv = (ra + rca) * norm_all;
-            for (int s = 0; s < 2; ++s) {
-                rms_ob::rms_ob_params p; p.nA = p.nB = p.lA = p.lB = -1; p.t = s == 0 ? 1 : -1;
+            NucleusPP npp(DATA_MOSH_DIR, out, A, Z);
+            NucleusNN nnn(DATA_MOSH_DIR, out, A, Z);
+            NucleusNP nnp(DATA_MOSH_DIR, out, A, Z);
+            const IsoMatrixElement mfn = ra * norm_all, corn = rca * norm_all;
+            struct Sel { Nucleus* nu; int t; int ch; const char* nm; };
+            const Sel sels[] = {{&npp, 1, 0, "pp"}, {&nnn, -1, 1, "nn"}};
+            for (const Sel& sl : sels) {
+                rms_ob lro(sl.nu, cf.c, cf.t, cf.s, 1.);
+                rms_ob::rms_ob_params p; p.nA = p.nB = p.lA = p.lB = -1; p.t = sl.t;
                 const double a = lro.sum_me_coefs(&p), b = lro.sum_me_corr(&p);
-                const double iso = totv.getValue(4 + s) / mfv.getValue(4 + s);
-                std::cout << "[test] " << which << " central " << (s == 0 ? "proton" : "neutron") << " r2 total/mf: legacy rms_ob " << (a + b) / a << " rms_iso_ob " << iso << std::endl;
-                CHECK_NEAR((a + b) / a / iso, 1.0, 1e-3);
+                const double iso = (ra.getValue(sl.ch) + rca.getValue(sl.ch)) / ra.getValue(sl.ch);
+                CHECK_NEAR((a + b) / a / iso, 1.0, 1e-9);
+            }
+            {
+                rms_ob lro(&na, cf.c, cf.t, cf.s, 1.);
+                rms_ob::rms_ob_params p; p.nA = p.nB = p.lA = p.lB = -1; p.t = 0;
+                const double a = lro.sum_me_coefs(&p), b = lro.sum_me_corr(&p);
+                double mfs = 0, cs = 0;
+                for (int c = 0; c < 4; ++c) { mfs += mfn.getValue(c); cs += corn.getValue(c); }
+                CHECK_NEAR(a / mfs, 1.0, 1e-9);                       // mean field, all nucleons
+                CHECK_NEAR((a + b) / a / ((mfs + cs) / mfs), 1.0, 1e-9); // with correlations
+                std::cout << "[test] " << which << " " << cf.flags << " all nucleons r2 total/mf: legacy rms_ob " << (a + b) / a << " rms_iso_ob " << (mfs + cs) / mfs << std::endl;
+            }
+            for (int t = 1; t >= -1; t -= 2) { // np pairs: the legacy proton and neutron values are identical, the iso ones differ by the cross term
+                rms_ob lro(&nnp, cf.c, cf.t, cf.s, 1.);
+                rms_ob::rms_ob_params p; p.nA = p.nB = p.lA = p.lB = -1; p.t = t;
+                const double a = lro.sum_me_coefs(&p), b = lro.sum_me_corr(&p);
+                const int ch = t == 1 ? 2 : 3;
+                std::cout << "[test] " << which << " " << cf.flags << " np " << (t == 1 ? "proton " : "neutron") << " r2 total/mf: legacy rms_ob " << (a + b) / a << " rms_iso_ob " << (ra.getValue(ch) + rca.getValue(ch)) / ra.getValue(ch) << " (cross term)" << std::endl;
             }
         }
 
