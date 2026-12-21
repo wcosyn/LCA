@@ -93,17 +93,16 @@ void calcrms(int A, int Z, NucleusIso& nuc, const options::Settings& s, ofstream
 
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
 
     int limit; bool all_variants = false;
-    try {
+    driver::parse_or_fail("rms_calc N [variants=lca3|all]\n       N = number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves\n       variants=lca3 (default): columns IPM and LCA3 (each isospin channel normalised with its own norm, the definition)\n       variants=all: also the LCA1 and LCA2 normalisations (16 columns; p LCA2 / n LCA2 are not reliable for N != Z)", [&] {
         cli::check_argc(argc, 1, 2);
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
         std::map<std::string, std::string> kv = cli::parse_keyvalues(argv, 2, argc, {"variants"});
         if (kv.count("variants")) all_variants = cli::parse_choice(kv["variants"], "variants", {"lca3", "all"}) == 1;
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "rms_calc N [variants=lca3|all]\n       N = number of nuclei 1-11: 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb\n       writes rms4.txt (and rms4.txt.provenance) in the current directory; run from a directory such that ../data/mosh resolves\n       variants=lca3 (default): columns IPM and LCA3 (each isospin channel normalised with its own norm, the definition)\n       variants=all: also the LCA1 and LCA2 normalisations (16 columns; p LCA2 / n LCA2 are not reliable for N != Z)"); }
+    });
     provenance::init(argc, argv);
     paths::setup();
     provenance::set("number of nuclei", limit);

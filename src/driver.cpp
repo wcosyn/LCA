@@ -1,11 +1,23 @@
 #include "driver.h"
 #include "cliargs.h"
 #include "norm_iso_ob.h"
+#include "log.h"
 #include "paths.h"
 #include "provenance.h"
 #include <memory>
 
 namespace driver {
+
+void start(int& argc, char** argv) {
+    provenance::handle_version(argc, argv);
+    lca::logger::init(argc, argv);
+}
+
+void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Settings& s) {
+    provenance::init(argc, argv);
+    paths::setup();
+    record_run(spec, s);
+}
 
 NucleusSpec parse_nucleus(char** argv, int first) {
     NucleusSpec n;

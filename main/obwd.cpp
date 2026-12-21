@@ -29,25 +29,22 @@ void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
 }
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
     const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        layout=tree: ./<name>/<settings>/obwd.<channel>.dat, see include/output_layout.h)";
     cli::RunOptions run; options::Central central;
     driver::NucleusSpec spec;
-    try {
+    driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 4, 8);
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
         run = cli::parse_run_options(argv, 5, argc); run.central = central;
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, usage); }
-    provenance::init(argc, argv);
-    paths::setup();
-    driver::record_run(spec, run);
+    });
+    driver::begin_run(argc, argv, spec, run);
     provenance::set("radial integral", integration::describe(integration::wigner_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 

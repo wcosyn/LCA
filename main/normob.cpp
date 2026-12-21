@@ -1,4 +1,5 @@
 #include "cliargs.h"
+#include "driver.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -472,8 +473,7 @@ bool normsRun(bool coef, bool pairs, int max){
 }
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
 
     // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);
@@ -484,13 +484,13 @@ int main(int argc,char* argv[]){
     // std::cout << norm_mf << " " << norm_corr << std::endl;
 
     int coef, pairs, nmax;
-    try {
+    driver::parse_or_fail("normob coef(0|1) pairs(0|1) [number of nuclei 1-12]   (legacy pair-based version; see normob_iso)", [&] {
         cli::check_argc(argc, 3, 3);
         coef = cli::parse_int(argv[1], "coef", 0, 1);
         pairs = cli::parse_int(argv[2], "pairs", 0, 1);
         nmax = cli::parse_int(argv[3], "number of nuclei", 1, 12);
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, "normob coef(0|1) pairs(0|1) [number of nuclei 1-12]   (legacy pair-based version; see normob_iso)"); }
+    });
     paths::setup();
     provenance::init(argc, argv);
     provenance::set("coef", coef);

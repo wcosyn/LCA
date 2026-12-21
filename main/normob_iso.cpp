@@ -197,8 +197,7 @@ void normscalc(int max, bool hard){
 
 
 int main(int argc,char* argv[]){
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
 
     // Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),40,18);
     // norm_ob no(&nuc);
@@ -242,13 +241,13 @@ int main(int argc,char* argv[]){
     //     printf("[FAIL]\n");
     // }
     int nnuclei; bool hard;
-    try {
+    driver::parse_or_fail("normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]", [&] {
         cli::check_argc(argc, 2, 2);
         nnuclei = cli::parse_int(argv[1], "number of nuclei", 1, 19);
         hard = cli::parse_hard(argv[2]);
         cli::check_data_dir();
         cli::check_dir(paths::results_dir(), "results directory", "norms.dat / norms_VMC.dat are written there");
-    } catch (cli::Error& e) { cli::fail(e, "normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]"); }
+    });
     provenance::init(argc, argv);
     paths::setup();
     provenance::set("number of nuclei", nnuclei);

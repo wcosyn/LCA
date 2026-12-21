@@ -15,8 +15,7 @@
 #include <sstream>
 
 int main(int argc, char* argv[]) {
-    provenance::handle_version(argc, argv);
-    lca::logger::init(argc, argv);
+    driver::start(argc, argv);
     const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
@@ -24,7 +23,7 @@ int main(int argc, char* argv[]) {
     driver::NucleusSpec spec;
     std::string outputdir;
     cli::RunOptions run;
-    try {
+    driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 5, 9);
         spec = driver::parse_nucleus(argv, 1);
@@ -33,10 +32,8 @@ int main(int argc, char* argv[]) {
         outputdir = argv[5];
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
-    } catch (cli::Error& e) { cli::fail(e, usage); }
-    provenance::init(argc, argv);
-    paths::setup();
-    driver::record_run(spec, run);
+    });
+    driver::begin_run(argc, argv, spec, run);
     provenance::set("output directory", outputdir);
 
     const int A = spec.A, Z = spec.Z, N = A - Z;
