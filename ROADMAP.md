@@ -47,6 +47,7 @@ Last updated after #41 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #59 | Wigner / rms angular structure of the code checked against the angular integrals (`manual/checks/angular_checks.py`); manual corrected (hats $\hat A^2\hat B^2\hat C^2$ and the signs of the m arguments in the Wigner formula) |
 | #60 | obwd: `wigner_iso_ob_integrand3::get` loops over a list of the non-zero (i, j) entries built in `merge()` (40Ca obwd 1 thread 23 -> 15 s, output identical) |
 | #61 | Tests for the Woods-Saxon classes (`test_ws` neutron states, new `test_ws_nucleus`: `WSNucleusNP/PP`, HO pair expansion vs `NucleusNP`); fixes in `WSexpansion` (premature `exit(-1)` before the fallback integrators, HO-expansion stopping rule lost 0.4% norm for 4He protons); `density_angle` found to be abstract (cannot be instantiated, no test possible) |
+| #62 | `density_angle` (abstract, old `Newcoef*` interface, unused) moved to `attic/` (not built) |
 
 ### To do
 Decisions needed from the owner:
@@ -55,7 +56,7 @@ Decisions needed from the owner:
 - papers / method for the spectral function (section 4); location of the papers for the index (section 2).
 
 Open work, roughly in order of value:
-1. Tests still missing (HO helpers and the correlation-function fits are now covered by `test_ho`): `density_angle` (cannot be instantiated: still the old `Newcoef*` interface, candidate for removal; `density_rel`/`tbmd_rel` covered by `test_tbmd_rel`, `density_td` by `test_tbmd_td`, the Woods-Saxon radial solver and HO expansion by `test_ws`; `WSNucleusNP/PP` by `test_ws_nucleus`), (heavier nuclei: see `test_norms_heavy`; the `obmd` p / n and pp/nn/np legacy modes are now covered by `test_obmd_legacy`).
+1. Tests still missing (HO helpers and the correlation-function fits are now covered by `test_ho`): (`density_angle` was abstract dead code, now in `attic/`; `density_rel`/`tbmd_rel` covered by `test_tbmd_rel`, `density_td` by `test_tbmd_td`, the Woods-Saxon radial solver and HO expansion by `test_ws`; `WSNucleusNP/PP` by `test_ws_nucleus`), (heavier nuclei: see `test_norms_heavy`; the `obmd` p / n and pp/nn/np legacy modes are now covered by `test_obmd_legacy`).
 2. Argument checking / provenance gaps: done (see "Provenance gaps" below), `tbmd_rel` output (`dens_rel.*`, also `dens_td.*`, `dens_ang.*`) now starts with the `# provenance:` block (test_tbmd_rel/td check it); `normtb`, `normob`, `rms`, `fitcode` print the `# provenance:` block to stdout first (so a redirect keeps it; `stdout_provenance_*` tests); remaining: the Wigner/obmd JSON next to the `# provenance` header; (configurable data/output paths: done, see below).
 3. Named options, remaining part: library constructors and `Nucleus*`/operator classes still take bool/int (`hard`, `t`), output file names keep the historical form, other drivers keep positional arguments.
 4. Documentation: manual reorganisation (theory / code guide / thesis errors, include the two handwritten derivations), papers index; TODO / `pending_issues.txt` cleanup.
