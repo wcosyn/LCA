@@ -11,6 +11,7 @@
 #include "threej.h"
 #include "cliargs.h"
 #include "provenance.h"
+#include "output_layout.h"
 
 
 void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
@@ -29,15 +30,17 @@ void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
      * note that this equation is incorrect/incomplete, see manual
      */
     double mf,corr;
-    dob3.write(".",name,mf,corr,-1,-1,-1,-1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
+    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obwd", ".", name, s), mf, corr);
+    else dob3.write(".",name,mf,corr,-1,-1,-1,-1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
 }
 
 int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
     lca::logger::init(argc, argv);
-    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin]\n"
+    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
-        "        run from a directory such that ../data/mosh resolves; output is written to the current directory)";
+        "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
+        "        layout=tree: ./<name>/<settings>/obwd.<channel>.dat, see include/output_layout.h)";
     int A, Z; bool hard; double a, b; cli::RunOptions run; options::Central central;
     std::string nucl_name;
     try {
@@ -59,6 +62,6 @@ int main(int argc,char* argv[]){
 
     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
     ob(nucl_name,&nuc,run);
-    provenance::write_json("obwd." + nucl_name + "." + run.tag());
-    lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (wigner_iso_ob2*)" << std::endl;
+    provenance::write_json(layout::json_stem("obwd", ".", nucl_name, run));
+    lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (" << (run.layout == options::Layout::Tree ? "tree layout: ./" + nucl_name + "/" + run.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
 }

@@ -78,6 +78,15 @@ class TestReaders(unittest.TestCase):
         self.assertLess(t[("hard", 9, 4)]["pIPM"], t[("hard", 9, 4)]["nIPM"])   # 9Be: neutron radius larger
         self.assertEqual(set(he), set(lca.RMS_COLUMNS))
 
+    def test_tree_names(self):
+        d = lca.parse_filename("/x/Be9/vmc_ct_a41.5_b25_q6/obwd.np_n.dat")
+        self.assertEqual((d["kind"], d["channel"], d["name"], d["tag"]), ("obwd", "np_n", "Be9", "vmc_ct_a41.5_b25_q6"))
+        self.assertTrue(not d["hard"] and d["central"] and d["tensor"] and not d["spinisospin"] and d["a"] == 41.5 and d["b"] == 25. and d["qmax"] == 6)
+        self.assertEqual(lca.parse_tag("hardcore_all_a45_b25_q10")["spinisospin"], True)
+        self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_q10")["tensor"], False)
+        with self.assertRaises(ValueError): lca.parse_tag("hard_all_a45_b25_q10")
+        with self.assertRaises(ValueError): lca.parse_filename("/x/He4/vmc_all_a45_b25_q6/obmd.xx.dat")
+
     def test_provenance_header(self):
         with tempfile.TemporaryDirectory() as d:
             fn = os.path.join(d, "dens_iso_ob5.hard1.nu0.4.11.111.X1.-1-1-1-1")

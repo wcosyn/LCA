@@ -57,8 +57,10 @@ class Runner:
         return p.stdout
 
     @staticmethod
-    def _options(a, b, qmax, correlations):
+    def _options(a, b, qmax, correlations, layout=None):
         opts = []
+        if layout is not None:
+            opts.append("layout=%s" % layout)
         if a is not None:
             opts.append("a=%r" % float(a))
         if b is not None:
@@ -69,24 +71,28 @@ class Runner:
             opts.append("correlations=%s" % (correlations if isinstance(correlations, str) else ",".join(correlations)))
         return opts
 
-    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None):
+    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout=None):
         """Run ``obmd A Z name all iso <central> <outdir> [options]`` and return {channel: Distribution}.
 
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
-        (a=45, b=25, qmax=10, all correlations)."""
+        (a=45, b=25, qmax=10, all correlations). ``layout="tree"`` writes the one-directory-per-run layout (see include/output_layout.h)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
-        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations))
+        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout))
+        if layout == "tree":
+            outdir = lio.find_run(outdir, name)
         return lio.load_channels(outdir, "dens", name)
 
-    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None):
+    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout=None):
         """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}."""
         outdir = os.path.join(self.workdir, "out", "obwd_%s_%s" % (name, central))
         os.makedirs(outdir, exist_ok=True)
         # obwd writes to its working directory: use a separate bin dir per run so that runs do not mix
         rundir = os.path.join(outdir, "bin")
         os.makedirs(rundir, exist_ok=True)
-        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations), cwd=rundir)
+        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout), cwd=rundir)
+        if layout == "tree":
+            rundir = lio.find_run(rundir, name)
         return lio.load_channels(rundir, "wigner", name)
 
     def normob_iso(self, nuclei, central="hardcore"):
