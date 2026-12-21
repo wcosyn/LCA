@@ -8,6 +8,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <atomic>
 #include <map>
 
 class MapRecMosh;
@@ -95,6 +96,11 @@ private:
      * 
      */
     ~RecMosh();
+    /** Largest pair energy 2n1+l1+2n2+l2 supported: beyond it the recursion loses unitarity (deviations 0.004-0.15 from E = 13);
+     *  real nuclei stay below (208Pb: E <= 12). Creating a RecMosh above it logs a one-time warning and is counted
+     *  (the Woods-Saxon side branch expands in HO states beyond it, so it cannot be an error). */
+    static constexpr int max_pair_energy = 12;
+    static std::atomic<int> above_limit_count_; /*!< counter behind above_limit_count() */
     static std::string fallbackdir; /*!< read-only directory searched for brackets that are not in the cache folder (empty: none) */
     static MapRecMosh maprecmosh; /*!<map that contains all the RecMosh objects already needed and constructed */
     /**
@@ -129,10 +135,14 @@ public:
      * @param l1 HO OAM quantum number of first nucleon 
      * @param n2 HO n quantum number of second nucleon 
      * @param l2 HO OAM quantum number of second nucleon 
-     * @param path read in stored Moshinsky brackets from this folder
+     * @param path read in stored Moshinsky brackets from this folder. Only used when the object for (n1,l1,n2,l2) is
+     *        created: the map is keyed on the quantum numbers alone, so later calls with another path get the cached object.
      * @return RecMosh* pointer to a RecMosh object (obtained from the RecMosh::maprecmosh map)
+     * @note a pair energy above max_pair_energy logs a warning (once), see above_limit_count()
      */
     static RecMosh& createRecMosh( const int n1, const int l1, const int n2, const int l2, const std::string& path);
+    /** @brief number of RecMosh objects created so far with a pair energy above max_pair_energy */
+    static int above_limit_count();
     /**
      * @brief make clear the RecMosh object has served its need.  
      * is called in the Pair::~Pair() destructor

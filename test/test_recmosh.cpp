@@ -34,6 +34,14 @@ int main() {
     char tmpl[] = "/tmp/recmosh_testXXXXXX"; // empty dir => no cached files used
     const std::string emptydir = mkdtemp(tmpl);
 
+    // guard: pair energies above RecMosh::max_pair_energy are counted (and warned about once)
+    {
+        const int c0 = RecMosh::above_limit_count();
+        RecMosh::createRecMosh(2, 4, 1, 2, emptydir); // E = 12, allowed
+        CHECK(RecMosh::above_limit_count() == c0);
+        RecMosh::createRecMosh(3, 3, 1, 2, emptydir); // E = 13
+        CHECK(RecMosh::above_limit_count() == c0 + 1);
+    }
     // analytic: <00 N=0 L=0|00 00>=1 for two 0s nucleons
     {
         RecMosh& r = RecMosh::createRecMosh(0, 0, 0, 0, emptydir);
