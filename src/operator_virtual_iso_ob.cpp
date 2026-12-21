@@ -1,3 +1,4 @@
+#include <vector>
 #include "log.h"
 #include "operator_virtual_iso_ob.h"
 
@@ -30,7 +31,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_corr( void* params )
      * and the links between the paircoefs
      */
     //this construction is because we cannot use iterator together with omp, so we make array with all the pointers to the values and loop over that
-    const IsoPaircoef* loop_array[nucleus->getIsoPaircoefs().size()];
+    std::vector<const IsoPaircoef*> loop_array(nucleus->getIsoPaircoefs().size()); // a std::vector, not a variable length array (size 0 is undefined behaviour, large sizes overflow the stack)
     int index=0;
     for ( const auto& value : nucleus->getIsoPaircoefs()){
         loop_array[index]=&value.second;
@@ -99,7 +100,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs( void* params )
      * and the links between the paircoefs
      */
     //this construction is because we cannot use iterator together with omp, so we make array with all the pointers to the values and loop over that
-    const IsoPaircoef* loop_array[nucleus->getIsoPaircoefs().size()];
+    std::vector<const IsoPaircoef*> loop_array(nucleus->getIsoPaircoefs().size()); // a std::vector, not a variable length array (size 0 is undefined behaviour, large sizes overflow the stack)
     int index=0;
     for (const auto& value : nucleus->getIsoPaircoefs()){
         loop_array[index]=&value.second;

@@ -18,7 +18,7 @@ Requirements: a C++11 compiler with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Op
 
 ```
 mkdir -p build results && cd build
-cmake ..            # -DCMAKE_BUILD_TYPE=Release|Debug|Profile  -DNMD_NATIVE=OFF (portable binaries)  -DSTATIC_BUILD=yes
+cmake ..            # -DCMAKE_BUILD_TYPE=Release|Debug|Profile  -DNMD_NATIVE=OFF (portable binaries)  -DSTATIC_BUILD=yes  -DNMD_SANITIZE=address,undefined (sanitizer build, see CLAUDE.md)
 make -j
 make install        # copies the executables to bin/ and libnmd.so to lib/ (the executables find it via rpath)
 ctest               # test suite, see section 5 (needs `make install` first)

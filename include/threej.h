@@ -38,7 +38,7 @@ namespace std {
             h2^= t.two_m2 + 0x9e3779b9 + (h2 << 6) + (h2 >> 2);
             h1^= h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2);
             return h1;*/
-            return (t.two_j1 << 24) ^ (t.two_j2 << 18) ^ (t.two_j3 << 12) ^ (t.two_m1 << 6) ^ t.two_m2; // this is considerably faster (~15% for Fe)
+            return size_t(int((unsigned(t.two_j1) << 24) ^ (unsigned(t.two_j2) << 18) ^ (unsigned(t.two_j3) << 12) ^ (unsigned(t.two_m1) << 6) ^ unsigned(t.two_m2))); // unsigned shifts (shifting negative m is undefined behaviour); same value as the signed version // this is considerably faster (~15% for Fe)
         }
     };
 }
