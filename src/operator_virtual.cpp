@@ -143,8 +143,8 @@ double operator_virtual::sum_me_corr( void* params )
 double operator_virtual::sum_me_corr_coefs( void* params )
 {
     double sum= 0;
-    int max= nucleus->get_number_of_paircoefs();
 
+    (void)nucleus->get_number_of_paircoefs(); // builds the pair coefficients on first use (lazy), needed before getPaircoefs()
     /*
      * Sum over all paircoefs in the nucleus,
      * and sum over the links between the paircoefs
@@ -158,7 +158,7 @@ double operator_virtual::sum_me_corr_coefs( void* params )
     }
 
     #pragma omp parallel for schedule( dynamic, 5 ) reduction(+:sum) //num_threads(1)
-    for( int i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
+    for( size_t i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
         Paircoef* pc1= loop_array[i];
         double val= pc1->get_value();
 
@@ -169,7 +169,6 @@ double operator_virtual::sum_me_corr_coefs( void* params )
             + get_me_corr_right( pc1, pc1, params, val );
 
 
-        int max_links= pc1->get_number_of_links();
         Paircoef* pc2;
         for( std::map< Paircoef*, double >::const_iterator it=pc1->getLinksmap().begin(); it!=pc1->getLinksmap().end(); ++it ) {
             /*
@@ -215,7 +214,7 @@ double operator_virtual::sum_me( void* params )
     return sum/ norm;
 }
 
-int operator_virtual::get_central_me( int la, int l, int S, int J, int T, double* result )
+int operator_virtual::get_central_me( int la, int l, int /*S*/, int /*J*/, int /*T*/, double* result )
 {
     *result= 0;
     if( la == l ) {
@@ -258,7 +257,7 @@ int operator_virtual::get_tensor_me( int la, int l, int S, int J, int T, double*
     return 1;
 }
 
-int operator_virtual::get_spinisospin_me( int la, int l, int S, int J, int T, double* result )
+int operator_virtual::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
 {
     *result= 0;
     if( la == l ) {

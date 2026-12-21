@@ -44,7 +44,7 @@ rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm , doubl
 }
 
 
-double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link){
+double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
     
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
@@ -168,7 +168,7 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
 
 
 
-double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link){
+double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;
@@ -347,7 +347,7 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
 }
 
 
-double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link){
+double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;
@@ -523,7 +523,7 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
 }
 
 
-double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link){
+double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;

@@ -21,8 +21,6 @@ double norm_ob::get_me( Pair* pair, void* params )
     int nBs= nob->nB;
     int lBs= nob->lB;
     int t= nob->t;
-    int t1= pair->gettwo_t1();
-    int t2= pair->gettwo_t2();
     /*if( nAs+lAs+nBs+lBs < -3 ) { // if you set n_a l_a n_b l_b to -1-1-1-1 we get -4, select all. Better would be to do explicit check?
         if( t == 0 )   // both neutron and proton
             return 2./A;

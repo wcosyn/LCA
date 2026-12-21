@@ -167,7 +167,7 @@ double WavefunctionP::calculate( int k, int intp )
         double p= pstep* intp;
         gsl_integration_workspace* w= gsl_integration_workspace_alloc( 20000 );
         gsl_function F ;
-        struct integrand_params params = { n, l, k, A, p, f };
+        struct integrand_params params = { n, l, k, double(A), p, f };
         F.function = &integrand;
         F.params = &params;
 //  double result, abserr;

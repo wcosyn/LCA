@@ -16,8 +16,8 @@ namespace logger {
 namespace {
 /// streambuf that discards everything but keeps the stream in a good state
 struct NullBuf : std::streambuf {
-    int overflow(int c) { return c; }
-    std::streamsize xsputn(const char*, std::streamsize n) { return n; }
+    int overflow(int c) override { return c; }
+    std::streamsize xsputn(const char*, std::streamsize n) override { return n; }
 };
 
 /// -1 = not yet read from the environment

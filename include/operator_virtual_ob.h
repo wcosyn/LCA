@@ -24,6 +24,9 @@ public:
      */
     operator_virtual_ob( Nucleus* nucleus, bool central=true, bool tensor=true, bool isospin=false, double norm= 1);
 
+    /** \brief Virtual destructor: the operators are used and deleted through base class pointers */
+    virtual ~operator_virtual_ob() {}
+
     /**
      * \brief Gives the two-body operator EV of the mean field part, using sum over Nucleus::pairs vector
      *

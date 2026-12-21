@@ -31,6 +31,12 @@ class IsoMatrixElement {
      */
     IsoMatrixElement(const IsoMatrixElement& copy);
     /**
+     * @brief copy assignment (memberwise; declared because the copy constructor is user-declared)
+     * @param other value to copy
+     * @return this
+     */
+    IsoMatrixElement& operator=(const IsoMatrixElement& other) = default;
+    /**
      * @brief Destructor
      * 
      */

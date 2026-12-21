@@ -22,19 +22,19 @@ public:
     /**
      * @brief will return A in normal circumstances (is modified during makepairs())
      */
-    int getA1() const { return A1;}
+    int getA1() const override { return A1;}
     /**
      * @brief will return A in normal circumstances (is modified during makepairs())
      */
-    int getA2() const{ return A2;}
+    int getA2() const override{ return A2;}
     /**
      * @brief will return 0 in normal circumstances since we have both n and p (is modified during makepairs())
      */
-    int getT1() const{ return t1;}
+    int getT1() const override{ return t1;}
     /**
      * @brief will return 0 in normal circumstances since we have both n and p (is modified during makepairs())
      */
-    int getT2() const{ return t2;}
+    int getT2() const override{ return t2;}
 private:
     int A1; ///< number of possible nucleons first particle
     int A2;///< number of possible nucleons second particle
@@ -46,9 +46,9 @@ private:
      * 
      * @see Nucleus::makepairs()
      */
-    virtual void makepairs();
-    virtual void maketriplets();
-    virtual void maketriplets( int t3 );
+    virtual void makepairs() override;
+    virtual void maketriplets() override;
+    virtual void maketriplets( int t3 ) override;
 
 };
 

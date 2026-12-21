@@ -429,33 +429,33 @@ double density_td::get_me_corr_both( Pair* pair, void* params)
     return result;
 }
 
-double density_td::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double density_td::get_me_corr_left( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
 {
     return 0;
 }
-double density_td::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double density_td::get_me_corr_right( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
 {
     return 0;
 }
-double density_td::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val )
-{
-    return 0;
-}
-
-double density_td::get_me_3b_corr_left( Triplet* triplet, void* params)
+double density_td::get_me_corr_both( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
 {
     return 0;
 }
 
-double density_td::get_me_3b_corr_both( Triplet* triplet, void* params)
+double density_td::get_me_3b_corr_left( Triplet* /*triplet*/, void* /*params*/)
 {
     return 0;
 }
-double density_td::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val )
+
+double density_td::get_me_3b_corr_both( Triplet* /*triplet*/, void* /*params*/)
 {
     return 0;
 }
-double density_td::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val )
+double density_td::get_me_3b_corr_left( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, void* /*params*/, double /*val*/ )
+{
+    return 0;
+}
+double density_td::get_me_3b_corr_both( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, void* /*params*/, double /*val*/ )
 {
     return 0;
 }

@@ -28,21 +28,21 @@ public:
      */
     virtual ~norm_tb() {};
 
-    virtual double get_me( Pair* pair, void* params );
-    virtual double get_me_corr_left( Pair* pair, void* params);
-    virtual double get_me_corr_right( Pair* pair, void* params);
-    virtual double get_me_corr_both( Pair* pair, void* params);
+    virtual double get_me( Pair* pair, void* params ) override;
+    virtual double get_me_corr_left( Pair* pair, void* params) override;
+    virtual double get_me_corr_right( Pair* pair, void* params) override;
+    virtual double get_me_corr_both( Pair* pair, void* params) override;
 
-    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
-    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
-    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
 
-    virtual double get_me_3b_corr_left( Triplet* triplet, void* params);
-    virtual double get_me_3b_corr_both( Triplet* triplet, void* params);
+    virtual double get_me_3b_corr_left( Triplet* triplet, void* params) override;
+    virtual double get_me_3b_corr_both( Triplet* triplet, void* params) override;
 
-    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1);
+    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) override;
 //  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1);
-    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1);
+    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) override;
 
     /**
      * @struct norm_tb_params

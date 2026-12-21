@@ -91,7 +91,7 @@ public:
      * @param link link strength between the two paircoefs (not used here: applied in the sum_me functions)
      * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$; for different isospin T only the P.p term (see cross_me())
      */
-    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link);
+    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the bra (left):
      * \f$\langle pc_1 | l^\dagger (T_1+T_2) | pc_2 \rangle\f$, equal to get_me_corr_right with the roles of the two paircoefs exchanged
@@ -101,7 +101,7 @@ public:
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link);
+    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the ket (right):
      * \f$\langle pc_1 | (T_1+T_2)\, l | pc_2 \rangle\f$. Radial integrals as in kinenergy_ob::get_me_corr_right
@@ -111,7 +111,7 @@ public:
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link);
+    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with a correlation operator on both sides:
      * \f$\langle pc_1 | l^\dagger (T_1+T_2)\, l | pc_2 \rangle\f$, including the interference terms between the central, tensor
@@ -122,7 +122,7 @@ public:
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link);
+    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
 
     /**
      * @brief Reset the oscillator parameter, the normalisation and the tabulated correlation function coefficients

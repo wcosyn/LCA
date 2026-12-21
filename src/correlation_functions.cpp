@@ -230,7 +230,7 @@ double laguerre_coeff( int n, int l, int i)
     return result;
 }
 
-double nothing( double r )
+double nothing( double /*r*/ )
 {
     return 1;
 }

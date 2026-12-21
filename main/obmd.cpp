@@ -77,7 +77,7 @@ int main(int argc,char* argv[]){
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
         "        correlations other than all and layout=tree are only implemented for the iso mode;\n"
         "        layout=tree writes <outputdir>/<name>/<settings>/obmd.<channel>.dat, see include/output_layout.h)";
-    int A, Z, nucl; bool hard; double a, b; cli::RunOptions run; options::Central central;
+    int A, Z, nucl; cli::RunOptions run; options::Central central;
     std::string isospin, pairs, nucl_name, outputdir;
     try {
         cli::check_argc(argc, 7, 11);
@@ -89,9 +89,9 @@ int main(int argc,char* argv[]){
         nucl = cli::parse_choice(isospin, "nucleon type (4th argument)", {"n", "all", "p"}) - 1; // p=1, all=0, n=-1
         pairs = argv[5];
         cli::parse_choice(pairs, "pair type (5th argument)", {"pp", "nn", "np", "pn", "all", "iso"});
-        central = cli::parse_central(argv[6]); hard = options::is_hard(central);
+        central = cli::parse_central(argv[6]);
         outputdir = argv[7];
-        run = cli::parse_run_options(argv, 8, argc); run.central = central; a = run.a; b = run.b;
+        run = cli::parse_run_options(argv, 8, argc); run.central = central;
         if (pairs != "iso" && !(run.corr.central && run.corr.tensor && run.corr.spinisospin)) throw cli::Error("correlations= is only implemented for the iso mode");
         if (pairs != "iso" && run.layout == options::Layout::Tree) throw cli::Error("layout=tree is only implemented for the iso mode");
         cli::check_dir(outputdir, "output directory");

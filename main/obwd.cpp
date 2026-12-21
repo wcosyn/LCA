@@ -41,7 +41,7 @@ int main(int argc,char* argv[]){
         "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        layout=tree: ./<name>/<settings>/obwd.<channel>.dat, see include/output_layout.h)";
-    int A, Z; bool hard; double a, b; cli::RunOptions run; options::Central central;
+    int A, Z; cli::RunOptions run; options::Central central;
     std::string nucl_name;
     try {
         cli::check_argc(argc, 4, 8);
@@ -49,8 +49,8 @@ int main(int argc,char* argv[]){
         Z = cli::parse_int(argv[2], "Z", 0, 300);
         cli::check_nucleus(A, Z);
         nucl_name = cli::check_name(argv[3]);
-        central = cli::parse_central(argv[4]); hard = options::is_hard(central);
-        run = cli::parse_run_options(argv, 5, argc); run.central = central; a = run.a; b = run.b;
+        central = cli::parse_central(argv[4]);
+        run = cli::parse_run_options(argv, 5, argc); run.central = central;
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);

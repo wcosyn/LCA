@@ -36,7 +36,7 @@ int testUnit(Nucleusall& nuc){
 }
 
 int testCentral(Nucleusall& nuc){
-    int np = nuc.get_number_of_pairs(); // force makepairs() to be called
+    (void)nuc.get_number_of_pairs(); // force makepairs() to be called
 
     norm_ob nob(&nuc,false,false,false); // booleans are central,tensor,isospin
     struct norm_ob::norm_ob_params nob_params;
@@ -71,13 +71,14 @@ bool normsRun(bool coef, bool pairs, int max){
     int A[12] = {2,4,9,12,16,27,40,48,56,108,197,208};
     int Z[12] = {1,2,4,6,8,13,20,20,26,47,79,82};
     // previousResults are the results calculated by Maarten with this code
-    double previousResults[12] = {1.128,1.327,1.384,1.435,1.527,1.545,1.637,1.629,1.638,1.704,1.745,1.741};
+    static const double previousResults[12] = {1.128,1.327,1.384,1.435,1.527,1.545,1.637,1.629,1.638,1.704,1.745,1.741};
     double prevpp[12] = {0,0.210957,0.214777,0.296781,0.319414,0.308498,0.353073,0.253469,0.309483,0.287373,0.254999,0.247148};
     double prevnn[12] = {0,0.210957,0.349298,0.296781,0.319414,0.356264,0.353073,0.471284,0.406294,0.468221,0.537516,0.547708};
-    double prevnp[12] = {1.12834,0.904869,0.819557,0.841379,0.887783,0.880689,0.930634,0.903798,0.922473,0.94831,0.952202,0.945304};
+    static const double prevnp[12] = {1.12834,0.904869,0.819557,0.841379,0.887783,0.880689,0.930634,0.903798,0.922473,0.94831,0.952202,0.945304};
     double prevnpp[12] = {0.56417,0.452434,0.409779,0.42069,0.443892,0.440344,0.465317,0.451899,0.461236,0.474155,0.476101,0.472652};
-    double prevallp[12]={0.56417,0.663392,0.624556,0.717471,0.763306,0.748842,0.818391,0.705368,0.77072,0.761528,0.7311,0.7198};
-    double prevalln[12]={0.56417,0.663392,0.759076,0.717471,0.763306,0.796608,0.818391,0.923183,0.86753,0.942376,1.01362,1.02036};
+    static const double prevallp[12]={0.56417,0.663392,0.624556,0.717471,0.763306,0.748842,0.818391,0.705368,0.77072,0.761528,0.7311,0.7198};
+    static const double prevalln[12]={0.56417,0.663392,0.759076,0.717471,0.763306,0.796608,0.818391,0.923183,0.86753,0.942376,1.01362,1.02036};
+    (void)previousResults; (void)prevnp; (void)prevallp; (void)prevalln; // only used by the commented-out checks below
     time_t now = time(0);
     struct tm tstruct;
     char buf[100];

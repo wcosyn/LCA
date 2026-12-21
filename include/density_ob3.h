@@ -49,7 +49,7 @@ public:
      * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      */
-    void write( char* outputdir , const char* name, int nA= -1, int lA=-1, int nB=-1, int lB=-1, int t= 0, double* intmf=NULL, double* intcorr=NULL );
+    void write( const char* outputdir , const char* name, int nA= -1, int lA=-1, int nB=-1, int lB=-1, int t= 0, double* intmf=NULL, double* intcorr=NULL );
     /**
      * @brief Computes the meanfield contribution to the momentum distribution from a certain pair.  Seems to just call density_ob3::get_me_proj now.
      * 
@@ -59,7 +59,7 @@ public:
      * 
      * @see get_me_proj
      */
-    virtual double get_me( Pair* pair, void* params);
+    virtual double get_me( Pair* pair, void* params) override;
     /**
      * @brief Computes the meanfield contribution to the momentum distribution from a certain pair.  
      * 
@@ -77,14 +77,14 @@ public:
         if (a & 0b01) { return 0; } else if (a & 0b10) { return -2; } else { return 2; } 
         }
 
-    virtual double get_me_corr_left( Pair* pair, void* params);
-    virtual double get_me_corr_right( Pair* pair, void* params);
-    virtual double get_me_corr_both( Pair* pair, void* params);
+    virtual double get_me_corr_left( Pair* pair, void* params) override;
+    virtual double get_me_corr_right( Pair* pair, void* params) override;
+    virtual double get_me_corr_both( Pair* pair, void* params) override;
 
-    virtual double get_me( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
-    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
-    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
-    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1);
+    virtual double get_me( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
 
     /**
      * @brief returns the maximum value used for q (multipoles) in the summation of Eq. D.37 PhD Vanhalst (see LCA manual too for comments on that formula)

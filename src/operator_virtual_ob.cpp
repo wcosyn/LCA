@@ -70,7 +70,7 @@ double operator_virtual_ob::sum_me_corr( void* params )
     }
 
     #pragma omp parallel for schedule( dynamic, 10 ) reduction(+:sum) //num_threads(1)
-    for( int i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
+    for( size_t i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
         Paircoef* pc1= loop_array[i];
         double val= pc1->get_value(); //normalisation of partially filled shells taken into account in the linkstrength val
 
@@ -155,7 +155,7 @@ double operator_virtual_ob::sum_me_coefs( void* params )
     }
 
     #pragma omp parallel for schedule( dynamic, 10 ) reduction(+:sum) //num_threads(1)
-    for( int i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
+    for( size_t i= 0; i < nucleus->getPaircoefs().size() ; i++ ) {
         Paircoef* pc1= loop_array[i];
 
         double val=  pc1->get_value();
@@ -193,7 +193,7 @@ double operator_virtual_ob::sum_me_coefs( void* params )
     return sum/ (A-1.)/norm; //factor A-1 is because we compute a one-body operator as a two-body one for coupled states: O(1)+O(2)
 }
 
-int operator_virtual_ob::get_central_me( int la, int l, int S, int J, int T, double* result )
+int operator_virtual_ob::get_central_me( int la, int l, int /*S*/, int /*J*/, int /*T*/, double* result )
 {
     *result= 0;
     if( la == l ) {
@@ -236,7 +236,7 @@ int operator_virtual_ob::get_tensor_me( int la, int l, int S, int J, int T, doub
     return 1;
 }
 
-int operator_virtual_ob::get_spinisospin_me( int la, int l, int S, int J, int T, double* result )
+int operator_virtual_ob::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
 {
     *result= 0;
     if( la == l ) {
