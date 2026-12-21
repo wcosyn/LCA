@@ -29,7 +29,7 @@ density_ob_integrand_pow::density_ob_integrand_pow( char* input, char* output, i
     max= 150;
     updated= true;
     loaded= false;
-    matrix= new vector< vector< double > > ( max, vector< double >( max, 0 ) );
+    matrix.assign( max, vector< double >( max, 0 ) );
     loadFile();
 
 
@@ -41,7 +41,6 @@ density_ob_integrand_pow::~density_ob_integrand_pow()
         writeToFile();
     }
     lca::logger::debug() << l1 << l2 << i << " density_ob_integrand_pow removed " << endl;
-    delete matrix;
 }
 
 void density_ob_integrand_pow::calculate()
@@ -61,7 +60,7 @@ void density_ob_integrand_pow::calculate()
                 cerr << "integration failed: " << succes << __FILE__ << __LINE__ << endl;
                 cerr << res << " " << abserr << endl;
             }
-            (*matrix)[i1][i2]= res;
+            matrix[i1][i2]= res;
         }
     }
     gsl_integration_workspace_free(w);
@@ -135,19 +134,19 @@ double density_ob_integrand_pow::get( double k1, double k2 )
     //
     double x1= i1*step;
     double y1= i2*step;
-    double z1= (*matrix)[i1][i2] ;
+    double z1= matrix[i1][i2] ;
     double x2= x1+step;
     double y2= y1+step;
-    double z2= (*matrix)[i1+1][i2+1] ;
+    double z2= matrix[i1+1][i2+1] ;
     double x3, y3, z3;
     if( delta1 > delta2) {
         x3= x2;
         y3= y1;
-        z3= (*matrix)[i1+1][i2] ;
+        z3= matrix[i1+1][i2] ;
     } else {
         x3= x1;
         y3= y2;
-        z3= (*matrix)[i1][i2+1] ;
+        z3= matrix[i1][i2+1] ;
     }
     double A= y1*(z2-z3)+ y2*(z3-z1)+ y3*(z1-z2);
     double B= z1*(x2-x3)+ z2*(x3-x1)+ z3*(x1-x2);
@@ -176,7 +175,7 @@ void density_ob_integrand_pow::loadFile( )
         dataFile >> data;
         while ( !dataFile.eof() ) {
 //      cout << i/max << " " <<  i%max << " " << data << endl;
-            (*matrix)[i/max][i%max]= data;
+            matrix[i/max][i%max]= data;
             i++;
             dataFile >> data;
         }
@@ -187,7 +186,7 @@ void density_ob_integrand_pow::loadFile( )
           for( int i2= 0; i2< max; i2++ )
           {
             dataFile >> data;
-            (*matrix)[i1][i2]= data;
+            matrix[i1][i2]= data;
             lca::logger::debug() << i1 << i2 << " " << data;
           }
         }
@@ -210,7 +209,7 @@ void density_ob_integrand_pow::writeToFile()
             /*
             vector< vector<double>*>::iterator it1;
             vector< double>::iterator it2;
-            for( it1= matrix->begin(); it1 != matrix->end(); it1++ )
+            for( it1= matrix.begin(); it1 != matrix.end(); it1++ )
             {
               vector< double >* v= *it1;
               for( it2= v->begin(); it2 != v->end(); it2++ )
@@ -222,9 +221,9 @@ void density_ob_integrand_pow::writeToFile()
             */
 
         } else {
-            for( size_t i= 0; i < matrix->size(); i++ ) {
-                for( size_t j= 0; j < (*matrix)[i].size(); j++ ) {
-                    dataFile << setw(14) << setprecision(7) << (*matrix)[i][j];
+            for( size_t i= 0; i < matrix.size(); i++ ) {
+                for( size_t j= 0; j < matrix[i].size(); j++ ) {
+                    dataFile << setw(14) << setprecision(7) << matrix[i][j];
                 }
                 dataFile << endl;
             }
@@ -232,7 +231,7 @@ void density_ob_integrand_pow::writeToFile()
             /*
             vector< vector<double>*>::iterator it1;
             vector< double>::iterator it2;
-            for( it1= matrix->begin(); it1 != matrix->end(); it1++ )
+            for( it1= matrix.begin(); it1 != matrix.end(); it1++ )
             {
               vector< double >* v= *it1;
               for( it2= v->begin(); it2 != v->end(); it2++ )

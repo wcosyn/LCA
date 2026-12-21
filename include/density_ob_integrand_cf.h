@@ -138,7 +138,7 @@ private:
      *  The value field contains a two dimensional array (vector)
      *  powers of \f$ r \f$ along the first dimension (index)
      *  values for \f$ P \f$ along the second dimension (index) */
-    std::map < int, std::vector < std::vector< bool>* >* > mapbools;
+    std::map < int, std::vector < std::vector< bool> > > mapbools;
     /** container of the calculated (and not yet calculated) integrals.
      *
      *  The key field contains the two bessel function orders: stored as 100k+l
@@ -146,7 +146,7 @@ private:
      *  The value field contains a two dimensional  array (vector)
      *  powers of \f$ r \f$ along the first dimension (index)
      *  values for \f$ P \f$ along the second dimension (index) */
-    std::map < int, std::vector < std::vector< double>* >* > mapintegrals;
+    std::map < int, std::vector < std::vector< double> > > mapintegrals;
 
     /// Integration workspace
     gsl_integration_workspace* w;

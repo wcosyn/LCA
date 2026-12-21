@@ -1,6 +1,7 @@
 #ifndef NUCLEUS_H
 #define NUCLEUS_H
 
+#include <memory>
 #include "pair.h"
 #include "newcoef.h"
 #include "paircoef.h"
@@ -216,8 +217,8 @@ private:
      */
     void maketripletcoefs();
     
-    std::vector< Pair*> pairs;               ///< container for all Pairs
-    std::vector< Triplet*>* triplets;         ///< container for all Triplets
+    std::vector< std::unique_ptr<Pair> > pairs; ///< container for all Pairs (owned)
+    std::vector< std::unique_ptr<Triplet> > triplets; ///< container for all Triplets (owned)
     /**
      * @brief container for all Paircoefs. 
      * 
@@ -229,7 +230,7 @@ private:
      * 
      */
     std::map< std::string, Paircoef> paircoefs; 
-    std::map< std::string, Tripletcoef*>* tripletcoefs; ///< container for all Tripletscoefs
+    std::map< std::string, std::unique_ptr<Tripletcoef> > tripletcoefs; ///< container for all Tripletscoefs (owned)
 
     std::string inputdir;         ///< Path to input directory
     std::string resultdir;        ///< Path to result/output directory

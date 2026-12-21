@@ -1,6 +1,7 @@
 #ifndef WAVEFUNCTIONP_H
 #define WAVEFUNCTIONP_H
 
+#include <memory>
 #include <vector>
 #include <map>
 
@@ -212,7 +213,7 @@ public:
 class MapWavefunctionP
 {
 private:
-    std::vector< std::vector < WavefunctionP*> > vectorwfp; ///< double vector array for WavefunctionP objects, indexed in n and l HO quantum numbers
+    std::vector< std::vector < std::unique_ptr<WavefunctionP> > > vectorwfp; ///< double vector array for WavefunctionP objects, indexed in n and l HO quantum numbers
     int A; ///< nucleus number
     double nu; ///< [fm^-2] HO parameter
     double pstep; ///< [fm^-1] grid stepsize 

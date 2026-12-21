@@ -39,9 +39,6 @@ WSPair::WSPair( char* recmoshPath, char* wsexpPath, char* output, int A, int n1,
 
 WSPair::~WSPair()
 {
-    for( u_int i= 0; i< vectorpair.size(); i++ )
-        delete vectorpair[i];
-
 }
 
 //read wsexpPathfiles for both nucleons and save in 2 array (or vector )
@@ -60,10 +57,10 @@ void WSPair::readExpansion( char* wsexpPath)
         dataFile.close();
         stringstream wfname;
         wfname << wsexpPath << "/WF" << A << n1 << l1 << j1 << t1 << ".dat";
-        WSWF* wswf = new WSWF( wfname.str().c_str() );
-        WSexpansion* wsexp = new WSexpansion( wswf, A, 45., 25., output);  ///DEFAULT nu values!!
-        delete wsexp;
-        delete wswf;
+        { // the expansion is written to the output directory by the constructor; the objects are destroyed right here
+        WSWF wswf( wfname.str().c_str() );
+        WSexpansion wsexp( &wswf, A, 45., 25., output);  ///DEFAULT nu values!!
+        }
         name.str( "" );
         name << output << "/wsexp" << A << n1 << l1 << j1 << t1 << ".dat";
         dataFile.open( name.str().c_str(), ifstream::in );
@@ -115,10 +112,10 @@ void WSPair::readExpansion( char* wsexpPath)
         dataFile.close();
         stringstream wfname;
         wfname << wsexpPath << "/WF" << A << n2 << l2 << j2 << t2 << ".dat";
-        WSWF* wswf = new WSWF( wfname.str().c_str() );
-        WSexpansion* wsexp = new WSexpansion( wswf, A, 45., 25., output);  /// DEFAULT nu values
-        delete wsexp;
-        delete wswf;
+        { // the expansion is written to the output directory by the constructor; the objects are destroyed right here
+        WSWF wswf( wfname.str().c_str() );
+        WSexpansion wsexp( &wswf, A, 45., 25., output);  /// DEFAULT nu values
+        }
         name2.str( "" );
         name2 << output << "/wsexp" << A << n2 << l2 << j2 << t2 << ".dat";
         dataFile.open( name2.str().c_str(), ifstream::in );
@@ -179,7 +176,7 @@ void WSPair::expansion()
             //{
             //	if( t1 == t2 && n1==n2 && l1==l2 && j1==j2 && two_mj2 < two_mj1 ) continue;
 
-            Pair* p= new Pair( mosh, ni, l1, j1, mj1, t1, nj, l2, j2, mj2, t2);
+            std::unique_ptr<Pair> p( new Pair( mosh, ni, l1, j1, mj1, t1, nj, l2, j2, mj2, t2) );
             //cout << ni << l1 << j1 << mj1 << t1 << nj << l2 << j2 << mj2 << t2 << " " << p->getSum() << endl;
             //if( n1==ni && n2==nj ) sum+= p->getSum()* vector1[ni]* vector2[nj];
             //if( ni==nj ) sum+= p->getSum()* vector1[ni]* vector2[nj];
@@ -190,7 +187,7 @@ void WSPair::expansion()
             }
 
             // save Pair in a vector, position in the vector is i*jmax + j ??
-            vectorpair[ni*n2max+ nj]= p;
+            vectorpair[ni*n2max+ nj]= std::move(p);
             //}
             //}
             // mosh->writeToFile();
@@ -210,7 +207,7 @@ double WSPair::getRelPair( int l )
     int n2max= vector2.size();
     int n1max= vector1.size();
     for( u_int i= 0; i< vectorpair.size(); i++ ) {
-        Pair* pair= vectorpair[i];
+        Pair* pair= vectorpair[i].get();
         int ni= i/n2max;
         int nj= i%n2max;
         //double coef1= vector1[i/n2max];
@@ -232,7 +229,7 @@ void WSPair::getHoPair( u_int i, Pair** pair, double* factor )
     if( i >= vectorpair.size() ) {
         throw lca::Error("WSPair::getHoPair " + std::to_string(i) + " index out of range");
     }
-    *pair= vectorpair[i];
+    *pair= vectorpair[i].get();
     int n2max= vector2.size();
     *factor= vector1[i/n2max]* vector2[i%n2max];
 }

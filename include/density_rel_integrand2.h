@@ -78,7 +78,7 @@ private:
     double nu;
 
     /// Container of the integrals
-    std::map< std::string, std::vector <double>* > mapintegrals;
+    std::map< std::string, std::vector <double> > mapintegrals;
 
     /**
      * \brief Calculate one integral over cm momentum P.

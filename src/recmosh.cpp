@@ -12,7 +12,9 @@ using std::ofstream;
 using std::ifstream;
 using std::stringstream;
 
-MapRecMosh RecMosh::maprecmosh = MapRecMosh(); //initialise static object (empty map)
+void RecMoshDeleter::operator()( RecMosh* r ) const { delete r; }
+
+MapRecMosh RecMosh::maprecmosh; // static object (empty map)
 
 /**
  * Guards the static RecMosh map, the `coefficients` map of every RecMosh and the `used` counters.
@@ -377,7 +379,7 @@ RecMosh& MapRecMosh::get( const int n1, const int l1, const int n2, const int l2
 {
     std::lock_guard<std::mutex> lock( mosh_mutex );
     int key=  n1*1e3+ l1*1e2+ n2*10+ l2;
-    map< int, RecMosh* >::iterator it;
+    map< int, std::unique_ptr<RecMosh, RecMoshDeleter> >::iterator it;
     it= maprecmosh.find( key );
     //it's already in the map
     if( it != maprecmosh.end() ) {
@@ -385,27 +387,23 @@ RecMosh& MapRecMosh::get( const int n1, const int l1, const int n2, const int l2
         return *(it->second);
     }
     //not in the map so create a new RecMosh object
-    RecMosh* newrecmosh= new RecMosh( n1, l1, n2, l2, path );
-    maprecmosh[ key]= newrecmosh;
-    return *newrecmosh;
+    std::unique_ptr<RecMosh, RecMoshDeleter> newrecmosh( new RecMosh( n1, l1, n2, l2, path ) );
+    RecMosh& ref= *newrecmosh;
+    maprecmosh[ key]= std::move(newrecmosh);
+    return ref;
 }
 
 
 void MapRecMosh::remove( int key )
 {
-    map< int, RecMosh* >::iterator it;
+    map< int, std::unique_ptr<RecMosh, RecMoshDeleter> >::iterator it;
     it= maprecmosh.find( key);
-    delete (*it).second;
-    maprecmosh.erase( it );
+    maprecmosh.erase( it ); // frees the RecMosh
 }
 
 
 MapRecMosh::~MapRecMosh()
 {
     lca::logger::debug() << "~MapRecMosh "<< maprecmosh.size() << endl;
-    map< int, RecMosh* >::iterator it;
-    for( it= maprecmosh.begin(); it!= maprecmosh.end(); it++ ) {
-        delete it->second;
-    }
 }
 

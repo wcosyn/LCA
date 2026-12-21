@@ -99,16 +99,17 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
      * Works similar as density_rel
      */
     lca::logger::debug() << "[Density_ob3] start initialization" << endl;
-    density_ob_integrand3* icc = new density_ob_integrand3( A);
-    density_ob_integrand3* itt = new density_ob_integrand3( A);
-    density_ob_integrand3* iss = new density_ob_integrand3( A);
-    density_ob_integrand3* ict = new density_ob_integrand3( A);
-    density_ob_integrand3* ics = new density_ob_integrand3( A);
-    density_ob_integrand3* ist = new density_ob_integrand3( A);
-    density_ob_integrand3* i0  = new density_ob_integrand3( A);
-    density_ob_integrand3* ic  = new density_ob_integrand3( A);
-    density_ob_integrand3* it  = new density_ob_integrand3( A);
-    density_ob_integrand3* is  = new density_ob_integrand3( A);
+    // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
+    density_ob_integrand3 icc_obj(  A ); density_ob_integrand3* icc = &icc_obj;
+    density_ob_integrand3 itt_obj(  A ); density_ob_integrand3* itt = &itt_obj;
+    density_ob_integrand3 iss_obj(  A ); density_ob_integrand3* iss = &iss_obj;
+    density_ob_integrand3 ict_obj(  A ); density_ob_integrand3* ict = &ict_obj;
+    density_ob_integrand3 ics_obj(  A ); density_ob_integrand3* ics = &ics_obj;
+    density_ob_integrand3 ist_obj(  A ); density_ob_integrand3* ist = &ist_obj;
+    density_ob_integrand3 i0_obj(  A ); density_ob_integrand3* i0 = &i0_obj;
+    density_ob_integrand3 ic_obj(  A ); density_ob_integrand3* ic = &ic_obj;
+    density_ob_integrand3 it_obj(  A ); density_ob_integrand3* it = &it_obj;
+    density_ob_integrand3 is_obj(  A ); density_ob_integrand3* is = &is_obj;
     dens_ob_params dop = { 0, nA, lA, nB, lB, t, i0, ic, it, is, icc, ict, itt, iss, ics, ist}; // first param (0) is for momentum
 
     lca::logger::debug() << "[Density_ob3] : initializing MF " << endl; lca::logger::debug().flush();
@@ -128,10 +129,11 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
     for( int int_k= 0; int_k< 50; int_k++ ) {
 //    cout << int_k << endl;
         double k= int_k* kstep;
-        density_ob_integrand_cf* cf0 = new density_ob_integrand_cf( A, k, nothing, nu );
-        density_ob_integrand_cf* cfc = new density_ob_integrand_cf( A, k, speedy::min_central_fit2_Hard, nu);
-        density_ob_integrand_cf* cft = new density_ob_integrand_cf( A, k, speedy::tensor_fit2, nu );
-        density_ob_integrand_cf* cfs = new density_ob_integrand_cf( A, k, speedy::spinisospin_fit2, nu );
+        // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
+        density_ob_integrand_cf cf0_obj(  A, k, nothing, nu  ); density_ob_integrand_cf* cf0 = &cf0_obj;
+        density_ob_integrand_cf cfc_obj(  A, k, speedy::min_central_fit2_Hard, nu ); density_ob_integrand_cf* cfc = &cfc_obj;
+        density_ob_integrand_cf cft_obj(  A, k, speedy::tensor_fit2, nu  ); density_ob_integrand_cf* cft = &cft_obj;
+        density_ob_integrand_cf cfs_obj(  A, k, speedy::spinisospin_fit2, nu  ); density_ob_integrand_cf* cfs = &cfs_obj;
 
         double mf= 0, corr= 0;
 
@@ -160,12 +162,6 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
         double corr_st= ( ist->get( cfs, cft ));
 
         corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)*2/M_PI*sqrt(8)/norm;
-
-
-        delete cf0;
-        delete cfc;
-        delete cft;
-        delete cfs;
 
 
         #pragma omp critical(write)
@@ -206,16 +202,6 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
     lca::logger::info() << "[Density_ob3] kin energy to is: " << kinenergy_mf+ kinenergy_co << endl;
     *intmf= integral_mf;
     *intcorr= integral;
-    delete i0;
-    delete ic;
-    delete it;
-    delete icc;
-    delete itt;
-    delete ict;
-    delete is;
-    delete ics;
-    delete ist;
-    delete iss;
 }
 
 
