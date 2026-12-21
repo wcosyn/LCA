@@ -222,8 +222,8 @@ void density_ob_integrand_pow::writeToFile()
             */
 
         } else {
-            for( int i= 0; i < matrix->size(); i++ ) {
-                for( int j= 0; j < (*matrix)[i].size(); j++ ) {
+            for( size_t i= 0; i < matrix->size(); i++ ) {
+                for( size_t j= 0; j < (*matrix)[i].size(); j++ ) {
                     dataFile << setw(14) << setprecision(7) << (*matrix)[i][j];
                 }
                 dataFile << endl;

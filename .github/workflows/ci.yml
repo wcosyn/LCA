@@ -16,7 +16,7 @@ jobs:
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev python3 python3-numpy
       - name: Configure
-        run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF ..
+        run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_WERROR=ON ..
       - name: Build and install   # test binaries load lib/libnmd.so, so install is required before ctest
         run: cd build && make -j"$(nproc)" && make install
       - name: Test

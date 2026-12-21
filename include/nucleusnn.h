@@ -21,36 +21,36 @@ public:
     /**
      * @brief nn pairs so isospin of first particle is -1
      */
-    int getT1() const{ return -1;}
+    int getT1() const override{ return -1;}
     /**
      * @brief nn pairs so isospin of first particle is +1
      */
-    int getT2() const{ return -1;}
+    int getT2() const override{ return -1;}
     /**
      * @brief nn pairs so we have N possible particles for first nucleon
      */    
-    int getA1() const{ return  N;}
+    int getA1() const override{ return  N;}
     /**
      * @brief nn pairs so we have N possible particles for second nucleon
      */    
-    int getA2() const{ return  N;} 
+    int getA2() const override{ return  N;} 
 private:
     /**
      * @brief Constructs all possible nn nas pairs 
      * 
      * @see Nucleus::makepairs()
      */
-    virtual void makepairs();
+    virtual void makepairs() override;
     /**
      * Make nnn triplets
      */
-    virtual void maketriplets() {
+    virtual void maketriplets() override {
         Nucleus::maketriplets();
     };
     /**
      * Make nn-t3 triplets
      */
-    virtual void maketriplets( int t3 ) {
+    virtual void maketriplets( int t3 ) override {
         Nucleus::maketriplets( t3 );
     };
     /**

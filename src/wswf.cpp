@@ -730,7 +730,7 @@ double WSWF::k2( double r, double energy)
 }
 
 
-double WSWF::dkdr( double r, double energy)
+double WSWF::dkdr( double r, double /*energy*/)
 {
     gsl_sf_result exp0;
     int status = gsl_sf_exp_e((r-R0)/a, &exp0);

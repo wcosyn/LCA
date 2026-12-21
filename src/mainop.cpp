@@ -309,7 +309,7 @@ void print_pairs( Nucleus* nucleus )
     nucleus->printPairs();
 }
 
-double calculate_tb_norm( int A, int Z )
+double calculate_tb_norm( int A, int /*Z*/ )
 {
     norm_tb* nt = new norm_tb( all_norm, true, true, false );
     norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
@@ -338,7 +338,7 @@ double calculate_tb_norm( int A, int Z )
     return norm;
 }
 
-double calculate_tb_norm_2b( int A, int Z )
+double calculate_tb_norm_2b( int A, int /*Z*/ )
 {
     norm_tb* nt = new norm_tb( all_norm, true, true, false );
     norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
@@ -365,7 +365,7 @@ double calculate_tb_norm_2b( int A, int Z )
     return norm;
 }
 
-double calculate_ob_norm( int A, int Z, bool central, bool tensor, bool spinisospin )
+double calculate_ob_norm( int A, int /*Z*/, bool central, bool tensor, bool spinisospin )
 {
     norm_ob no( all_norm, central, tensor, spinisospin );
     norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0};

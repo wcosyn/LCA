@@ -36,7 +36,6 @@ std::vector<double> codeMaarten(int NA,int LA, double nu){
 }
 
 std::vector<double> myGuess(int NA, int LA, double nu){
-    double res = 0.;
     double NormA= ho_norm(  NA, LA);
     double pownu= sqrt(pow( nu, LA+1.5));
     std::vector<double> pow_vector(LA+2*NA+1,0);
@@ -53,7 +52,7 @@ void diffRun(int n,int l,double nu){
     std::vector<double> a = codeMaarten(n,l,nu);
     std::vector<double> b = myGuess(n,l,nu);
     double maxdiff = -666;
-    for (unsigned i=0;i<=2*n+l;i++){
+    for (unsigned i=0;i<=unsigned(2*n+l);i++){
         double diff = std::abs(a.at(i)-b.at(i));
         double reldiff = (diff > 0) ? diff/( std::abs(a.at(i))) : 0.00;
         printf("% .2e  -- vs -- % .2e   :: relative diff = %.2e\n",a.at(i),b.at(i),reldiff);
@@ -63,7 +62,7 @@ void diffRun(int n,int l,double nu){
     printf(" --> maximum difference : % 4e\n",maxdiff);
 }
 
-int main(int argc,char* argv[]){
+int main(int /*argc*/,char* argv[]){
     assert( argc == 4);
     int n = atoi(argv[1]);
     int l = atoi(argv[2]);

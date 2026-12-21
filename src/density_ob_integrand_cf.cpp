@@ -24,7 +24,7 @@ double cf_tail_cut = 1e-13;
 }
 
 density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(double), double nu, double pstep)
-    : A( A ), pstep( pstep ), q(q) , f(f), nu(nu)
+    : A( A ), pstep( pstep ), q(q) , nu(nu), f(f) // in the order of declaration
 {
     //this->f=f;
     pmax= 10;

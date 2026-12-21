@@ -74,7 +74,7 @@ double rms_ob::get_me( Pair* pair, void* params )
             int N1= coefi.getN();
             int N2= coefj.getN();
             int L= coefi.getL();
-            double me1=0.,me2=0.;
+            double me1=0.;
             if( N1 == N2 ) {
                 double no= ho_norm( n1, l1)* ho_norm( n2, l2 );
                 for( int i= 0; i < n1+1; i++ ) {
@@ -649,7 +649,7 @@ double rms_ob::get_me( Paircoef* pc1, Paircoef* pc2, void* params, double val){
     int N1= pc1->getN();
     int N2= pc2->getN();
     int L= pc1->getL();
-    double me1=0.,me2=0.;
+    double me1=0.;
     if( N1 == N2 ) {
         double no= ho_norm( n1, l1)* ho_norm( n2, l2 );
         for( int i= 0; i < n1+1; i++ ) {

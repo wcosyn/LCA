@@ -95,7 +95,7 @@ double Pair::getRelPair( const int l )
 
 
 double Pair::getcoef( const int n, const int l, const int S, const int j, const int mj,
-                            const  int T, const int MT, const int N, const int L, const int ML ) const
+                            const  int T, const int MT, const int N, const int /*L*/, const int ML ) const
 {
     Newcoef coef(n1,l1,two_j1,two_mj1,two_t1,n2,l2,two_j2,two_mj2,two_t2,mosh,N,l,ML,n,l,S,j,mj,T,MT);
     return coef.getCoef();

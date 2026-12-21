@@ -3,7 +3,7 @@
 #include <complex>
 
 
-int main(int argc,char* argv[])
+int main(int /*argc*/,char* argv[])
 {
     int A=atoi(argv[1]);
     int Z=atoi(argv[2]);

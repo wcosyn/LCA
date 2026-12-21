@@ -38,6 +38,9 @@ public:
     operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s )
         : operator_virtual_iso_ob( nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin ) {}
 
+    /** \brief Virtual destructor: the operators are used and deleted through base class pointers */
+    virtual ~operator_virtual_iso_ob() {}
+
     /**
      * \brief Gives the two-body operator EV of the mean field part, using sum over coupled states in NucleusIso::isopaircoefs map
      *

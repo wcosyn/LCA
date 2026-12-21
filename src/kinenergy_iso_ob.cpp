@@ -43,7 +43,7 @@ double kinenergy_iso_ob::ho_kinetic(int n1, int n2, int l) const
     return 0.;
 }
 
-double kinenergy_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link)
+double kinenergy_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/)
 {
     struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pc1.getS() != pc2.getS() ) return 0.;
@@ -98,7 +98,7 @@ double kinenergy_iso_ob::one_sided_radial(int n1, int l1, int n2, int l2, bool e
     return sum* ho_norm( n1, l1 )* ho_norm( n2, l2 );
 }
 
-double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link)
+double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/)
 {
     struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pc1.getS() != pc2.getS() ) return 0.;
@@ -141,7 +141,7 @@ double kinenergy_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPair
     return get_me_corr_right( pc2, pc1, &swapped, link );
 }
 
-double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link)
+double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/)
 {
     struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pc1.getS() != pc2.getS() ) return 0.;

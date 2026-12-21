@@ -20,33 +20,33 @@ public:
     /**
      * @brief pp pairs so isospin of first particle is 1
      */
-    int getT1() const{ return  1;}
+    int getT1() const override{ return  1;}
     /**
      * @brief pp pairs so isospin of second particle is 1
      */
-    int getT2() const{ return  1;}
+    int getT2() const override{ return  1;}
     /**
      * @brief pp pairs so we have Z possible particles for first nucleon
      */    
-    int getA1() const{ return  Z;}
+    int getA1() const override{ return  Z;}
     /**
      * @brief pp pairs so we have Z possible particles for second nucleon
      */    
-    int getA2() const{ return  Z;}
+    int getA2() const override{ return  Z;}
 private:
     /**
      * @brief Constructs all possible pp nas pairs 
      * 
      * @see Nucleus::makepairs()
      */
-    virtual void makepairs();
+    virtual void makepairs() override;
     /**
      * Make ppp triplets
      */
-    virtual void maketriplets() {
+    virtual void maketriplets() override {
         Nucleus::maketriplets();
     };
-    virtual void maketriplets( int t3 ) {
+    virtual void maketriplets( int t3 ) override {
         Nucleus::maketriplets( t3 );
     };
     /**

@@ -52,7 +52,6 @@ int ho_f (const gsl_vector * x, void *data, gsl_vector * f) {
         double Yi;
         if (hbaromega<0) Yi=0.;
         else{
-            int M=A[i]-Z[i];
             norm_all[i]-> nunorm(a,b);
             norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
             IsoMatrixElement norm_mf = norm_all[i]->sum_me_coefs( &nob );
@@ -77,7 +76,7 @@ int ho_f (const gsl_vector * x, void *data, gsl_vector * f) {
     return GSL_SUCCESS;
 };
 
-void callback (const size_t iter, void *params, const gsl_multifit_nlinear_workspace *w) {
+void callback (const size_t iter, void */*params*/, const gsl_multifit_nlinear_workspace *w) {
     gsl_vector *f = gsl_multifit_nlinear_residual(w);
     gsl_vector *x = gsl_multifit_nlinear_position(w);
     double rcond;

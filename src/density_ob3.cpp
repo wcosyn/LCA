@@ -33,7 +33,7 @@ density_ob3::~density_ob3()
 }
 
 
-void density_ob3::write( char* outputdir, const char* name, int nA, int lA, int nB, int lB, int t, double* intmf, double* intcorr )
+void density_ob3::write( const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int t, double* intmf, double* intcorr )
 {
     nucleus->get_number_of_pairs();
     int t1= nucleus->getT1();
