@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #94 (#95 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #95 (#96 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -29,7 +29,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **D. Code health**
 - The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors (`setHard`/`nunorm` of the iso operators are gone, #88).
-- `get_tensor_me` if/else chain, three copies (`TODO #5`): left, regression risk for little gain. (`get_shell_max` is a table lookup that throws beyond 126 nucleons, `speedy` has one `interpolate` helper, `Nucleus::makepairs` reviewed and left as it is: `TODO #2`, `#3`, #88.)
+- `get_tensor_me` if/else chain (`TODO #5`): the three copies are now one inline `lca::tensor_me` (`include/tensor_me.h`, #96; verified by `angular_checks.py`); the two-body base-class copy used to return 1 (value 0) for an unmatched `la` in the `l = J+1` branch, now 0 like the others, no result changed. (`get_shell_max` is a table lookup that throws beyond 126 nucleons, `speedy` has one `interpolate` helper, `Nucleus::makepairs` reviewed and left as it is: `TODO #2`, `#3`, #88.)
 - Moshinsky object pointer created inside `Pair`/`Newcoef` instead of being passed (`TODO #20`); namespace for `correlation_functions.h` (`TODO #29`); replace the `void` params in the operators by templates (`TODO #33`); `TODO #1` split into several libraries (low value while everything is one `libnmd`).
 - Raw pointers left on purpose: `Shell::shellsN/shellsP` (Woods-Saxon), `doi3_struct::pow_values` (legacy), `mainop.cpp`/`mainwswf.cpp`. Remaining direct `std::cout` prints in some drivers.
 - `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
@@ -120,6 +120,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #93 | `central=hardcore\|vmc` (also `--central=`) accepted by `obmd`, `obwd`, `kinenergy` instead of the positional argument (`cli::take_central_key` moves the value into the slot, same argument count); tests: `test_cliargs`, `test_kinenergy_driver` (same table both ways), 4 `cli_*` cases |
 | #94 | `RecMosh` guard: pair energy 2n1+l1+2n2+l2 above `RecMosh::max_pair_energy` (12) logs a one-time warning and is counted (the recursion loses unitarity from E = 13; a throw broke the Woods-Saxon `test_ws_nucleus`); the ignored `path` argument of `createRecMosh` documented; `test_recmosh` covers E = 13 (counted) and E = 12 |
 | #95 | CI/Docker pins: `ubuntu:24.04` base image by digest, `actions/checkout` by commit SHA, runner `ubuntu-24.04`; compiler/cmake/GSL versions printed in the CI log and stored in the image (`/opt/toolchain.txt`) |
+| #96 | code health: the three `get_tensor_me` copies (`operator_virtual`, `_ob`, `_iso_ob`) delegate to one `lca::tensor_me` (`include/tensor_me.h`); quick suite unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
