@@ -1,0 +1,19 @@
+# K&R / 4 spaces, matching the existing code (`astyle --style=kr --indent=spaces=4`).
+# ColumnLimit 0: never reflow lines (the code has long formula lines on purpose).
+# Use on new or touched code (`git clang-format`), not as a tree-wide reformat.
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+BreakBeforeBraces: Attach
+IndentCaseLabels: true
+NamespaceIndentation: None
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+PointerAlignment: Left
+SortIncludes: Never
+ReflowComments: false
+FixNamespaceComments: true
