@@ -1,0 +1,23 @@
+# Conservative set: real bug classes and cheap performance wins, no style-only checks.
+# Run on one file:  clang-tidy -p build src/pair.cpp   (build/compile_commands.json is written by cmake)
+# Warnings are advisory (not errors); do not run `--fix` tree-wide.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-signed-bitwise,
+  -bugprone-implicit-widening-of-multiplication-result,
+  performance-*,
+  -performance-avoid-endl,
+  -performance-enum-size,
+  modernize-use-nullptr,
+  modernize-use-emplace,
+  modernize-loop-convert,
+  modernize-make-unique,
+  misc-redundant-expression,
+  misc-unused-using-decls,
+  readability-container-size-empty,
+  readability-redundant-string-init
+HeaderFilterRegex: '(include|src|main)/.*'
+FormatStyle: file

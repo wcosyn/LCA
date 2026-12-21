@@ -170,7 +170,7 @@ See also `docs/LITERATURE.md` for the papers behind the code and where each is i
 
 ## 7. Conventions
 
-K&R style with 4 spaces (`astyle --style=kr --indent=spaces=4`); Doxygen comments in the headers; units fm and fm^-1.
+K&R style with 4 spaces (`.clang-format`, `.clang-tidy` in the root; use `git clang-format` on touched code); Doxygen comments in the headers; units fm and fm^-1.
 Work happens on branches and pull requests, see `CLAUDE.md` ("Workflow").
 
 ## 8. Known issues in older results
