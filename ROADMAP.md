@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #86 (+ docs PR for the Colle thesis). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #87 (#88 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -21,16 +21,18 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - `RecMosh` brackets lose unitarity (deviations 0.004-0.15) for pair energies E >= 13: never reached by real nuclei (208Pb pairs have E <= 12), but guard or document it; `RecMosh` ignores its path argument once a bracket is cached in memory (static map keyed on the quantum numbers).
 - `density_td`: no parallelisation, no 3-body part, open sqrt(2) comment, no driver (`test_tbmd_td` covers the integrals).
 
+- `main/fitcode.cpp`: the charge-radius conversion `... - (A[i]-Z[i])/Z[i]*0.116 ...` is an integer division (N/Z rounded down; found by clang-tidy `bugprone-integer-division`). Check whether the parameter sets hard-coded in `rms_calc` (MFfit, hardfit, softfit and the `corr` variants) were fitted with this form; if not, fix it (`double(A-Z)/Z`) and refit (`fitcode` takes minutes: 208Pb). Left unchanged in #88.
+
 **C. Features**
 - Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `rms` and `pairs` output are not wrapped in `python/lca` yet.
 - A shared driver layer that builds nucleus + correlation setup from `Settings` (dedupe `obmd`/`obwd`/`rms_iso`/`normob_iso`); `--central=` style long options.
 
 **D. Code health**
-- `setHard` / `nunorm` global state (`rms_calc`, `fitcode`) onto `Settings`; the old operator constructors still take bool/int (`hard`, `t`).
-- `Nucleus::makepairs` and `get_shell_max` cleanup (`TODO #2`); `get_tensor_me` if/else chain (`TODO #5`); one general 1D interpolator instead of the repeated code in `speedy.cpp` (`TODO #3`).
+- The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors (`setHard`/`nunorm` of the iso operators are gone, #88).
+- `get_tensor_me` if/else chain, three copies (`TODO #5`): left, regression risk for little gain. (`get_shell_max` is a table lookup that throws beyond 126 nucleons, `speedy` has one `interpolate` helper, `Nucleus::makepairs` reviewed and left as it is: `TODO #2`, `#3`, #88.)
 - Moshinsky object pointer created inside `Pair`/`Newcoef` instead of being passed (`TODO #20`); namespace for `correlation_functions.h` (`TODO #29`); replace the `void` params in the operators by templates (`TODO #33`); `TODO #1` split into several libraries (low value while everything is one `libnmd`).
 - Raw pointers left on purpose: `Shell::shellsN/shellsP` (Woods-Saxon), `doi3_struct::pow_values` (legacy), `mainop.cpp`/`mainwswf.cpp`. Remaining direct `std::cout` prints in some drivers.
-- `clang-tidy` (advisory, `.clang-tidy`) reports a few `modernize-use-nullptr`, `performance-unnecessary-value-param`, `misc-unused-using-decls` items; clean up when touching those files. Format new code with `git clang-format`.
+- `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
 - 208Pb still takes minutes (pair setup alone ~140 s with an empty Moshinsky cache). 40Ca profile (1 thread): `lca::dot` 32%, 3j lookups, `get`; candidates: tabulate the (kB l k) / (kA la k) factors per (kA, kB, l, la, k, MS) outside the m_q loop; the same hoisting in the legacy classes; thread scaling of the k loop (50 points, dynamic,1).
@@ -109,6 +111,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #84 | `WavefunctionP` fixes (`TODO #43`, `#45`): grid includes p = 10 (the last cell no longer interpolates towards 0), `MapWavefunctionP` members initialised and `get` throws before `setA`, a change of A/nu/step discards the cached grids (a second `setpstep` used to be ignored), lookups synchronised (`vector<char>`, one critical section, container growth inside `critical(mapwf)`); `test_wavefunctionp` (mutation-checked) |
 | #85 | Legacy `rms_ob` 2e-3 discrepancy settled: pp, nn and the all-nucleon r^2 agree with `rms_iso_ob` to 1e-13 for central, tensor, spin-isospin and all correlations (7Li); the only difference is the np proton/neutron split: legacy `rms_ob` has no R.r cross term (r_p^2 - r_n^2 = 2 R.r), so its np.p and np.n are identical by construction (the iso code includes it and is validated against the Wigner r^2 moment); `test_obwd_corr` now checks pp, nn and all nucleons against the legacy operator to 1e-9 for every correlation set |
 | #86 | `kinenergy` driver (isospin-resolved kinetic energy per nucleon from `kinenergy_iso_ob`: IPM, LCA, mean-field and correlated part per channel, LCA3 normalisation; legacy and tree layout, provenance header + JSON); `test_kinenergy_driver` (closed-form mean field, independent assembly, row consistency, mutation-checked) and 6 `cli_kinenergy_*` cases |
+| #87 | docs: Colle's PhD thesis located, indexed in `docs/LITERATURE.md` |
+| #88 | code health: `setHard`/`nunorm` removed (`rms_calc`, `fitcode`, tests build operators from `Settings`); `get_shell_max` table lookup (throws beyond 126); one `speedy::interpolate`; clang-tidy fixes (nullptr, unused using, make_unique); `fitcode` integer-division finding documented; tests unchanged (`test_shell` +1 check) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

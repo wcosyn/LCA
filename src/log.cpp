@@ -52,7 +52,8 @@ void init(int& argc, char** argv) {
         else if (!strcmp(argv[i], "-q") || !strcmp(argv[i], "--quiet")) set_level(quiet);
         else argv[out++] = argv[i];
     }
-    for (int i = out; i < argc; ++i) argv[i] = 0;
+    for (int i = out; i < argc; ++i)
+        argv[i] = nullptr;
     argc = out;
 }
 

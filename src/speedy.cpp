@@ -109,84 +109,43 @@ double speedy::get_bessel( int l, double r )
 }
 
 
-double speedy::get_neg_exp( double r )
+double speedy::interpolate( const std::vector< double >& grid, double r ) const
 {
     if( r > rmax ) {
         return 0;
     }
-    int intr= (int)(floor(r/delta));
-    double y0, y1;
-    y0= neg_exp.at(intr);
-    y1= neg_exp.at(intr+1);
-    double dy= y1-y0;
-    double dr= r- intr*delta;
+    const int intr= (int)(floor(r/delta));
+    const double y0= grid.at( intr );
+    const double y1= grid.at( intr+1 );
+    const double dy= y1-y0;
+    const double dr= r- intr*delta;
 
-    double res= y0+ dy*dr/delta;
-    return res;
+    return y0+ dy*dr/delta; // linear interpolation between the two grid points
+}
+
+double speedy::get_neg_exp( double r )
+{
+    return interpolate( neg_exp, r );
 }
 
 double speedy::get_tensor( double r )
 {
-    if( r > rmax ) {
-        return 0;
-    }
-    int intr= (int)(floor(r/delta));
-    double y0, y1;
-    y0= tensor.at( intr );
-    y1= tensor.at( intr+1 );
-    double dy= y1-y0;
-    double dr= r- intr*delta;
-
-    double res= y0+ dy*dr/delta;
-    return res;
+    return interpolate( tensor, r );
 }
 
 double speedy::get_min_central_Hard( double r )
 {
-    if( r > rmax ) {
-        return 0;
-    }
-    int intr= (int)(floor(r/delta));
-    double y0, y1;
-    y0= min_central_Hard.at(intr);
-    y1= min_central_Hard.at(intr+1);
-    double dy= y1-y0;
-    double dr= r- intr*delta;
-
-    double res= y0+ dy*dr/delta;
-    return res;
+    return interpolate( min_central_Hard, r );
 }
 
 double speedy::get_min_central_VMC( double r )
 {
-    if( r > rmax ) {
-        return 0;
-    }
-    int intr= (int)(floor(r/delta));
-    double y0, y1;
-    y0= min_central_VMC.at(intr);
-    y1= min_central_VMC.at(intr+1);
-    double dy= y1-y0;
-    double dr= r- intr*delta;
-
-    double res= y0+ dy*dr/delta;
-    return res;
+    return interpolate( min_central_VMC, r );
 }
 
 double speedy::get_spinisospin( double r )
 {
-    if( r > rmax ) {
-        return 0;
-    }
-    int intr= (int)(floor(r/delta));
-    double y0, y1;
-    y0= spinisospin.at(intr);
-    y1= spinisospin.at(intr+1);
-    double dy= y1-y0;
-    double dr= r- intr*delta;
-
-    double res= y0+ dy*dr/delta;
-    return res;
+    return interpolate( spinisospin, r );
 }
 
 double speedy::spinisospin_fit2( double r )

@@ -79,7 +79,7 @@ bool normsRun(bool coef, bool pairs, int max){
     static const double prevallp[12]={0.56417,0.663392,0.624556,0.717471,0.763306,0.748842,0.818391,0.705368,0.77072,0.761528,0.7311,0.7198};
     static const double prevalln[12]={0.56417,0.663392,0.759076,0.717471,0.763306,0.796608,0.818391,0.923183,0.86753,0.942376,1.01362,1.02036};
     (void)previousResults; (void)prevnp; (void)prevallp; (void)prevalln; // only used by the commented-out checks below
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[100];
     tstruct = *localtime(&now);
@@ -467,7 +467,7 @@ bool normsRun(bool coef, bool pairs, int max){
     if (allpass){
         printf("[norm] all test passed!\n");
     }
-    std::cout << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << std::endl;
+    std::cout << "# elapsed time is: " << std::fixed << difftime(time(nullptr), now) << " s " << std::endl;
     return allpass;
 }
 

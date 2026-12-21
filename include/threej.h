@@ -57,7 +57,7 @@ public:
     class Table {
     public:
         static const int DIM = 48;           ///< 2j below this are cached densely (j <= 23.5)
-        Table() : blocks( DIM*DIM*DIM, (double*)0 ) {}
+        Table() : blocks(DIM * DIM * DIM, (double*)nullptr) {}
         /**
          * @brief The 3j symbol (j1 j2 j3; m1 m2 m3), all arguments doubled.
          * @return the value, 0 when the selection rules fail

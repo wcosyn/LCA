@@ -4,7 +4,7 @@
 //  - all columns of test/reference/rms4_light.txt (rows of ~/Calculations/Momdistr/results/rms4.txt:
 //    hard, soft and fitted central-correlation / oscillator parameters, A = 4, 9, 12, 16),
 //  - physics: correlations shrink the rms, hard core more than VMC; p = n for N = Z; n > p for 9Be.
-// Reproduces main/rms_calc.cpp (same objects, same order of setHard/nunorm calls).
+// Reproduces main/rms_calc.cpp (same parameter sets, operators built from Settings).
 #include "check.h"
 #include "nucleus_iso.h"
 #include "norm_iso_ob.h"
@@ -72,18 +72,17 @@ int main() {
         NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
         const double d = double(A) * (A - 1);
         const IsoMatrixElement prenorm(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d);
-        norm_iso_ob no(&nuc, prenorm, 45., 25., true, true, true, true);
-        rms_iso_ob rms_all(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, true, true, true);
 
         std::map<std::string, std::vector<double> > res;
         for (auto& cfg : configs) {
             const bool hard = cfg.second.hard; const double a = cfg.second.a, b = cfg.second.b;
-            no.setHard(hard); rms_all.setHard(hard);
+            options::Settings st;
+            st.central = hard ? options::Central::HardCore : options::Central::VMC; st.a = a; st.b = b;
+            norm_iso_ob no(&nuc, prenorm, st);
             norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-            no.nunorm(a, b);
             const IsoMatrixElement norm = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
             rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
-            rms_all.nunorm(a, b, norm);
+            rms_iso_ob rms_all(&nuc, norm, st);
             const IsoMatrixElement ra = rms_all.sum_me_coefs(&pr), rca = rms_all.sum_me_corr(&pr);
             const IsoMatrixElement rn = ra * norm, tot = (ra + rca) * norm;
 

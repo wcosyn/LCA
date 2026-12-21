@@ -49,7 +49,7 @@ public:
      * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      */
-    void write( const char* outputdir , const char* name, int nA= -1, int lA=-1, int nB=-1, int lB=-1, int t= 0, double* intmf=NULL, double* intcorr=NULL );
+    void write(const char* outputdir, const char* name, int nA = -1, int lA = -1, int nB = -1, int lB = -1, int t = 0, double* intmf = nullptr, double* intcorr = nullptr);
     /**
      * @brief Computes the meanfield contribution to the momentum distribution from a certain pair.  Seems to just call density_ob3::get_me_proj now.
      * 

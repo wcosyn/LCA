@@ -70,9 +70,9 @@ public:
      * be closed (fully occupied).
      * 
      * @param occupied number of particles in all shells (proton or neutron)
-     * @param[out] shell_max 
-     * @param[out] max 
-     * 
+     * @param[out] shell_max index of the valence shell
+     * @param[out] max number of nucleons when that shell is closed
+     * @throws lca::Error for more than 126 nucleons of one species
      */
     static void get_shell_max( const int occupied, int& shell_max, int& max );
 
