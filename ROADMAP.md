@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #93 (#94 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #94 (#95 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -38,7 +38,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - 208Pb still takes minutes (pair setup alone ~140 s with an empty Moshinsky cache). The `obwd` hot loop was cut by 38% in #91 (radial-integral memo); what is left in the 40Ca `obwd` profile (1 thread): `wigner_iso_ob_integrand3::get` 23%, `get_grid` 11%, `get_me_corr_both` 10%, `dot` 10%. Ideas not done: the same memo idea for `obmd` (`density_iso_ob_integrand3::get` is one integral per k over both grids, no factorisation, small share of the `obmd` time), a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking), hoisting in the legacy classes (they are to be retired), thread scaling of the k loop (50 points, dynamic,1).
 
 **F. Infrastructure**
-- Docker/CI: pin compiler and GSL versions, record the image digest in the provenance, Apptainer/Singularity recipe, publish the image, Python in the image once bindings exist.
+- Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image, Python in the image once bindings exist.
 
 **G. Documentation**
 - Manual: split the remaining mixed theory/code sections, iso-version derivation, `angular_checks.py`: the angular sums (also those of the correlated `get_me_corr_*`, which are the mean-field sum with k in place of l) and the tensor matrix elements `get_tensor_me` are verified (#92); still open: the radial parts of the correlated terms and the central/spin-isospin factors (trivial: 1 and (4S-3)(4T-3)).
@@ -119,6 +119,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #92 | manual check: `angular_checks.py` verifies the `get_tensor_me` matrix elements (S12 in the coupled (l, S=1, J) basis x (4T-3)) against the explicit angular integral (42 values, 1e-14; a perturbed coefficient is detected) |
 | #93 | `central=hardcore\|vmc` (also `--central=`) accepted by `obmd`, `obwd`, `kinenergy` instead of the positional argument (`cli::take_central_key` moves the value into the slot, same argument count); tests: `test_cliargs`, `test_kinenergy_driver` (same table both ways), 4 `cli_*` cases |
 | #94 | `RecMosh` guard: pair energy 2n1+l1+2n2+l2 above `RecMosh::max_pair_energy` (12) logs a one-time warning and is counted (the recursion loses unitarity from E = 13; a throw broke the Woods-Saxon `test_ws_nucleus`); the ignored `path` argument of `createRecMosh` documented; `test_recmosh` covers E = 13 (counted) and E = 12 |
+| #95 | CI/Docker pins: `ubuntu:24.04` base image by digest, `actions/checkout` by commit SHA, runner `ubuntu-24.04`; compiler/cmake/GSL versions printed in the CI log and stored in the image (`/opt/toolchain.txt`) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

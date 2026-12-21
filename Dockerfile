@@ -2,12 +2,14 @@
 # Skip the test run during the build:          docker build --build-arg RUN_TESTS=0 -t lca .
 # Run (data cache and output on volumes):
 #   docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 He4 all iso hardcore /out
-FROM ubuntu:24.04
+# base image pinned by digest (ubuntu 24.04; update the digest deliberately, `docker buildx imagetools inspect ubuntu:24.04`)
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake git libgsl-dev ca-certificates python3 python3-numpy \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && (g++ --version | head -1; cmake --version | head -1; echo "GSL $(gsl-config --version)") | tee /opt/toolchain.txt
 
 WORKDIR /opt/lca
 COPY . /opt/lca
