@@ -32,12 +32,13 @@ int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
     lca::logger::init(argc, argv);
     const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
-        "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
+        "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        layout=tree: ./<name>/<settings>/obwd.<channel>.dat, see include/output_layout.h)";
     cli::RunOptions run; options::Central central;
     driver::NucleusSpec spec;
     try {
+        cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 4, 8);
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);

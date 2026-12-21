@@ -68,7 +68,7 @@ int main(int argc,char* argv[]){
     provenance::handle_version(argc, argv);
     lca::logger::init(argc, argv);
     const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
-        "       (hardcore|vmc may also be written hard|soft or 1|0; legacy: two numbers `a b` instead of the key=value options;\n"
+        "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
         "        correlations other than all and layout=tree are only implemented for the iso mode;\n"
         "        layout=tree writes <outputdir>/<name>/<settings>/obmd.<channel>.dat, see include/output_layout.h)";
@@ -76,6 +76,7 @@ int main(int argc,char* argv[]){
     driver::NucleusSpec spec;
     std::string isospin, pairs, nucl_name, outputdir;
     try {
+        cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 7, 11);
         spec = driver::parse_nucleus(argv, 1);
         A = spec.A; Z = spec.Z; nucl_name = spec.name;

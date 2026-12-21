@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #91 (#92 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #92 (#93 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -25,7 +25,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **C. Features**
 - Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls and the thread-safety audit of `speedy` / `wavefunctionp`; pip packaging; `python/lca` wraps `obmd`, `obwd`, `normob_iso`, `rms_calc`, `kinenergy` and `pairs` (the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped).
-- Driver layer, remaining: `central=` as a key=value option (the central type is still positional in `obmd`/`obwd`/`kinenergy`), and a full common `main()` skeleton (parse, init, provenance, write); the shared pieces `include/driver.h` and `--key=value` are in (#90).
+- Driver layer, remaining: a full common `main()` skeleton (parse, init, provenance, write); the shared pieces `include/driver.h`, `--key=value` (#90) and `central=hardcore|vmc` instead of the positional argument (#93, `cli::take_central_key`) are in.
 
 **D. Code health**
 - The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors (`setHard`/`nunorm` of the iso operators are gone, #88).
@@ -117,6 +117,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #90 | shared driver layer: `include/driver.h` (`parse_nucleus`, `pair_weights`, `total_norm`, `make_nucleus`, `record_run`) used by `obmd`, `obwd`, `kinenergy`, `rms_iso`, `rms_calc`, `normob_iso`; `--key=value` options; `test_driver`, `test_options` extended; outputs unchanged (obwd 3H checked bit-identical) |
 | #91 | performance: memo of the radial integrals per r (`density_ob_integrand_cf::radial_memo`, `lca::RadialMemo`) and scalar accumulation in `wigner_iso_ob_integrand3::get`: 40Ca `obwd` 1 thread 24 -> 15 s, output unchanged at the printed digits; `test_radial_memo` |
 | #92 | manual check: `angular_checks.py` verifies the `get_tensor_me` matrix elements (S12 in the coupled (l, S=1, J) basis x (4T-3)) against the explicit angular integral (42 values, 1e-14; a perturbed coefficient is detected) |
+| #93 | `central=hardcore\|vmc` (also `--central=`) accepted by `obmd`, `obwd`, `kinenergy` instead of the positional argument (`cli::take_central_key` moves the value into the slot, same argument count); tests: `test_cliargs`, `test_kinenergy_driver` (same table both ways), 4 `cli_*` cases |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

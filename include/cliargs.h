@@ -193,6 +193,38 @@ inline RunOptions parse_run_options(char** argv, int first, int argc) {
 }
 
 /**
+ * @brief Accept the central correlation as `central=hardcore|vmc` (or `--central=...`) instead of the positional argument.
+ *
+ * The drivers `obmd`, `obwd` and `kinenergy` take the central correlation as a positional argument (`slot`). If a token
+ * `central=<value>` is present anywhere after the program name, it is removed and its value put into that slot (the tokens after
+ * it move one place to the right), so that the positional parser that follows sees the usual layout and the argument count does not
+ * change. In that case the positional central argument must be left out.
+ * @param argc number of command-line arguments
+ * @param argv command-line argument vector (the pointers are rearranged, the strings stay)
+ * @param slot index of the positional central argument
+ * @return true if the key was given
+ * @throws Error if the key is given twice, or the key is the only token while a positional argument would be missing (argc <= slot - 1)
+ */
+inline bool take_central_key(int argc, char** argv, int slot) {
+    int found = -1;
+    for (int i = 1; i < argc; ++i) {
+        const std::string t = argv[i];
+        if (t.compare(0, 8, "central=") == 0 || t.compare(0, 10, "--central=") == 0) {
+            if (found >= 0) throw Error("option 'central' given twice");
+            found = i;
+        }
+    }
+    if (found < 0) return false;
+    char* value = argv[found] + std::string(argv[found]).find('=') + 1;
+    for (int i = found; i + 1 < argc; ++i) argv[i] = argv[i + 1]; // remove the token
+    const int last = argc - 1;                                    // the vector is one shorter now: indices 1 .. last-1
+    if (slot > last) throw Error("central= given but the positional arguments before it are missing");
+    for (int i = last; i > slot; --i) argv[i] = argv[i - 1];      // make room at the slot
+    argv[slot] = value;
+    return true;
+}
+
+/**
  * @brief Check that (A, Z) is a physical nucleus: A >= 1, 0 <= Z <= A.
  * @param A mass number
  * @param Z proton number
