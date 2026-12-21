@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #70 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
+Last updated after #71 (PR numbers are the merged GitHub PRs; the in-progress PR is not in the table yet).
 
 ### Done
 | PR | what |
@@ -56,6 +56,7 @@ Last updated after #70 (PR numbers are the merged GitHub PRs; the in-progress PR
 | #68 | README section "Known issues in older results" (which outputs are affected by the Wigner interference-term fix #66 and the rms np cross-term fix #67, how to tell from the provenance line, sizes) |
 | #69 | Manual: kinetic-energy section (`parts/new_kinetic.tex`, derived from the code, no handwritten note) and `manual/checks/kinetic_checks.py` (sympy: `ho_kinetic`, radial integrals, gradient factors) |
 | #70 | JSON provenance sidecar per run for `obmd` (iso) and `obwd` (`provenance::write_json`), tests in `test_provenance` and the Python wrapper |
+| #71 | `options::Settings` (central, correlations, a, b, qmax; `nu(A)`, `tag()`): Settings constructors of the iso operators, `provenance::set_settings`, `cli::RunOptions` is a Settings, drivers pass one object; `obmd`/`obwd` JSON names now carry a, b, qmax (`<name>.<tag>`); `test_settings` |
 
 ### To do
 - Observation (low priority, legacy code): the legacy pair-based `rms_ob` species r^2 differ from the iso operators by ~2e-3 (ratio total/mean field, 7Li) for tensor-only and spin-isospin-only correlations, where `rms_iso_ob` and `wigner_iso_ob3` agree to 1e-4; the central part agrees to 4e-4. Not investigated (candidate for the legacy retirement).

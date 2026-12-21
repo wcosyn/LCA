@@ -58,6 +58,15 @@ public:
      * @param isospin enable the spin-isospin correlation
      */
     kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central= true, bool tensor=true, bool isospin=true);
+    /**
+     * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
+     * \param nucleus nucleus the operator is evaluated for
+     * \param norm normalisation (pair counts) of the isospin channels
+     * \param s the settings
+     */
+    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s)
+        : kinenergy_iso_ob(nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin) {}
+
     /// destructor
     virtual ~kinenergy_iso_ob() {};
 

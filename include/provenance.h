@@ -13,6 +13,7 @@
  * Every driver understands `--version` (provenance::handle_version()). A dirty build records the SHA1 of the tracked diff and the changed files.
  */
 #include <string>
+#include "options.h"
 
 namespace provenance {
 
@@ -37,6 +38,13 @@ void set(const std::string& key, int value);
 void set(const std::string& key, bool value);
 /** @overload */
 inline void set(const std::string& key, const char* value) { set(key, std::string(value)); }
+
+/**
+ * @brief Record all run settings: keys `central correlation function`, `correlations`, `a`, `b`, `qmax` (a driver calls this
+ * instead of setting them one by one, so the provenance always matches the Settings object the calculation was run with).
+ * @param s the settings
+ */
+void set_settings(const options::Settings& s);
 
 /**
  * @brief Header block for an output file.

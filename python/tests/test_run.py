@@ -76,11 +76,11 @@ class TestRun(unittest.TestCase):
             r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
             r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             out = os.path.join(r.workdir, "out")
-            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "obmd.He4.vmc.central,tensor"))
+            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "obmd.He4.vmc_ct_a45_b25_q6"))
             self.assertEqual(pj["parameters"]["qmax"], "6")
             self.assertEqual(pj["parameters"]["correlations"], "central(vmc),tensor")
             self.assertIn("obmd", pj["command"])
-            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "obwd.He4.hardcore.central"))
+            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "obwd.He4.hardcore_c_a45_b25_q6"))
             self.assertEqual(pw["parameters"]["A"], "4")
             self.assertIn("obwd", pw["command"])
 

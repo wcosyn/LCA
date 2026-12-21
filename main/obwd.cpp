@@ -13,18 +13,18 @@
 #include "provenance.h"
 
 
-void ob(std::string name, NucleusIso *nuc, bool hard, double a, double b, const options::Correlations& cor, int qmax){
+void ob(std::string name, NucleusIso *nuc, const options::Settings& s){
 
     int N=nuc->getA()-nuc->getZ();
     norm_iso_ob no(nuc,IsoMatrixElement(double(nuc->getZ())*(nuc->getZ()-1)/(nuc->getA()*(nuc->getA()-1)),double(N)*(N-1)/(nuc->getA()*(nuc->getA()-1)),
             double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1)),double(N)*nuc->getZ()/(nuc->getA()*(nuc->getA()-1))),
-            a,b, hard, cor.central,cor.tensor, cor.spinisospin);
+            s);
     norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB
     IsoMatrixElement norm_mf  = no.sum_me_coefs( &nob );
     IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
     IsoMatrixElement norm_all = norm_mf+norm_corr;
 
-    wigner_iso_ob3 dob3(nuc,norm_all,a,b,hard,cor.central,cor.tensor,cor.spinisospin,qmax); // nuc, central,tensor,nucl,norm,qmax (default=7)
+    wigner_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings (s.qmax: see below)
     /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
      * note that this equation is incorrect/incomplete, see manual
      */
@@ -47,21 +47,18 @@ int main(int argc,char* argv[]){
         cli::check_nucleus(A, Z);
         nucl_name = cli::check_name(argv[3]);
         central = cli::parse_central(argv[4]); hard = options::is_hard(central);
-        run = cli::parse_run_options(argv, 5, argc); a = run.a; b = run.b;
+        run = cli::parse_run_options(argv, 5, argc); run.central = central; a = run.a; b = run.b;
         cli::check_data_dir();
     } catch (cli::Error& e) { cli::fail(e, usage); }
     provenance::init(argc, argv);
     paths::setup();
     provenance::set("A", A); provenance::set("Z", Z); provenance::set("name", nucl_name);
-    provenance::set("central correlation function", options::name(central));
-    provenance::set("correlations", options::describe(run.corr, options::name(central)));
-    provenance::set("a", a); provenance::set("b", b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
-    provenance::set("qmax", run.qmax);
+    provenance::set_settings(run);
     provenance::set("radial integral", integration::describe(integration::wigner_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 
     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-    ob(nucl_name,&nuc,hard,a,b,run.corr,run.qmax);
-    provenance::write_json("obwd." + nucl_name + "." + options::name(central) + "." + options::describe(run.corr));
+    ob(nucl_name,&nuc,run);
+    provenance::write_json("obwd." + nucl_name + "." + run.tag());
     lca::logger::info() << "[obwd] Wigner distributions of " << nucl_name << " written to the current directory (wigner_iso_ob2*)" << std::endl;
 }

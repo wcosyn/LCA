@@ -38,6 +38,13 @@ void set(const std::string& key, double value) { std::ostringstream s; s << std:
 void set(const std::string& key, int value) { set(key, std::to_string(value)); }
 void set(const std::string& key, bool value) { set(key, std::string(value ? "true" : "false")); }
 
+void set_settings(const options::Settings& s) {
+    set("central correlation function", options::name(s.central));
+    set("correlations", options::describe(s.corr, options::name(s.central)));
+    set("a", s.a); set("b", s.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
+    set("qmax", s.qmax);
+}
+
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }
 
 std::string header() {
