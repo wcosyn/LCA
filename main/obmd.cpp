@@ -19,6 +19,7 @@
 #include "provenance.h"
 #include "output_layout.h"
 #include "driver.h"
+#include "driver_steps.h"
 
 
 
@@ -43,25 +44,6 @@ void ob(int A,int Z,std::string name, int isospin, Nucleus *nuc){
      */
     double mf,corr;
     dob3.write(".",name.c_str(),-1,-1,-1,-1, isospin,&mf,&corr); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
-}
-
-void ob(std::string name, std::string outputdir ,NucleusIso *nuc, const options::Settings& s){
-
-
-    //NucleusPP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-    // NucleusNP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-    // NucleusNN  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-
-    // NucleusIso nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
-    IsoMatrixElement norm_all = driver::total_norm(*nuc, s); // mean field + correlated norm per isospin channel
-
-    density_iso_ob3 dob3(nuc,norm_all,s); // nucleus, norm, settings
-    /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
-     * note that this equation is incorrect/incomplete, see manual
-     */
-    double mf,corr;
-    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, name, s), mf, corr);
-    else dob3.write(outputdir,name,mf,corr,-1,-1,-1,-1,s.hard()); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
 }
 
 int main(int argc,char* argv[]){
@@ -180,8 +162,6 @@ int main(int argc,char* argv[]){
     }
     else if(!pairs.compare("iso")){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob(nucl_name,outputdir,&nuc,run);
-        provenance::write_json(layout::json_stem("obmd", outputdir, nucl_name, run));
-        lca::logger::info() << "[obmd] momentum distributions of " << nucl_name << " written to " << outputdir << std::endl;
+        driver::write_obmd(nuc, spec, run, driver::compute_norms(nuc, run), outputdir);
     }
 }

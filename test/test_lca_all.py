@@ -1,0 +1,119 @@
+"""Tests of the combined driver `lca_all` and of the batch script tools/regenerate/regenerate.py (standard library only).
+
+Usage: test_lca_all.py <lca_all> <radius> <kinenergy> <obmd> <obwd> <regenerate.py> <data/mosh dir>
+ - lca_all with steps=radius,kinenergy,obmd,obwd for 4He and 9Be (N != Z) writes the same files as the four single drivers
+   (numbers equal up to the row order, which depends on the thread schedule, relative 1e-9), prints a `[timing]` line for the setup,
+   every step and the total, and honours steps=;
+ - a wrong step is rejected with exit status 2;
+ - the nucleus list of the script is consistent (A and Z agree with the name, no duplicates, ascending A plan, the requested nuclei are in)
+   and a dry run lists one lca_all process per nucleus.
+"""
+import glob
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+lca_all, radius, kinenergy, obmd, obwd, regen, mosh = sys.argv[1:8]
+tmp = tempfile.mkdtemp(prefix="lca_all_test_")
+env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(tmp, "cache"), LCA_RESULTS_DIR=os.path.join(tmp, "results"), OMP_NUM_THREADS="2")
+os.makedirs(env["LCA_CACHE_DIR"]); os.makedirs(env["LCA_RESULTS_DIR"])
+failures = []
+
+
+def check(cond, msg):
+    if not cond:
+        failures.append(msg)
+        print("FAIL:", msg)
+
+
+def run(cmd, cwd=None):
+    return subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+
+
+def table(path):
+    rows = []
+    for line in open(path):
+        if line.startswith("#") or not line.strip():
+            continue
+        rows.append(line.split())
+    return sorted(rows)
+
+
+def same(a, b):
+    if len(a) != len(b):
+        return False
+    for ra, rb in zip(a, b):
+        if len(ra) != len(rb):
+            return False
+        for x, y in zip(ra, rb):
+            try:
+                fx, fy = float(x), float(y)
+            except ValueError:
+                if x != y:
+                    return False
+                continue
+            if abs(fx - fy) > 1e-9 * max(abs(fx), 1e-9) and abs(fx - fy) > 1e-12:
+                return False
+    return True
+
+
+for (A, Z, name) in [(4, 2, "He4"), (9, 4, "Be9")]:
+    a_dir, s_dir = os.path.join(tmp, "all_" + name), os.path.join(tmp, "single_" + name)
+    os.makedirs(a_dir); os.makedirs(s_dir)
+    p = run([lca_all, str(A), str(Z), name, "hardcore", a_dir, "layout=tree", "steps=radius,kinenergy,obmd,obwd"], cwd=a_dir)
+    check(p.returncode == 0, "lca_all %s exit status %d: %s" % (name, p.returncode, p.stdout[-300:]))
+    phases = re.findall(r"^\[timing\] (\w+) ([0-9.eE+-]+)$", p.stdout, re.M)
+    check([x[0] for x in phases] == ["setup", "radius", "kinenergy", "obmd", "obwd", "total"], "timing phases %s: %s" % (name, phases))
+    check(all(float(x[1]) >= 0 for x in phases), "timing values")
+    for exe, args in [(radius, ["hardcore", s_dir, "layout=tree"]), (kinenergy, ["hardcore", s_dir, "layout=tree"]),
+                      (obmd, ["all", "iso", "hardcore", s_dir, "layout=tree"])]:
+        q = run([exe, str(A), str(Z), name] + args, cwd=s_dir)
+        check(q.returncode == 0, "%s %s" % (os.path.basename(exe), name))
+    q = run([obwd, str(A), str(Z), name, "hardcore", "layout=tree"], cwd=s_dir)
+    check(q.returncode == 0, "obwd %s" % name)
+    singles = sorted(glob.glob(os.path.join(s_dir, name, "*", "*.dat")))
+    check(len(singles) == 1 + 1 + 7 + 7, "number of single-driver files %s: %d" % (name, len(singles)))
+    for f in singles:
+        g = f.replace(s_dir, a_dir, 1)
+        check(os.path.exists(g), "missing in lca_all output: " + os.path.relpath(g, a_dir))
+        if os.path.exists(g):
+            check(same(table(f), table(g)), "different numbers: " + os.path.relpath(f, s_dir))
+
+# steps= selects what is computed
+d = os.path.join(tmp, "steps"); os.makedirs(d)
+p = run([lca_all, "4", "2", "He4", "hardcore", d, "layout=tree", "steps=radius"], cwd=d)
+check(p.returncode == 0 and len(re.findall(r"^\[timing\]", p.stdout, re.M)) == 3, "steps=radius: setup, radius, total")
+files = [os.path.basename(f) for f in glob.glob(os.path.join(d, "He4", "*", "*.dat"))]
+check(files == ["radius.dat"], "steps=radius writes only radius.dat: %s" % files)
+p = run([lca_all, "4", "2", "He4", "hardcore", d, "steps=radius,foo"])
+check(p.returncode == 2 and "[Error]" in p.stdout, "bad step rejected with status 2")
+
+# the batch script: plan consistency
+sys.path.insert(0, os.path.dirname(regen))
+import importlib.util
+spec = importlib.util.spec_from_file_location("regenerate", regen)
+mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+ELEMENT_Z = {"He": 2, "Be": 4, "B": 5, "C": 6, "O": 8, "Ne": 10, "Al": 13, "Ar": 18, "Ca": 20, "Cr": 24, "Fe": 26, "Ni": 28, "Cu": 29,
+             "Kr": 36, "Ag": 47, "Sn": 50, "Xe": 54, "Nd": 60, "W": 74, "Pt": 78, "Au": 79, "Hg": 80, "Pb": 82}
+names = [n for n, _, _ in mod.NUCLEI]
+check(len(names) == len(set(names)), "duplicate nuclei in the script")
+for n, A, Z in mod.NUCLEI:
+    m = re.fullmatch(r"([A-Z][a-z]?)(\d+)", n)
+    check(m is not None and ELEMENT_Z.get(m.group(1)) == Z, "proton number of %s: %d" % (n, Z))
+    check(m is not None and int(m.group(2)) == A and 0 < Z <= A and A - Z <= 126 and Z <= 126, "nucleus table entry %s %d %d" % (n, A, Z))
+for n in ["He4", "Be8", "Be9", "C12", "O16", "Ne20", "Ar40", "Ca40", "Ca48", "Cr52", "Fe56", "Ni56", "Ni58", "Kr84", "Kr86", "Sn118", "Sn120",
+          "Xe132", "Pt196", "Hg200", "Hg202", "Pb208", "Al27", "Au197", "Nd142", "W184"]:
+    check(n in names, "nucleus missing from the script: " + n)
+check(set(mod.WIGNER) == {"C12", "Ca40", "Ca48"}, "Wigner list")
+p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all), "--out", os.path.join(tmp, "plan")], stdout=subprocess.PIPE, universal_newlines=True)
+lines = [l for l in p.stdout.splitlines() if " stage " in l]
+check(p.returncode == 0 and len(lines) == len(names) + 3, "dry run: %d processes" % len(lines))
+As = [int(l.split()[4]) for l in lines if "stage 1" in l]
+check(As == sorted(As), "stage 1 in ascending A")
+
+if failures:
+    print("%d checks failed" % len(failures))
+    sys.exit(1)
+print("test_lca_all: all checks passed")
