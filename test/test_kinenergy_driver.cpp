@@ -121,6 +121,26 @@ int main() {
         CHECK_NEAR(a["all"].ipm, c["all"].ipm, 1e-9 * a["all"].ipm);
         { std::ifstream j((dir + "/He4/vmc_c_a45_b25_q10/kinenergy.provenance.json").c_str()); CHECK(j.good()); }
     }
+    // central=vmc as a key (anywhere on the line, also --central=) instead of the positional argument: the same table
+    {
+        const std::string pos = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " > /dev/null 2>&1";
+        CHECK(std::system(pos.c_str()) == 0);
+        std::map<std::string, Row> a = read_table(dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat", nullptr);
+        CHECK(std::system(("rm -f " + dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat").c_str()) == 0);
+        const std::string key = std::string(KINENERGY_EXE) + " 4 2 He4 " + dir + " central=vmc > /dev/null 2>&1";
+        CHECK(std::system(key.c_str()) == 0);
+        std::map<std::string, Row> k1 = read_table(dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat", nullptr); // exists again: the key form wrote it
+        CHECK(a.size() == 7 && k1.size() == 7);
+        for (auto& kv : a) CHECK_NEAR(kv.second.lca, k1[kv.first].lca, 1e-9 * std::fabs(kv.second.lca) + 1e-12);
+        // --central= first on the line, with other options, tree layout
+        const std::string key2 = std::string(KINENERGY_EXE) + " --central=vmc 4 2 He4 " + dir + " correlations=central layout=tree > /dev/null 2>&1";
+        CHECK(std::system(key2.c_str()) == 0);
+        std::map<std::string, Row> b = read_table(dir + "/He4/vmc_c_a45_b25_q10/kinenergy.dat", nullptr);
+        CHECK(b.size() == 7 && b["all"].corr != a["all"].corr);
+        // a wrong value and a doubled key are errors
+        CHECK(std::system((std::string(KINENERGY_EXE) + " 4 2 He4 " + dir + " central=foo > /dev/null 2>&1").c_str()) != 0);
+        CHECK(std::system((std::string(KINENERGY_EXE) + " 4 2 He4 " + dir + " central=vmc central=hard > /dev/null 2>&1").c_str()) != 0);
+    }
     const std::string rm = "rm -rf " + dir;
     if (std::system(rm.c_str()) != 0) return 1;
     return test_report();

@@ -19,12 +19,13 @@ int main(int argc, char* argv[]) {
     lca::logger::init(argc, argv);
     const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
-        "       (hardcore|vmc may also be written hard|soft or 1|0; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
+        "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
         "        legacy layout writes <outputdir>/kinenergy_iso.<name>.<settings>.dat, tree layout <outputdir>/<name>/<settings>/kinenergy.dat)";
     driver::NucleusSpec spec;
     std::string outputdir;
     cli::RunOptions run;
     try {
+        cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 5, 9);
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc);

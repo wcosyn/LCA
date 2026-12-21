@@ -34,6 +34,23 @@ int main() {
     CHECK(throws([] { cli::parse_hard("2"); }));
     CHECK(throws([] { cli::parse_hard("yes"); }));
 
+    { // central= key: moved into the positional slot, argument count unchanged
+        char* v[] = {(char*)"x", (char*)"4", (char*)"2", (char*)"He4", (char*)"/out", (char*)"a=40", (char*)"central=vmc"};
+        CHECK(cli::take_central_key(7, v, 4));
+        CHECK(std::string(v[4]) == "vmc" && std::string(v[5]) == "/out" && std::string(v[6]) == "a=40" && std::string(v[3]) == "He4");
+    }
+    { // --central= first on the line, with the slot after other positional arguments
+        char* v[] = {(char*)"x", (char*)"--central=hard", (char*)"4", (char*)"2", (char*)"He4", (char*)"/out"};
+        CHECK(cli::take_central_key(6, v, 4));
+        CHECK(std::string(v[1]) == "4" && std::string(v[3]) == "He4" && std::string(v[4]) == "hard" && std::string(v[5]) == "/out");
+    }
+    { // no key: untouched
+        char* v[] = {(char*)"x", (char*)"4", (char*)"2", (char*)"He4", (char*)"vmc", (char*)"/out"};
+        CHECK(!cli::take_central_key(6, v, 4));
+        CHECK(std::string(v[4]) == "vmc" && std::string(v[5]) == "/out");
+    }
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"central=vmc", (char*)"--central=hard"}; cli::take_central_key(3, v, 4); }));  // twice
+    CHECK(throws([] { char* v[] = {(char*)"x", (char*)"central=vmc"}; cli::take_central_key(2, v, 4); }));                           // positional arguments missing
     cli::check_nucleus(4, 2); cli::check_nucleus(1, 0); cli::check_nucleus(2, 1); cli::check_nucleus(208, 82);
     CHECK(throws([] { cli::check_nucleus(0, 0); }));
     CHECK(throws([] { cli::check_nucleus(4, 5); }));
