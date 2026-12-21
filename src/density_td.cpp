@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "provenance.h"
 #include "density_td.h"
@@ -26,7 +27,7 @@ void density_td::write( const char* outputdir, const char* name )
     stringstream filename;
     filename << outputdir << "/dens_td." << t1 << t2 << ".";
     filename << central << tensor << spinisospin << "."  << name;
-    ofstream file( filename.str().c_str() );
+    ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(0);
     struct tm tstruct;

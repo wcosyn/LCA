@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "norm_ob.h"
 
 #include <algorithm>
@@ -58,9 +59,7 @@ double norm_ob::get_me( Pair* pair, void* params )
             
             if( fabs(vali - valj) > 1e-12){ //< testing camille
                 //-- camille testing: because of "kron. delta" above this should not never be true
-                std::cerr << " ci  , cj   " << ci << ", " << cj << std::endl;
-                std::cerr << " vali, valj " << vali << ", " << valj << std::endl;
-                exit(-1);
+                throw lca::Error("norm_ob: inconsistent values for equal pair coefficients: ci, cj = " + std::to_string(ci) + ", " + std::to_string(cj) + "; vali, valj = " + std::to_string(vali) + ", " + std::to_string(valj));
             }
             // the following block is to select contribution from
             // specific relative qn's n l

@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "threebodycoef.h"
 
 #include <gsl/gsl_sf_coupling.h>
@@ -91,8 +92,7 @@ double Threebodycoef::cg2(int two_j1, int two_mj1, int two_j2, int two_mj2, int 
         return sqrt( two_J + 1.) * threej::threejs.get( two_j1, two_j2, two_J, two_mj1, two_mj2, -two_MJ );
     else if( mod== 2 )
         return  -1* sqrt( two_J + 1.) * threej::threejs.get( two_j1, two_j2, two_J, two_mj1, two_mj2, -two_MJ );
-    else cerr << "ERROR in " << __FILE__ << __LINE__ << ": " << two_j1 << "-" << two_j2 << "+" << two_MJ << "->" <<  ((two_j1-two_j2+two_MJ)%4) <<  endl;
-    exit(-1);
+    else throw lca::Error("Threebodycoef: invalid phase mod in " + std::string(__FILE__) + ":" + std::to_string(__LINE__) + ": " + std::to_string(two_j1) + "-" + std::to_string(two_j2) + "+" + std::to_string(two_MJ) + "->" + std::to_string((two_j1-two_j2+two_MJ)%4));
 }
 
 double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int L12, int n3, int l3, int Lambda )

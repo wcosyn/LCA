@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "speedy.h"
 
@@ -88,13 +89,10 @@ double speedy::get_bessel( int l, double r )
 {
     std::call_once( bessel_once, &speedy::make_bessel, this );
     if( r > 3*rmax  ) {
-        return gsl_sf_bessel_jl( l, r );
-        cerr << "get_bessel r too large " << r << endl;
-        exit(-1);        
+        return gsl_sf_bessel_jl( l, r ); // beyond the table: exact function
     }
     if( l > lmax ) {
-        cerr << "[Speedy] l < lmax " << l << endl;
-        exit(-1);
+        throw lca::Error("speedy::get_bessel: l = " + std::to_string(l) + " exceeds lmax = " + std::to_string(lmax));
     }
     int intr= (int)(floor(r/delta));
     double y0, y1;

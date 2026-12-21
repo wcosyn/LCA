@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "kinenergy_ob.h"
 #include <iostream>
@@ -696,8 +697,7 @@ double kinenergy_ob::get_me_corr_both( Pair* pair, void* params )
 // concrete (operator_virtual_ob declares them pure virtual); sum_me_coefs()/sum_me() must not be used.
 static double kinenergy_coef_not_implemented( const char* name )
 {
-    cerr << "[kinenergy_ob] " << name << ": the Paircoef version is not implemented, use sum_me_pairs/sum_me_corr_pairs" << endl;
-    exit(1);
+    throw lca::Error(std::string("[kinenergy_ob] ") + name + ": the Paircoef version is not implemented, use sum_me_pairs/sum_me_corr_pairs");
     return 0;
 }
 

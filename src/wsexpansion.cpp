@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "wsexpansion.h"
 
@@ -119,9 +120,8 @@ double WSexpansion::normalize()
 // 	cout << "r " << result << " " << error << endl;
 
     if(status) {
-        cerr << "failed integration: error status " << status << " in normalization" << endl;
         gsl_integration_workspace_free(w);
-        exit(-1);
+        throw lca::Error("WSexpansion: failed integration, error status " + std::to_string(status) + " in normalization");
     }
     gsl_integration_workspace_free(w);
 
@@ -205,10 +205,8 @@ void WSexpansion::integrate( int n_HO, int l_HO, double* result)
                         status = gsl_integration_qag( &F, 0.01, 12, 1e-3, 1e-2, 1e6, GSL_INTEG_GAUSS61, w, result, &error);
 
                         if( status ) {
-                            cerr << "failed integration: error status " << status << " in WSexpansion::integrate " << n_HO << endl;
-
                             gsl_integration_workspace_free(w);
-                            exit(-1);
+                            throw lca::Error("WSexpansion::integrate: failed integration, error status " + std::to_string(status) + ", n_HO = " + std::to_string(n_HO));
                         }
                     }
                 }

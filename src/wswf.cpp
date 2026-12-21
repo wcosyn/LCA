@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "wswf.h"
 
@@ -80,8 +81,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
             factor = -( A-2*Z-1)+ 2 ;
         }
     } else {
-        cerr << "ERROR " << __FILE__ << __LINE__ << endl;
-        exit(-1);
+        throw lca::Error("WSWF: unsupported isospin t in " + std::string(__FILE__) + ":" + std::to_string(__LINE__));
     }
     V0 = V*( 1+kappa*factor/A);
 
@@ -91,7 +91,7 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
     lca::logger::debug() << mass << "\t" << a << "\t" << R0 << "\t" << -1*V0 << "\n" << RSO << "\t" << a << "\t" << VSO << "\n" << Rc << "\t" << Zc << endl;
 
 
-    RadialWF = new vector<vector<double> >(NSTEPS+1, vector<double>(3,0));
+    RadialWF.reset( new vector<vector<double> >(NSTEPS+1, vector<double>(3,0)) );
 
     lca::logger::debug() << "Start" << endl;
     double E = ENER0; // Initial E in MeV
@@ -125,12 +125,11 @@ WSWF::WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, 
 WSWF::WSWF(const char* path )
 
 {
-    RadialWF = new vector<vector<double> >(NSTEPS+1, vector<double>(3,0));
+    RadialWF.reset( new vector<vector<double> >(NSTEPS+1, vector<double>(3,0)) );
 
     ifstream dataFile ( path  );
     if( !dataFile ) {
-        cerr << "File " << path << " could not be opened! " << endl;
-        exit(-1);
+        throw lca::Error(std::string("WSWF: file ") + path + " could not be opened");
     }
     dataFile.ignore(std::numeric_limits<int>::max(), '=');
     dataFile >> massConstant;
@@ -233,7 +232,6 @@ WSWF::WSWF(const char* path )
 
 WSWF::~WSWF()
 {
-    delete RadialWF;
 }
 
 // void WSWF::calculateMomentumDistribution()
@@ -354,8 +352,7 @@ int WSWF::writeToFile(const char* output, const char* name )
     fileV << output << "/V" << name << n << l <<  two_j << two_t << ".dat";
     ofstream dataFileV ( fileV.str().c_str() );
     if( !dataFile || !dataFileV) {
-        cerr << "File could not be opened! " << endl;
-        exit( 1 );
+        throw lca::Error("WSWF::writeToFile: cannot open " + fileWF.str() + " or " + fileV.str() + " for writing");
     }
     dataFile.setf(ios::left);
     dataFileV << "# Mass = " << massConstant << " Mev*(hbarc)^2/2 \n";
@@ -402,8 +399,7 @@ void WSWF::write_momentum_density( const char* outputPath, const char* name )
     fileWF << outputPath << "/MomDens" << name << n <<  l << two_j << two_t << ".dat";
     ofstream dataFile ( fileWF.str().c_str() );
     if( !dataFile) {
-        cerr << "File could not be opened! " << endl;
-        exit( 1 );
+        throw lca::Error("WSWF: cannot open " + fileWF.str() + " for writing");
     }
     dataFile.setf(ios::left);
     dataFile << "# Mass = " << massConstant << " Mev*(hbarc)^2/2 \n";
@@ -462,10 +458,8 @@ double WSWF::fourier( double k)
         if(status) {
             status = gsl_integration_qag(&F,0, Rmax, 1e-2, 1e-2, 10000,GSL_INTEG_GAUSS61, w,&result, &error);
             if( status ) {
-                cerr << "fourier integrand error status " << status << " " << k  << endl;
-
                 gsl_integration_workspace_free (w);
-                exit(-1);
+                throw lca::Error("WSWF: fourier integrand error status " + std::to_string(status) + " at k = " + std::to_string(k));
             }
         }
     }

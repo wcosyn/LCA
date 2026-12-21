@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include <vector>
 #include "log.h"
 #include "provenance.h"
@@ -76,13 +77,13 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
 
 void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& intmf, double& intcorr, int nA, int lA, int nB, int lB)
 {
-    ofstream filepp( fn[0].c_str() );
-    ofstream filenn( fn[1].c_str() );
-    ofstream filenpp( fn[2].c_str() );
-    ofstream filenpn( fn[3].c_str() );
-    ofstream filep( fn[4].c_str() );
-    ofstream filen( fn[5].c_str() );
-    ofstream fileall( fn[6].c_str() );
+    ofstream filepp; lca::open_out(filepp, fn[0]);
+    ofstream filenn; lca::open_out(filenn, fn[1]);
+    ofstream filenpp; lca::open_out(filenpp, fn[2]);
+    ofstream filenpn; lca::open_out(filenpn, fn[3]);
+    ofstream filep; lca::open_out(filep, fn[4]);
+    ofstream filen; lca::open_out(filen, fn[5]);
+    ofstream fileall; lca::open_out(fileall, fn[6]);
     ofstream* files[7]={&filepp,&filenn,&filenpp,&filenpn,&filep,&filen,&fileall};
 
     time_t now = time(0);
@@ -220,7 +221,7 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
         *(files[i]) << "# cor integral is: " << integral_vec[i] << endl;
         *(files[i]) << "# tot integral is: " << integral_vec[i]+ integral_mf_vec[i] << endl;
         *(files[i]) << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
-        files[i]->close();
+        lca::close_out(*files[i], fn[i]);
     }
     intmf= integral_mf_vec[6];
     intcorr= integral_vec[6];

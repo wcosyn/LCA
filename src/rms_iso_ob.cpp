@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "rms_iso_ob.h"
 
 #include "correlation_functions.h"
@@ -778,55 +779,55 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
 
 double rms_iso_ob::getExp_c(const int i) const{
     if(i<64) return exp_c_norm[i];
-    else {std::cerr << "exp_c_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_c_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_t(const int i) const{
     if(i<64) return exp_t_norm[i];
-    else {std::cerr << "exp_t_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_t_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_s(const int i) const{
     if(i<64) return exp_s_norm[i];
-    else {std::cerr << "exp_s_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_s_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_cc(const int i) const{
     if(i<64) return exp_cc_norm[i];
-    else {std::cerr << "exp_cc_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_cc_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_tt(const int i) const{
     if(i<64) return exp_tt_norm[i];
-    else {std::cerr << "exp_tt_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_tt_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_ss(const int i) const{
     if(i<64) return exp_ss_norm[i];
-    else {std::cerr << "exp_ss_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_ss_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_ct(const int i) const{
     if(i<64) return exp_ct_norm[i];
-    else {std::cerr << "exp_ct_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_ct_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_cs(const int i) const{
     if(i<64) return exp_cs_norm[i];
-    else {std::cerr << "exp_cs_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_cs_norm array not big enough");
 
 }
 
 double rms_iso_ob::getExp_ts(const int i) const{
     if(i<64) return exp_ts_norm[i];
-    else {std::cerr << "exp_ts_norm array not big enough" << std::endl; exit(1); }
+    else throw lca::Error("exp_ts_norm array not big enough");
 
 }
 

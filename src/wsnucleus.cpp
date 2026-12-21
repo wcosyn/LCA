@@ -1,3 +1,4 @@
+#include "lca_error.h"
 #include "log.h"
 #include "wsnucleus.h"
 
@@ -58,8 +59,7 @@ WSPair* WSNucleus::getPair( int i )
 {
     if( pairsMade == false ) makepairs();
     if( i >= number_of_pairs ) {
-        cerr << "get_Pairs " << i << " index out of range" << __FILE__ << __LINE__ << endl;
-        exit(-1);
+        throw lca::Error("WSNucleus::get_Pairs " + std::to_string(i) + " index out of range");
     }
     return pairs[i];
 }
