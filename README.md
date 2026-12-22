@@ -114,7 +114,7 @@ include/ src/   library libnmd (flat, ~50 classes; see CLAUDE.md "Architecture" 
 main/           drivers
 test/           ctest suite + test/reference/ data
 data/mosh/      shipped Moshinsky brackets (read only; new ones go to the cache dir)
-manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: sympy checks of the Wigner and rms angular sums)
+manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: checks of the angular sums and radial formulas)
 python/lca/     Python readers and sandbox runner for the drivers
 tools/profile/  self-sampling profiler
 docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
@@ -218,3 +218,5 @@ show the same parameters):
 
 Wall times (4 threads, setup + radius + kinetic energy + obmd): up to 20Ne about 1 s, 40Ca 6 s (+ Wigner), 48Ca 1 min, 84Kr 3.6 min, 108Ag-124Xe 8 min, 132Xe / 142Nd 30 min, 184W 1 h,
 196Pt / 197Au / 200Hg 3.0-3.2 h with a peak of 8.1-8.2 GB (the thread-local 3j tables grow with the run). 202Hg was killed by the memory watchdog a few minutes before the end (available memory below 1.5 GB), 208Pb was stopped by hand after 37 minutes of obmd; both are to be rerun. The rows of these files are in thread-completion order (the ordered writers came with #101).
+These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step.
+The new 200Hg `obmd` files agree with those of the regeneration at the printed digits, apart from the last digit of some numbers and a few entries of the tensor cross-term columns where these nearly vanish (1e-5 of the column maximum).

@@ -111,6 +111,16 @@ void density_iso_ob_integrand3::merge()
     merged= true;
 }
 
+std::map< unsigned long long, std::vector<IsoMatrixElement> > density_iso_ob_integrand3::strengths()
+{
+    merge();
+    std::map< unsigned long long, std::vector<IsoMatrixElement> > result;
+    for( const IntegralMap::Entry& entry : mapintegrals ) {
+        result[entry.key]= entry.value.pow_values;
+    }
+    return result;
+}
+
 IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
 {
 
