@@ -56,7 +56,7 @@ class TestReaders(unittest.TestCase):
         w = ch["pp"]
         self.assertEqual(w.mf.shape, (17, 17))
         self.assertEqual(w.k[0], 0.0)
-        self.assertAlmostEqual(w.mf[0, 0], 3.402)
+        self.assertAlmostEqual(w.mf[0, 0], 3.395)
         self.assertAlmostEqual(w.norm, 1.26574)
         # column convention: total = mf / norm + corr
         np.testing.assert_allclose(w.total, w.mf / w.norm + w.corr, atol=3e-3 * w.total.max())

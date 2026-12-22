@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace integration {
 
@@ -48,19 +49,22 @@ extern FixedGL cf_fixed;
 extern double cf_tail_cut;
 
 /**
- * @brief Settings of the radial P integrals of the Wigner (`wigner_iso_ob_integrand3`) and momentum distribution (`density_iso_ob_integrand3`).
+ * @brief Rule of the radial integrals over the c.m. momentum, X = P/sqrt(nu), of the momentum (`density_iso_ob_integrand3`) and Wigner
+ * distribution (`wigner_iso_ob_integrand3`).
  *
- * The integrands contain the linearly interpolated chi(P) of `density_ob_integrand_cf`, so the integral is done per cell of its P
- * grid with a Gauss-Legendre rule (exact up to the rule's order for the smooth rest of the integrand).
+ * chi(P) is computed at the nodes of this rule (`density_ob_integrand_cf::get_com_values`), nothing is interpolated. The nodes are the same
+ * for every nucleus because X is dimensionless. Accuracy: `test_obmd_quadrature`, `test_wigner_quadrature` (the adaptive `obmd_radial` and
+ * `obwd_radial` qag stay as the references). Mutable for these tests; set it before constructing the integrand objects.
  */
-struct GridRule {
-    double pmax;   ///< upper limit of the integral in P [fm^-1], rounded down to a grid point (the grid ends at 9.9)
-    int order;     ///< Gauss-Legendre points per grid cell
-};
-/// Rule of `wigner_iso_ob_integrand3` (the adaptive `obwd_radial` qag stays as the reference `radial_adaptive`). Mutable for the test.
-extern GridRule wigner_fixed;
-/// Rule of `density_iso_ob_integrand3` (the adaptive `obmd_radial` qag stays as the reference `calculate_adaptive`). Mutable for the test.
-extern GridRule obmd_fixed;
+extern FixedGL com_fixed;
+
+/**
+ * @brief Nodes and weights of a composite Gauss-Legendre rule on [0, rule.upper].
+ * @param rule the rule
+ * @param nodes [out] nodes in ascending order
+ * @param weights [out] weights
+ */
+void composite_nodes(const FixedGL& rule, std::vector<double>& nodes, std::vector<double>& weights);
 
 /**
  * @brief One-line description of a setting for the provenance.
@@ -77,13 +81,6 @@ inline std::string describe(const Qag& q) {
 inline std::string describe(const FixedGL& g) {
     std::ostringstream s;
     s << "composite gauss-legendre upper " << g.upper << " panel " << g.panel << " order " << g.order;
-    return s.str();
-}
-
-/** @brief One-line description of the Wigner rule, e.g. "gauss-legendre per P grid cell, pmax 9.9, order 6". */
-inline std::string describe(const GridRule& g) {
-    std::ostringstream s;
-    s << "gauss-legendre per P grid cell, pmax " << g.pmax << ", order " << g.order;
     return s.str();
 }
 

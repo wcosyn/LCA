@@ -21,6 +21,27 @@ using std::cerr;
 namespace integration {
 FixedGL cf_fixed = { 12., 0.25, 12 };
 double cf_tail_cut = 1e-13;
+FixedGL com_fixed = { 9., 1., 10 };
+
+void composite_nodes( const FixedGL& rule, std::vector<double>& nodes, std::vector<double>& weights )
+{
+    gsl_integration_glfixed_table* gl = gsl_integration_glfixed_table_alloc( rule.order );
+    const int npanel = (int)std::ceil( rule.upper/rule.panel - 1e-12 );
+    const double h = rule.upper/npanel;
+    nodes.clear();
+    weights.clear();
+    nodes.reserve( npanel*rule.order );
+    weights.reserve( npanel*rule.order );
+    for( int ip= 0; ip < npanel; ip++ ) {
+        for( int j= 0; j < rule.order; j++ ) {
+            double x, wt;
+            gsl_integration_glfixed_point( ip*h, (ip+1)*h, j, &x, &wt, gl );
+            nodes.push_back( x );
+            weights.push_back( wt );
+        }
+    }
+    gsl_integration_glfixed_table_free( gl );
+}
 }
 
 density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(double), double nu, double pstep)
@@ -33,22 +54,9 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(do
 
     w= NULL; // only the reference version calculate_adaptive() needs it, allocated on first use
 
-    // composite Gauss-Legendre nodes and weights on [0, upper]
-    const integration::FixedGL& g = integration::cf_fixed;
-    gsl_integration_glfixed_table* gl = gsl_integration_glfixed_table_alloc( g.order );
-    const int npanel = (int)std::ceil( g.upper/g.panel - 1e-12 );
-    const double h = g.upper/npanel;
-    nodes.reserve( npanel*g.order );
-    weights.reserve( npanel*g.order );
-    for( int ip= 0; ip < npanel; ip++ ) {
-        for( int j= 0; j < g.order; j++ ) {
-            double x, wt;
-            gsl_integration_glfixed_point( ip*h, (ip+1)*h, j, &x, &wt, gl );
-            nodes.push_back( x );
-            weights.push_back( wt );
-        }
-    }
-    gsl_integration_glfixed_table_free( gl );
+    integration::composite_nodes( integration::cf_fixed, nodes, weights );
+    com= integration::com_fixed;
+    integration::composite_nodes( com, com_x, com_w );
 }
 
 density_ob_integrand_cf::~density_ob_integrand_cf()
@@ -120,7 +128,7 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
             }
         }
         if( !todo.empty() ) {
-            std::vector<double> res = calculate_powers( k, l, todo, intp );
+            std::vector<double> res = calculate_powers( k, l, todo, pstep*intp );
             for( size_t j= 0; j < todo.size(); j++ ) {
                 values.at(todo[j]).at(intp)= res[j];
                 values_set.at(todo[j]).at(intp)= true;
@@ -138,7 +146,7 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
         double anli= laguerre_coeff( nA, lA, i ); //[]
         bool set= values_set.at(index).at(intp);
         if( set == false ) {
-            double newvalue= calculate_adaptive( k, l, index, intp);
+            double newvalue= calculate_adaptive( k, l, index, pstep*intp );
             values.at(index).at(intp)= newvalue;
             values_set.at(index).at(intp)= true;
             result+= anli* newvalue;
@@ -150,25 +158,59 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
     return N*result; // [fm^{3/2}] result of the complete chi integral
 }
 
-const std::vector<double>& density_ob_integrand_cf::get_grid( int k, int l, int nA, int lA )
+const std::vector<double>& density_ob_integrand_cf::get_com_values( int k, int l, int nA, int lA )
 {
     const long key = ((((long)k*64+l)*64+nA)*64+lA);
-    // only the grid points that the radial rules use (P <= pmax of the rule): the points beyond are never read
-    const double rule_pmax = std::max( integration::obmd_fixed.pmax, integration::wigner_fixed.pmax );
-    const int need = std::min( max, (int)std::floor( rule_pmax/pstep + 1e-9 ) + 1 );
-    size_t* idx = grid_index.find( key );
-    if( !idx ) {
-        grid_store.push_back( std::vector<double>() );
-        idx= &grid_index.insert( key, grid_store.size()-1 );
+    const size_t* idx = com_index.find( key );
+    if( idx ) {
+        return com_store[*idx];
     }
-    std::vector<double>& g = grid_store[*idx];
-    if( (int)g.size() < need ) { // (re)compute when a rule with a larger pmax was set after the first call
-        g.resize( need );
-        for( int i= 0; i < need; i++ ) {
-            g[i]= get_value( k, l, nA, lA, i );
+    // the integrals per power of r, shared by all (nA, lA)
+    std::vector< std::vector<double> >& integrals = com_integrals[100*k+l]; // never l > 99
+    if( (int)integrals.size() <= lA+2*nA ) {
+        integrals.resize( lA+2*nA+1 );
+    }
+    std::vector<uint> todo;
+    for( int i= 0; i <= nA; i++ ) {
+        if( integrals[lA+2*i].empty() ) {
+            todo.push_back( lA+2*i );
+            integrals[lA+2*i].resize( com_x.size() );
         }
     }
-    return g;
+    if( !todo.empty() ) {
+        for( size_t m= 0; m < com_x.size(); m++ ) {
+            const std::vector<double> res = calculate_powers( k, l, todo, com_x[m]*sqrt(nu) );
+            for( size_t j= 0; j < todo.size(); j++ ) {
+                integrals[todo[j]][m]= res[j];
+            }
+        }
+    }
+    std::vector<double> g( com_x.size(), 0. );
+    const double N= ho_norm( nA, lA ) / nu75; // normalisation + dimension factor [fm^{3/2}], as in get_value
+    for( int i= 0; i <= nA; i++ ) {
+        const double c = N*laguerre_coeff( nA, lA, i );
+        const std::vector<double>& row = integrals[lA+2*i];
+        for( size_t m= 0; m < g.size(); m++ ) {
+            g[m]+= c*row[m];
+        }
+    }
+    com_store.push_back( g );
+    com_index.insert( key, com_store.size()-1 );
+    return com_store.back();
+}
+
+double density_ob_integrand_cf::evaluate( int k, int l, int nA, int lA, double P )
+{
+    std::vector<uint> powers;
+    for( int i= 0; i <= nA; i++ ) {
+        powers.push_back( lA+2*i );
+    }
+    const std::vector<double> res = calculate_powers( k, l, powers, P );
+    double result = 0.;
+    for( int i= 0; i <= nA; i++ ) {
+        result+= laguerre_coeff( nA, lA, i )*res[i];
+    }
+    return result*ho_norm( nA, lA )/nu75;
 }
 
 /*
@@ -243,7 +285,7 @@ size_t tail_cut( const std::vector<double>& b )
 }
 }
 
-std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, const std::vector<uint>& powers, int intp )
+std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, const std::vector<uint>& powers, double P )
 {
     const size_t n = nodes.size();
     const double sqrtnu = sqrt( nu );
@@ -278,7 +320,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     }
 
     // j_l(r_n P/sqrt(nu)) shared by all powers
-    const std::vector<double>& jl = bessel_tables.get( nodes, l, pstep*intp/sqrtnu );
+    const std::vector<double>& jl = bessel_tables.get( nodes, l, P/sqrtnu );
 
     std::vector<double> out( powers.size() );
     for( size_t m= 0; m < powers.size(); m++ ) {
@@ -287,13 +329,12 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     return out;
 }
 
-double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, int intp )
+double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, double P )
 {
     if( !w ) {
         w= gsl_integration_workspace_alloc( integration::cf_hankel.limit );
     }
     double result;
-    double P= pstep* intp;
     gsl_function F ;
     struct params_doic params = { k, l, i, sqrt(nu), P, p, f };
     F.function = &integrand;

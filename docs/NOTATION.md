@@ -47,7 +47,7 @@ Remarks:
 | 14 | c.m. momentum | P_12, P | P_12 | `P` | **P** |
 | 15 | dimensionless c.m. momentum P/sqrt(nu) | X | - | `X` | **X**, nothing else called X (17, 24) |
 | 16 | relative and c.m. coordinate | r_12, R_12; r, R | r_12, R_12 | `r` | **r_12, R_12** where the position r of the Wigner distribution occurs, else r, R |
-| 17 | Hankel integral of R_nl times correlation function | chi; X^{kA} (`new_wigner.tex`); F_{p_1} (`matrixelements_bis_code.tex`) | - | `get_grid`, `get_value`, "chi" in the comments | **chi**, orders (k, l_a) and (k, l_b) |
+| 17 | Hankel integral of R_nl times correlation function | chi; X^{kA} (`new_wigner.tex`); F_{p_1} (`matrixelements_bis_code.tex`) | - | `get_com_values`, `get_value`, "chi" in the comments | **chi**, orders (k, l_a) and (k, l_b) |
 | 18 | its order in P | K; k, k' | - | `l` in `density_ob_integrand_cf`, called with `la` or `l` | **l_a / l_b** |
 | 19 | total power of P | idx, "index", 2+L+L'+2i+2j without the Jacobian | - | `index`, loop variable `i` in `get()` | **idx** in the manual, `index` in the code |
 

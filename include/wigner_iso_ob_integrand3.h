@@ -86,7 +86,7 @@ public:
     /**
      * @brief Reference version of one of the two factorised radial integrals (adaptive GSL qag, slow).
      *
-     * \f$ \int dX X^{index+2} \chi(X) e^{-X^2/2} j_q(\sqrt{2} r X) \f$ with the linearly interpolated \f$ \chi(P=X\sqrt{\nu}) \f$. The Wigner
+     * \f$ \int dX X^{index+2} \chi(X) e^{-X^2/2} j_q(\sqrt{2} r X) \f$ with \f$ P=X\sqrt{\nu} \f$. The Wigner
      * integral of one pair coefficient is the product of two of these (one per side, with the parameters of that side only).
      * @param r_dimless [] distance argument of Wigner distribution, r/\sqrt{nu} made dimensionless
      * @param n radial quantum number of the chi integral
@@ -100,10 +100,10 @@ public:
      */
     double radial_adaptive( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );
     /**
-     * @brief Same integral as radial_adaptive(), as a dot product (integration::wigner_fixed).
+     * @brief Same integral as radial_adaptive(), as a dot product (integration::com_fixed).
      *
-     * The Gauss-Legendre rule per cell of the P grid gives coefficients c_i(r, index, q) (cached per thread, shared by all pair
-     * coefficients and both sides); the integral is sum_i c_i chi(P_i) with the grid values of density_ob_integrand_cf::get_grid().
+     * The integral is sum_m c_m(r, index, q) chi(P_m) with density_ob_integrand_cf::get_com_values() and coefficients that are cached per
+     * thread and shared by all pair coefficients and both sides.
      * Parameters as in radial_adaptive().
      */
     double radial_fixed( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );

@@ -62,12 +62,12 @@ double scan(const integration::FixedGL& rule, const integration::FixedGL& fine, 
                         }
                         integration::cf_fixed = rule;
                         density_ob_integrand_cf a(12, qs[iq], cases[c].f, nu);
-                        std::vector<double> ra = a.calculate_powers(k, l, pw, ps[ip]);
+                        std::vector<double> ra = a.calculate_powers(k, l, pw, 0.1 * ps[ip]);
                         integration::cf_fixed = fine;
                         density_ob_integrand_cf b(12, qs[iq], cases[c].f, nu);
-                        std::vector<double> rf = b.calculate_powers(k, l, pw, ps[ip]); // scale
+                        std::vector<double> rf = b.calculate_powers(k, l, pw, 0.1 * ps[ip]); // scale
                         for (int i = 0; i <= imax; i++) {
-                            const double rr = adaptive ? a.calculate_adaptive(k, l, i, ps[ip]) : rf[i];
+                            const double rr = adaptive ? a.calculate_adaptive(k, l, i, 0.1 * ps[ip]) : rf[i];
                             maxref[i] = std::max(maxref[i], std::fabs(rf[i]));
                             maxerr[i] = std::max(maxerr[i], std::fabs(ra[i] - rr));
                         }
@@ -112,10 +112,10 @@ double tail_scan(double nu) {
                         }
                         integration::cf_tail_cut = saved;
                         density_ob_integrand_cf a(12, qs[iq], cases[c].f, nu);
-                        std::vector<double> ra = a.calculate_powers(k, l, pw, ps[ip]);
+                        std::vector<double> ra = a.calculate_powers(k, l, pw, 0.1 * ps[ip]);
                         integration::cf_tail_cut = 0.;
                         density_ob_integrand_cf b(12, qs[iq], cases[c].f, nu);
-                        std::vector<double> rb = b.calculate_powers(k, l, pw, ps[ip]);
+                        std::vector<double> rb = b.calculate_powers(k, l, pw, 0.1 * ps[ip]);
                         for (int i = 0; i <= imax; i++) {
                             maxref[i] = std::max(maxref[i], std::fabs(rb[i]));
                             maxerr[i] = std::max(maxerr[i], std::fabs(ra[i] - rb[i]));

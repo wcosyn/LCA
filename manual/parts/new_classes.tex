@@ -52,7 +52,7 @@ The first argument of \texttt{get} belongs to $A$, the second to $B$: the linear
 
 \subsection{Integrals and speed}
 The correlation functions are Hankel transformed in \texttt{density\_ob\_integrand\_cf} with a fixed composite Gauss-Legendre rule (\texttt{integration::cf\_fixed}). The old adaptive version is \texttt{calculate\_adaptive} and is only kept as a reference, it is noisy where the exact value is very small (see Sec.~\ref{ssec:heavy} and the figures there).
-The radial integrals over $P$ in \texttt{density\_iso\_ob\_integrand3} and \texttt{wigner\_iso\_ob\_integrand3} are Gauss-Legendre per cell of the linearly interpolated $P$ grid (\texttt{integration::obmd\_fixed}, \texttt{wigner\_fixed}). The tolerances are in \texttt{include/integration\_params.h}.
+The radial integrals over $P$ in \texttt{density\_iso\_ob\_integrand3} and \texttt{wigner\_iso\_ob\_integrand3} use a fixed composite Gauss-Legendre rule in $P/\sqrt\nu$ (\texttt{integration::com\_fixed}), with $\chi$ computed at its nodes. The tolerances are in \texttt{include/integration\_params.h}.
 The $3j$ symbols are in a dense table per OpenMP thread (\texttt{threej::local()}); in the hot loops the handle is fetched once.
 The \texttt{add()} methods of the integrands are lock-free (one container per thread, merged in the first \texttt{get}); never call \texttt{add} while another thread calls \texttt{get}.
 Use \texttt{lca::sph\_bessel\_jl} (\texttt{include/sphbessel.h}) and not \texttt{gsl\_sf\_bessel\_jl} in hot code.

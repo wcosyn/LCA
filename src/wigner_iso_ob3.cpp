@@ -170,9 +170,9 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
 //    cout << int_k << endl;
         double k= int_k* kstep;
         density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
-        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? speedy::min_central_fit2_Hard : speedy::min_central_fit2_VMC, nu );
-        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, speedy::tensor_fit2, nu );
-        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, speedy::spinisospin_fit2, nu );
+        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? min_central_fit_Hard : min_central_fit_VMC, nu );
+        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, tensor_fit, nu );
+        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, spinisospin_fit, nu );
 
         double obmd=0., obmd_corr=0.;
         for( int int_r=0; int_r<nr;int_r++){
