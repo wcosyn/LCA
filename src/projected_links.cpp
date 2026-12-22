@@ -372,11 +372,11 @@ OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, const MultipoleRan
         if( (lpB+lb+lpA+la) & 1 ) {
             continue; // the parities of k from the two sides differ
         }
-        int kmin= std::max( std::abs( lpB-lb ), std::abs( lpA-la ) );
+        int kmin= std::max( std::max( std::abs( lpB-lb ), std::abs( lpA-la ) ), range.kmin );
         if( (kmin+lpB+lb) & 1 ) {
             kmin++;
         }
-        const int kmax = std::min( lpB+lb, lpA+la );
+        const int kmax = std::min( std::min( lpB+lb, lpA+la ), range.kmax );
         if( kmin > kmax ) {
             continue;
         }
@@ -440,6 +440,17 @@ OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, const MultipoleRan
             }
         }
     }
+}
+
+int largest_order( const ProjectedLinks& projected, int qmax )
+{
+    int largest= 0;
+    for( const ProjectedLinks::Link& link : projected.links() ) {
+        const ProjectedLinks::State& a = projected.states()[link.a];
+        const ProjectedLinks::State& b = projected.states()[link.b];
+        largest= std::max( largest, std::min( b.l+2+a.L, a.l+2+b.L )+qmax ); // +2: the tensor operator
+    }
+    return largest;
 }
 
 void project_strengths( const ProjectedLinks& projected, const MultipoleRange& range, const Correlators& on, const Selection& selection, const StrengthSink& sink )
@@ -526,7 +537,11 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
                 const State& a = states[link.a];
                 const State& b = states[link.b];
                 const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, range );
-                const int nk = std::min( b.l+2+a.L+range.max, a.l+2+b.L+range.max )/2+1; // index k/2: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
+                // the orders k have the index k/2-kfirst: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
+                const int kfirst = range.kmin/2, nk = std::min( std::min( b.l+2+a.L+range.max, a.l+2+b.L+range.max ), range.kmax )/2+1-kfirst;
+                if( nk <= 0 ) {
+                    continue;
+                }
                 for( auto& part : w ) {
                     part.assign( multipoles.size()*nk, IsoMatrixElement() );
                 }
@@ -552,7 +567,7 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
                                 }
                                 const double v[4] = { factor[part]*strength.pp_res, factor[part]*strength.nn_res, factor[part]*strength.np_p_res, factor[part]*strength.np_n_res };
                                 for( const OrbitalTable::Block& block : table.blocks() ) {
-                                    IsoMatrixElement* target = &w[part][ block.index*nk + block.kmin/2 ];
+                                    IsoMatrixElement* target = &w[part][ block.index*nk + block.kmin/2-kfirst ];
                                     const double* source = g+block.offset;
                                     for( int i= 0; i < block.nk; i++ ) {
                                         target[i].pp_res+= v[0]*source[i];
@@ -574,7 +589,7 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
                 for( size_t im= 0; im < multipoles.size(); im++ ) {
                     const int lb = multipoles[im].lb, la = multipoles[im].la, q = multipoles[im].q;
                     for( int i= 0; i < nk; i++ ) {
-                        const int k = 2*i+((b.l+lb) & 1);
+                        const int k = 2*(kfirst+i)+((b.l+lb) & 1);
                         const size_t position = im*nk+i;
                         // The operator is symmetric: W(b,a; la,lb,k) = W(a,b; lb,la,k), with the operators on a and b interchanged. In the terms with
                         // two different sets (also: correlated and none) the first state of add() belongs to the first one; they come from both orders.

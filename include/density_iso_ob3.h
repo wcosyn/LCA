@@ -8,6 +8,8 @@
 #include "isomatrixelement.h"
 #include "ob_distribution.h"
 
+#include <algorithm>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -127,6 +129,12 @@ public:
      * @return [fm^3] the values with full precision, every channel divided by its norm
      */
     lca::ObDistribution compute( const std::vector<double>& k, int nA= -1, int lA=-1, int nB=-1, int lB=-1 );
+    /**
+     * @brief Sets how many orders k of the Bessel function with the one-body momentum (l1 in the master formula) compute() treats at once. The result
+     * does not depend on it. The default 4 is as fast as all at once and needs a quarter of the memory for 108Ag; 1 saves little more.
+     * @param width number of orders, at least 1
+     */
+    void set_slice( int width ) { slice_width= std::max( width, 1 ); }
     /// @return [fm^-1] the momenta of the output files (0 to 4.9 in steps of 0.1)
     static std::vector<double> standard_k();
     /**
@@ -157,6 +165,8 @@ private:
      * For more information over q, see the formulas in appendix D3 (Eq. D.37) and LCA manual
      */
     int qmax;
+    /// Number of orders k that compute() treats at once
+    int slice_width = 4;
 
 protected:
 
@@ -167,8 +177,12 @@ protected:
      * angular part is evaluated once per set of quantum numbers without projections (lca::OrbitalTable), manual section "Sums over the
      * projections". The tables are those of fill_direct() up to rounding, for any occupation of the shells.
      * @param dop the tables (all of them must be set) and the selection nA, lA, nB, lB
+     * @param first smallest order k of the Bessel function with the one-body momentum (l1 in the master formula)
+     * @param last largest order k
      */
-    void fill_projected( dens_ob_params& dop );
+    void fill_projected( dens_ob_params& dop, int first, int last );
+    /// All orders
+    void fill_projected( dens_ob_params& dop ) { fill_projected( dop, 0, std::numeric_limits<int>::max() ); }
     /**
      * @brief Reference for fill_projected(): the sum over all linked pair states with get_me(), get_me_corr_left/right/both().
      * @param dop as in fill_projected()

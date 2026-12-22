@@ -35,10 +35,9 @@ public:
         std::vector<std::unique_ptr<Integrand>> d(10);
         for (auto& p : d) make(p, this->A, this->nu);
         Params dop = {0., sel[0], sel[1], sel[2], sel[3], d[0].get(), d[1].get(), d[2].get(), d[3].get(), d[4].get(), d[5].get(), d[6].get(), d[7].get(), d[8].get(), d[9].get()};
-        if constexpr (std::is_same<Operator, wigner_iso_ob3>::value) {
-            // the multipoles in ranges, which start at the numbers in cuts
-            for (size_t i = 0; i < cuts.size(); i++) this->fill_projected(dop, cuts[i], i + 1 < cuts.size() ? cuts[i + 1] - 1 : this->get_qmax());
-        }
+        // the multipoles q (Wigner) or the orders k (momentum distribution) in ranges, which start at the numbers in cuts
+        const int end = std::is_same<Operator, wigner_iso_ob3>::value ? this->get_qmax() : 100; // 100: larger than every order
+        for (size_t i = 0; i < cuts.size(); i++) this->fill_projected(dop, cuts[i], i + 1 < cuts.size() ? cuts[i + 1] - 1 : end);
         if (projected && cuts.empty()) this->fill_projected(dop);
         else if (!projected) this->fill_direct(dop);
         std::vector<Table> result;
@@ -88,11 +87,16 @@ void compare(const std::string& what, int A, int Z, const std::string& cache, bo
     }
 }
 
-/// The strengths of ranges of multipoles add up to those of all at once, and compute() gives the same distribution for every slice width
-void slices(const std::string& what, int A, int Z, const std::string& cache) {
+lca::ObDistribution distribution(Density& d) { return d.compute({0., 0.7, 2.3}); }
+lca::ObDistribution distribution(Wigner& w) { return w.compute({0., 0.7, 2.3}, {0., 0.9, 2.5}); }
+
+/// The strengths of ranges of multipoles q (Wigner) or orders k (momentum distribution) add up to those of all at once, and compute() gives the
+/// same distribution for every slice width; standard: the default width
+template <class Distribution>
+void slices(const std::string& what, int A, int Z, const std::string& cache, int standard) {
     const int all[4] = {-1, -1, -1, -1};
     NucleusIso nuc(DATA_MOSH_DIR, cache, A, Z);
-    Wigner w(&nuc, true, true, true, 7);
+    Distribution w(&nuc, true, true, true, 7);
     const std::vector<Table> whole = w.tables(true, all), parts = w.tables(true, all, {0, 1, 4});
     for (int i = 0; i < 10; i++) {
         double largest = 0., worst = 0.;
@@ -104,20 +108,19 @@ void slices(const std::string& what, int A, int Z, const std::string& cache) {
                         largest = std::max(largest, std::fabs(e.second[p].getValue(ch)));
                         worst = std::max(worst, std::fabs(at(whole[i], e.first, p).getValue(ch) - at(parts[i], e.first, p).getValue(ch)));
                     }
-        std::printf("%-22s %-2s  ranges of q: worst difference %.1e of %.1e\n", what.c_str(), names[i], worst, largest);
+        std::printf("%-22s %-2s  ranges: worst difference %.1e of %.1e\n", what.c_str(), names[i], worst, largest);
         CHECK(largest > 0. && worst <= 1e-12 * largest);
     }
-    const std::vector<double> k = {0., 0.7, 2.3}, r = {0., 0.9, 2.5};
-    w.set_slice(8); // all multipoles at once
-    const lca::ObDistribution once = w.compute(k, r);
-    for (int width : {0, 1, 3}) {
+    w.set_slice(1000); // all at once
+    const lca::ObDistribution once = distribution(w);
+    for (int width : {standard, 1, 3}) {
         w.set_slice(width);
-        const lca::ObDistribution sliced = w.compute(k, r);
+        const lca::ObDistribution sliced = distribution(w);
         double worst = 0.;
         for (int ch = 0; ch < lca::ObDistribution::CHANNELS; ch++)
             for (int c = 0; c < lca::ObDistribution::COLUMNS; c++) {
                 double largest = 0., difference = 0.;
-                for (size_t i = 0; i < k.size() * r.size(); i++) {
+                for (size_t i = 0; i < once.values[ch][c].size(); i++) {
                     largest = std::max(largest, std::fabs(once.values[ch][c][i]));
                     difference = std::max(difference, std::fabs(once.values[ch][c][i] - sliced.values[ch][c][i]));
                 }
@@ -127,7 +130,6 @@ void slices(const std::string& what, int A, int Z, const std::string& cache) {
         std::printf("%-22s slice width %d: worst difference %.1e of the column\n", what.c_str(), width, worst);
         CHECK(worst < 1e-10);
     }
-    CHECK(wigner_iso_ob3::automatic_slice(0) > 18 && wigner_iso_ob3::automatic_slice(500) > 18 && wigner_iso_ob3::automatic_slice(13500) == 1);
 }
 }
 
@@ -157,7 +159,10 @@ int main() {
     compare<Wigner>("W Be9 select 0p-0p", 9, 4, cache, true, true, true, 7, same);
     compare<Wigner>("W Be9 select 0s-all", 9, 4, cache, true, true, true, 7, bra);
     compare<Wigner>("W O17 select 0s-1s", 17, 8, cache, true, true, true, 7, different, true);
-    slices("W Li7", 7, 3, cache);
-    slices("W Al27", 27, 13, cache);
+    slices<Density>("Li7", 7, 3, cache, 4);
+    slices<Density>("Al27", 27, 13, cache, 4);
+    slices<Wigner>("W Li7", 7, 3, cache, 0);
+    slices<Wigner>("W Al27", 27, 13, cache, 0);
+    CHECK(wigner_iso_ob3::automatic_slice(0) > 18 && wigner_iso_ob3::automatic_slice(500) > 18 && wigner_iso_ob3::automatic_slice(13500) == 1);
     return test_report();
 }

@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <string>
 #include <vector>
 #include "isomatrixelement.h"
@@ -141,11 +142,13 @@ private:
     std::vector<Link> link_list;
 };
 
-/// The multipoles q of a sum: min <= q <= max, summed over or kept apart
+/// The multipoles q of a sum: min <= q <= max, summed over or kept apart, and the part of the orders k that is wanted
 struct MultipoleRange {
     int min; ///< smallest q
     int max; ///< largest q
     bool resolve; ///< false: one term per (lb, la), summed over q (momentum distribution); true: one per (lb, la, q) (Wigner distribution)
+    int kmin = 0; ///< smallest order k of the Bessel function with the one-body momentum (l1 in the master formula)
+    int kmax = std::numeric_limits<int>::max(); ///< largest order k
 };
 
 /**
@@ -228,12 +231,21 @@ typedef std::function<void( Term, const ProjectedLinks::State&, const ProjectedL
  * the tables with one or two different correlation operators (C, T, S, CT, CS, ST) the first operator of the name acts on the first state.
  * @param links projected link strengths of the nucleus
  * @param range the multipoles q. The strengths of adjacent ranges add up to those of the whole range; if the range resolves q, every strength belongs to
- * one of them, so a calculation can be split in ranges to save memory (wigner_iso_ob3::compute())
+ * one of them, so a calculation can be split in ranges to save memory (wigner_iso_ob3::compute()). The same holds for ranges of the order k, with
+ * or without the sum over q (density_iso_ob3::compute())
  * @param on the correlation operators
  * @param selection selection of the relative states
  * @param sink receives the strengths
  */
 void project_strengths( const ProjectedLinks& links, const MultipoleRange& range, const Correlators& on, const Selection& selection, const StrengthSink& sink );
+
+/**
+ * @brief Upper bound of the orders k (l1 in the master formula) that project_strengths() can give, to loop over ranges of k.
+ * @param links projected link strengths of the nucleus
+ * @param qmax largest multipole q
+ * @return the bound
+ */
+int largest_order( const ProjectedLinks& links, int qmax );
 
 } // namespace lca
 
