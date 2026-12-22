@@ -8,13 +8,13 @@ Needs numpy and scipy. Run: python3 radial_checks.py   (a few seconds; each chec
     I_i = int dx x^{i+2} j_l(xP/sqrt nu) j_k(x q sqrt2/sqrt nu) f(x/sqrt nu) exp(-x^2/2) on the composite Gauss-Legendre rule of
     integration::cf_fixed {upper 12, panel 0.25, order 12}, against the direct integral of Eq. (chi) with adaptive quadrature.
  3. the rule of check 2 against a finer one (upper 16, panel 0.125, order 20) for P up to 8 fm^-1.
- 4. P integral: the per-cell coefficients A0, A1, A2 of ObmdCoefficients (order 4, pmax 8) reproduce the integral of the product of
-    two linearly interpolated grid functions times X^(index+2) exp(-X^2) (reference: dense Simpson on the interpolants).
+ 4. P integral: the rule integration::com_fixed {upper 9, panel 1, order 10} in X = P/sqrt nu for int dX X^(index+2) exp(-X^2) chi_1 chi_2 and
+    for the Wigner form int dX X^(index+2) exp(-X^2/2) j_q(sqrt2 r X) chi, against a finer rule (upper 12, panel 0.5, order 16).
  5. the power expansion of density_iso_ob_integrand3::add: sum_ij (-1)^(NA+NB) c_i c_j X^(LA+LB+2i+2j) with c = norm_laguerre equals
     (-1)^(NA+NB) N_NA,LA N_NB,LB X^(LA+LB) L_NA^(LA+1/2)(X^2) L_NB^(LB+1/2)(X^2).
 """
 import numpy as np
-from math import gamma, factorial, sqrt, pi, floor
+from math import gamma, factorial, sqrt, pi
 from scipy.special import spherical_jn, eval_genlaguerre, binom, gamma as G
 from scipy.integrate import quad
 
@@ -79,30 +79,21 @@ print("2. chi (code form) vs direct integral, relative to max(|chi|, 1e-3): %.2e
 print("3. cf_fixed rule vs finer rule: %.2e" % worst3)
 
 # 4
-rng = np.random.default_rng(1)
-pstep, pmax, order, nu = 0.1, 8.0, 4, 0.35
-sn = sqrt(nu)
-t4, w4 = np.polynomial.legendre.leggauss(order)
-ncell = int(floor(pmax / pstep + 1e-9))
-def coeffs(index):
-    c = np.zeros((ncell, 3))
-    for i in range(ncell):
-        X0, X1 = i * pstep / sn, (i + 1) * pstep / sn
-        X = X0 + 0.5 * (t4 + 1) * (X1 - X0); w = 0.5 * (X1 - X0) * w4
-        tt = (X - X0) / (X1 - X0); fw = w * X**(index + 2) * np.exp(-X * X)
-        c[i] = [np.sum((1 - tt)**2 * fw), np.sum(tt * (1 - tt) * fw), np.sum(tt * tt * fw)]
-    return c
+nu = 0.35
+def chi_grid(n, l, k, K, q, X):
+    return np.array([chi_code(n, l, k, K, q, x * sqrt(nu), nu, *r12) for x in X])
 worst4 = 0
-for index in (0, 1, 4, 7):
-    y = rng.normal(size=ncell + 1); z = rng.normal(size=ncell + 1)
-    c = coeffs(index)
-    code = sum(c[i, 0] * y[i] * z[i] + c[i, 1] * (y[i] * z[i + 1] + y[i + 1] * z[i]) + c[i, 2] * y[i + 1] * z[i + 1] for i in range(ncell))
-    Xs = np.linspace(0, pmax / sn, 400001)
-    P = Xs * sn
-    yi = np.interp(P, np.arange(ncell + 1) * pstep, y); zi = np.interp(P, np.arange(ncell + 1) * pstep, z)
-    ref = np.trapezoid(Xs**(index + 2) * np.exp(-Xs**2) * yi * zi, Xs)
-    worst4 = max(worst4, abs(code - ref) / (abs(ref) + 1e-12))
-print("4. per-cell Gauss-Legendre coefficients vs dense integral of the interpolants: %.2e (trapezoid reference)" % worst4)
+com = rule(9, 1., 10); fine = rule(12, 0.5, 16)
+for q in (0.3, 2.5):
+    for index in (0, 3, 8):
+        res = []
+        for X, w in (com, fine):
+            y = chi_grid(1, 1, 1, 0, q, X); z = chi_grid(0, 2, 1, 2, q, X)
+            res.append([np.sum(w * X**(index + 2) * np.exp(-X * X) * y * z)]
+                       + [np.sum(w * X**(index + 2) * np.exp(-0.5 * X * X) * spherical_jn(m, sqrt(2) * r * sqrt(nu) * X) * y) for m, r in ((0, 0.), (2, 3.), (4, 8.))])
+        a, b = np.array(res)
+        worst4 = max(worst4, abs(a[0] - b[0]) / abs(b[0]), np.max(np.abs(a[1:] - b[1:])) / np.max(np.abs(b[1:])))
+print("4. com_fixed rule vs finer rule: %.2e" % worst4)
 
 # 5
 worst5 = 0

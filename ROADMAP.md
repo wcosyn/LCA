@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #124 (#125 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #125 (#126 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -15,7 +15,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
-- **P grid of `obmd` (found in #125):** chi(P) is computed in steps of 0.1 fm^-1 and interpolated linearly in the integral over the c.m. momentum. Error of the files against an independent calculation: up to 1.4e-3 (4He) and 4e-3 (16O) of the maximum of a column, 6e-3 for the small central column with VMC; with a step of 0.025 everything agrees to 4e-4. It falls with the square of the step. `obwd` uses the same grid. Norms, radii and kinetic energy are not affected (analytic). A higher-order interpolation or a finer grid would remove it, but changes the reference results: owner's decision.
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 
 **C. Features**
@@ -24,7 +23,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   2. pp / nn / np split by the type of the measured pair in the three-body part (now `pairs=` selects the triplet: pp = ppp, np = ppn and pnn).
   3. Three-body part of `density_td`.
   4. Selectable central correlation, correlation operators, a and b like the other drivers (now fixed: hard core, all on, 45, 25); output divided by the norm as an option.
-  5. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part.
+  5. Interpolation (found in #126): the relative and c.m. wave functions (`WavefunctionP::wf_*_p`) are interpolated linearly in steps of 0.05 fm^-1 (1-2e-3 of the maximum without correlation function, 1-4e-4 with one; the exact `wf_*_p3` exist), and chi in the three-body part of `density_rel` in steps of 0.1 fm^-1 inside an adaptive integral: use exact values and a fixed rule.
+  6. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part.
 - Python bindings (pybind11 / nanobind) around a driver-independent core API; needs no static state between calls (the thread-safety audit is done, see "Race audit"; `MapWavefunctionP::setA` must still be called serially); pip packaging; `python/lca` wraps `obmd`, `obwd`, `normob_iso`, `rms_calc`, `kinenergy` and `pairs` (the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped).
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
@@ -154,6 +154,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #123 | manual section on the two-body momentum distributions of closed-shell nuclei: closed form of the mean field (4He, 16O, 40Ca), two-body part as a finite sum of Kummer functions, three-body part of 4He as one integral; `manual/checks/twobody_checks.py`; `test_tbmd_shape` also compares the closed forms, new case Ca40 |
 | #124 | `layout=tree` is the default of the drivers and of the Python runner (`layout=legacy` for the old names); the regenerated results of 2026-12-22 are the reference (test references of 12C `obmd` and 4He `obwd` taken from them, `regenerate.py --force` refuses to overwrite them), the old files are an archive; Python: `meta["nu"]` also for tree files |
 | #125 | shape of the one-body momentum distribution checked against an independent calculation for 4He and 16O (every column, hard-core and VMC; `test_obmd_shape`, 40Ca mean field), manual section with the derivation and `manual/checks/onebody_checks.py`; section on the two-body mean field explained step by step with references; the interpolation error of the P grid of `obmd` measured for the first time (item in B) |
+| #126 | `obmd` and `obwd`: chi computed at the nodes of the c.m. integral (one rule in P/sqrt(nu), `integration::com_fixed`) instead of linear interpolation on a P grid of 0.1 fm^-1, and with the fitted correlation functions instead of the `speedy` tables; agreement with the independent calculation of #125 improves from 4e-3 to 1e-8 (files: printed digits); files change by up to 1% of a column maximum; reference results regenerated in `regen_tree_exact` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
