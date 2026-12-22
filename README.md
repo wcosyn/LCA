@@ -239,6 +239,29 @@ Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak
 196Pt, 197Au, 200Hg and 202Hg take as long as 208Pb. A complete set of 35 nuclei took 46 min 42 s (hard core) and 48 min 14 s (VMC), three quarters of it `obwd`; the
 first run took 3 hours for a single nucleus around A = 200, without `obwd`.
 
+### Kinetic energies: comparison with the Wigner paper
+
+Table 2 of Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, lists kinetic energies per nucleon and point radii of 12C, 40Ca and 48Ca. The paper integrates
+the Wigner files over k. The same integration of the regenerated `obwd` files gives the table back; the last column is the operator (`kinenergy`), T in MeV, a = 45, b = 25:
+
+| model | nucleus | paper | new `obwd` files | `kinenergy` |
+|---|---|---|---|---|
+| no correlations | 12C | 16.1 | 16.12 | 16.12 |
+| | 40Ca | 16.5 | 16.53 | 16.53 |
+| | 48Ca p / n | 15.7 / 18.0 | 15.73 / 17.97 | 15.73 / 17.98 |
+| hard core | 12C | 29.7 | 29.71 | 31.51 |
+| | 40Ca | 31.9 | 31.91 | 33.92 |
+| | 48Ca p / n | 32.5 / 31.6 | 32.51 / 31.61 | 34.58 / 33.49 |
+| VMC | 12C | 26.8 | 26.77 | 27.18 |
+| | 40Ca | 28.9 | 28.93 | 29.35 |
+| | 48Ca p / n | 29.5 / 28.7 | 29.49 / 28.77 | 29.95 / 29.13 |
+
+- The three models of the table with fitted oscillator parameters agree as well (12 values, <= 0.1 MeV; 40Ca with VMC 28.0 instead of 27.8, the old files also give 28.0).
+- **Cutoff:** the k grid of `obmd` / `obwd` ends at 4.9 fm^-1. The tail beyond it carries about 6% (hard core) or 1.5% (VMC) of the kinetic energy, so the correlated values
+  of the paper are values up to about 5 fm^-1. For the full T use `kinenergy`, which integrates analytically.
+- The radii of the table are reproduced too (48Ca neutron skin 0.216 fm for the hard core). They come from the Wigner files, so the error fixed in #107 did not affect them.
+- The integral in the footer of the `obmd` files is that of k^2 n(k) (the number of nucleons), a check of the normalisation, not the kinetic energy.
+
 ### First regeneration (2026-12-21, superseded) and comparison with the old reference files
 
 `tools/regenerate/regenerate.py` (4 threads) recomputed norms, radii, kinetic energy and `obmd` of 35 nuclei (4He to 208Pb) and `obwd` of 12C, 40Ca, 48Ca with the
