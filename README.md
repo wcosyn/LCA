@@ -65,7 +65,7 @@ Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
 `qmax` is the upper limit of the q sum in the Moshinsky expansion (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
-Example (with 8 threads: 4He about 0.1 s for `obmd` (0.1 s for `obwd`); 12C about 0.2 s for `obmd`, 0.3 s for `obwd`; 40Ca about 1.3 s for both):
+Example (with 8 threads: 4He about 0.1 s for `obmd` (0.1 s for `obwd`); 12C about 0.2 s for `obmd`, 0.3 s for `obwd`; 40Ca about 0.6 s for `obmd`, 1.1 s for `obwd`):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
@@ -222,5 +222,5 @@ show the same parameters):
 
 Wall times (4 threads, setup + radius + kinetic energy + obmd): up to 20Ne about 1 s, 40Ca 6 s (+ Wigner), 48Ca 1 min, 84Kr 3.6 min, 108Ag-124Xe 8 min, 132Xe / 142Nd 30 min, 184W 1 h,
 196Pt / 197Au / 200Hg 3.0-3.2 h with a peak of 8.1-8.2 GB (the thread-local 3j tables grow with the run). 202Hg was killed by the memory watchdog a few minutes before the end (available memory below 1.5 GB), 208Pb was stopped by hand after 37 minutes of obmd; both are to be rerun. The rows of these files are in thread-completion order (the ordered writers came with #101).
-These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step. #108 does the same for the radii and the kinetic energy (84Kr: 11.7 s to 0.4 s together) and #109 for the pair setup (208Pb: 7 min to 0.03 s). #110 does it for `obwd` (48Ca: 83 s to 5 s; 108Ag 43 s with 2.2 GB).
+These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step. #108 does the same for the radii and the kinetic energy (84Kr: 11.7 s to 0.4 s together) and #109 for the pair setup (208Pb: 7 min to 0.03 s). #110 does it for `obwd` (48Ca: 83 s to 5 s; 108Ag 43 s with 2.2 GB). `obwd` of the heaviest nuclei needs a lot of memory: 208Pb was killed at 9.4 GB before it finished, on a machine with 15 GB. Limit the memory (`ulimit -v <kB>`) when trying such a nucleus.
 The new 200Hg `obmd` files agree with those of the regeneration at the printed digits, apart from the last digit of some numbers and a few entries of the tensor cross-term columns where these nearly vanish (1e-5 of the column maximum).
