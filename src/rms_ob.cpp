@@ -571,17 +571,17 @@ double rms_ob::get_me_corr_both( Pair* pair, void* params )
                                         double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
                                         double alambdaj= get_tensor_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
                                         if( N1 == N2 ) {
-                                            me1_fact-= alambdai* alambdaj* power1 * ( mes1*met2 );
+                                            me1_fact+= alambdai* alambdaj* power1 * ( mes1*met2 );
                                         }
-                                        me2_fact-= alambdai* alambdaj* power2 * ( mes1*met2 );
+                                        me2_fact+= alambdai* alambdaj* power2 * ( mes1*met2 );
                                     }
                                     if(met1_check && mes2_check){
                                         double alambdai= get_tensor_pow( lambdai )/ pow( sqrt(nu), lambdai );
                                         double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
                                         if( N1 == N2 ) {
-                                            me1_fact-= alambdai* alambdaj* power1 * ( met1* mes2 );
+                                            me1_fact+= alambdai* alambdaj* power1 * ( met1* mes2 );
                                         }
-                                        me2_fact-= alambdai* alambdaj* power2 * ( met1*mes2 );
+                                        me2_fact+= alambdai* alambdaj* power2 * ( met1*mes2 );
                                     }
                                 }
                                 me1+=me1_fact*anli*anlj* hiGamma( -rpow1 ) ;
@@ -1089,17 +1089,17 @@ double rms_ob::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, dou
                                 double alambdai= get_spinisospin_pow( lambdai )/ pow( sqrt(nu), lambdai );
                                 double alambdaj= get_tensor_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
                                 if( N1 == N2 ) {
-                                    me1_fact-= alambdai* alambdaj* power1 * ( mes1*met2 );
+                                    me1_fact+= alambdai* alambdaj* power1 * ( mes1*met2 );
                                 }
-                                me2_fact-= alambdai* alambdaj* power2 * ( mes1*met2 );
+                                me2_fact+= alambdai* alambdaj* power2 * ( mes1*met2 );
                             }
                             if(met1_check && mes2_check){
                                 double alambdai= get_tensor_pow( lambdai )/ pow( sqrt(nu), lambdai );
                                 double alambdaj= get_spinisospin_pow( lambdaj )/ pow( sqrt(nu), lambdaj );
                                 if( N1 == N2 ) {
-                                    me1_fact-= alambdai* alambdaj* power1 * ( met1* mes2 );
+                                    me1_fact+= alambdai* alambdaj* power1 * ( met1* mes2 );
                                 }
-                                me2_fact-= alambdai* alambdaj* power2 * ( met1*mes2 );
+                                me2_fact+= alambdai* alambdaj* power2 * ( met1*mes2 );
                             }
                         }
                         me1+=me1_fact*anli*anlj* hiGamma( -rpow1 ) ;

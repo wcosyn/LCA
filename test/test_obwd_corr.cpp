@@ -6,6 +6,8 @@
 //     spin/iso and the three interference columns), with all correlations switched on;
 //   - r^2 moment: <r^2> of W (ratio total / mean field, which cancels most of the truncation of the grid, k < 4.9 fm^-1) agrees
 //     with rms_iso_ob for every channel, with central, tensor, spin-isospin and all correlations on their own.
+//   - r^2 moment of the tensor/spin-isospin interference column on its own against the interference part of rms_iso_ob (it had
+//     the wrong sign in rms_iso_ob and rms_ob, 1e-4 fm in the radius: invisible in the comparison of the totals above).
 // The interference columns are the sensitive part: with the arguments of the radial correlation functions of the c-t, c-s and
 // s-t terms in the wrong order (the convention of wigner_iso_ob_integrand3::get is the opposite of density_iso_ob_integrand3::get)
 // the central/spin-isospin column of 7Li had the proton and neutron channels interchanged (4.5% of that column).
@@ -68,8 +70,8 @@ static double rint(const std::vector<WRow>& w, double k, int c) {
     return s;
 }
 
-// <r^2> of W on the (k,r) grid (trapezoid, measure k^2 r^2), column c
-static double r2moment(const std::vector<WRow>& w, int c) {
+// <r^2> of W on the (k,r) grid (trapezoid, measure k^2 r^2), column c; divided by the integral of the column unless normalised = false
+static double r2moment(const std::vector<WRow>& w, int c, bool normalised = true) {
     std::vector<double> ks, rs;
     for (size_t i = 0; i < w.size(); ++i) {
         if (ks.empty() || std::fabs(ks.back() - w[i][0]) > 1e-9) ks.push_back(w[i][0]);
@@ -84,7 +86,7 @@ static double r2moment(const std::vector<WRow>& w, int c) {
             const double v = w[i * rs.size() + j][c] * wk[i] * ks[i] * ks[i] * wr[j] * rs[j] * rs[j];
             I0 += v; I2 += v * rs[j] * rs[j];
         }
-    return I2 / I0;
+    return normalised ? I2 / I0 : I2;
 }
 
 static std::string fname(const std::string& pre, const std::string& dir, double nu, const std::string& sel, const std::string& flags,
@@ -129,6 +131,14 @@ int main(int argc, char** argv) {
         rms_iso_ob rms(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s);
         rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
         const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
+
+        // correlated r^2 of the tensor/spin-isospin interference alone: (t and s) - (t) - (s)
+        IsoMatrixElement r2_ts;
+        if (all) {
+            rms_iso_ob rts(&nuc, norm_all, 45., 25., true, false, true, true), rt(&nuc, norm_all, 45., 25., true, false, true, false),
+                rs(&nuc, norm_all, 45., 25., true, false, false, true);
+            r2_ts = rts.sum_me_corr(&pr) + (rt.sum_me_corr(&pr) + rs.sum_me_corr(&pr)) * (-1.);
+        }
 
         if (N != Z) {
             // The legacy pair-based rms_ob is independent of both iso operators. It has no R.r cross term (r_p^2 - r_n^2 = 2 R.r
@@ -182,6 +192,13 @@ int main(int argc, char** argv) {
             CHECK_NEAR(wig / code, 1.0, (cf.c ? 3e-3 : 1.5e-3));
 
             if (!all) continue;
+            // tensor/spin-isospin interference relative to the mean field (column 10 is divided by the norm, column 2 is not);
+            // about 1e-5 ... 2e-4 of the mean field; zero for the pp pairs of 7Li
+            const double ts_code = r2_ts.getValue(ch) / ra.getValue(ch);
+            const double ts_wig = r2moment(wg, 10, false) * norm_all.getValue(ch) / r2moment(wg, 2, false);
+            CHECK_NEAR(ts_wig, ts_code, 0.03 * std::fabs(ts_code) + 1e-7);
+            if (ch >= 2) CHECK(std::fabs(ts_code) > 1e-5); // the check above must not be empty
+            std::cout << "[test] " << which << " " << chname[ch] << " tensor/spin-isospin r2 / mean field: Wigner " << ts_wig << " rms_iso_ob " << ts_code << std::endl;
             std::vector<NRow> ob;
             CHECK(load(fname("dens_iso_ob5", out, nu, sel[ch], cf.flags, which, ".-1-1-1-1", suf[ch]), nullptr, &ob));
             if (ob.empty()) continue;

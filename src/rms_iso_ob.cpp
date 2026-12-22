@@ -628,12 +628,12 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
                             }
                             if( spinisospin && tensor ) {
                                 if(mes1_check && met2_check){
-                                    if( N1 == N2 ) me1_fact-= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
-                                    me2_fact-= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow2) * ( mes1*met2 );
+                                    if( N1 == N2 ) me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
+                                    me2_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow2) * ( mes1*met2 );
                                 }
                                 if(met1_check && mes2_check){
-                                    if( N1 == N2 ) me1_fact-= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
-                                    me2_fact-= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow2) * ( met1*mes2 );
+                                    if( N1 == N2 ) me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
+                                    me2_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow2) * ( met1*mes2 );
                                 }
                             }
                             me1+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;
@@ -733,10 +733,10 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
                                 }
                                 if( spinisospin && tensor ) {
                                     if(mes1_check && met2_check){
-                                        me1_fact-= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
+                                        me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
                                     }
                                     if(met1_check && mes2_check){
-                                        me1_fact-= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
+                                        me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
                                     }
                                 }
                                 me_r+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;
