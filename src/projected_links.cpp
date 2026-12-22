@@ -331,23 +331,23 @@ ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
     }
 }
 
-std::vector<OrbitalTable::Multipole> OrbitalTable::multipoles( int LA, int LB, int qmax, bool resolve_q )
+std::vector<OrbitalTable::Multipole> OrbitalTable::multipoles( int LA, int LB, const MultipoleRange& range )
 {
     std::vector<Multipole> list;
-    for( int lb= std::max( 0, LA-qmax ); lb <= LA+qmax; lb++ ) {
-        for( int la= std::max( 0, LB-qmax ); la <= LB+qmax; la++ ) {
+    for( int lb= std::max( 0, LA-range.max ); lb <= LA+range.max; lb++ ) {
+        for( int la= std::max( 0, LB-range.max ); la <= LB+range.max; la++ ) {
             if( (LA-LB+lb-la) & 1 ) {
                 continue; // i^a[1+(-1)^a] vanishes for odd a
             }
-            int qlow = std::max( std::abs( LA-lb ), std::abs( LB-la ) );
-            const int qhigh = std::min( std::min( LA+lb, LB+la ), qmax );
+            int qlow = std::max( std::max( std::abs( LA-lb ), std::abs( LB-la ) ), range.min );
+            const int qhigh = std::min( std::min( LA+lb, LB+la ), range.max );
             if( (LA+lb+qlow) & 1 ) {
                 qlow++; // the 3j symbols with zero projections vanish
             }
             if( qlow > qhigh ) {
                 continue;
             }
-            if( !resolve_q ) {
+            if( !range.resolve ) {
                 list.push_back( { lb, la, -1 } );
                 continue;
             }
@@ -359,14 +359,14 @@ std::vector<OrbitalTable::Multipole> OrbitalTable::multipoles( int LA, int LB, i
     return list;
 }
 
-OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool resolve_q )
+OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, const MultipoleRange& range )
     : Lmin( std::max( std::abs( lpA-LA ), std::abs( lpB-LB ) ) ), Lmax( std::min( lpA+LA, lpB+LB ) ), entries( 0 )
 {
     if( Lmin > Lmax ) {
         return;
     }
     threej::Table& t3 = threej::local();
-    const std::vector<Multipole> list = multipoles( LA, LB, qmax, resolve_q );
+    const std::vector<Multipole> list = multipoles( LA, LB, range );
     for( size_t i= 0; i < list.size(); i++ ) {
         const int lb = list[i].lb, la = list[i].la;
         if( (lpB+lb+lpA+la) & 1 ) {
@@ -400,8 +400,8 @@ OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool res
     const double hats = sqrt( (2.*LA+1.)*(2.*LB+1.)*(2.*lpA+1.)*(2.*lpB+1.) );
     for( const Block& block : block_list ) {
         const int lb = list[block.index].lb, la = list[block.index].la, only = list[block.index].q;
-        const int qlow = only < 0? std::max( std::abs( LA-lb ), std::abs( LB-la ) ) : only;
-        const int qhigh = only < 0? std::min( std::min( LA+lb, LB+la ), qmax ) : only;
+        const int qlow = only < 0? std::max( std::max( std::abs( LA-lb ), std::abs( LB-la ) ), range.min ) : only;
+        const int qhigh = only < 0? std::min( std::min( LA+lb, LB+la ), range.max ) : only;
         const double phase = ((LA-LB+lb-la) & 2)? -2. : 2.; // see density_iso_ob3::get_me12_factor
         std::vector<double> zero( block.nk );
         for( int i= 0; i < block.nk; i++ ) {
@@ -442,7 +442,7 @@ OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool res
     }
 }
 
-void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_q, const Correlators& on, const Selection& selection, const StrengthSink& sink )
+void project_strengths( const ProjectedLinks& projected, const MultipoleRange& range, const Correlators& on, const Selection& selection, const StrengthSink& sink )
 {
     typedef ProjectedLinks::State State;
     const std::vector<State>& states = projected.states();
@@ -512,7 +512,7 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t i= 0; i < table_list.size(); i++ ) {
             const OrbitalKey& key = table_list[i]->first;
-            table_list[i]->second = std::make_unique<OrbitalTable>( key[0], key[1], key[2], key[3], qmax, resolve_q );
+            table_list[i]->second = std::make_unique<OrbitalTable>( key[0], key[1], key[2], key[3], range );
         }
 
         #pragma omp parallel
@@ -525,8 +525,8 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
                 const ProjectedLinks::Link& link = *todo[ip];
                 const State& a = states[link.a];
                 const State& b = states[link.b];
-                const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, qmax, resolve_q );
-                const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
+                const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, range );
+                const int nk = std::min( b.l+2+a.L+range.max, a.l+2+b.L+range.max )/2+1; // index k/2: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
                 for( auto& part : w ) {
                     part.assign( multipoles.size()*nk, IsoMatrixElement() );
                 }

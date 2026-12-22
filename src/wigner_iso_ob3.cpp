@@ -93,61 +93,71 @@ std::vector<double> wigner_iso_ob3::standard_r( int A )
     return r;
 }
 
+int wigner_iso_ob3::automatic_slice( size_t links )
+{
+    // Every slice computes the chi integrals again, which dominates for light nuclei; the strengths of one multipole grow with the number of links
+    return 1 + (int)( 12000/std::max<size_t>( links, 1 ) );
+}
+
 lca::ObDistribution wigner_iso_ob3::compute( const std::vector<double>& momenta, const std::vector<double>& positions, int nA, int lA, int nB, int lB )
 {
     lca::ObDistribution result( momenta, positions );
-    /*
-     * The initialization phase sums over all pairs. The integrals are not calculated here: their quantum numbers and prefactors are
-     * stored in the wigner_iso_ob_integrand3 objects.
-     * The sums over the angular momentum projections of the pairs are done first (fill_projected()); fill_direct() is the term by term
-     * sum with the sum_me_.. functions of operator_virtual_iso_ob.
-     */
-    lca::logger::debug() << "[Wigner_ob] start initialization" << endl;
-    wigner_iso_ob_integrand3 icc( A, nu);
-    wigner_iso_ob_integrand3 itt( A, nu);
-    wigner_iso_ob_integrand3 iss( A, nu);
-    wigner_iso_ob_integrand3 ict( A, nu);
-    wigner_iso_ob_integrand3 ics( A, nu);
-    wigner_iso_ob_integrand3 ist( A, nu);
-    wigner_iso_ob_integrand3 i0( A, nu);
-    wigner_iso_ob_integrand3 ic( A, nu);
-    wigner_iso_ob_integrand3 it( A, nu);
-    wigner_iso_ob_integrand3 is( A, nu);
-    wigner_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
-
-    fill_projected( dop );
-    lca::logger::debug() << "[Wigner_ob] initialization done ... " << endl; lca::logger::debug().flush();
-
-    // All the to-be-calculated integrals and their prefactors are known: do the integrations for all momenta
     const int nk = result.k.size(), nr = result.r.size();
-    #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
-    for( int ik= 0; ik < nk; ik++ ) {
-        const double k= result.k[ik];
-        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, lca::no_correlation, nu );
-        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, options::is_hard(central_type)? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu );
-        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, lca::tensor_fit, nu );
-        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, lca::spinisospin_fit, nu );
+    // sums over the multipoles, without the norm and the factors in front, for every k and r
+    struct Sums {
+        IsoMatrixElement mf, c, t, s, ct, cs, st;
+    };
+    std::vector<Sums> sums( nk*nr );
 
-        for( int ir= 0; ir < nr; ir++ ) {
-            const double r= result.r[ir];
-            // factor 1/(A-1) because a one-body operator is calculated as 2-body (operator_virtual_iso_ob::sum_me_coefs, which has it, is not
-            // used here); the other factors are the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) + the normalisation
-            // supplied with the object (denominator matrix element)
-            const IsoMatrixElement mf= i0.get( r, cf0, cf0 )/norm*(32./M_PI/M_PI/(A-1));
-            const IsoMatrixElement mf_unnorm= mf*norm; // the files have the mean field without the norm of the correlated state
+    /*
+     * The multipoles q are done in ranges: q is the order of the Bessel function with r, the same on both sides, so the distribution is a sum of
+     * independent terms, and only the strengths of one range have to be in memory.
+     */
+    const int width = slice_width > 0? slice_width : automatic_slice( nucleus->projected_links().links().size() );
+    for( int qmin= 0; qmin <= qmax; qmin+= width ) {
+        /*
+         * The initialization phase sums over all pairs. The integrals are not calculated here: their quantum numbers and prefactors are
+         * stored in the wigner_iso_ob_integrand3 objects.
+         * The sums over the angular momentum projections of the pairs are done first (fill_projected()); fill_direct() is the term by term
+         * sum with the sum_me_.. functions of operator_virtual_iso_ob.
+         */
+        wigner_iso_ob_integrand3 icc( A, nu), itt( A, nu), iss( A, nu), ict( A, nu), ics( A, nu), ist( A, nu), i0( A, nu), ic( A, nu), it( A, nu), is( A, nu);
+        wigner_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
+        const int qhigh = std::min( qmin+width-1, qmax );
+        fill_projected( dop, qmin, qhigh );
+        lca::logger::debug() << "[Wigner_ob] multipoles " << qmin << " to " << qhigh << ": initialization done" << endl;
 
-            IsoMatrixElement corr_c=  ic.get( r, cfc, cf0 ) + icc.get( r, cfc, cfc );
-            IsoMatrixElement corr_t=  it.get( r, cft, cf0 ) + itt.get( r, cft, cft );
-            IsoMatrixElement corr_s= is.get( r, cfs, cf0 )  + iss.get( r, cfs, cfs );
-            IsoMatrixElement corr_ct= ( ict.get( r, cfc, cft ));
-            IsoMatrixElement corr_cs= ( ics.get( r, cfc, cfs ));
-            IsoMatrixElement corr_st= ( ist.get( r, cfs, cft ));
-
-            const IsoMatrixElement corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(32./M_PI/M_PI);
-
-            result.store( ik*nr+ir, mf_unnorm, corr, mf+corr, { corr_c/norm, corr_t/norm, corr_s/norm, corr_ct/norm, corr_cs/norm, corr_st/norm }, 32./M_PI/M_PI );
+        // All the to-be-calculated integrals and their prefactors are known: do the integrations for all momenta
+        #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
+        for( int ik= 0; ik < nk; ik++ ) {
+            const double k= result.k[ik];
+            density_ob_integrand_cf cf0( A, k, lca::no_correlation, nu );
+            density_ob_integrand_cf cfc( A, k, options::is_hard(central_type)? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu );
+            density_ob_integrand_cf cft( A, k, lca::tensor_fit, nu );
+            density_ob_integrand_cf cfs( A, k, lca::spinisospin_fit, nu );
+            for( int ir= 0; ir < nr; ir++ ) {
+                const double r= result.r[ir];
+                Sums& sum = sums[ik*nr+ir];
+                sum.mf+= i0.get( r, cf0, cf0 );
+                sum.c+= ic.get( r, cfc, cf0 ) + icc.get( r, cfc, cfc );
+                sum.t+= it.get( r, cft, cf0 ) + itt.get( r, cft, cft );
+                sum.s+= is.get( r, cfs, cf0 ) + iss.get( r, cfs, cfs );
+                sum.ct+= ict.get( r, cfc, cft );
+                sum.cs+= ics.get( r, cfc, cfs );
+                sum.st+= ist.get( r, cfs, cft );
+            }
         }
-        lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+    }
+
+    for( int point= 0; point < nk*nr; point++ ) {
+        const Sums& x = sums[point];
+        // factor 1/(A-1) because a one-body operator is calculated as 2-body (operator_virtual_iso_ob::sum_me_coefs, which has it, is not
+        // used here); the other factors are the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) + the normalisation
+        // supplied with the object (denominator matrix element)
+        const IsoMatrixElement mf= x.mf/norm*(32./M_PI/M_PI/(A-1));
+        const IsoMatrixElement mf_unnorm= mf*norm; // the files have the mean field without the norm of the correlated state
+        const IsoMatrixElement corr= (x.c+ x.t+ x.s+ x.ct+ x.cs+ x.st)/norm*(32./M_PI/M_PI);
+        result.store( point, mf_unnorm, corr, mf+corr, { x.c/norm, x.t/norm, x.s/norm, x.ct/norm, x.cs/norm, x.st/norm }, 32./M_PI/M_PI );
     }
     return result;
 }
@@ -239,12 +249,12 @@ void wigner_iso_ob3::fill_direct( wigner_ob_params& dop )
     sum_me_corr( dop );
 }
 
-void wigner_iso_ob3::fill_projected( wigner_ob_params& dop )
+void wigner_iso_ob3::fill_projected( wigner_ob_params& dop, int qlow, int qhigh )
 {
     // in the order of lca::Term
     wigner_iso_ob_integrand3* const tables[] = { dop.i0, dop.ic, dop.it, dop.is, dop.icc, dop.ict, dop.itt, dop.iss, dop.ics, dop.ist };
     typedef lca::ProjectedLinks::State State;
-    lca::project_strengths( nucleus->projected_links(), qmax, true, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
+    lca::project_strengths( nucleus->projected_links(), { qlow, qhigh, true }, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
         [&]( lca::Term term, const State& a, const State& b, int lb, int la, int k, int q, const IsoMatrixElement& val ) {
             tables[(int)term]->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, lb, la, k, q, val );
         } );

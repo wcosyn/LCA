@@ -9,7 +9,7 @@
  *
  * Tree layout (`layout=tree`, default): one directory per run, named by the settings, and readable file names for the channels
  * @code
- * <outdir>/<name>/<tag>/obmd.<channel>.dat        e.g. He4/hardcore_all_a45_b25_q10/obmd.np_p.dat
+ * <outdir>/<name>/<tag>/obmd.<channel>.dat        e.g. He4/hardcore_all_a45_b25_q18/obmd.np_p.dat
  * <outdir>/<name>/<tag>/obwd.<channel>.dat
  * <outdir>/<name>/<tag>/obmd.provenance.json      (obwd.provenance.json)
  * @endcode

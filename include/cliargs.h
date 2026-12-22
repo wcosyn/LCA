@@ -161,7 +161,7 @@ inline options::Correlations parse_correlations(const std::string& s, const std:
  * @brief Optional run parameters shared by obmd/obwd.
  *
  * Given either as the legacy positional pair `a b`, or as key=value options a=, b=, qmax=, correlations=
- * (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV), qmax=10, correlations=all.
+ * (any order). Defaults: a=45, b=25 (hbar omega = a A^-1/3 - b A^-2/3 MeV), qmax=18, correlations=all.
  */
 using RunOptions = options::Settings; ///< the parsed run parameters are an options::Settings (central is set by the driver from its own argument)
 /**

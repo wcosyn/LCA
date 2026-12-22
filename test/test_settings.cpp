@@ -31,7 +31,7 @@ int main() {
     using namespace options;
     // tag and nu
     Settings s;
-    CHECK(s.tag() == "hardcore_all_a45_b25_q10");
+    CHECK(s.tag() == "hardcore_all_a45_b25_q18");
     s.central = Central::VMC; s.corr = Correlations(true, true, false); s.qmax = 6; s.a = 41.5;
     CHECK(s.tag() == "vmc_ct_a41.5_b25_q6");
     s.corr = Correlations(true, false, false);
@@ -40,7 +40,7 @@ int main() {
     Settings d;
     const double hw = 45. * std::pow(4., -1. / 3.) - 25. * std::pow(4., -2. / 3.);
     CHECK_NEAR(d.nu(4), 938. * hw / 197.327 / 197.327, 1e-14);
-    CHECK(d.hard() && d.qmax == 10 && d.corr.central && d.corr.tensor && d.corr.spinisospin);
+    CHECK(d.hard() && d.qmax == 18 && d.corr.central && d.corr.tensor && d.corr.spinisospin);
 
     const int nuclei[2][2] = {{4, 2}, {9, 4}};
     for (int in = 0; in < 2; in++) {

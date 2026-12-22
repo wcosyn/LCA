@@ -142,7 +142,7 @@ def regenerate(*extra):
 for extra, tag, suffix in (([], "hardcore", ""), (["--central", "vmc"], "vmc", "_vmc")):
     p = regenerate(*extra)
     check(p.returncode == 0 and "ok 1" in p.stdout, "batch run %s: %s" % (tag, p.stdout[-300:]))
-    d = os.path.join(batch, "He4", tag + "_all_a45_b25_q10")
+    d = os.path.join(batch, "He4", tag + "_all_a45_b25_q18")
     check(all(os.path.exists(os.path.join(d, f)) for f in ("radius.dat", "kinenergy.dat", "obmd.all.dat")), "batch output of " + tag)
     check(os.path.exists(os.path.join(batch, "timing%s.tsv" % suffix)) and os.path.exists(os.path.join(batch, "logs" + suffix, "He4.obmd.done")), "batch logs of " + tag)
     check("skipped 1" in regenerate(*extra).stdout, "rerun of %s skips finished steps" % tag)

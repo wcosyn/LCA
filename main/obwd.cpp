@@ -18,7 +18,7 @@
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
-    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        ./<name>/<settings>/obwd.<channel>.dat; layout=legacy: the old names ./wigner_iso_ob2.*, see include/output_layout.h)";

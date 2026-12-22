@@ -13,7 +13,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
         "       (all isospin channels are computed in one run; the arguments `p|n|all iso` have no effect and are kept so that existing scripts work;\n"
         "        hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
         "        two numbers `a b` are accepted instead of the key=value options; run from a directory such that ../data/mosh resolves;\n"

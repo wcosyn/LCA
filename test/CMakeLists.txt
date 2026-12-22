@@ -65,6 +65,11 @@ add_executable(test_norm_tb test_norm_tb.cpp)
 target_link_libraries(test_norm_tb ${LIBS} nmd)
 target_compile_definitions(test_norm_tb PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
 add_test(NAME test_norm_tb COMMAND test_norm_tb)
+# mean-field momentum distribution of heavy nuclei vs the closed form (default qmax large enough)
+add_executable(test_heavy_mean_field test_heavy_mean_field.cpp)
+target_link_libraries(test_heavy_mean_field ${LIBS} nmd)
+target_compile_definitions(test_heavy_mean_field PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_heavy_mean_field COMMAND test_heavy_mean_field)
 
 # tbmd_rel (two-body relative momentum distribution): normalisation of mf / 2b / 3b parts
 add_executable(test_tbmd_rel test_tbmd_rel.cpp)
