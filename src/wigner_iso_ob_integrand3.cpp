@@ -206,7 +206,7 @@ void wigner_iso_ob_integrand3::evaluate( const std::vector<Radial>& list, double
     }
 }
 
-IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doicB, density_ob_integrand_cf& doicA)
+IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB)
 {
     merge();
     const double r_dimless= r*sqrt(nu);

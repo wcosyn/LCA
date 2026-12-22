@@ -102,7 +102,7 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
         *(files[i]) << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
         *(files[i]) << "# qmax = " << qmax << endl;
         *(files[i]) << "# nAlA = " << nA << lA << endl;
-        *(files[i]) << "# nBlB = " << nA << lA << endl;
+        *(files[i]) << "# nBlB = " << nB << lB << endl;
         *(files[i]) << "# A = " << nucleus->getA();
         *(files[i]) << "  Z = " << nucleus->getZ();
         *(files[i]) << "# central = " << bcentral;
