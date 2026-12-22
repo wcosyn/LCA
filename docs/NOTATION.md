@@ -15,14 +15,17 @@ thesis Eq. D.37 in `parts/onebody_momdistr.tex`: number 49 in `manual_reorg.tex`
 | 2 | multipole of the c.m. momentum in chi of A; couples with L_B to q | k | K | l_a | A | `la` (`k1` in `doi3_struct`) | **l_a**, `la` |
 | 3 | multipole of the one-body momentum | l_1 | k | k | k | `k` | **k** |
 | 4 | coupling of (L_A, l_b) and (L_B, l_a); in the Wigner distribution also the order of the Bessel functions of r | q | J | q | C | `q` | **q** |
-| 5 | relative orbital momentum after the correlation operator | l_p, l_q' | l_p, l_q' | k_A, k_B | l_p, l_q' | `kA`, `kB`; `k` in the terms of norm, rms, kinetic energy that are diagonal in T | **k_A, k_B** |
+| 5 | relative orbital momentum after the correlation operator | l_p, l_q' | l_p, l_q' | k_A, k_B | l_p, l_q' | `kA`, `kB`; `k` in the terms of norm, rms, kinetic energy that are diagonal in T | **l'_A, l'_B**, `lpA`, `lpB`; l', `lp` where bra and ket have the same one |
 | 6 | total angular momentum j + L | - | - | calligraphic J; J in the shell-pair part | - | `J` | **J** (after 4 is q everywhere) |
 | 7 | projection of S | m_S | m_S | M_S | m_S, M_S | `MS` | **M_S** |
 
 Remarks:
 - The code name `l` (1) is also the relative orbital momentum (`State::l`, `getl()`), and it belongs to B while its name does not say so.
-- `kA` (5) and `k` (3) are different kinds of quantities with the same letter; so are `la` (2) and `lA` (relative orbital momentum of A). Capital A, B = pair state, small a, b = multipole.
-- In `rms_iso_ob` and `kinenergy_iso_ob` the sum over the intermediate state is called `k`; it is `kA` = `kB` there, not (3).
+- `kA` (5) and `k` (3) are different kinds of quantities with the same letter, and occur in the same 3j symbols, (k_B l_b k) and (k_A l_a k). With the proposal these are
+  (l'_B l_b k) and (l'_A l_a k): the prime means "after the correlation operator" (the tensor operator takes l_A to l'_A), and k is only the multipole (3). The prime is
+  free for this because bra and ket get the subscripts A, B (8).
+- `la` (2) and `lA` (relative orbital momentum of A) differ only in the case of the subscript: capital A, B = pair state, small a, b = multipole.
+- In `rms_iso_ob` and `kinenergy_iso_ob` the sum over the intermediate state is called `k`; it is l'_A = l'_B there, not (3).
 - `get_central_me`, `get_tensor_me`, `get_spinisospin_me( la, l, ... )` and `RecMosh` use `la` for an orbital momentum that is not (2), and `get_tensor_me` uses `J` for j.
 
 ## 2. Pair states
@@ -76,21 +79,21 @@ Remarks:
 
 Fixed (comments and text only):
 - `get_me12_factor` and `OrbitalTable`: the phase factor is i^a [1 + (-1)^a], not [1 - (-1)^a] (three headers, `projected_links.h`, `new_wigner.tex`). The code was right.
-- `density_*_integrand3.h`, `wigner_iso_ob_integrand3.h`: the arguments `lA`, `lB` were described as l_p, l_q' of the master formula. They are l and l', the
+- `density_*_integrand3.h`, `wigner_iso_ob_integrand3.h`: the arguments `lA`, `lB` were described as l_p, l_q' of the master formula. They are l and l' of that formula (l_A and l_B here), the
   orbital momenta of R_nl in chi, which the correlation operators do not change. The code was right.
 - `OrbitalTable::Multipole`: "on the side of A / B" was the opposite of `new_msum.tex`. Now said which chi and which L they belong to.
 
 Open:
 - Equation numbers in the comments ("Eq. 55", "Eq. 56", "Eq. 66", "Sec. 9", "Sec. 10.1") are those of the old `manual.tex`. In `manual_reorg.tex` they are 48, 49, 59, 6 and
   7.1, and its Eq. 56 is another formula. Replace by labels; the master formula needs a label of its own (`eq:ob_mat_el` is in an unnumbered equation).
-- `matrixelements_bis_code.tex` writes R_{n l_p} in the "alternative approach" and lists l_p, l_q' as parameters of the integrand: should be l, l'.
+- `matrixelements_bis_code.tex` writes R_{n l_p} in the "alternative approach" and lists l_p, l_q' as parameters of the integrand: should be l, l' (l_A, l_B in the names of this list).
 - The header line `# nBlB` of `obmd` and `obwd` files prints nA, lA (`density_iso_ob3`, `wigner_iso_ob3`, legacy `density_ob3`). Without a selection both are -1-1, so
   no existing file of the drivers is wrong.
 
 ## 7. Work
 
 Rename in this order, each step a pull request with unchanged output (`ctest`, `test_projected_links`, printed digits of `obmd` / `obwd`):
-1. code: `l` -> `lb` in `density_iso_ob3`, `wigner_iso_ob3`, their integrand classes and `projected_links`; `q` -> `p`, `l` -> `la` or `lb` in the callers of `density_ob_integrand_cf`; `k` -> `kA` in the T-diagonal terms (5); labels instead of equation numbers;
+1. code: `l` -> `lb` in `density_iso_ob3`, `wigner_iso_ob3`, their integrand classes and `projected_links`; `q` -> `p`, `l` -> `la` or `lb` in the callers of `density_ob_integrand_cf`; `kA`, `kB` -> `lpA`, `lpB`, and `k` -> `lp` in the T-diagonal terms of norm, rms and kinetic energy (5); labels instead of equation numbers;
 2. code: `1`, `2` -> `A`, `B` for bra and ket in the iso classes (8); `nu1`, `nu2` -> `a`, `b` (27);
 3. manual: sections 1 to 4 of this list, together with the rewrite. The derivation keeps its steps, only the names change; the comparison with thesis Eq. D.37 needs one line with the names of the thesis.
 
