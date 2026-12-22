@@ -1,0 +1,96 @@
+\section{One-body momentum distribution of closed-shell nuclei}
+\label{sec:onebody_closed}
+The one-body analogue of Sec.~\ref{sec:twobody_closed}, for the same nuclei. It is an independent check of \texttt{obmd}: no coupled pair states, Moshinsky brackets or $3j$ symbols. In short:
+\begin{itemize}
+\item mean field: a polynomial times a Gaussian;
+\item correlated part: one integral over the relative momentum of the correlated pair (and an elementary one over an angle) of a Gaussian, a polynomial and the functions $\chi$ of Eq.~\eqref{eq:tbc_kummer}. For $^4$He it is a folding with a Gaussian; for $^{16}$O the angle between relative and c.m.\ momentum enters.
+\end{itemize}
+$n(p)$ is integrated over the direction of $\vec{p}$ and normalised to $\int p^2\mathrm{d}p\,n(p)=A$ in the mean field, as in the output files.
+
+\subsection{Mean field}
+The diagonal of the density matrix of Sec.~\ref{ssec:tbc_mf}, times 4 for spin and isospin and $4\pi$ for the direction, with $y=p^2/\nu$:
+\begin{align}\label{eq:obc_mf}
+n^{\mathrm{mf}}(p)=\frac{16}{\sqrt\pi\,\nu^{3/2}}\,e^{-y}F(y)\, ,\qquad F=1\ (^4\mathrm{He})\, ,\quad 1+2y\ (^{16}\mathrm{O})\, ,\quad\tfrac52+2y^2\ (^{40}\mathrm{Ca})\, .
+\end{align}
+
+\subsection{From pairs to one nucleon}
+In the LCA the correlated part is a sum over pairs, $\hat{l}^\dagger[n(1)+n(2)]\hat{l}$ minus the same without correlation. Let $\vec{\kappa}=(\vec{p}_1-\vec{p}_2)/\sqrt2$ and $\vec{K}=(\vec{p}_1+\vec{p}_2)/\sqrt2$ be the oscillator momenta of the pair and $W(\vec\kappa,\vec{K})$ the distribution of all pairs in them. Then $\vec{p}_1=(\vec{K}+\vec\kappa)/\sqrt2$, and both nucleons give the same, so
+\begin{align}\label{eq:obc_fold}
+n(p)=4\pi\cdot2\cdot2^{3/2}\int\mathrm{d}^3\kappa\;W\big(\vec\kappa,\,\vec{K}=\sqrt2\,\vec{p}-\vec\kappa\big)\, .
+\end{align}
+With the uncorrelated $W$ this gives $(A-1)\,n^{\mathrm{mf}}$, since every nucleon is in $A-1$ pairs.
+
+\subsection{$^4$He}
+All pairs are $0s;0s$. The c.m.\ function is the Gaussian $(\pi\nu)^{-3/2}e^{-K^2/\nu}$ and the relative part is the brace of Eq.~\eqref{eq:tbc_he4corr}, called $\Delta(\kappa)$ after subtracting the mean field. The angular integral in Eq.~\eqref{eq:obc_fold} is elementary:
+\begin{align}\label{eq:obc_he4}
+n^{\mathrm{corr}}(p)=2\int_0^\infty\mathrm{d}\kappa\,\kappa^2\,\Delta(\kappa)\,\frac{4\pi}{(2\pi\sigma^2)^{3/2}}\,e^{-(p^2+\kappa^2/2)/2\sigma^2}\,\frac{\sinh z}z\, ,\qquad\sigma^2=\frac\nu4\, ,\quad z=\frac{p\,\kappa}{\sqrt2\,\sigma^2}\, .
+\end{align}
+A nucleon of a correlated pair with large relative momentum $\kappa$ has $p\approx\kappa/\sqrt2$, i.e.\ $p\approx k$ of the pair, smeared by the c.m.\ motion.
+
+\subsection{$^{16}$O: the pair states}
+Now the relative and c.m.\ motion are correlated through the angle between $\vec\kappa$ and $\vec{K}$, and pair states with different $(nl;NL)$ interfere if $l$ has the same parity ($0s;0d$ with $0d;0s$, \dots). Cartesian states avoid all coupling. With the creation operators of Sec.~\ref{sec:twobody_closed}, $a_{1i}=(A_i+a_i)/\sqrt2$, $a_{2i}=(A_i-a_i)/\sqrt2$, the pairs of $0s$, $0p$ orbitals are, sorted by the parity of the relative motion,
+\begin{align}
+\text{even } l:&\quad\ket0\, ,\quad A_i\ket0\, ,\quad\tfrac12(A_iA_j-a_ia_j)\ket0\, ;\label{eq:obc_even}\\
+\text{odd } l:&\quad a_i\ket0\, ,\quad\tfrac12(a_iA_j-A_ia_j)\ket0\, ,\qquad i,j=x,y,z\, .\label{eq:obc_odd}
+\end{align}
+The sum over $i,j$ runs over all values; the states are not normalised or orthogonal, but the sum of their projectors is right: $1+3+6=10$ even and $3+3=6$ odd spatial states. Each is combined with the $(2S+1)(2T+1)$ spin-isospin states with $l+S+T$ odd.
+
+In coordinate space $a_i\ket0=\sqrt{2\nu}\,r_i\ket0$ and $a_ia_j\ket0=(2\nu r_ir_j-\delta_{ij})\ket0$; for the c.m.\ in momentum space $A_i\ket0=-i\sqrt{2/\nu}\,K_i\ket0$ and $A_iA_j\ket0=-(2K_iK_j/\nu-\delta_{ij})\ket0$. The correlation functions multiply the relative part, whose Fourier transform is then taken. Write, for a function $g(r)$,
+\begin{align}
+\mathcal{H}_l[g](\kappa)=\sqrt{\frac2\pi}\int_0^\infty\mathrm{d}r\,r^2g(r)\,j_l(\kappa r)\, ,\qquad\phi(r)=\Big(\frac\nu\pi\Big)^{3/4}e^{-\nu r^2/2}\, ,\qquad\zeta=2\nu r^2\, .
+\end{align}
+These are the $\chi$ of Eq.~\eqref{eq:tbc_chi} up to factors and linear combinations.
+
+\subsection{$^{16}$O: distribution of the pairs}
+Squaring and summing over $i,j$ and the spin projections gives, for every kind of pair,
+\begin{align}\label{eq:obc_W}
+W=(\pi\nu)^{-3/2}e^{-K^2/\nu}\big[w_0+w_1t+w_2t^2+w_3\,t\cos^2\gamma\big]\, ,\qquad t=\frac{2K^2}\nu\, ,\quad\gamma=\angle(\vec\kappa,\vec{K})\, ,
+\end{align}
+with coefficients that depend on $\kappa$ only.
+
+\subsubsection*{Central and spin-isospin correlation}
+These act as a function $f$, $f=1-g_c+(4S-3)(4T-3)f_{\sigma\tau}$. With $S_0=\mathcal{H}_0[f\phi]$, $J_0=\mathcal{H}_0[(\frac\zeta3-1)f\phi]$, $J_2=\mathcal{H}_2[\zeta f\phi]$ and $S_1=\mathcal{H}_1[\sqrt\zeta f\phi]$:
+\begin{center}
+\begin{tabular}{lllll}
+& $w_0$ & $w_1$ & $w_2$ & $w_3$\\ \hline
+even $l$, $W^+_f$ & $S_0^2+\frac34(S_0-J_0)^2+\frac16J_2^2$ & $S_0(\frac12S_0+\frac12J_0+\frac16J_2)$ & $\frac14S_0^2$ & $-\frac12S_0J_2$\\
+odd $l$, $W^-_f$ & $S_1^2$ & $\frac12S_1^2$ & 0 & $-\frac12S_1^2$
+\end{tabular}
+\end{center}
+Example: the transform of $(\zeta\hat{r}_i\hat{r}_j-\delta_{ij})f\phi$ is $\delta_{ij}J_0-(\hat\kappa_i\hat\kappa_j-\frac13\delta_{ij})J_2$, and the last state of Eq.~\eqref{eq:obc_even} gives $\frac14\sum_{ij}\big[(\frac{2K_iK_j}\nu-\delta_{ij})S_0+\delta_{ij}J_0-(\hat\kappa_i\hat\kappa_j-\frac13\delta_{ij})J_2\big]^2$.
+
+\subsubsection*{Tensor correlation}
+On $S=1$, $S_{12}=6\sum_{ab}S_aS_bQ_{ab}(\hat{r})$ with $Q_{ab}(\hat{r})=\hat{r}_a\hat{r}_b-\frac13\delta_{ab}$. The spin trace of one $S_{12}$ is zero, so there is no interference with the other operators. The trace of two is
+\begin{align}
+\mathrm{Tr}\,S_{12}(\hat{r})S_{12}(\hat{r}')=36\sum_{ab}Q_{ab}(\hat{r})Q_{ab}(\hat{r}')=24\,P_2(\hat{r}\cdot\hat{r}')\, ,
+\end{align}
+so the tensor operator acts like the function $6f_{t\tau}Q_{ab}$, squared and summed over $a,b$; this includes the three spin states. Products of $Q_{ab}$ with $\hat{r}_i$ or $\hat{r}_i\hat{r}_j$ are expanded in Legendre polynomials ($P_2P_1=\frac25P_1+\frac35P_3$, $P_2^2=\frac15+\frac27P_2+\frac{18}{35}P_4$); a component $l$ is transformed with $(-i)^lj_l$. With $g=f_{t\tau}\phi$, even $l$:
+\begin{align*}
+&U=\mathcal{H}_2[g]\, ,\quad V=\mathcal{H}_2[(\tfrac\zeta3-1)g]\, ,\quad G_l=\mathcal{H}_l[\zeta g]\, ,\quad B=\tfrac15G_0-\tfrac27G_2+\tfrac{18}{35}G_4\, ,\\
+&w_0=36\Big[\tfrac23U^2+\tfrac12(U-V)^2+\tfrac19\big(\tfrac15G_0^2+\tfrac27G_2^2+\tfrac{18}{35}G_4^2\big)\Big]\, ,\\
+&w_1=36\,U\big(\tfrac13U+\tfrac13V+\tfrac19B\big)\, ,\quad w_2=6U^2\, ,\quad w_3=-12\,UB\, ,
+\end{align*}
+and odd $l$:
+\begin{align*}
+&H_l=\mathcal{H}_l[\sqrt\zeta g]\, ,\quad Y=\tfrac23\big(\tfrac25H_1^2+\tfrac35H_3^2\big)\, ,\quad X=\tfrac23\big(\tfrac25H_1-\tfrac35H_3\big)^2\, ,\\
+&w_0=36\,Y\, ,\quad w_1=9(Y+X)\, ,\quad w_2=0\, ,\quad w_3=9(Y-3X)\, .
+\end{align*}
+Call these $W^+_t$ and $W^-_t$. For $^4$He only $\ket0$ exists: $w_0=S_0^2$ and $w_0=24U^2$, the rest is zero.
+
+\subsubsection*{Sum over spin and isospin}
+$(4S-3)(4T-3)$ is $-3$ for even $l$, and $1$ ($S=T=1$) or $9$ ($S=T=0$) for odd $l$; write $f_s=1-g_c+s\,f_{\sigma\tau}$. The $T=1$ states are shared equally by pp, nn and np, $T=0$ is np only, and the tensor term carries $(4T-3)^2$:
+\begin{align}
+W^{pp}=W^{nn}&=W^+_{f_{-3}}+3\,W^-_{f_1}+W^-_t\, ,\label{eq:obc_pp}\\
+W^{np}&=4\,W^+_{f_{-3}}+3\,W^-_{f_1}+W^-_{f_9}+9\,W^+_t+W^-_t\, .\label{eq:obc_np}
+\end{align}
+The correlated part is this minus the same with $f=1$ and without the tensor terms, put into Eq.~\eqref{eq:obc_fold}.
+
+\subsection{Norm}
+The averages of $t$, $t^2$ and $t\cos^2\gamma$ over the Gaussian are 3, 15 and 1, so $\int p^2\mathrm{d}p\,n=2\int4\pi\kappa^2\mathrm{d}\kappa\,(w_0+3w_1+15w_2+w_3)$. The norm of a channel is $\mathcal{N}^{pp}=1+\int n^{pp}_{\mathrm{corr}}/\int n^{pp}_{\mathrm{mf}}$, and the same for np. The all-nucleon file of \texttt{obmd} is $2n^{pp}/\mathcal{N}^{pp}+n^{np}/\mathcal{N}^{np}$, not the sum divided by the total norm. (The difference is 2\% in the tensor column of $^4$He, which is np only.)
+
+\subsection{What is checked}
+\begin{itemize}
+\item \texttt{checks/onebody\_checks.py}: the coefficients $w$ against the explicit sum over the states \eqref{eq:obc_even}, \eqref{eq:obc_odd} with numerical three-dimensional Fourier transforms and spin matrices; Eq.~\eqref{eq:obc_mf} from Eq.~\eqref{eq:obc_fold}; Eq.~\eqref{eq:obc_he4}.
+\item \texttt{test\_obmd\_shape}: the pp and np distributions of \texttt{density\_iso\_ob3} for $^4$He and $^{16}$O, every column, hard-core and VMC central correlation. With a grid of 0.02\,fm$^{-1}$ in the c.m.\ momentum $P$ the deviations are below $4\cdot10^{-4}$ of the column maximum. The norms agree to $5\cdot10^{-5}$, the part of the integral above $\kappa=14$\,fm$^{-1}$. $^{40}$Ca: mean field.
+\item With the grid of the drivers (0.1\,fm$^{-1}$, $\chi$ linearly interpolated in $P$, Sec.~\ref{sec:radial}) the deviations are up to $1.4\cdot10^{-3}$ ($^4$He) and $4\cdot10^{-3}$ ($^{16}$O) of the column maximum, $6\cdot10^{-3}$ for the small central column with VMC. This is the interpolation error of the \texttt{obmd} files; it falls with the square of the step.
+\end{itemize}

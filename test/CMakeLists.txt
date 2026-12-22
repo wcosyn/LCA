@@ -83,6 +83,13 @@ add_test(NAME test_tbmd_td_He4 COMMAND test_tbmd_td He4)
 set_tests_properties(test_tbmd_td_d test_tbmd_td_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
 # shape of n2(k) and n2(k,P) vs an independent calculation for closed LS shells
+add_executable(test_obmd_shape test_obmd_shape.cpp)
+target_link_libraries(test_obmd_shape ${LIBS} nmd)
+target_compile_definitions(test_obmd_shape PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_obmd_shape_He4 COMMAND test_obmd_shape He4)
+add_test(NAME test_obmd_shape_O16 COMMAND test_obmd_shape O16)
+add_test(NAME test_obmd_shape_Ca40 COMMAND test_obmd_shape Ca40)
+set_tests_properties(test_obmd_shape_He4 test_obmd_shape_O16 test_obmd_shape_Ca40 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
 add_executable(test_tbmd_shape test_tbmd_shape.cpp)
 target_link_libraries(test_tbmd_shape ${LIBS} nmd)
 target_compile_definitions(test_tbmd_shape PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")

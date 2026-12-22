@@ -2,7 +2,7 @@
 """Checks for the section 'Two-body momentum distributions of closed-shell nuclei' (manual_reorg.tex, parts/new_twobody_closed.tex).
 
 Needs sympy, numpy and scipy. Run: python3 twobody_checks.py   (exit status 1 if a check fails)
- 1. density matrix F of the filled shells = sum over the orbitals.
+ 1. density matrix F of the filled shells = sum over the orbitals = expansion of Mehler's formula.
  2. n2(k, P) of the mean field: Slater determinant = polynomial in the text = sum over relative and c.m. states; number of pairs.
  3. n2(k) = integral over P.
  4. tensor strengths s_ll': sum over j = 3j formula, sum over l' = 8.
@@ -43,6 +43,10 @@ p1, p2 = sp.symbols("p1 p2", positive=True)
 for A in shells:
     orbitals = sum((2 * l + 1) * radial(n, l, p1**2) * radial(n, l, p2**2) * sp.legendre(l, u) for n, l in shells[A])
     check("F, A = %d" % A, sp.simplify(orbitals - F[A].subs({c: p1 * p2 * u, y1: p1**2, y2: p2**2}) if A > 4 else orbitals - 1) == 0)
+
+t = sp.symbols("t")
+series = sp.series((1 - t**2)**R(-3, 2) * sp.exp((2 * t * c - t**2 * (y1 + y2)) / (1 - t**2)), t, 0, 3).removeO().expand()
+check("F from Mehler's formula", all(sp.expand(sum(series.coeff(t, Q) for Q in range(n)) - F[A]) == 0 for A, n in ((4, 1), (16, 2), (40, 3))))
 
 # 2
 s, d = (y + Y) / 2, y * Y

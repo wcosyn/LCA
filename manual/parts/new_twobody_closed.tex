@@ -19,22 +19,67 @@ y=\frac{2k^2}{\nu}\, ,\qquad Y=\frac{P^2}{2\nu}\, ,\qquad \frac{p_1^2+p_2^2}{\nu
 \end{align}
 
 \subsection{Mean field}
-For one spin and isospin state the spatial density matrix of the filled shells is $(\pi\nu)^{-3/2}e^{-(p_1^2+p_2^2)/2\nu}F(\vec{p}_1,\vec{p}_2)$ with
+\label{ssec:tbc_mf}
+This is standard Hartree-Fock theory applied to oscillator orbitals; nothing in it is specific to the LCA. The steps are: (1) the one-body density matrix of the filled shells, (2) the two-body density of a Slater determinant in terms of it, (3) the average over the directions that are not observed.
+
+\subsubsection*{Step 1: density matrix of the filled shells}
+For one spin and isospin state the density matrix is the sum over the occupied orbitals,
+\begin{align}\label{eq:tbc_rho}
+\rho(\vec{p}_1,\vec{p}_2)=\sum_{nlm\ \mathrm{occ.}}\phi_{nlm}(\vec{p}_1)\,\phi^*_{nlm}(\vec{p}_2)\, .
+\end{align}
+Its diagonal $\rho(\vec{p},\vec{p})$ is the momentum distribution. The off-diagonal part is needed because two identical nucleons can be interchanged. If a shell $l$ is filled, the sum over $m$ is the addition theorem, $\sum_mY_{lm}(\Omega_1)Y^*_{lm}(\Omega_2)=\frac{2l+1}{4\pi}P_l(\cos\theta_{12})$, and only $p_1$, $p_2$ and $\vec{p}_1\cdot\vec{p}_2$ remain. With $y_i=p_i^2/\nu$ and $c=\vec{p}_1\cdot\vec{p}_2/\nu$ every orbital contains $e^{-y_i/2}$, so
 \begin{align}
-F=1\ (^4\mathrm{He})\, ,\qquad F=1+2c\ (^{16}\mathrm{O})\, ,\qquad F=\tfrac52+2c-(y_1+y_2)+2c^2\ (^{40}\mathrm{Ca})\, ,\qquad c=\frac{\vec{p}_1\cdot\vec{p}_2}{\nu}\, ,\; y_i=\frac{p_i^2}{\nu}\, .
+\rho(\vec{p}_1,\vec{p}_2)=(\pi\nu)^{-3/2}\,e^{-(y_1+y_2)/2}\,F(\vec{p}_1,\vec{p}_2)\, ,
 \end{align}
-For a Slater determinant with four nucleons in every orbital, $n_2=\frac12\big[n(\vec{p}_1)n(\vec{p}_2)-\frac14|\rho(\vec{p}_1,\vec{p}_2)|^2\big]$, so
+and the shells contribute to the polynomial $F$:
+\begin{center}
+\begin{tabular}{ll}
+$0s$ & $1$\\
+$0p$ & $\frac23\sqrt{y_1y_2}\cdot3\cos\theta_{12}=2c$\\
+$0d$ & $\frac4{15}y_1y_2\cdot5\,P_2(\cos\theta_{12})=2c^2-\frac23y_1y_2$\\
+$1s$ & $\frac32(1-\frac23y_1)(1-\frac23y_2)=\frac32-(y_1+y_2)+\frac23y_1y_2$
+\end{tabular}
+\end{center}
+The $0d$ and $1s$ shells together give $\frac32-(y_1+y_2)+2c^2$. Hence
+\begin{align}\label{eq:tbc_F}
+F=1\ (^4\mathrm{He})\, ,\qquad F=1+2c\ (^{16}\mathrm{O})\, ,\qquad F=\tfrac52+2c-(y_1+y_2)+2c^2\ (^{40}\mathrm{Ca})\, .
+\end{align}
+The shells with $Q$ oscillator quanta together are the coefficient of $t^Q$ in
+\begin{align}\label{eq:tbc_mehler}
+\frac1{(1-t^2)^{3/2}}\exp\Big[\frac{2tc-t^2(y_1+y_2)}{1-t^2}\Big]=1+2c\,t+\Big[\tfrac32-(y_1+y_2)+2c^2\Big]t^2+\dots\, ,
+\end{align}
+which is Mehler's formula for Hermite polynomials \cite{dlmf_poisson}, once for each Cartesian direction. This is a quick way to get heavier nuclei with complete major shells.
+
+\subsubsection*{Step 2: two-body density of a Slater determinant}
+All densities of a Slater determinant follow from its one-body density matrix \cite{lowdin}. With $x=(\vec{p},\sigma,\tau)$ the number of pairs with one nucleon at $x_1$ and one at $x_2$ is
+\begin{align}
+n_2(x_1,x_2)=\tfrac12\big[\rho(x_1,x_1)\rho(x_2,x_2)-|\rho(x_1,x_2)|^2\big]\, .
+\end{align}
+The first term is what independent particles would give. The second is the exchange term; it makes $n_2$ vanish for $x_1=x_2$ (Pauli). For $A=2$ with orbitals $a$, $b$ this is just $|\frac1{\sqrt2}(\phi_a\phi_b-\phi_b\phi_a)|^2$ written out. In a nucleus with complete $l$ shells $\rho(x_1,x_2)=\delta_{\sigma_1\sigma_2}\delta_{\tau_1\tau_2}\rho(\vec{p}_1,\vec{p}_2)$. Summed over spin and isospin, the direct term gets $4\cdot4=16$ and the exchange term $4$ (both nucleons in the same spin-isospin state):
+\begin{align}\label{eq:tbc_det}
+n_2(\vec{p}_1,\vec{p}_2)=8\,\rho(\vec{p}_1,\vec{p}_1)\rho(\vec{p}_2,\vec{p}_2)-2\,|\rho(\vec{p}_1,\vec{p}_2)|^2\, .
+\end{align}
+By pair type: an np pair has no exchange term (it does not matter here that the code couples it to $T=0$ and $T=1$), $n_2^{np}=4\rho\rho$; $n_2^{pp}=n_2^{nn}=2\rho\rho-|\rho|^2$.
+
+\subsubsection*{Step 3: variables $k$, $P$ and average over the angle}
+$y_1+y_2=y+Y$ gives the common factor $e^{-y-Y}$, and $c=\frac{Y-y}2$ shows that the exchange term depends on $k$ and $P$ only. The direct term depends on the angle $\theta$ between $\vec{k}$ and $\vec{P}$, $y_{1,2}=\frac{y+Y}2\pm\sqrt{yY}\cos\theta$, and is averaged over it. The integration over both directions gives $(4\pi)^2$, and $(4\pi)^2(\pi\nu)^{-3}=\frac{16}{\pi\nu^3}$:
 \begin{align}\label{eq:tbc_mf}
-n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[8\,\big\langle F(\vec{p}_1,\vec{p}_1)F(\vec{p}_2,\vec{p}_2)\big\rangle-2\,F(\vec{p}_1,\vec{p}_2)^2\Big]\, ,
+n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[8\,\big\langle F(\vec{p}_1,\vec{p}_1)F(\vec{p}_2,\vec{p}_2)\big\rangle_\theta-2\,F(\vec{p}_1,\vec{p}_2)^2\Big]\, .
 \end{align}
-where $\langle\dots\rangle$ is the average over the angle between $\vec{k}$ and $\vec{P}$. $F(\vec{p}_1,\vec{p}_2)$ depends on $y$ and $Y$ only and needs no average. The bracket is $4\langle FF\rangle$ for the np pairs and $2\langle FF\rangle-F^2$ for the pp and for the nn pairs. The average uses $y_{1,2}=\frac{y+Y}2\pm\sqrt{yY}\cos\theta$. The results are
+$^4$He: $8-2=6$, one factor for each of the 6 pairs. $^{16}$O, with $F(\vec{p}_i,\vec{p}_i)=1+2y_i$ and $\langle y_1y_2\rangle=\frac{(y+Y)^2}4-\frac{yY}3$:
+\begin{align*}
+8\,\langle(1+2y_1)(1+2y_2)\rangle&=8+16(y+Y)+8(y+Y)^2-\tfrac{32}3yY\, ,\\
+2\,(1+Y-y)^2&=2+4(Y-y)+2(Y-y)^2\, ,
+\end{align*}
+and the difference is the bracket of Eq.~\eqref{eq:tbc_o16}. The results are
 \begin{align}
 ^4\mathrm{He}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\;6\, ,\label{eq:tbc_he4}\\
 ^{16}\mathrm{O}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\Big[6+20y+12Y+6y^2+6Y^2+\tfrac{28}{3}yY\Big]\, ,\label{eq:tbc_o16}\\
-^{40}\mathrm{Ca}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\Big[8\Big(\tfrac{25}4+10s^2+\tfrac{10}3d+4s^4-\tfrac83s^2d+\tfrac45d^2\Big)-2\Big(\tfrac52-2y+\tfrac12(Y-y)^2\Big)^2\Big]\, ,\nonumber\\
+^{40}\mathrm{Ca}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\Big[8\Big(\tfrac{25}4+10s^2+\tfrac{10}3d+4s^4-\tfrac83s^2d+\tfrac45d^2\Big)\nonumber\\
+&\qquad\qquad\qquad-2\Big(\tfrac52-2y+\tfrac12(Y-y)^2\Big)^2\Big]\, ,\nonumber\\
 &s=\tfrac12(y+Y)\, ,\quad d=yY\, .
 \end{align}
-Integrated over $P$ ($\int P^2\mathrm{d}P=(2\nu)^{3/2}\int Y^{1/2}\mathrm{d}Y/2$):
+$y$ and $Y$ do not enter symmetrically in $^{16}$O ($20y$, $12Y$): at small relative momentum the exchange term removes pairs. Integrated over $P$ ($\int P^2\mathrm{d}P=(2\nu)^{3/2}\int Y^{1/2}\mathrm{d}Y/2$):
 \begin{align}
 ^4\mathrm{He}:\ n_2^{\mathrm{mf}}(k)=\frac{8\sqrt2}{\sqrt\pi\,\nu^{3/2}}\,6\,e^{-y}\, ,\qquad
 ^{16}\mathrm{O}:\ n_2^{\mathrm{mf}}(k)=\frac{8\sqrt2}{\sqrt\pi\,\nu^{3/2}}\Big[\tfrac{93}2+34y+6y^2\Big]e^{-y}\, .
@@ -101,6 +146,6 @@ In $^{16}$O nucleon 1 and the c.m.\ of 23 are in $p$ states too, exchange terms 
 
 \subsection{What is checked}
 \begin{itemize}
-\item \texttt{checks/twobody\_checks.py}: Eq.~\eqref{eq:tbc_mf} against Eq.~\eqref{eq:tbc_states}, the polynomials and their normalisation (6, 120 and 780 pairs), the density matrix $F$ from the orbitals, $s_{ll'}$, Eq.~\eqref{eq:tbc_kummer} against numerical integration, the kernel of Eq.~\eqref{eq:tbc_3b} against a random sample.
+\item \texttt{checks/twobody\_checks.py}: Eq.~\eqref{eq:tbc_mf} against Eq.~\eqref{eq:tbc_states}, the polynomials and their normalisation (6, 120 and 780 pairs), the density matrix $F$ from the orbitals and from Eq.~\eqref{eq:tbc_mehler}, $s_{ll'}$, Eq.~\eqref{eq:tbc_kummer} against numerical integration, the kernel of Eq.~\eqref{eq:tbc_3b} against a random sample.
 \item \texttt{test\_tbmd\_shape}: Eqs.~\eqref{eq:tbc_states}, \eqref{eq:tbc_corr} and \eqref{eq:tbc_3b}, with $\chi$ integrated numerically, against \texttt{density\_rel} and \texttt{density\_td}: $^4$He (all parts, every correlation function alone) and $^{16}$O (mean field and two-body part, per $S$ and $T$). The polynomials of $^{16}$O and $^{40}$Ca are compared with \texttt{density\_td} as well (largest relative deviation $3\cdot10^{-8}$).
 \end{itemize}

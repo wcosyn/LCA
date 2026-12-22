@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #123 (#124 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #124 (#125 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -15,6 +15,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
+- **P grid of `obmd` (found in #125):** chi(P) is computed in steps of 0.1 fm^-1 and interpolated linearly in the integral over the c.m. momentum. Error of the files against an independent calculation: up to 1.4e-3 (4He) and 4e-3 (16O) of the maximum of a column, 6e-3 for the small central column with VMC; with a step of 0.025 everything agrees to 4e-4. It falls with the square of the step. `obwd` uses the same grid. Norms, radii and kinetic energy are not affected (analytic). A higher-order interpolation or a finer grid would remove it, but changes the reference results: owner's decision.
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 
 **C. Features**
@@ -152,6 +153,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #122 | refit of the oscillator parameters (`fitcode` rewritten: any of the six sets on the command line, a minute per LCA set, errors and residuals printed, test); 108Ag charge radius corrected (4.5638 fm, digits were interchanged), N/Z no longer truncated to an integer; new fitted sets in `rms_calc` (hbar omega +0.1 to +0.5%, radii <= 0.009 fm), old ones in README section 8; the default a = 45, b = 25 and all other results unchanged |
 | #123 | manual section on the two-body momentum distributions of closed-shell nuclei: closed form of the mean field (4He, 16O, 40Ca), two-body part as a finite sum of Kummer functions, three-body part of 4He as one integral; `manual/checks/twobody_checks.py`; `test_tbmd_shape` also compares the closed forms, new case Ca40 |
 | #124 | `layout=tree` is the default of the drivers and of the Python runner (`layout=legacy` for the old names); the regenerated results of 2026-12-22 are the reference (test references of 12C `obmd` and 4He `obwd` taken from them, `regenerate.py --force` refuses to overwrite them), the old files are an archive; Python: `meta["nu"]` also for tree files |
+| #125 | shape of the one-body momentum distribution checked against an independent calculation for 4He and 16O (every column, hard-core and VMC; `test_obmd_shape`, 40Ca mean field), manual section with the derivation and `manual/checks/onebody_checks.py`; section on the two-body mean field explained step by step with references; the interpolation error of the P grid of `obmd` measured for the first time (item in B) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
