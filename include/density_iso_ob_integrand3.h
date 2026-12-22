@@ -9,6 +9,7 @@
 #include <atomic>
 #include "isomatrixelement.h"
 #include "flat_key_map.h"
+#include "sharded_key_map.h"
 
 /**
  * \brief Collection of integrals used for the calculations in density_ob3.
@@ -38,8 +39,8 @@ public:
      * 
      * Integrals itself are not calculated yet, happens later.  
      * Method is called in all the density_ob3::get_me_xxx methods.
-     * Thread safe without locking: every OpenMP thread accumulates in its own container, merged by the first get().
-     * Do not call add() concurrently with get().
+     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the
+     * first get(). Do not call add() concurrently with get().
      *
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
      * @param lA parameter of the integral, lp in master formula (56) of LCA manual
@@ -153,22 +154,17 @@ private:
     /// Containers of the integrals
     typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
 
-    /// Move the per-thread containers into mapintegrals (idempotent, thread safe)
+    /// Move the shards into mapintegrals (idempotent, thread safe)
     void merge();
 
     ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k
     IntegralMap mapintegrals;
-    /// One container per OpenMP thread that add() writes to; emptied by merge()
-    std::vector< IntegralMap > buckets;
-    /// false while buckets hold data not yet merged
+    /// The integrals that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
+    lca::ShardedKeyMap< doi3_struct > shards;
+    /// false while the shards hold data not yet merged
     std::atomic<bool> merged;
     /// protects merge()
     std::mutex merge_mutex;
-    /// container of the threads whose number is beyond the bucket count (more threads than at construction); only used under overflow_mutex
-    IntegralMap overflow;
-    /// protects overflow
-    std::mutex overflow_mutex;
-
 
 };
 

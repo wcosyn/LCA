@@ -1,4 +1,5 @@
 #include "density_iso_ob_integrand3.h"
+#include "memory_util.h"
 #include "integration_params.h"
 #include "norm_laguerre.h"
 
@@ -24,7 +25,7 @@ using std::cerr;
 using std::endl;
 
 density_iso_ob_integrand3::density_iso_ob_integrand3( double nu )
-    : nu(nu), buckets( std::max( 1, omp_get_max_threads() ) ), merged(true)
+    : nu(nu), merged(true)
 {
 }
 
@@ -41,32 +42,29 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
     assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 );
     const Key key = ((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k);
 
-    const size_t tid = omp_get_thread_num();
-    const bool own = tid < buckets.size();
-    std::unique_lock<std::mutex> lock( overflow_mutex, std::defer_lock );
-    if( !own ) {
-        lock.lock(); // thread number beyond the allocated buckets (more threads than at construction): shared container, always locked
+    if( merged.load( std::memory_order_relaxed ) ) {
+        merged= false; // (written only when it changes: a store on every call would bounce the cache line between the threads)
     }
-    IntegralMap& mapint = own ? buckets[tid] : overflow;
-    merged= false;
-
-    // LA+LB+2*NA+2*NB+1 is maximum power in P
-    const size_t size = LA+LB+2*NA+2*NB+1;
-    doi3_struct* entry = mapint.find( key );
-    if( !entry ) {
-        // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
-        entry= &mapint.insert( key, key_struct );
-    } else if( entry->pow_values.size() < size ) {
-        entry->pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
-    }
-    std::vector< IsoMatrixElement >& key_vector = entry->pow_values;
 
     //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
     const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
     const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
     const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
+
+    // LA+LB+2*NA+2*NB+1 is maximum power in P
+    const size_t size = LA+LB+2*NA+2*NB+1;
+    lca::ShardedKeyMap< doi3_struct >::Shard& shard = shards.shard_of( key );
+    std::lock_guard<std::mutex> lock( shard.mutex ); // only the threads that add to a key of this shard wait for each other
+    doi3_struct* entry = shard.map.find( key );
+    if( !entry ) {
+        // Key doesnt exist yet. Create new structure and save in container
+        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
+        entry= &shard.map.insert( key, std::move( key_struct ) );
+    } else if( entry->pow_values.size() < size ) {
+        entry->pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
+    }
+    std::vector< IsoMatrixElement >& key_vector = entry->pow_values;
     for (int i=0; i<=NA;i++){
         for (int j=0; j<=NB;j++){
             key_vector[LA+LB+2*i+2*j] += val*(phase*cA[i]*cB[j]); //[dimensionless]
@@ -83,13 +81,18 @@ void density_iso_ob_integrand3::merge()
     if( merged ) {
         return;
     }
-    buckets.push_back( IntegralMap() ); // swap in the overflow container as a last bucket
-    buckets.back().swap( overflow );
-    for( size_t b= 0; b < buckets.size(); b++ ) {
-        for( IntegralMap::const_iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
+    // every key lives in exactly one shard (a key of an earlier merge may already be in mapintegrals: its values are then added);
+    // the entries are moved and every shard is released as soon as it is done (clear() would keep the memory)
+    for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
+        IntegralMap& part = shards.shard( sh ).map;
+        if( mapintegrals.empty() && part.size() > 0 ) {
+            mapintegrals.swap( part );
+            continue;
+        }
+        for( IntegralMap::iterator it = part.begin(); it != part.end(); ++it ) {
             doi3_struct* target = mapintegrals.find( it->key );
             if( !target ) {
-                mapintegrals.insert( it->key, it->value );
+                mapintegrals.insert( it->key, std::move( it->value ) );
             } else {
                 std::vector< IsoMatrixElement >& dst = target->pow_values;
                 const std::vector< IsoMatrixElement >& src = it->value.pow_values;
@@ -101,10 +104,10 @@ void density_iso_ob_integrand3::merge()
                 }
             }
         }
-        buckets[b].clear();
+        IntegralMap().swap( part );
     }
-    buckets.pop_back();
     mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
+    lca::release_free_memory(); // the memory of the shards goes back to the system (the resident size otherwise stays at the peak)
     merged= true;
 }
 
