@@ -600,7 +600,7 @@ void Nucleus::printPairsPerShell()
         }
         file  << endl;
     }
-    file.close();
+    lca::close_out( file, filename.str() );
 }
 void Nucleus::printPairs()
 {
@@ -635,7 +635,7 @@ void Nucleus::printPairs()
     file << " (0 0 1 0) \t" << getlLPairs(0, 0, 1, 0) << endl;
     file << " (- 0 0 0) \t" << getlLPairs(-1, 0, 0, 0) << endl;
     file << " (- 0 1 0) \t" << getlLPairs(-1, 0, 1, 0) << endl;
-    file.close();
+    lca::close_out( file, filename.str() );
 
 }
 

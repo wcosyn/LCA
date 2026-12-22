@@ -12,7 +12,6 @@ using std::stringstream;
 #include <fstream>
 using std::ofstream;
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 #include <omp.h>
@@ -227,7 +226,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "# cor 3b integral is " << integral_3b << endl;
     file << "# tot integral is " << integral+ integral_mf+ integral_3b << endl;
     file << "# elapsed time is: " << std::fixed << difftime(time(nullptr),now) << " s " << endl;
-    file.close();
+    lca::close_out( file, filename.str() );
     lca::logger::info() << "[density_rel] written to file " << filename.str().c_str() << endl;
     lca::logger::info() << "[density_rel] mf integral is " << integral_mf << endl;
     lca::logger::info() << "[density_rel] corr integral is " << integral << endl;

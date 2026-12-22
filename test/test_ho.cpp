@@ -9,6 +9,7 @@
 // WavefunctionP::wf_p were normalised to nu^(9/2); fixed together with the tbmd_rel migration, pinned here for nu != 1.)
 #include "check.h"
 #include <algorithm>
+#include "lca_error.h"
 #include "sphbessel.h"
 #include "speedy.h"
 #include <omp.h>
@@ -104,6 +105,15 @@ int main() {
     // lca::hiGamma(two_n) = Gamma(two_n/2)
     for (int two_n = 1; two_n <= 30; two_n++)
         CHECK_NEAR(lca::hiGamma(two_n) / gsl_sf_gamma(two_n / 2.), 1., 1e-12);
+    for (int two_n : {0, -1, -2}) { // used to recurse without end
+        bool thrown = false;
+        try {
+            lca::hiGamma(two_n);
+        } catch (const lca::Error&) {
+            thrown = true;
+        }
+        CHECK(thrown);
+    }
 
     // lca::binomial: integer upper argument against GSL, half-integer against Gamma functions
     for (int n = 0; n <= 12; n++)

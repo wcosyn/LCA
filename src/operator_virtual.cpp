@@ -8,7 +8,6 @@
 
 #include <omp.h>
 #include <iostream>
-using std::cout;
 using std::endl;
 
 //#include <gsl/gsl_sf_hyperg.h>
