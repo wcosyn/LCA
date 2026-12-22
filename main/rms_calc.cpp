@@ -44,21 +44,21 @@ void calcrms(int A, int Z, NucleusIso& nuc, const options::Settings& s, ofstream
     // IsoMatrixElement defnorm(double(Z)*(Z-1)/(A*(A-1)),double(N)*(N-1)/(A*(A-1)),
     //                                             double(N)*Z/(A*(A-1)),double(N)*Z/(A*(A-1)));
 
-    norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1};
-    IsoMatrixElement norm_mf= no.sum_me_coefs( &nob );
-    IsoMatrixElement norm_corr= no.sum_me_corr( &nob );
+    lca::RelativeSelection nob= {-1, -1, -1, -1};
+    IsoMatrixElement norm_mf= no.sum_me_coefs( nob );
+    IsoMatrixElement norm_corr= no.sum_me_corr( nob );
     IsoMatrixElement norm=norm_mf+norm_corr;
     std::cout << "norm\t"  << norm_mf.norm(A,Z) << "\t" << norm_corr.norm(A,Z) << "\t" << norm.norm(A,Z)  << std::endl;
     std::cout << "norm p\t"  << norm_mf.norm_p(A,Z) << "\t" << norm_corr.norm_p(A,Z) << "\t" << norm.norm_p(A,Z)  << "\t" << norm.norm_p(A,Z)/norm.norm(A,Z)*A/Z << std::endl;
     std::cout << "norm n\t"  << norm_mf.norm_n(A,Z) << "\t" << norm_corr.norm_n(A,Z) << "\t" << norm.norm_n(A,Z)  << "\t" << norm.norm_n(A,Z)/norm.norm(A,Z)*A/N << std::endl;
     // cout << norm_mf.norm_p(A,Z) << " " << (norm_mf*defnorm).getValue(4) <<  endl;
     // cout << norm.getValue(0) << " " << norm.getValue(1)  << " " << norm.getValue(2)  << " " << norm.getValue(3)  << endl;
-    struct rms_iso_ob::rms_ob_params nob_params =  {-1, -1, -1, -1};
+    lca::RelativeSelection nob_params =  {-1, -1, -1, -1};
     rms_iso_ob rms_all( &nuc, norm, s );
-    IsoMatrixElement ra = rms_all.sum_me_coefs( &nob_params );
+    IsoMatrixElement ra = rms_all.sum_me_coefs( nob_params );
     // cout << "blaaa " << sqrt((ra).getValue(4)*A/Z) << " " << sqrt((ra).getValue(5)*A/N) << " " << sqrt((ra).getValue(6)) << endl;
     // exit(1);
-    IsoMatrixElement rca = rms_all.sum_me_corr( &nob_params );
+    IsoMatrixElement rca = rms_all.sum_me_corr( nob_params );
 
     cout << (ra*norm).getValue(0) << " " << (ra*norm).getValue(1) << " " << (ra*norm).getValue(2) << " " << (ra*norm).getValue(3) << endl;
     cout << (ra+rca).getValue(0) << " " << (ra+rca).getValue(1) << " " << (ra+rca).getValue(2) << " " << (ra+rca).getValue(3) << endl;

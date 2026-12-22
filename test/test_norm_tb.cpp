@@ -24,12 +24,12 @@ struct Norms {
 };
 
 Norms norms(Nucleusall& nucleus, NucleusIso& iso, int A, bool central, bool tensor, bool spinisospin, bool threebody) {
-    norm_tb tb(&nucleus, central, tensor, spinisospin);
-    norm_tb::norm_tb_params p = {-1, -1, -1, -1, -1, -1};
-    norm_iso_ob ob(&iso, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
-    norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
-    const IsoMatrixElement c = ob.sum_me_corr(&q);
-    return {(c.getValue(0) + c.getValue(1) + c.getValue(2) + c.getValue(3)) / (A - 1.), tb.sum_me_corr_coefs(&p), tb.sum_me_corr(&p), threebody ? tb.sum_me_3b_corr_coefs(&p) : 0., threebody ? tb.sum_me_3b_corr(&p) : 0.};
+    norm_tb tb(&nucleus, {central, tensor, spinisospin});
+    norm_tb_params p = {-1, -1, -1, -1, -1, -1};
+    norm_iso_ob ob(&iso, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {central, tensor, spinisospin}, 45., 25.});
+    lca::RelativeSelection q = {-1, -1, -1, -1};
+    const IsoMatrixElement c = ob.sum_me_corr(q);
+    return {(c.getValue(0) + c.getValue(1) + c.getValue(2) + c.getValue(3)) / (A - 1.), tb.sum_me_corr_coefs(p), tb.sum_me_corr(p), threebody ? tb.sum_me_3b_corr_coefs(p) : 0., threebody ? tb.sum_me_3b_corr(p) : 0.};
 }
 
 /// first_three: three-body part for the sets >= this one (bits: 1 central, 2 tensor, 4 spin-isospin; 8 = never, it is slow);

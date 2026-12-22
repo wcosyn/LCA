@@ -68,7 +68,7 @@ public:
             }
             i = (i+1) & mask;
         }
-        return 0;
+        return nullptr;
     }
 
     /**
@@ -100,7 +100,7 @@ public:
     }
 
     /// Exchange the contents with another map
-    void swap( FlatKeyMap& other ) {
+    void swap( FlatKeyMap& other ) noexcept {
         entries.swap( other.entries );
         slots.swap( other.slots );
         std::swap( mask, other.mask );

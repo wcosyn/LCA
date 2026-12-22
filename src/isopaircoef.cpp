@@ -2,9 +2,6 @@
 #include <iostream>
 
 using std::map;
-using std::cout;
-using std::endl;
-using std::cerr;
 
 
 IsoPaircoef::IsoPaircoef( const int n, const int l, const int S, const int j, const int mj, const int N,

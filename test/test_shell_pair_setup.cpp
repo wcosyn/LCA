@@ -81,9 +81,9 @@ void exact(int A, int Z) {
     NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
     const options::Settings s;
     const IsoMatrixElement w = weights(A, Z);
-    norm_iso_ob::norm_ob_params np = {-1, -1, -1, -1};
-    rms_iso_ob::rms_ob_params rp = {-1, -1, -1, -1};
-    const IsoMatrixElement norm = norm_iso_ob(&nuc, w, s).sum_me_coefs(&np), r2 = rms_iso_ob(&nuc, w, s).sum_me_coefs(&rp) * w;
+    lca::RelativeSelection np = {-1, -1, -1, -1};
+    lca::RelativeSelection rp = {-1, -1, -1, -1};
+    const IsoMatrixElement norm = norm_iso_ob(&nuc, w, s).sum_me_coefs(np), r2 = rms_iso_ob(&nuc, w, s).sum_me_coefs(rp) * w;
     for (int ch = 0; ch < 4; ch++) CHECK_NEAR(norm.getValue(ch), 1., 1e-12);
     CHECK_NEAR(std::sqrt(r2.getValue(4) * A / Z), std::sqrt(ho_r2(Z, s.nu(A))), 1e-12);
     CHECK_NEAR(std::sqrt(r2.getValue(5) * A / N), std::sqrt(ho_r2(N, s.nu(A))), 1e-12);
@@ -96,10 +96,10 @@ std::vector<IsoMatrixElement> observables(NucleusIso& nuc) {
     norm_iso_ob no(&nuc, one, s);
     rms_iso_ob rms(&nuc, one, s);
     kinenergy_iso_ob kin(&nuc, one, s);
-    norm_iso_ob::norm_ob_params np = {-1, -1, -1, -1};
-    rms_iso_ob::rms_ob_params rp = {-1, -1, -1, -1};
-    kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
-    return {no.sum_me_coefs(&np), no.sum_me_corr(&np), rms.sum_me_coefs(&rp), rms.sum_me_corr(&rp), kin.sum_me_coefs(&kp), kin.sum_me_corr(&kp)};
+    lca::RelativeSelection np = {-1, -1, -1, -1};
+    lca::RelativeSelection rp = {-1, -1, -1, -1};
+    lca::RelativeSelection kp = {-1, -1, -1, -1};
+    return {no.sum_me_coefs(np), no.sum_me_corr(np), rms.sum_me_coefs(rp), rms.sum_me_corr(rp), kin.sum_me_coefs(kp), kin.sum_me_corr(kp)};
 }
 
 void split(int A, int Z) {

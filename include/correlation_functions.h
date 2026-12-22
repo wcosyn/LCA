@@ -2,7 +2,7 @@
 #define CORR_FUNC_H
 
 /** \file correlation_functions.h
- * \brief Collection of GLOBAL function concerning correlation function  and HO wave functions.
+ * \brief Functions concerning the correlation functions and HO wave functions (namespace lca).
  * Be careful with the factor sqrt(2) in the definition of the distance r: the fits of the correlation functions (`*_fit`, `get_*_pow`,
  * `get_*_exp`) are functions of the relative oscillator coordinate r = |r1 - r2| / sqrt(2), not of the distance |r1 - r2|. The hard-core
  * function 1 - g_c, for example, has its maximum 1.12 at r = 0.88 fm, which is a distance of 1.24 fm between the nucleons, as in the
@@ -10,7 +10,10 @@
  */
 
 
-// double exponent(double x);
+#include "options.h"
+
+namespace lca {
+
 /**
  * @brief Calculates the Gamma function for integers or half integers (hi).
  * @param two_n \f$ 2n\f$, for calculating \f$ \Gamma(n) \f$.
@@ -73,19 +76,19 @@ double ho_norm( int n, int l);
 /**
  * @brief returns the b coefficient for the fit of the central correlation function: see Eq C.2 PhD Vanhalst
  * 
- * @param hard [1] hard central corr f, [0] soft (VMC) corr f
+ * @param central hard-core or VMC central correlation function
  * 
  * \return [fm^-2] b coefficient in exponential for central correlation fit
  */
-double get_central_exp(int hard=1);
+double get_central_exp(options::Central central);
 /**
  * @brief returns the fit coefficient \f$a_\lambda \f$ for the central correlation function.  See Eq. C.2 + Table C.1 PhD Vanhalst
  * 
  * @param lambda index of the coefficient (powers of r)
- * @param hard [1] hard central corr f, [0] VMC (soft) central corr f
+ * @param central hard-core or VMC central correlation function
  * @return double [fm^-lambda] coefficienta \f$a_\lambda \f$
  */
-double get_central_pow(int lambda, int hard=1);
+double get_central_pow(int lambda, options::Central central);
 /**
  * @brief returns the b coefficient for the fit of the tensor correlation function PIEPER: see Eq C.2 PhD Vanhalst
  * 
@@ -138,7 +141,7 @@ double uncorrelatedradialwf(int n, int l, double r, double nu);
 /**
  * @brief returns 1. all the time.  Used in uncorrelated calculations
  */
-double nothing( double r );
+double no_correlation( double r );
 /**
  * @brief returns the hard central correlation function using Eq. C.2 PhD Vanhalst
  * 
@@ -168,5 +171,6 @@ double tensor_fit( double r );
  */
 double spinisospin_fit( double r );
 
+} // namespace lca
 
 #endif // CORR_FUNC_H

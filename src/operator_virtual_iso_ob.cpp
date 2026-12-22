@@ -3,6 +3,9 @@
 #include "log.h"
 #include "operator_virtual_iso_ob.h"
 #include "projected_links.h"
+#include "relative_selection.h"
+#include "density_iso_ob3.h"
+#include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <cmath>
 
@@ -16,36 +19,40 @@ using std::cerr;
 using std::isnan;
 #include <omp.h>
 
-operator_virtual_iso_ob::operator_virtual_iso_ob( NucleusIso* nucleus,  const IsoMatrixElement &norm, double a, double b, bool hard, bool central, bool tensor, bool isospin)
-    : nucleus( nucleus ), hard(hard), bcentral( central ), tensor( tensor ), spinisospin( isospin ), norm( norm )
+template <class Params>
+operator_virtual_iso_ob<Params>::operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s )
+    : nucleus( nucleus ), central_type( s.central ), bcentral( s.corr.central ), tensor( s.corr.tensor ), spinisospin( s.corr.spinisospin ), norm( norm ),
+      A( nucleus->getA() ), nu( s.nu( nucleus->getA() ) )
 {
-    A= nucleus->getA();
-    double hbaromega = a * pow(A, -1./3.) - b * pow( A, -2./3.); //MeV
-    nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
 }
 
 
-IsoMatrixElement operator_virtual_iso_ob::sum_me_corr( void* params )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_corr( const Params& params )
 {
     return normalised( projects_on_J()? sum_projected( params, true ) : sum_direct( params, true ), true );
 }
 
-IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs( void* params )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_coefs( const Params& params )
 {
     return normalised( projects_on_J()? sum_projected( params, false ) : sum_direct( params, false ), false );
 }
 
-IsoMatrixElement operator_virtual_iso_ob::sum_me_corr_direct( void* params )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_corr_direct( const Params& params )
 {
     return normalised( sum_direct( params, true ), true );
 }
 
-IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs_direct( void* params )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_coefs_direct( const Params& params )
 {
     return normalised( sum_direct( params, false ), false );
 }
 
-double operator_virtual_iso_ob::get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link, bool corr )
+template <class Params>
+double operator_virtual_iso_ob<Params>::get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link, bool corr )
 {
     if( !corr ) {
         return get_me( pcA, pcB, params, link );
@@ -57,7 +64,8 @@ double operator_virtual_iso_ob::get_me_part( const IsoPaircoef& pcA, const IsoPa
     return left+both+right;
 }
 
-IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_direct( const Params& params, bool corr )
 {
     // an array of pointers to the pair states: a map iterator cannot be used in an OpenMP loop
     std::vector<const IsoPaircoef*> loop_array;
@@ -91,7 +99,8 @@ IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
     return IsoMatrixElement( pp_res, nn_res, np_p_res, np_n_res );
 }
 
-IsoMatrixElement operator_virtual_iso_ob::sum_projected( void* params, bool corr )
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& params, bool corr )
 {
     typedef lca::ProjectedLinks::State State;
     const std::vector<State>& states = nucleus->projected_links().states();
@@ -142,7 +151,8 @@ IsoMatrixElement operator_virtual_iso_ob::sum_projected( void* params, bool corr
     return sum;
 }
 
-IsoMatrixElement operator_virtual_iso_ob::normalised( const IsoMatrixElement& sum, bool corr ) const
+template <class Params>
+IsoMatrixElement operator_virtual_iso_ob<Params>::normalised( const IsoMatrixElement& sum, bool corr ) const
 {
     IsoMatrixElement result= sum/norm;
     if( !corr ) {
@@ -157,7 +167,8 @@ IsoMatrixElement operator_virtual_iso_ob::normalised( const IsoMatrixElement& su
     return result;
 }
 
-int operator_virtual_iso_ob::get_central_me( int lp, int l, double& result )
+template <class Params>
+int operator_virtual_iso_ob<Params>::get_central_me( int lp, int l, double& result )
 {
     result= 0;
     if( lp == l ) {
@@ -167,12 +178,14 @@ int operator_virtual_iso_ob::get_central_me( int lp, int l, double& result )
         return 0;
 }
 
-int operator_virtual_iso_ob::get_tensor_me( int lp, int l, int S, int J, int T, double& result )
+template <class Params>
+int operator_virtual_iso_ob<Params>::get_tensor_me( int lp, int l, int S, int J, int T, double& result )
 {
     return lca::tensor_me( lp, l, S, J, T, result );
 }
 
-int operator_virtual_iso_ob::get_spinisospin_me( int lp, int l, int S, int T, double& result )
+template <class Params>
+int operator_virtual_iso_ob<Params>::get_spinisospin_me( int lp, int l, int S, int T, double& result )
 {
     result= 0;
     if( lp == l ) {
@@ -187,3 +200,8 @@ int operator_virtual_iso_ob::get_spinisospin_me( int lp, int l, int S, int T, do
     } else
         return 0;
 }
+
+// the parameter types of the operators in the library; a new operator with another type needs a line here
+template class operator_virtual_iso_ob<lca::RelativeSelection>; // norm, radius, kinetic energy
+template class operator_virtual_iso_ob<dens_ob_params>;
+template class operator_virtual_iso_ob<wigner_ob_params>;

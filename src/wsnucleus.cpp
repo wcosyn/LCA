@@ -10,7 +10,6 @@ using std::vector;
 #include <gsl/gsl_math.h>
 */
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 
@@ -23,13 +22,11 @@ WSNucleus::WSNucleus( char* recmosh_inputdir, char* wsexp_inputdir, char* result
     this->Z = Z;
     this->A = A;
     this->N = A-Z;
-    Shell::initializeShells();
     pairsMade= false;
 }
 
 WSNucleus::~WSNucleus()
 {
-    Shell::deleteShells();
     lca::logger::debug() << "wsnucleus removed " << endl;
 
 }
@@ -73,7 +70,7 @@ WSPair* WSNucleus::getPair( int i )
 	//	for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 )
 	//	{
 	//		if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
-			// make pair with combination of it1 and it2;
+			// make pair with combination of i1 and i2;
 			int two_mj1= -twoj1;
 			int two_mj2= -twoj2;
 			WSPair pair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ); // only to make the expansion files
@@ -90,27 +87,22 @@ void WSNucleus::makepairs()
     int t2 = getT2();
     int A1 = getA1();
     int A2 = getA2();
-    vector< Shell* >* shells1= getShells1();
-    vector< Shell* >* shells2= getShells2();
-    vector < Shell* >::iterator it1;
+    // protons and neutrons fill the same shells in the same order
+    const vector< Shell >& shells= Shell::shells;
     int total1 = 0;
-    for( it1=shells1->begin(); it1!=shells1->end(); it1++ ) {
+    for( size_t i1= 0; i1 < shells.size(); i1++ ) {
         if( total1 >= A1) break;
-        int n1= (*it1)->getN();
-        int l1= (*it1)->getL();
-        int twoj1= (*it1)->getTwo_j();
+        int n1= shells[i1].getN();
+        int l1= shells[i1].getL();
+        int twoj1= shells[i1].getTwo_j();
         int q1 = twoj1+ 1;
 
         int total2 = total1;
-        vector< Shell* >::iterator it2;
-        vector< Shell* >::iterator it2start;
-        if( t1==t2 ) it2start= it1;
-        else it2start = shells2->begin();
-        for( it2 = it2start; it2!= shells2->end(); it2++) {
+        for( size_t i2= (t1==t2)? i1 : 0; i2 < shells.size(); i2++) {
             if( total2 >= A2) break;
-            int n2= (*it2)->getN();
-            int l2= (*it2)->getL();
-            int twoj2= (*it2)->getTwo_j();
+            int n2= shells[i2].getN();
+            int l2= shells[i2].getL();
+            int twoj2= shells[i2].getTwo_j();
 
             int q2 = twoj2+ 1;
 
@@ -119,7 +111,7 @@ void WSNucleus::makepairs()
             for( int two_mj1 = -twoj1; two_mj1 < twoj1+1; two_mj1+=2 ) {
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
                     if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
-                    // make pair with combination of it1 and it2;
+                    // make pair with combination of i1 and i2;
                     std::unique_ptr<WSPair> pair = std::make_unique<WSPair>(recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
 
                     double factor1 = 1;

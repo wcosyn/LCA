@@ -30,9 +30,8 @@ using std::to_string;
 
 #include <cassert> // for testing purposes
 
-density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central, bool tensor, bool isospin,  int qmax)
-    : operator_virtual_iso_ob( nucleus,norm , a, b , hard, central, tensor, isospin),
-      qmax( qmax )
+density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
+    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax )
 {
     lca::logger::debug() << "[Density_ob3] ob density operator made" << endl;
 }
@@ -43,23 +42,23 @@ density_iso_ob3::~density_iso_ob3()
 }
 
 
-void density_iso_ob3::write(const string& outputdir, const string& name, double& intmf, double& intcorr, int nA, int lA, int nB, int lB, const int hard )
+void density_iso_ob3::write(const string& outputdir, const string& name, double& intmf, double& intcorr, int nA, int lA, int nB, int lB )
 {
     stringstream filenamepp;
     string prefix = "/dens_iso_ob5."; 
-    filenamepp << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 1 << 1 << ".";
+    filenamepp << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 1 << 1 << ".";
     stringstream filenamenn;
-    filenamenn << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." <<-1 << -1 << ".";
+    filenamenn << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." <<-1 << -1 << ".";
     stringstream filenamenpp;
-    filenamenpp << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." <<-1 << 1 << ".";
+    filenamenpp << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." <<-1 << 1 << ".";
     stringstream filenamenpn;
-    filenamenpn << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." <<-1 << 1 << ".";
+    filenamenpn << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." <<-1 << 1 << ".";
     stringstream filenamep;
-    filenamep << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." <<0 << 0 << ".";
+    filenamep << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." <<0 << 0 << ".";
     stringstream filenamen;
-    filenamen << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." <<0 << 0 << ".";
+    filenamen << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." <<0 << 0 << ".";
     stringstream filenameall;
-    filenameall << outputdir << prefix <<  "hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
+    filenameall << outputdir << prefix <<  "hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
 
 
     filenamepp << bcentral << tensor << spinisospin << "."  << name << "." << nA << lA << nB << lB;
@@ -98,7 +97,7 @@ lca::ObDistribution density_iso_ob3::compute( const std::vector<double>& momenta
      * information is stored in the density_ob_integrand* objects.
      * The sums over the angular momentum projections of the pairs are done first (fill_projected(), manual section "Sums over the
      * projections"). fill_direct() is the term by term sum with the sum_me_.. functions of operator_virtual_iso_ob, which store their
-     * result in the void* params they receive; it gives the same tables and is kept as reference (test_projected_links).
+     * result in the tables of the dens_ob_params they receive; it gives the same tables and is kept as reference (test_projected_links).
      */
     lca::logger::debug() << "[Density_ob3] start initialization" << endl;
     density_iso_ob_integrand3 icc(nu);
@@ -121,10 +120,10 @@ lca::ObDistribution density_iso_ob3::compute( const std::vector<double>& momenta
     #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
     for( int ik= 0; ik < nk; ik++ ) {
         const double k= result.k[ik];
-        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
-        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? min_central_fit_Hard : min_central_fit_VMC, nu );
-        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, tensor_fit, nu );
-        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, spinisospin_fit, nu );
+        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, lca::no_correlation, nu );
+        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, options::is_hard(central_type)? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu );
+        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, lca::tensor_fit, nu );
+        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, lca::spinisospin_fit, nu );
 
         // factor 1/(A-1) because a one-body operator is calculated as 2-body (operator_virtual_iso_ob::sum_me_coefs, which has it, is not
         // used here); the other factors are the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) + the normalisation
@@ -157,40 +156,40 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
     ofstream fileall; lca::open_out(fileall, fn[6]);
     ofstream* files[7]={&filepp,&filenn,&filenpp,&filenpn,&filep,&filen,&fileall};
 
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[100];
     tstruct = *localtime(&now);
     strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
 
-    for(int i=0;i<7;i++){
-        *(files[i]) << "# " <<  buf << endl;
-        *(files[i]) << provenance::header();
-        *(files[i]) << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
-        *(files[i]) << "# qmax = " << qmax << endl;
-        *(files[i]) << "# nAlA = " << nA << lA << endl;
-        *(files[i]) << "# nBlB = " << nB << lB << endl;
-        *(files[i]) << "# A = " << nucleus->getA();
-        *(files[i]) << "  Z = " << nucleus->getZ();
-        *(files[i]) << "# central = " << bcentral;
-        *(files[i]) << "    tensor = " << tensor;
-        *(files[i]) << "    spinisospin = " << spinisospin;
-        *(files[i]) << endl;
-        *(files[i]) << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),hard?"hardcore":"vmc") << endl;
-        *(files[i]) << "# norm = ";
-        for(int j=0;j<4;j++) *(files[i]) << norm.getValue(j) << " ";
-        *(files[i]) << norm.norm_p(nucleus->getA(),nucleus->getZ()) << " " << norm.norm_n(nucleus->getA(),nucleus->getZ()) << " " << norm.norm(nucleus->getA(),nucleus->getZ()) << endl;
-        *(files[i]) << "#  " << std::setw( 6) << "k ";
-        *(files[i]) << "   " << std::setw(10) << "mf";
-        *(files[i]) << "   " << std::setw(10) << "corr";
-        *(files[i]) << "   " << std::setw(10) << "total";
-        *(files[i]) << "   " << std::setw(10) << "central";
-        *(files[i]) << "   " << std::setw(10) << "tensor";
-        *(files[i]) << "   " << std::setw(10) << "spin/iso";
-        *(files[i]) << "   " << std::setw(10) << "ce/te";
-        *(files[i]) << "   " << std::setw(10) << "ce/si";
-        *(files[i]) << "   " << std::setw(10) << "te/si ";
-        *(files[i]) << endl;
+    for( auto& file : files ) {
+        *file << "# " <<  buf << endl;
+        *file << provenance::header();
+        *file << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
+        *file << "# qmax = " << qmax << endl;
+        *file << "# nAlA = " << nA << lA << endl;
+        *file << "# nBlB = " << nB << lB << endl;
+        *file << "# A = " << nucleus->getA();
+        *file << "  Z = " << nucleus->getZ();
+        *file << "# central = " << bcentral;
+        *file << "    tensor = " << tensor;
+        *file << "    spinisospin = " << spinisospin;
+        *file << endl;
+        *file << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),options::name(central_type)) << endl;
+        *file << "# norm = ";
+        for(int j=0;j<4;j++) *file << norm.getValue(j) << " ";
+        *file << norm.norm_p(nucleus->getA(),nucleus->getZ()) << " " << norm.norm_n(nucleus->getA(),nucleus->getZ()) << " " << norm.norm(nucleus->getA(),nucleus->getZ()) << endl;
+        *file << "#  " << std::setw( 6) << "k ";
+        *file << "   " << std::setw(10) << "mf";
+        *file << "   " << std::setw(10) << "corr";
+        *file << "   " << std::setw(10) << "total";
+        *file << "   " << std::setw(10) << "central";
+        *file << "   " << std::setw(10) << "tensor";
+        *file << "   " << std::setw(10) << "spin/iso";
+        *file << "   " << std::setw(10) << "ce/te";
+        *file << "   " << std::setw(10) << "ce/si";
+        *file << "   " << std::setw(10) << "te/si ";
+        *file << endl;
     }
     const lca::ObDistribution result = compute( standard_k(), nA, lA, nB, lB );
     typedef lca::ObDistribution D;
@@ -213,7 +212,7 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
         out << "# mf  integral is: " << integrals[D::MF] << endl;
         out << "# cor integral is: " << integrals[D::CORR] << endl;
         out << "# tot integral is: " << integrals[D::CORR]+ integrals[D::MF] << endl;
-        out << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
+        out << "# elapsed time is: " << std::fixed << difftime(time(nullptr),now) << " s " << endl;
         lca::close_out(*files[i], fn[i]);
         if( i == 6 ) {
             intmf= integrals[D::MF];
@@ -225,8 +224,8 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
 
 void density_iso_ob3::fill_direct( dens_ob_params& dop )
 {
-    sum_me_coefs( &dop );
-    sum_me_corr( &dop );
+    sum_me_coefs( dop );
+    sum_me_corr( dop );
 }
 
 void density_iso_ob3::fill_projected( dens_ob_params& dop )
@@ -241,15 +240,14 @@ void density_iso_ob3::fill_projected( dens_ob_params& dop )
 }
 
 
-double density_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const dens_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct dens_ob_params* dop = (struct dens_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
-    density_iso_ob_integrand3* integrand = dop->i0;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
+    density_iso_ob_integrand3* integrand = params.i0;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -377,23 +375,22 @@ double density_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, 
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const dens_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct dens_ob_params* dop = (struct dens_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
     // If diagonal is left = right,
     // so it is not necesarry to calculate right
 
     if( nAs == nBs && lAs == lBs )
         return 0;
 
-    density_iso_ob_integrand3* integrand_c = dop->ic;
-    density_iso_ob_integrand3* integrand_t = dop->it;
-    density_iso_ob_integrand3* integrand_s = dop->is;
+    density_iso_ob_integrand3* integrand_c = params.ic;
+    density_iso_ob_integrand3* integrand_t = params.it;
+    density_iso_ob_integrand3* integrand_s = params.is;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -526,14 +523,13 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPair
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const dens_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct dens_ob_params* dop = (struct dens_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
     int factor_right= 1;
     // If diagonal is left = right,
     // so it is not necesarry to calculate right
@@ -541,9 +537,9 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPairc
     if( nAs == nBs && lAs == lBs )
         factor_right*=2;
 
-    density_iso_ob_integrand3* integrand_c = dop->ic;
-    density_iso_ob_integrand3* integrand_t = dop->it;
-    density_iso_ob_integrand3* integrand_s = dop->is;
+    density_iso_ob_integrand3* integrand_c = params.ic;
+    density_iso_ob_integrand3* integrand_t = params.it;
+    density_iso_ob_integrand3* integrand_s = params.is;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -678,21 +674,20 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPairc
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links )
+double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const dens_ob_params& params, const Isolinkstrength& links )
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct dens_ob_params* dop = (struct dens_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
-    density_iso_ob_integrand3* integrand_cc = dop->icc;
-    density_iso_ob_integrand3* integrand_tt = dop->itt;
-    density_iso_ob_integrand3* integrand_ss = dop->iss;
-    density_iso_ob_integrand3* integrand_ct = dop->ict;
-    density_iso_ob_integrand3* integrand_cs = dop->ics;
-    density_iso_ob_integrand3* integrand_st = dop->ist;
+    density_iso_ob_integrand3* integrand_cc = params.icc;
+    density_iso_ob_integrand3* integrand_tt = params.itt;
+    density_iso_ob_integrand3* integrand_ss = params.iss;
+    density_iso_ob_integrand3* integrand_ct = params.ict;
+    density_iso_ob_integrand3* integrand_cs = params.ics;
+    density_iso_ob_integrand3* integrand_st = params.ist;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement

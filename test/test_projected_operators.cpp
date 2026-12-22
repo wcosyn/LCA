@@ -21,7 +21,7 @@ double worst = 0.;
 template <class Operator, class Params>
 void compare(const std::string& what, NucleusIso& nuc, const options::Settings& s, Params p) {
     Operator op(&nuc, IsoMatrixElement(1., 1., 1., 1.), s);
-    const IsoMatrixElement res[2] = {op.sum_me_coefs(&p), op.sum_me_corr(&p)}, ref[2] = {op.sum_me_coefs_direct(&p), op.sum_me_corr_direct(&p)};
+    const IsoMatrixElement res[2] = {op.sum_me_coefs(p), op.sum_me_corr(p)}, ref[2] = {op.sum_me_coefs_direct(p), op.sum_me_corr_direct(p)};
     for (int part = 0; part < 2; part++) {
         double scale = 0.;
         for (int ch = 0; ch < 4; ch++) scale = std::max(scale, std::fabs(ref[part].getValue(ch)));
@@ -35,9 +35,9 @@ void compare(const std::string& what, NucleusIso& nuc, const options::Settings& 
 }
 
 void all_operators(const std::string& what, NucleusIso& nuc, const options::Settings& s, int nA = -1, int lA = -1, int nB = -1, int lB = -1) {
-    compare<norm_iso_ob>(what + " norm", nuc, s, norm_iso_ob::norm_ob_params{nA, lA, nB, lB});
-    compare<rms_iso_ob>(what + " rms", nuc, s, rms_iso_ob::rms_ob_params{nA, lA, nB, lB});
-    compare<kinenergy_iso_ob>(what + " kinetic energy", nuc, s, kinenergy_iso_ob::kin_ob_params{nA, lA, nB, lB});
+    compare<norm_iso_ob>(what + " norm", nuc, s, lca::RelativeSelection{nA, lA, nB, lB});
+    compare<rms_iso_ob>(what + " rms", nuc, s, lca::RelativeSelection{nA, lA, nB, lB});
+    compare<kinenergy_iso_ob>(what + " kinetic energy", nuc, s, lca::RelativeSelection{nA, lA, nB, lB});
 }
 } // namespace
 

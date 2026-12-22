@@ -10,8 +10,6 @@
 
 using std::sqrt;
 using std::fabs;
-using std::pow;
-using std::exit;
 using std::string;
 using std::stringstream;
 using std::cerr;
@@ -29,7 +27,7 @@ Threebodycoef::Threebodycoef(const string& input, const string& output, int n1, 
     strstream >> key;
     result = 0;
 
-    RecMosh* mosh1 = &RecMosh::createRecMosh( n1, l1, n2, l2, input );
+    RecMosh& mosh1 = RecMosh::createRecMosh( n1, l1, n2, l2, input );
 
     int energy12 = 2*n1+ l1+ 2*n2+ l2;
     for( int N12= 0; 2*N12+ 2*n12+ l12 <= energy12; N12++ ) {
@@ -62,7 +60,7 @@ Threebodycoef::Threebodycoef(const string& input, const string& output, int n1, 
             }
         }
     }
-    mosh1->remove();
+    mosh1.remove();
     // already a sqrt(2) if coef_val, so sqrt(3) left
     result /= sqrt(3.);
 }
@@ -100,8 +98,8 @@ double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int 
     double result = 0;
     double betao2 = 0.9553166181245092; // rad
 //	double betao2 = -0.9553166181245092; // rad
-    RecMosh* recmosh1 = &RecMosh::createRecMosh( n123, l123, N123, L123, input);
-    RecMosh* recmosh2 = &RecMosh::createRecMosh( N12, L12, n3, l3, input);
+    RecMosh& recmosh1 = RecMosh::createRecMosh( n123, l123, N123, L123, input);
+    RecMosh& recmosh2 = RecMosh::createRecMosh( N12, L12, n3, l3, input);
     // double intmosh1 = 0;
     // !!! Two different cases, if L123+l3 is odd or even.
     // Then the cos or sin term is real, and the imag term cancels out
@@ -130,8 +128,8 @@ double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int 
                     gsl_sf_result cos;
                     int status = gsl_sf_cos_e( betao2*factor, &cos );
                     if( status ) cerr << "gsl_err " << status << " in " << __FILE__ << ":" << __LINE__ << endl;
-                    double coef1 = recmosh1->getCoefficient( na, la, Na, La, Lambda );
-                    double coef2 = recmosh2->getCoefficient( na, la, Na, La, Lambda );
+                    double coef1 = recmosh1.getCoefficient( na, la, Na, La, Lambda );
+                    double coef2 = recmosh2.getCoefficient( na, la, Na, La, Lambda );
                     // intmosh1 += coef1*coef1;
                     if( coef1*coef2 == 0. ) continue;
                     result += prefactor2*coef1*coef2*cos.val;
@@ -162,8 +160,8 @@ double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int 
                     gsl_sf_result sin;
                     int status = gsl_sf_sin_e( betao2*factor, &sin );
                     if( status ) cerr << "gsl_err " << status << " in " << __FILE__ << ":" << __LINE__ << endl;
-                    double coef1 = recmosh1->getCoefficient( na, la, Na, La, Lambda );
-                    double coef2 = recmosh2->getCoefficient( na, la, Na, La, Lambda );
+                    double coef1 = recmosh1.getCoefficient( na, la, Na, La, Lambda );
+                    double coef2 = recmosh2.getCoefficient( na, la, Na, La, Lambda );
                     if( coef1*coef2 == 0. ) continue;
                     result += prefactor2*coef1*coef2*sin.val;
                 }
@@ -172,7 +170,7 @@ double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int 
         // cout << "sin " << result*result << endl;
     }
     // cout << "intmosh1 " << intmosh1 << endl;
-    recmosh1->remove();
-    recmosh2->remove();
+    recmosh1.remove();
+    recmosh2.remove();
     return result;
 }

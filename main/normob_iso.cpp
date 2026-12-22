@@ -45,10 +45,10 @@ bool normsRun(int max){
         bool pass=0;
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
         IsoMatrixElement prenorm= driver::pair_weights(A[i],Z[i],false); // plain weights (no placeholder): the tables are defined with them
-        norm_iso_ob nopp(&nuc,prenorm,45.,25.,1);
-        norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-        norm_mf  = nopp.sum_me_coefs( &nob );
-        norm_corr= nopp.sum_me_corr( &nob );
+        norm_iso_ob nopp(&nuc, prenorm, options::Settings());
+        lca::RelativeSelection nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
+        norm_mf  = nopp.sum_me_coefs( nob );
+        norm_corr= nopp.sum_me_corr( nob );
         std::cout << "2pp all " << (norm_mf*prenorm).pp_res << " " << (norm_corr*prenorm).pp_res << " " << (norm_mf*prenorm).pp_res+(norm_corr*prenorm).pp_res <<std::endl;
         pass = ( fabs((norm_mf*prenorm).pp_res-double(Z[i]*(Z[i]-1))/(A[i]*(A[i]-1))) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
         allpass = allpass && pass;
@@ -162,10 +162,12 @@ void normscalc(int max, bool hard){
         NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
         int N=A[i]-Z[i];
         IsoMatrixElement prenorm= driver::pair_weights(A[i],Z[i],false); // plain weights (no placeholder): the tables are defined with them
-        norm_iso_ob nopp(&nuc,prenorm,45.,25.,hard);
-        norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-        norm_mf  = nopp.sum_me_coefs( &nob );
-        norm_corr= nopp.sum_me_corr( &nob );        
+        options::Settings settings;
+        settings.central = hard ? options::Central::HardCore : options::Central::VMC;
+        norm_iso_ob nopp(&nuc, prenorm, settings);
+        lca::RelativeSelection nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
+        norm_mf  = nopp.sum_me_coefs( nob );
+        norm_corr= nopp.sum_me_corr( nob );        
         if(i>0){
             file << std::scientific << std::setprecision(4);
             file << std::setw(13) << A[i];
@@ -207,9 +209,9 @@ int main(int argc,char* argv[]){
     //     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
 
     //     norm_iso_ob nopp(&nuc);
-    //     norm_iso_ob::norm_ob_params nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-    //     norm_mf  = nopp.sum_me_coefs( &nob );
-    //     norm_corr= nopp.sum_me_corr( &nob );
+    //     lca::RelativeSelection nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
+    //     norm_mf  = nopp.sum_me_coefs( nob );
+    //     norm_corr= nopp.sum_me_corr( nob );
 
     //     std::cout << "A: " << A[i] << "\tZ: " << Z[i] << std::endl;
     //     std::cout << "pp norm: " << (norm_mf*prenorm).pp_res << " " << (norm_corr*prenorm).pp_res << " " << (norm_mf*prenorm).pp_res + (norm_corr*prenorm).pp_res << std::endl;

@@ -8,7 +8,6 @@
 #include <vector>
 using std::vector;
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 #include <cmath>
@@ -39,19 +38,19 @@ speedy::speedy( int lmax, double delta)
     lca::logger::debug() << "[Speedy] create tensor " << endl;
     tensor= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
-        tensor.at(i)= tensor_fit( i*delta );
+        tensor.at(i)= lca::tensor_fit( i*delta );
     }
     lca::logger::debug() << "[Speedy] create min_central hard and soft" << endl;
     min_central_Hard= vector< double >( imax, 0 );
     min_central_VMC= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
-        min_central_Hard.at(i) = min_central_fit_Hard( i*delta );
-        min_central_VMC.at(i) = min_central_fit_VMC( i*delta );
+        min_central_Hard.at(i) = lca::min_central_fit_Hard( i*delta );
+        min_central_VMC.at(i) = lca::min_central_fit_VMC( i*delta );
     }
     lca::logger::debug() << "[Speedy] create spinisospin " << endl;
     spinisospin= vector< double >( imax, 0 );
     for( int i= 0; i < imax; i++ ) {
-        spinisospin.at(i)= spinisospin_fit( i*delta );
+        spinisospin.at(i)= lca::spinisospin_fit( i*delta );
     }
 
     lca::logger::debug() << "[Speedy] done. Functions discretized and ready to be evaluated trough interpolation " << endl;

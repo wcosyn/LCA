@@ -7,7 +7,7 @@
 // correlated, three-body correlated) must equal the corresponding norm of norm_tb, up to the truncation of
 // the finite momentum grid. This pins in particular
 //  - the Pair::getCoeff(i, Newcoef**, double*) overload, which used to abort the driver,
-//  - the HO normalisation ho_norm(nu, n, l) of the momentum-space wave functions (a wrong power of nu
+//  - the HO normalisation lca::ho_norm(nu, n, l) of the momentum-space wave functions (a wrong power of nu
 //    makes the mean-field integral come out as nu^(9/2) instead of 1).
 // The numbers pinned below are the values of the current code (the deviations from 1 are grid truncation).
 // Output goes to a temporary directory.
@@ -55,19 +55,19 @@ int main(int argc, char** argv) {
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     const bool central = true, tensor = true, isospin = true;
     const double norm = 1.;
-    norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, central, tensor, isospin);
+    norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
+    norm_tb nt(&nucleus, {central, tensor, isospin});
     const double npairs = A * (A - 1) * 0.5;
-    const double norm_mf = nt.sum_me(&ntp) / norm * npairs;
-    const double norm_2b = nt.sum_me_corr_coefs(&ntp) / norm * npairs;
-    const double norm_3b = nt.sum_me_3b_corr_coefs(&ntp) / norm * npairs;
+    const double norm_mf = nt.sum_me(ntp) / norm * npairs;
+    const double norm_2b = nt.sum_me_corr_coefs(ntp) / norm * npairs;
+    const double norm_3b = nt.sum_me_3b_corr_coefs(ntp) / norm * npairs;
     {
         // call-order independence: a fresh nucleus asked for the 3b norm FIRST must agree
         // (getTripletcoef used to test pairsMade, so tripletcoefs were re-accumulated)
         Nucleusall nuc2(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
-        norm_tb nt2(&nuc2, central, tensor, isospin);
-        norm_tb::norm_tb_params ntp2 = {-1, -1, -1, -1, -1, -1};
-        const double first_3b = nt2.sum_me_3b_corr_coefs(&ntp2) / norm * npairs;
+        norm_tb nt2(&nuc2, {central, tensor, isospin});
+        norm_tb_params ntp2 = {-1, -1, -1, -1, -1, -1};
+        const double first_3b = nt2.sum_me_3b_corr_coefs(ntp2) / norm * npairs;
         CHECK_NEAR(first_3b, norm_3b, 1e-9);
     }
     CHECK_NEAR(norm_mf, npairs, 1e-9); // closed shells: the mean-field norm is the number of pairs
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
 
     double intmf = 0, int2b = 0, int3b = 0;
     provenance::init(argc, argv);
-    density_rel rel(&nucleus, central, tensor, isospin, norm, 10);
+    density_rel rel(&nucleus, {central, tensor, isospin}, norm, 10);
     rel.write(outdir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &intmf, &int2b, &int3b);
 
     {   // provenance block at the top of the output file

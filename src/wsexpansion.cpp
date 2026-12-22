@@ -6,7 +6,6 @@
 #include "pair.h"
 
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 #include <sstream>
@@ -59,8 +58,8 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
 
     double normalisation = normalize();
     while( fabs(normalisation-1.) > 1e-5 ) {
-        for( unsigned int i = 0; i < coeff.size(); i++) {
-            coeff[i] *= normalisation;
+        for( double& c : coeff ) {
+            c *= normalisation;
         }
         normalisation = normalize();
     }
@@ -230,6 +229,6 @@ double WSexpansion::wsexpf( double x, void * p )
 
 double WSexpansion::radialwf( int n_HO, int l_HO, double x, double nu )
 {
-    return uncorrelatedradialwf( n_HO, l_HO, x, nu);
+    return lca::uncorrelatedradialwf( n_HO, l_HO, x, nu);
 }
 

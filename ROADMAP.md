@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #126 (#127 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #127 (#128 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -17,6 +17,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 **B. Correctness checks (small, could change results)**
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 
+- Woods-Saxon branch, `WSNucleus::makepairs()` (found by reading the code in #128, not changed): for np pairs the count of the second species starts at `total2 = total1` instead of 0, so pairs are left out as soon as the neutrons fill more than the 0s shell (for 16O the inner loop stops before proton 0p1/2), and the occupation of open neutron shells is computed with Z. The test has 4He only, where neither matters.
+
 **C. Features**
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
   1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). Still open: the shape of the three-body part beyond 4He (p shell), of which only the integral is checked (16O: 0.9997 of the norm).
@@ -29,10 +31,9 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
 **D. Code health**
-- The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors.
-- Moshinsky object pointer created inside `Pair`/`Newcoef` instead of being passed (`TODO #20`); namespace for `correlation_functions.h` (`TODO #29`); replace the `void` params in the operators by templates (`TODO #33`); `TODO #1` split into several libraries (low value while everything is one `libnmd`).
-- Raw pointers left on purpose: `Shell::shellsN/shellsP` (Woods-Saxon), `mainwswf.cpp`. Remaining direct `std::cout` prints in some drivers.
-- `clang-tidy` (advisory, `.clang-tidy`), findings left at the last run (before the removals of #119): `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
+- Done in #128: typed parameters, `Settings` constructors only, `RecMosh` passed by reference (`TODO #20`), correlation functions in namespace `lca` (`TODO #29`), templates instead of `void*` (`TODO #33`), no raw pointers for the shells, clang-tidy findings. Not planned: several libraries (`TODO #1`, no gain while everything is one `libnmd`).
+- Left on purpose: raw pointers in `mainwswf.cpp`; `std::cout` in the drivers is their own result output (README); clang-tidy findings `bugprone-throwing-static-initialization` (static tables), `bugprone-branch-clone` (`density_rel`, `norm_tb`, `wavefunctionp`), `bugprone-assignment-in-if-condition` (`cliargs.h`), `atoi`/`atof` in `mainwswf.cpp`, a float loop counter in `wsexpansion.cpp`.
+- The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
 **E. Performance (only if needed)**
 - `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking).
@@ -156,6 +157,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #125 | shape of the one-body momentum distribution checked against an independent calculation for 4He and 16O (every column, hard-core and VMC; `test_obmd_shape`, 40Ca mean field), manual section with the derivation and `manual/checks/onebody_checks.py`; section on the two-body mean field explained step by step with references; the interpolation error of the P grid of `obmd` measured for the first time (item in B) |
 | #126 | `obmd` and `obwd`: chi computed at the nodes of the c.m. integral (one rule in P/sqrt(nu), `integration::com_fixed`) instead of linear interpolation on a P grid of 0.1 fm^-1, and with the fitted correlation functions instead of the `speedy` tables; agreement with the independent calculation of #125 improves from 4e-3 to 3e-8 for the correlated columns in memory (files: 4e-4, printed digits; table in README section 8); files change by up to 1% of a column maximum; reference results regenerated in `regen_tree_exact` |
 | #127 | Python bindings: pybind11 module `lca._core` (`-DNMD_PYTHON=ON`) and class `lca.Nucleus` (norms, radii, kinetic energy, `obmd`, `obwd` in the Python process, same result classes as the readers); in the library the calculations are separated from the file writers (`compute()` of `density_iso_ob3` / `wigner_iso_ob3` returning `lca::ObDistribution`, `driver::compute_radii`, `compute_kinenergy`), driver output unchanged; `test_core.py`; module in CI and the Docker image. Fixed on the way: `obmd`, `obwd`, `kinenergy`, `radius`, `lca_all` refused all five options at once; two runs of a nucleus with different settings in one `lca.Runner` failed |
+| #128 | code health: the operator base classes are templates on their parameter type instead of taking `void*` (a wrong parameter struct is now a compile error), one `lca::RelativeSelection` for norm, radius and kinetic energy; constructors only from `options::Settings` / `options::Correlations`; correlation functions in namespace `lca` with `options::Central` instead of an int; Moshinsky brackets by reference; one shell table instead of three; clang-tidy fixes. Driver output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

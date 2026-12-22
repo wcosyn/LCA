@@ -12,36 +12,74 @@
 #include <vector>
 
 /**
+ * @struct wigner_ob_params
+ * \brief Parameter of the sums and matrix elements of wigner_iso_ob3: the selection and the integrand tables that they fill.
+ *
+ * @var wigner_ob_params::p
+ * \brief [fm^-1] nucleon momentum.
+ * @var wigner_ob_params::nA
+ * \brief Selects pairs with certain relative n qn for the bra. -1 if you want all.
+ * @var wigner_ob_params::lA
+ * \brief Selects pairs with certain relative OAM qn for the bra. -1 if you want all.
+ * @var wigner_ob_params::nB
+ * \brief Selects pairs with certain relative n qn for the ket. -1 if you want all.
+ * @var wigner_ob_params::lB
+ * \brief Selects pairs with certain relative OAM qn for the ket. -1 if you want all.
+ * @var wigner_ob_params::i0
+ * \brief integral for uncorrelated system. [used for output]
+ * @var wigner_ob_params::ic
+ * \brief integral for system with one pair correlated by central correlation. [used for output]
+ * @var wigner_ob_params::it
+ * \brief integral for system with one pair correlated by tensor correlation. [used for output]
+ * @var wigner_ob_params::is
+ * \brief integral for system with one pair correlated by spin-isospin correlation. [used for output]
+ * @var wigner_ob_params::icc
+ * \brief integral for system with both pairs correlated by central correlation. [used for output]
+ * @var wigner_ob_params::itt
+ * \brief integral for system with both pairs correlated by tensor correlation. [used for output]
+ * @var wigner_ob_params::iss
+ * \brief integral for system with both pairs correlated by spin-isospin correlation. [used for output]
+ * @var wigner_ob_params::ict
+ * \brief integral for system with one pair correlated by central, and one by tensor correlations. [used for output]
+ * @var wigner_ob_params::ics
+ * \brief integral for system with one pair correlated by central, and one by spin-isospin correlations. [used for output]
+ * @var wigner_ob_params::ist
+ * \brief integral for system with one pair correlated by tensor, and one by spin-isospin correlations. [used for output]
+ */
+struct wigner_ob_params {
+    double p;
+    int nA;
+    int lA;
+    int nB;
+    int lB;
+    wigner_iso_ob_integrand3* i0;
+    wigner_iso_ob_integrand3* ic;
+    wigner_iso_ob_integrand3* it;
+    wigner_iso_ob_integrand3* is;
+    wigner_iso_ob_integrand3* icc;
+    wigner_iso_ob_integrand3* ict;
+    wigner_iso_ob_integrand3* itt;
+    wigner_iso_ob_integrand3* iss;
+    wigner_iso_ob_integrand3* ics;
+    wigner_iso_ob_integrand3* ist;
+};
+
+/**
  * \brief calculates the one-nucleon wigner distribution w_1(p,r), outputs all relevant isospin combinations at once
  *
  * - See LCA manual for information about the formulas, appendix D3 of PhD Vanhalst is also relevant since the derivation has many similarieties .  
- * - Everywhere a void* pointer appears in the virtual functions a wigner_iso_ob3::dens_ob_params pointer is expected!
+ * - The matrix elements store their result in the tables of the wigner_ob_params that they get
  */
-class wigner_iso_ob3 : public operator_virtual_iso_ob
+class wigner_iso_ob3 : public operator_virtual_iso_ob<wigner_ob_params>
 {
 public:
-    /**
-     * \brief Constructor.
-     *
-     * @param[in] nucleus contains all uncoupled pairs and/or coupled states + linkstrengths
-     * @param hard  1=hard central corr, 0=VMC central corr
-     * @param central turn on/off the central correlations.
-     * @param tensor turn on/off the tensor correlations .
-     * @param isospin turn on/off the spin-isospin correlations .
-     * @param norm the renormalization factor needed to renormalize .
-     * @param qmax max q for summation .
-     * @param a hbaromega parameter a
-     * @param b hbaromega parameter b
-     */
-    wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=false, int qmax= 7);
     /**
      * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
      * \param s the settings
      */
-    wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s)
-        : wigner_iso_ob3(nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin, s.qmax) {}
+    wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s);
 
     /**
      * \brief Destructor
@@ -106,10 +144,10 @@ public:
         }
 
     //commented in base class operator_virtual_iso_ob
-    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links) override;
 
     /**
      * @brief returns the maximum value used for q (multipoles) in the summation of Eq. D.37 PhD Vanhalst (see LCA manual too for comments on that formula)
@@ -127,58 +165,6 @@ private:
     int qmax;
 
 protected:
-    /**
-     * @struct dens_ob_params
-     * \brief Structure used by the wigner_iso_ob3 class, used where the base class functions have void* pointers as arguments.
-     *
-     * @var dens_ob_params::p
-     * \brief [fm^-1] nucleon momentum.
-     * @var dens_ob_params::nA
-     * \brief Selects pairs with certain relative n qn for the bra. -1 if you want all.
-     * @var dens_ob_params::lA
-     * \brief Selects pairs with certain relative OAM qn for the bra. -1 if you want all.
-     * @var dens_ob_params::nB
-     * \brief Selects pairs with certain relative n qn for the ket. -1 if you want all.
-     * @var dens_ob_params::lB
-     * \brief Selects pairs with certain relative OAM qn for the ket. -1 if you want all.
-     * @var dens_ob_params::i0
-     * \brief integral for uncorrelated system. [used for output]
-     * @var dens_ob_params::ic
-     * \brief integral for system with one pair correlated by central correlation. [used for output]
-     * @var dens_ob_params::it
-     * \brief integral for system with one pair correlated by tensor correlation. [used for output]
-     * @var dens_ob_params::is
-     * \brief integral for system with one pair correlated by spin-isospin correlation. [used for output]
-     * @var dens_ob_params::icc
-     * \brief integral for system with both pairs correlated by central correlation. [used for output]
-     * @var dens_ob_params::itt
-     * \brief integral for system with both pairs correlated by tensor correlation. [used for output]
-     * @var dens_ob_params::iss
-     * \brief integral for system with both pairs correlated by spin-isospin correlation. [used for output]
-     * @var dens_ob_params::ict
-     * \brief integral for system with one pair correlated by central, and one by tensor correlations. [used for output]
-     * @var dens_ob_params::ics
-     * \brief integral for system with one pair correlated by central, and one by spin-isospin correlations. [used for output]
-     * @var dens_ob_params::ist
-     * \brief integral for system with one pair correlated by tensor, and one by spin-isospin correlations. [used for output]
-     */
-    struct wigner_ob_params {
-        double p;
-        int nA;
-        int lA;
-        int nB;
-        int lB;
-        wigner_iso_ob_integrand3* i0;
-        wigner_iso_ob_integrand3* ic;
-        wigner_iso_ob_integrand3* it;
-        wigner_iso_ob_integrand3* is;
-        wigner_iso_ob_integrand3* icc;
-        wigner_iso_ob_integrand3* ict;
-        wigner_iso_ob_integrand3* itt;
-        wigner_iso_ob_integrand3* iss;
-        wigner_iso_ob_integrand3* ics;
-        wigner_iso_ob_integrand3* ist;
-    };
 
     /**
      * @brief Fills the integrand tables with the sums over the projections (mj, ML) of the pair states done first.

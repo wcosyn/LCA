@@ -52,7 +52,7 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(do
     max= int(pmax/pstep);
     nu75= pow( nu, 0.75 ); // fm^-3/2
 
-    w= NULL; // only the reference version calculate_adaptive() needs it, allocated on first use
+    w= nullptr; // only the reference version calculate_adaptive() needs it, allocated on first use
 
     integration::composite_nodes( integration::cf_fixed, nodes, weights );
     com= integration::com_fixed;
@@ -107,15 +107,15 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
     int imax = values_set.size()-1;
     //reserve more memory if needed
     while ( imax < 2*nA+lA ) {
-        values.push_back( vector< double> ( max, 0 ) );
-        values_set.push_back( vector< bool> ( max, false ) );
+        values.emplace_back( max, 0 );
+        values_set.emplace_back( max, false );
         imax++;
     }
 
     /*
      * The Laguerre polynomial in the WF is expanded in powers of R.
      * L_{nA}^{lA}(r^2) =  \sum_i^nA C_{nA,lA,i} R^(2i)
-     * where C = laguerre_coeff(nA, lA, i)
+     * where C = lca::laguerre_coeff(nA, lA, i)
      * Reason: this simplifies the integrals, and there are less integrals to calculate.
      */
 
@@ -143,7 +143,7 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
          * index= total power of R, R^lA * \sum_i R^(2i)
          */
         int index= lA+2*i; 
-        double anli= laguerre_coeff( nA, lA, i ); //[]
+        double anli= lca::laguerre_coeff( nA, lA, i ); //[]
         bool set= values_set.at(index).at(intp);
         if( set == false ) {
             double newvalue= calculate_adaptive( k, l, index, pstep*intp );
@@ -154,7 +154,7 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
             result += anli* values.at(index).at(intp);
         }
     }
-    double N= ho_norm( nA, lA ) / nu75;  //normalisation + dimension factor of the integrand [fm^{3/2}]
+    double N= lca::ho_norm( nA, lA ) / nu75;  //normalisation + dimension factor of the integrand [fm^{3/2}]
     return N*result; // [fm^{3/2}] result of the complete chi integral
 }
 
@@ -186,9 +186,9 @@ const std::vector<double>& density_ob_integrand_cf::get_com_values( int k, int l
         }
     }
     std::vector<double> g( com_x.size(), 0. );
-    const double N= ho_norm( nA, lA ) / nu75; // normalisation + dimension factor [fm^{3/2}], as in get_value
+    const double N= lca::ho_norm( nA, lA ) / nu75; // normalisation + dimension factor [fm^{3/2}], as in get_value
     for( int i= 0; i <= nA; i++ ) {
-        const double c = N*laguerre_coeff( nA, lA, i );
+        const double c = N*lca::laguerre_coeff( nA, lA, i );
         const std::vector<double>& row = integrals[lA+2*i];
         for( size_t m= 0; m < g.size(); m++ ) {
             g[m]+= c*row[m];
@@ -208,9 +208,9 @@ double density_ob_integrand_cf::evaluate( int k, int l, int nA, int lA, double P
     const std::vector<double> res = calculate_powers( k, l, powers, P );
     double result = 0.;
     for( int i= 0; i <= nA; i++ ) {
-        result+= laguerre_coeff( nA, lA, i )*res[i];
+        result+= lca::laguerre_coeff( nA, lA, i )*res[i];
     }
-    return result*ho_norm( nA, lA )/nu75;
+    return result*lca::ho_norm( nA, lA )/nu75;
 }
 
 /*
@@ -274,8 +274,8 @@ namespace {
 size_t tail_cut( const std::vector<double>& b )
 {
     double m = 0.;
-    for( size_t j= 0; j < b.size(); j++ ) {
-        m= std::max( m, std::fabs( b[j] ) );
+    for( double x : b ) {
+        m= std::max( m, std::fabs( x ) );
     }
     size_t n = b.size();
     while( n > 0 && std::fabs( b[n-1] ) <= integration::cf_tail_cut*m ) {
@@ -294,8 +294,8 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     std::vector< std::vector<double> >& bp = base_pow[k];
     std::vector<size_t>& cut = base_cut[k];
     uint maxpow = 0;
-    for( size_t m= 0; m < powers.size(); m++ ) {
-        maxpow= std::max( maxpow, powers[m] );
+    for( unsigned int power : powers ) {
+        maxpow= std::max( maxpow, power );
     }
     if( bp.size() <= maxpow ) {
         if( bp.empty() ) {

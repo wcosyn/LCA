@@ -34,7 +34,7 @@ double scan(const integration::FixedGL& rule, const integration::FixedGL& fine, 
     // power gives ~1e-14 exactly, qag returns noise of order 1e2 there), so the qag comparison is limited to small P and i.
     const int imax_ref = adaptive ? 10 : 14;
     const int pmax_ref = adaptive ? 25 : 99;
-    const Case cases[] = {{"nothing", nothing},
+    const Case cases[] = {{"nothing", lca::no_correlation},
                           {"hard", speedy::min_central_fit2_Hard},
                           {"vmc", speedy::min_central_fit2_VMC},
                           {"tensor", speedy::tensor_fit2},
@@ -90,7 +90,7 @@ double scan(const integration::FixedGL& rule, const integration::FixedGL& fine, 
  * @return max over the scan of |I(cut) - I(no cut)| / max|I(no cut)| per (f, q, power)
  */
 double tail_scan(double nu) {
-    const Case cases[] = {{"nothing", nothing},
+    const Case cases[] = {{"nothing", lca::no_correlation},
                           {"hard", speedy::min_central_fit2_Hard},
                           {"vmc", speedy::min_central_fit2_VMC},
                           {"tensor", speedy::tensor_fit2},

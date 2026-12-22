@@ -25,11 +25,11 @@ using std::cerr;
 #include <omp.h>
 
 // static public variables
-MapWavefunctionP WavefunctionP::mapwfp( nothing );
-MapWavefunctionP WavefunctionP::mapwfcentralp_Hard( min_central_fit_Hard );
-MapWavefunctionP WavefunctionP::mapwfcentralp_VMC( min_central_fit_VMC );
-MapWavefunctionP WavefunctionP::mapwftensorp( tensor_fit );
-MapWavefunctionP WavefunctionP::mapwfspinisospinp( spinisospin_fit );
+MapWavefunctionP WavefunctionP::mapwfp( lca::no_correlation );
+MapWavefunctionP WavefunctionP::mapwfcentralp_Hard( lca::min_central_fit_Hard );
+MapWavefunctionP WavefunctionP::mapwfcentralp_VMC( lca::min_central_fit_VMC );
+MapWavefunctionP WavefunctionP::mapwftensorp( lca::tensor_fit );
+MapWavefunctionP WavefunctionP::mapwfspinisospinp( lca::spinisospin_fit );
 
 
 
@@ -113,15 +113,15 @@ double WavefunctionP::calculate( int k, int intp )
 
     // correlation functions that use that expansion of Eq C.2 PhD Vanhalst
     //integrals can be calculated analytically
-    if( f == min_central_fit_Hard )
+    if( f == lca::min_central_fit_Hard )
         result= wf_central_Hard_p3( n, l, k, intp*pstep);
-    else if( f == min_central_fit_VMC )
+    else if( f == lca::min_central_fit_VMC )
         result= wf_central_VMC_p3( n, l, k, intp*pstep);
-    else if( f == nothing )
+    else if( f == lca::no_correlation )
         result= wf_p3( n, l, k, intp*pstep);
-    else if( f == tensor_fit )
+    else if( f == lca::tensor_fit )
         result= wf_tensor_p3( n, l, k, intp*pstep);
-    else if( f == spinisospin_fit )
+    else if( f == lca::spinisospin_fit )
         result= wf_spinisospin_p3( n, l, k, intp*pstep);
     else {
 
@@ -186,7 +186,7 @@ double WavefunctionP::integrand( double r, void* params )
 
     double mom = (p->mom);
 
-    double radial = (*f)(r)* uncorrelatedradialwf( n, l, r, nu);// [fm^{-3/2}] corr functions times Eq D.17 PhD Vanhalst
+    double radial = (*f)(r)* lca::uncorrelatedradialwf( n, l, r, nu);// [fm^{-3/2}] corr functions times Eq D.17 PhD Vanhalst
     gsl_sf_result bessel;
     int status = gsl_sf_bessel_jl_e(k, r*mom, &bessel );
     if( status ) {
@@ -218,15 +218,15 @@ double WavefunctionP::wf_central_VMC_p( int n, int l, int k, double p )
 double WavefunctionP::wf_central_Hard_p3( int n, int l, int k, double p )
 {
     double nu= mapwfcentralp_Hard.getNu();
-    double N= ho_norm( nu , n, l ); //[fm^{-l-3/2}]
+    double N= lca::ho_norm( nu , n, l ); //[fm^{-l-3/2}]
     double sum= 0;
-    double e= 0.5*nu+get_central_exp(1); //[fm^-2]
+    double e= 0.5*nu+lca::get_central_exp(options::Central::HardCore); //[fm^-2]
     for( int i= 0; i < n+1; i++ ) { //sum over laguerre coefficients
-        double anli = laguerre_coeff( nu, n, l, i ); //[fm^{-2i}]
+        double anli = lca::laguerre_coeff( nu, n, l, i ); //[fm^{-2i}]
         double power = pow(p,k); //[fm^-k]
         for( int lambda= 0; lambda < 11; lambda++ ) { //sum over correlation function expansion
-            double alambda= get_central_pow( lambda, 1 ); //[fm^-lambda]
-            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* hiGamma( 3+2*i+k+l+lambda)/hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
+            double alambda= lca::get_central_pow( lambda, options::Central::HardCore ); //[fm^-lambda]
+            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* lca::hiGamma( 3+2*i+k+l+lambda)/lca::hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
             gsl_sf_result hyperg;
             double a= 0.5*(3+2*i+k+l+lambda);
             double b= 1.5+k;
@@ -245,15 +245,15 @@ double WavefunctionP::wf_central_Hard_p3( int n, int l, int k, double p )
 double WavefunctionP::wf_central_VMC_p3( int n, int l, int k, double p )
 {
     double nu= mapwfcentralp_VMC.getNu();
-    double N= ho_norm( nu , n, l ); //[fm^{-l-3/2}]
+    double N= lca::ho_norm( nu , n, l ); //[fm^{-l-3/2}]
     double sum= 0;
-    double e= 0.5*nu+get_central_exp(0); //[fm^-2]
+    double e= 0.5*nu+lca::get_central_exp(options::Central::VMC); //[fm^-2]
     for( int i= 0; i < n+1; i++ ) { //sum over laguerre coefficients
-        double anli = laguerre_coeff( nu, n, l, i ); //[fm^{-2i}]
+        double anli = lca::laguerre_coeff( nu, n, l, i ); //[fm^{-2i}]
         double power = pow(p,k); //[fm^-k]
         for( int lambda= 0; lambda < 11; lambda++ ) { //sum over correlation function expansion
-            double alambda= get_central_pow( lambda, 0 ); //[fm^-lambda]
-            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* hiGamma( 3+2*i+k+l+lambda)/hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
+            double alambda= lca::get_central_pow( lambda, options::Central::VMC ); //[fm^-lambda]
+            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* lca::hiGamma( 3+2*i+k+l+lambda)/lca::hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
             gsl_sf_result hyperg;
             double a= 0.5*(3+2*i+k+l+lambda);
             double b= 1.5+k;
@@ -279,15 +279,15 @@ double WavefunctionP::wf_spinisospin_p( int n, int l, int k, double p )
 double WavefunctionP::wf_spinisospin_p3( int n, int l, int k, double p )
 {
     double nu= mapwfspinisospinp.getNu();
-    double N= ho_norm( nu,  n, l );//[fm^{-l-3/2}]
+    double N= lca::ho_norm( nu,  n, l );//[fm^{-l-3/2}]
     double sum= 0;
-    double e= 0.5*nu+get_spinisospin_exp();//[fm^-2]
+    double e= 0.5*nu+lca::get_spinisospin_exp();//[fm^-2]
     for( int i= 0; i < n+1; i++ ) {//sum over laguerre coefficients
-        double anli = laguerre_coeff( nu, n, l, i );//[fm^{-2i}]
+        double anli = lca::laguerre_coeff( nu, n, l, i );//[fm^{-2i}]
         double power = pow(p,k);//[fm^-k]
         for( int lambda= 0; lambda < 10; lambda++ ) {//sum over correlation function expansion
-            double alambda= get_spinisospin_pow( lambda );//[fm^-lambda]
-            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* hiGamma( 3+2*i+k+l+lambda)/hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
+            double alambda= lca::get_spinisospin_pow( lambda );//[fm^-lambda]
+            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* lca::hiGamma( 3+2*i+k+l+lambda)/lca::hiGamma(3+2*k); //[fm^{3+2i+k+l+lambda}]
             gsl_sf_result hyperg;
             double a= 0.5*(3+2*i+k+l+lambda);
             double b= 1.5+k;
@@ -313,15 +313,15 @@ double WavefunctionP::wf_tensor_p( int n, int l, int k, double p )
 double WavefunctionP::wf_tensor_p3( int n, int l, int k, double p )
 {
     double nu= mapwftensorp.getNu();
-    double N= ho_norm( nu,  n, l );//[fm^{-l-3/2}]
+    double N= lca::ho_norm( nu,  n, l );//[fm^{-l-3/2}]
     double sum= 0;
-    double e= 0.5*nu+get_tensor_exp();//[fm^-2]
+    double e= 0.5*nu+lca::get_tensor_exp();//[fm^-2]
     for( int i= 0; i < n+1; i++ ) {
-        double anli = laguerre_coeff( nu, n, l, i );//sum over laguerre coefficients
+        double anli = lca::laguerre_coeff( nu, n, l, i );//sum over laguerre coefficients
         double power = pow(p,k);//[fm^-k]
         for( int lambda= 0; lambda < 10; lambda++ ) {//sum over correlation function expansion
-            double alambda= get_tensor_pow( lambda );  //[fm^-lambda]
-            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* hiGamma( 3+2*i+k+l+lambda)/hiGamma(3+2*k);//[fm^{3+2i+k+l+lambda}]
+            double alambda= lca::get_tensor_pow( lambda );  //[fm^-lambda]
+            double f = pow( 2., -2-k)* pow(e,0.5*(-3-2*i-k-l-lambda))*sqrt(M_PI)* lca::hiGamma( 3+2*i+k+l+lambda)/lca::hiGamma(3+2*k);//[fm^{3+2i+k+l+lambda}]
             gsl_sf_result hyperg;
             double a= 0.5*(3+2*i+k+l+lambda);
             double b= 1.5+k;
@@ -347,11 +347,11 @@ double WavefunctionP::wf_p( int n, int l, int k, double p )
 double WavefunctionP::wf_p3( int n, int l, int k, double p )
 {
     double nu= mapwfp.getNu();
-    double N= ho_norm( nu, n, l );//[fm^{-l-3/2}]
+    double N= lca::ho_norm( nu, n, l );//[fm^{-l-3/2}]
     double sum= 0;
     for( int i= 0; i < n+1; i++ ) {//[fm^-2]
-        double anli = laguerre_coeff( nu, n, l, i );//sum over laguerre coefficients
-        double f = pow( 2., -2-k)* pow(0.5*nu,0.5*(-3-2*i-k-l))*sqrt(M_PI)* hiGamma( 3+2*i+k+l)/hiGamma(3+2*k);//[fm^{3+2i+k+l}]
+        double anli = lca::laguerre_coeff( nu, n, l, i );//sum over laguerre coefficients
+        double f = pow( 2., -2-k)* pow(0.5*nu,0.5*(-3-2*i-k-l))*sqrt(M_PI)* lca::hiGamma( 3+2*i+k+l)/lca::hiGamma(3+2*k);//[fm^{3+2i+k+l}]
         double power = pow(p,k);
         gsl_sf_result hyperg;
         double a= 0.5*(3+2*i+k+l);
@@ -530,22 +530,22 @@ void MapWavefunctionP::set_function( int function )
   else if ( function == 11 )
   {
 //    f = cluster_tensor;
-    f= tensor_fit;
+    f= lca::tensor_fit;
   }
   else if ( function == 12 )
   {
 //    f = gfmc_tensor;
-    f= tensor_fit;
+    f= lca::tensor_fit;
   }
   else if ( function == 13 )
   {
 //    f = pieper_tensor;
-    f= tensor_fit;
+    f= lca::tensor_fit;
   }
   else if ( function == 23 )
   {
 //    f = pieper_spinisospin;
-    f= spinisospin_fit;
+    f= lca::spinisospin_fit;
   }
  // cerr << function << "\t" << (*f)(1) << endl;
 

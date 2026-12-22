@@ -2,10 +2,9 @@
 #include "log.h"
 #include "triplet.h"
 
+#include <memory>
 #include <vector>
-using std::vector;
 #include <iostream>
-using std::cout;
 using std::cerr;
 using std::endl;
 #include <cmath>
@@ -83,7 +82,7 @@ void Triplet::fillcoefmap( int n1, int l1, int two_j1, int two_mj1, int two_t1, 
                     for( int l12= 0; 2*n12+l12<= energy12; l12++ ) {
 //		if( l12 != 0 ) continue;
                         for( int S12= 0; S12<= 1; S12++) {
-                            for( int j12 = fabs(l12-S12) ; j12 <= l12+S12; j12++) {
+                            for( int j12 = std::abs(l12-S12) ; j12 <= l12+S12; j12++) {
                                 for( int mj12 = -j12; mj12 <= j12; mj12++ ) {
                                     int energy123 = energy12- 2*n12- l12+ 2*n3+ l3;
                                     for( int N123= 0; 2*N123<= energy123; N123++ ) {
@@ -97,8 +96,8 @@ void Triplet::fillcoefmap( int n1, int l1, int two_j1, int two_mj1, int two_t1, 
                                                         std::unique_ptr<Threebodycoef> coef;
                                                         #pragma omp critical(recmosh)
                                                         {
-                                                            coef.reset( new Threebodycoef( input, output, n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, n3, l3, two_j3, two_mj3, two_t3,
-                                                                                      n12, l12, S12, j12, mj12, T12, MT12, N123, L123, ML123, n123, l123, ml123, two_ms3, perm) );
+                                                            coef = std::make_unique<Threebodycoef>( input, output, n1, l1, two_j1, two_mj1, two_t1, n2, l2, two_j2, two_mj2, two_t2, n3, l3, two_j3, two_mj3, two_t3,
+                                                                                      n12, l12, S12, j12, mj12, T12, MT12, N123, L123, ML123, n123, l123, ml123, two_ms3, perm );
                                                         }
                                                         double result = coef->getvalue();
                                                         if( result*result > 1e-6  ) {

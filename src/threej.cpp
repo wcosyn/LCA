@@ -27,7 +27,7 @@ threej::Table& threej::local()
 double* threej::Table::allocate_block( int two_j1, int two_j2, int two_j3 )
 {
     const size_t nvalues = (size_t)(two_j1+1)*(two_j2+1);
-    storage.push_back( std::vector<double>( nvalues + (two_j1+1), 0. ) );
+    storage.emplace_back( nvalues + (two_j1+1), 0. );
     std::vector<double>& s = storage.back();
     std::fill( s.begin(), s.begin() + nvalues, EMPTY ); // the row flags behind the values stay 0
     blocks[ (two_j1*DIM + two_j2)*DIM + two_j3 ] = &s[0];

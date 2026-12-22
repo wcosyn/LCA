@@ -32,18 +32,18 @@ int main(int argc, char* argv[]) {
 
     const std::unique_ptr<Nucleus> nucleus = driver::make_pair_nucleus(spec, sel.pairs);
     const double npairs = spec.A * (spec.A - 1) * 0.5;
-    norm_tb nt(nucleus.get(), true, true, true);
-    norm_tb::norm_tb_params ntp = {sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T};
-    const double norm_mf = nt.sum_me(&ntp) * npairs;
-    const double norm_2b = nt.sum_me_corr_coefs(&ntp) * npairs;
-    const double norm_3b = nt.sum_me_3b_corr_coefs(&ntp) * npairs;
+    norm_tb nt(nucleus.get(), options::Correlations());
+    norm_tb_params ntp = {sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T};
+    const double norm_mf = nt.sum_me(ntp) * npairs;
+    const double norm_2b = nt.sum_me_corr_coefs(ntp) * npairs;
+    const double norm_3b = nt.sum_me_3b_corr_coefs(ntp) * npairs;
     std::cout << "[tbmd_rel] selected normalisation mf\t" << norm_mf << std::endl;
     std::cout << "[tbmd_rel] selected normalisation 2b corr\t" << norm_2b << std::endl;
     std::cout << "[tbmd_rel] selected normalisation 3b corr\t" << norm_3b << std::endl;
     std::cout << "[tbmd_rel] total \t" << norm_mf + norm_2b + norm_3b << std::endl;
 
     double intmf, int2b, int3b;
-    density_rel rel(nucleus.get(), true, true, true, 1., qmax);
+    density_rel rel(nucleus.get(), options::Correlations(), 1., qmax);
     rel.write(".", spec.name.c_str(), sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T, &intmf, &int2b, &int3b);
 
     std::cout << "[tbmd_rel]   \tnorm\t\tintegral\tintegral/norm" << std::endl;

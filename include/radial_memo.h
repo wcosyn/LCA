@@ -42,7 +42,7 @@ public:
             }
             i= ( i+1 ) & mask;
         }
-        return 0;
+        return nullptr;
     }
 
     /**

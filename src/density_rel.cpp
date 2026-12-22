@@ -19,8 +19,8 @@ using std::cerr;
 #include <iomanip>
 
 
-density_rel::density_rel(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm, int qmax)
-    : operator_virtual( nucleus, central, tensor, isospin, norm ), qmax(qmax)
+density_rel::density_rel(Nucleus* nucleus, const options::Correlations& corr, double norm, int qmax)
+    : operator_virtual( nucleus, corr, norm ), qmax(qmax)
 {
     lca::logger::debug() << "[density_rel] rel density operator made" << endl;
 }
@@ -37,7 +37,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     filename << "." << S << T;
     ofstream file; lca::open_out( file, filename.str() );
 
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[80];
     tstruct = *localtime(&now);
@@ -82,7 +82,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      * information is stored in the density_rel_integrand2* objects.
      * The way this works, the sum_me_.. function of operator_virtual
      * doesn't return the result, as is done in CLASS norm_iso_ob, norm_tb.
-     * But stores something in the void* params they receive.
+     * But stores something in the tables of the dens_rel_params they receive.
      * works similar as density_iso_ob3
      */
 
@@ -100,12 +100,12 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 
     dens_rel_params drp = { 0, nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
     lca::logger::debug() << "[density rel] init mf " << endl;
-    sum_me( &drp );
+    sum_me( drp );
     lca::logger::debug() << "[density rel] init 2b " << endl;
-    sum_me_corr_coefs( &drp );
+    sum_me_corr_coefs( drp );
     lca::logger::debug() << "[density rel] init 3b " << endl;
-    sum_me_3b_corr_coefs( &drp );
-//     sum_me_3b_corr( &drp );
+    sum_me_3b_corr_coefs( drp );
+//     sum_me_3b_corr( drp );
 
 
 
@@ -128,13 +128,13 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 
         // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
 
-        density_ob_integrand_cf cf0_obj(  A, k*2, nothing, nu  ); density_ob_integrand_cf* cf0 = &cf0_obj;
+        density_ob_integrand_cf cf0_obj(  A, k*2, lca::no_correlation, nu  ); density_ob_integrand_cf* cf0 = &cf0_obj;
         density_ob_integrand_cf cfc_obj(  A, k*2, speedy::min_central_fit2_Hard, nu  ); density_ob_integrand_cf* cfc = &cfc_obj;
         density_ob_integrand_cf cft_obj(  A, k*2, speedy::tensor_fit2, nu  ); density_ob_integrand_cf* cft = &cft_obj;
         density_ob_integrand_cf cfs_obj(  A, k*2, speedy::spinisospin_fit2, nu  ); density_ob_integrand_cf* cfs = &cfs_obj;
 
         dens_rel_params drp = { k*sqrt(2), nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
-        double mf= sum_me( &drp );
+        double mf= sum_me( drp );
 
         // Hacky method to get 2b seperate distributions
         // Ofcourse this is not efficient, but it is till very fast
@@ -148,39 +148,39 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
             central= true;
             tensor= false;
             spinisospin= false;
-            corr_c= sum_me_corr_coefs( &drp );
+            corr_c= sum_me_corr_coefs( drp );
         }
         if( global_ten ) {
             central= false;
             tensor= true;
             spinisospin= false;
-            corr_t= sum_me_corr_coefs( &drp );
+            corr_t= sum_me_corr_coefs( drp );
         }
         if( global_sis ) {
             central= false;
             tensor= false;
             spinisospin= true;
-            corr_s= sum_me_corr_coefs( &drp );
+            corr_s= sum_me_corr_coefs( drp );
         }
         if( global_cen && global_ten ) {
             central= true;
             tensor= true;
             spinisospin= false;
-            corr_ct= sum_me_corr_coefs( &drp );
+            corr_ct= sum_me_corr_coefs( drp );
             corr_ct= corr_ct- corr_c- corr_t;
         }
         if( global_cen && global_sis ) {
             central= true;
             tensor= false;
             spinisospin= true;
-            corr_cs= sum_me_corr_coefs( &drp );
+            corr_cs= sum_me_corr_coefs( drp );
             corr_cs= corr_cs- corr_c- corr_s;
         }
         if( global_ten && global_sis ) {
             central= false;
             tensor= true;
             spinisospin= true;
-            corr_ts= sum_me_corr_coefs( &drp );
+            corr_ts= sum_me_corr_coefs( drp );
             corr_ts= corr_ts- corr_t- corr_s;
         }
         central= global_cen;
@@ -226,7 +226,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "# cor integral is " << integral << endl;
     file << "# cor 3b integral is " << integral_3b << endl;
     file << "# tot integral is " << integral+ integral_mf+ integral_3b << endl;
-    file << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
+    file << "# elapsed time is: " << std::fixed << difftime(time(nullptr),now) << " s " << endl;
     file.close();
     lca::logger::info() << "[density_rel] written to file " << filename.str().c_str() << endl;
     lca::logger::info() << "[density_rel] mf integral is " << integral_mf << endl;
@@ -239,16 +239,15 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 }
 
 
-double density_rel::get_me( Pair* pair, void* params )
+double density_rel::get_me( Pair* pair, const dens_rel_params& params )
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double k = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double k = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     if( lA > -1 && lB > -1 && lA != lB ) return 0;
     if( nA > -1 && nB > -1 && nA != nB ) return 0;
 
@@ -311,16 +310,15 @@ double density_rel::get_me( Pair* pair, void* params )
 }
 
 //< coef1 | G^+ O | coef2 >
-double density_rel::get_me_corr_left( Pair* pair, void* params)
+double density_rel::get_me_corr_left( Pair* pair, const dens_rel_params& params)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double k = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double k = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     int factor_right= 1;
     // If diagonal is left = right,
@@ -399,16 +397,15 @@ double density_rel::get_me_corr_left( Pair* pair, void* params)
 }
 
 //< coef1 |  O G  | coef2 >
-double density_rel::get_me_corr_right( Pair* pair, void* params)
+double density_rel::get_me_corr_right( Pair* pair, const dens_rel_params& params)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double k = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double k = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     // If diagonal is left = right,
     // so it is not necessary to calculate right
@@ -496,16 +493,15 @@ double density_rel::get_me_corr_right( Pair* pair, void* params)
     return result;
 }
 
-double density_rel::get_me_corr_both( Pair* pair, void* params)
+double density_rel::get_me_corr_both( Pair* pair, const dens_rel_params& params)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double q = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double q = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     double result= 0;
     for( int c1= 0; c1 < pair->get_number_of_coeff(); c1++ ) {
@@ -624,24 +620,23 @@ double density_rel::get_me_corr_both( Pair* pair, void* params)
     return result;
 }
 
-double density_rel::get_me_3b_corr_both( Triplet* triplet, void* params)
+double density_rel::get_me_3b_corr_both( Triplet* triplet, const dens_rel_params& params)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
 
     // Integrals
-    density_rel_integrand2* integrand_cc = p->icc;
-    density_rel_integrand2* integrand_ct = p->ict;
-    density_rel_integrand2* integrand_cs = p->ics;
-    density_rel_integrand2* integrand_tt = p->itt;
-    density_rel_integrand2* integrand_ts = p->its;
-    density_rel_integrand2* integrand_ss = p->iss;
+    density_rel_integrand2* integrand_cc = params.icc;
+    density_rel_integrand2* integrand_ct = params.ict;
+    density_rel_integrand2* integrand_cs = params.ics;
+    density_rel_integrand2* integrand_tt = params.itt;
+    density_rel_integrand2* integrand_ts = params.its;
+    density_rel_integrand2* integrand_ss = params.iss;
 
 //  double  result= 0;
     for( int ci= 0; ci < triplet->getSize(); ci++ ) {
@@ -854,18 +849,17 @@ double density_rel::get_me_3b_corr_both( Triplet* triplet, void* params)
 //  return 3*result*2/M_PI*8;
 }
 
-double density_rel::get_me_3b_corr_left( Triplet* triplet, void* params)
+double density_rel::get_me_3b_corr_left( Triplet* triplet, const dens_rel_params& params)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
-    density_rel_integrand2* integrand_c= p->ic;
-    density_rel_integrand2* integrand_t= p->it;
-    density_rel_integrand2* integrand_s= p->is;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
+    density_rel_integrand2* integrand_c= params.ic;
+    density_rel_integrand2* integrand_t= params.it;
+    density_rel_integrand2* integrand_s= params.is;
 
 //  double  result= 0;
     for( int ci= 0; ci < triplet->getSize(); ci++ ) {
@@ -1067,19 +1061,18 @@ double density_rel::get_me_3b_corr_left( Triplet* triplet, void* params)
     return 0;
 }
 
-double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val)
+double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     // Check for triplets with ...
-    density_rel_integrand2* integrand_c= p->ic;
-    density_rel_integrand2* integrand_t= p->it;
-    density_rel_integrand2* integrand_s= p->is;
+    density_rel_integrand2* integrand_c= params.ic;
+    density_rel_integrand2* integrand_t= params.it;
+    density_rel_integrand2* integrand_s= params.is;
 
 
     //
@@ -1267,25 +1260,24 @@ double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, voi
     return 0;
 }
 
-double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val)
+double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val)
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     // Check for triplets with ...
 
 
     // Integrals
-    density_rel_integrand2* integrand_cc = p->icc;
-    density_rel_integrand2* integrand_ct = p->ict;
-    density_rel_integrand2* integrand_cs = p->ics;
-    density_rel_integrand2* integrand_tt = p->itt;
-    density_rel_integrand2* integrand_ts = p->its;
-    density_rel_integrand2* integrand_ss = p->iss;
+    density_rel_integrand2* integrand_cc = params.icc;
+    density_rel_integrand2* integrand_ct = params.ict;
+    density_rel_integrand2* integrand_cs = params.ics;
+    density_rel_integrand2* integrand_tt = params.itt;
+    density_rel_integrand2* integrand_ts = params.its;
+    density_rel_integrand2* integrand_ss = params.iss;
 
     //
     //Although the contribution between overlaps of permutations is only small,
@@ -1475,16 +1467,15 @@ double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, voi
     return 0;
 }
 
-double density_rel::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double density_rel::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val )
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double k = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double k = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     double factor_right= 1;
     // If diagonal is left = right,
@@ -1551,16 +1542,15 @@ double density_rel::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params
     return factor_right* result;
 }
 
-double density_rel::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double density_rel::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val )
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double k = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double k = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     // If diagonal is left = right,
     // so it is not necessary to calculate right
@@ -1634,16 +1624,15 @@ double density_rel::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* param
     return result;
 }
 
-double density_rel::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double density_rel::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val )
 {
-    struct dens_rel_params* p = (struct dens_rel_params*) params;
-    double q = p->k;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    double q = params.k;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
 
 

@@ -51,11 +51,11 @@ struct KinTest : public kinenergy_iso_ob {
 /// normalised momentum distribution files of obmd)
 static void channel_T(NucleusIso& nuc, bool c, bool t, bool s, double T[4]) {
     const int A = nuc.getA();
-    KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, c, t, s);
-    norm_iso_ob no(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, c, t, s);
-    kinenergy_iso_ob::kin_ob_params p = {-1, -1, -1, -1};
-    norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
-    const IsoMatrixElement km = kin.sum_me_coefs(&p), kc = kin.sum_me_corr(&p), nm = no.sum_me_coefs(&q), nc = no.sum_me_corr(&q);
+    KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {c, t, s}, 45., 25.});
+    norm_iso_ob no(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {c, t, s}, 45., 25.});
+    lca::RelativeSelection p = {-1, -1, -1, -1};
+    lca::RelativeSelection q = {-1, -1, -1, -1};
+    const IsoMatrixElement km = kin.sum_me_coefs(p), kc = kin.sum_me_corr(p), nm = no.sum_me_coefs(q), nc = no.sum_me_corr(q);
     for (int i = 0; i < 4; i++) T[i] = (km.getValue(i) + kc.getValue(i)) / (A * (nm.getValue(i) + nc.getValue(i))) * 20.7498;
 }
 
@@ -75,9 +75,9 @@ int main() {
         double soft_c = 0., hard_c = 0.;
         for (int hard = 1; hard >= 0; hard--) {
             for (auto& s : sets) {
-                kinenergy_iso_ob kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., hard, s[0], s[1], s[2]);
-                kinenergy_iso_ob::kin_ob_params p = {-1, -1, -1, -1};
-                const IsoMatrixElement mf = kin.sum_me_coefs(&p), co = kin.sum_me_corr(&p);
+                kinenergy_iso_ob kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{hard ? options::Central::HardCore : options::Central::VMC, {s[0], s[1], s[2]}, 45., 25.});
+                lca::RelativeSelection p = {-1, -1, -1, -1};
+                const IsoMatrixElement mf = kin.sum_me_coefs(p), co = kin.sum_me_corr(p);
                 const double mft = mf.getValue(0) + mf.getValue(1) + mf.getValue(2) + mf.getValue(3);
                 const double cot = co.getValue(0) + co.getValue(1) + co.getValue(2) + co.getValue(3);
                 // 1. mean field closed form
@@ -115,7 +115,7 @@ int main() {
         const bool sets[][3] = {{true, false, false}, {false, true, false}, {false, false, true}};
         // 7. hermiticity of the cross term for each correlation type separately
         for (auto& st : sets) {
-            KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, st[0], st[1], st[2]);
+            KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {st[0], st[1], st[2]}, 45., 25.});
             long nonzero = 0;
             for (const auto& v : nuc.getIsoPaircoefs()) {
                 const IsoPaircoef* p1 = &v.second;
@@ -134,7 +134,7 @@ int main() {
         // 8. constant spin-isospin correlation function: factorisation with the isospin weights of bra and ket
         {
             const double c0 = 0.37;
-            KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, false, false, true);
+            KinTest kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {false, false, true}, 45., 25.});
             kin.set_constant_spinisospin(c0);
             long nonzero = 0;
             for (const auto& v : nuc.getIsoPaircoefs()) {

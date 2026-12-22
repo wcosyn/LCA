@@ -58,13 +58,13 @@ void density_rel_integrand2::add( int nA, int lA, int NA, int LA, int nB, int lB
         indexmax++;
     }
 
-    double NormA= ho_norm(  NA, LA);
-    double NormB= ho_norm(  NB, LB);
+    double NormA= lca::ho_norm(  NA, LA);
+    double NormB= lca::ho_norm(  NB, LB);
     double pownu= sqrt(pow( nu, LA+LB+3));
     for( int i= 0; i<= NA; i++ ) {
-        double anli= laguerre_coeff(  NA, LA, i);
+        double anli= lca::laguerre_coeff(  NA, LA, i);
         for( int j= 0; j<= NB; j++ ) {
-            double anlj= laguerre_coeff(  NB, LB, j);
+            double anlj= lca::laguerre_coeff(  NB, LB, j);
             double f= pow(2., i+j)*  anli* anlj;
             for( int hfi= 0; hfi <= i; hfi++ ) {
                 double binomiali= gsl_sf_choose( i, hfi );
@@ -103,23 +103,23 @@ double density_rel_integrand2::get( density_ob_integrand_cf* doic1, density_ob_i
         string key= it->first;
 
         size_t prevsep= 0;
-        size_t newsep= key.find_first_of(".",  prevsep);
+        size_t newsep= key.find_first_of('.',  prevsep);
         int n1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int l1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int k1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
 
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int n2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int l2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int k2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
 
         prevsep= newsep+1;

@@ -247,12 +247,12 @@ struct WignerCoefficients {
     static const int QSTRIDE = 64;
     std::map< double, Context > cache; ///< key r (dimensionless) -> Context (node pointers stay valid)
     double last_r = 0.;
-    Context* last = 0; ///< context of the previous call: the get() of the integrand keeps r fixed, so this almost always hits
+    Context* last = nullptr; ///< context of the previous call: the get() of the integrand keeps r fixed, so this almost always hits
     const std::vector<double>& get( const density_ob_integrand_cf& doic, double r_dimless, uint index, int q ) {
         const integration::FixedGL& wanted = doic.com_rule();
         if( rule.upper != wanted.upper || rule.panel != wanted.panel || rule.order != wanted.order ) {
             cache.clear();
-            last= 0;
+            last= nullptr;
             rule= wanted;
         }
         if( !last || r_dimless != last_r ) {

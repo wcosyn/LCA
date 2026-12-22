@@ -18,10 +18,10 @@ namespace driver {
 
 Norms compute_norms(NucleusIso& nuc, const options::Settings& s) {
     norm_iso_ob no(&nuc, pair_weights(nuc.getA(), nuc.getZ()), s);
-    norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
+    lca::RelativeSelection nob = {-1, -1, -1, -1};
     Norms n;
-    n.mf = no.sum_me_coefs(&nob);
-    n.corr = no.sum_me_corr(&nob);
+    n.mf = no.sum_me_coefs(nob);
+    n.corr = no.sum_me_corr(nob);
     n.total = n.mf + n.corr;
     return n;
 }
@@ -30,8 +30,8 @@ Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& no
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     const IsoMatrixElement& norm = norms.total;
     rms_iso_ob rms(&nuc, norm, s);
-    rms_iso_ob::rms_ob_params rp = {-1, -1, -1, -1};
-    const IsoMatrixElement ra = rms.sum_me_coefs(&rp), rca = rms.sum_me_corr(&rp);
+    lca::RelativeSelection rp = {-1, -1, -1, -1};
+    const IsoMatrixElement ra = rms.sum_me_coefs(rp), rca = rms.sum_me_corr(rp);
     // nucleons: number of nucleons of the species, A for all; index: see IsoMatrixElement::getValue
     auto radius = [&](int index, int nucleons) {
         if (nucleons == 0) return Radii::Species{NAN, NAN};
@@ -44,8 +44,8 @@ Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& no
 std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     kinenergy_iso_ob kin(&nuc, norms.total, s);
-    kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
-    const IsoMatrixElement mf = kin.sum_me_coefs(&kp), co = kin.sum_me_corr(&kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
+    lca::RelativeSelection kp = {-1, -1, -1, -1};
+    const IsoMatrixElement mf = kin.sum_me_coefs(kp), co = kin.sum_me_corr(kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
     const double hb2m = 20.7498; // hbar^2/2m [MeV fm^2], the value used throughout the code
     // all_p / all_n are per proton / per neutron, the others per nucleon
     const double per[7] = {double(A), double(A), double(A), double(A), double(Z), double(N), double(A)};
@@ -130,7 +130,7 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
      */
     double mf, corr;
     if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, spec.name, s), mf, corr);
-    else dob3.write(outputdir, spec.name, mf, corr, -1, -1, -1, -1, s.hard()); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
+    else dob3.write(outputdir, spec.name, mf, corr, -1, -1, -1, -1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
     provenance::write_json(layout::json_stem("obmd", outputdir, spec.name, s));
     lca::logger::info() << "[obmd] momentum distributions of " << spec.name << " written to " << outputdir << std::endl;
 }

@@ -12,31 +12,21 @@
  * one-body operators
  * @see operator_virtual Similar class for two-body operators
  * @see operator_virtual Similar class for two-body operators
+ *
+ * @tparam Params type of the parameter that the sums hand to the matrix elements (selection of pair states, integrand tables, ...).
+ *   The sums are compiled in the .cpp file: a new type needs an explicit instantiation there.
  */
+template <class Params>
 class operator_virtual_iso_ob
 {
 public:
     /**
-     * @brief Constructor
-     * 
-     * @param nucleus holds all the coupled states with linkstrengths [NucleusIso::isopaircoefs]
-     * @param central turn on/off the central correlations.
-     * @param tensor turn on/off the tensor correlations.
-     * @param isospin turn on/off the spin-isospin correlations.
-     * @param norm normalisation factor: denominator which is not 1 due to correlations generally
-     * @param a coefficient A^(-1/3) of hbaromega calculation for nu
-     * @param b coefficient A^(-2/3) of hbaromega calculation for nu
-     */
-    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central=true, bool tensor=true, bool isospin=false);
-
-    /**
-     * \brief Constructor from a Settings object (same as the constructor above with a, b, hard and the correlation switches taken from it)
+     * \brief Constructor
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
-     * \param s the settings
+     * \param s the settings: a, b (nu), type of the central correlation, correlations switched on
      */
-    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s )
-        : operator_virtual_iso_ob( nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin ) {}
+    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s );
 
     /** \brief Virtual destructor: the operators are used and deleted through base class pointers */
     virtual ~operator_virtual_iso_ob() {}
@@ -47,7 +37,7 @@ public:
      * @param params parameter specific to child class.
      * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
      */
-    IsoMatrixElement sum_me_coefs( void* params );
+    IsoMatrixElement sum_me_coefs( const Params& params );
     /**
      * \brief Gives the two-body operator EV of the two-body part, using sum over over coupled states in NucleusIso::isopaircoefs map
      *
@@ -56,20 +46,20 @@ public:
      * @param params parameter specific to child class
      * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
      */
-    IsoMatrixElement sum_me_corr( void* params );
+    IsoMatrixElement sum_me_corr( const Params& params );
 
     /**
      * \brief As sum_me_coefs(), always with one matrix element per pair of linked states (reference for the sum over the projected links)
      * @param params parameter specific to child class
      * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
      */
-    IsoMatrixElement sum_me_coefs_direct( void* params );
+    IsoMatrixElement sum_me_coefs_direct( const Params& params );
     /**
      * \brief As sum_me_corr(), always with one matrix element per pair of linked states (reference for the sum over the projected links)
      * @param params parameter specific to child class
      * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
      */
-    IsoMatrixElement sum_me_corr_direct( void* params );
+    IsoMatrixElement sum_me_corr_direct( const Params& params );
 
 
     /*
@@ -88,7 +78,7 @@ public:
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination (not necessarily diagonal!!)
      * with correlation operator working to the left.
@@ -103,7 +93,7 @@ public:
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination
      * with a correlation operator working to the left and a correlation
@@ -119,7 +109,7 @@ public:
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination
      * with a correlation operator working to the right.
@@ -134,7 +124,7 @@ public:
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link) =0;
 
  
 
@@ -153,7 +143,7 @@ protected:
     /// The considered nucleus, contains all the information on pairs and coupled states + linkstrengths
     NucleusIso* nucleus;
 
-    bool hard; ///< indicates if hard or softer central corrrelation is used.
+    options::Central central_type; ///< central correlation function (hard core or VMC)
 
     /// Indicates if central correlation in used
     bool bcentral;
@@ -205,11 +195,11 @@ protected:
 
 private:
     /// <pcA|O|pcB>: the mean-field matrix element, or (corr) the sum of the three correlated ones
-    double get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link, bool corr );
+    double get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link, bool corr );
     /// sum over all linked pair states, not normalised
-    IsoMatrixElement sum_direct( void* params, bool corr );
+    IsoMatrixElement sum_direct( const Params& params, bool corr );
     /// the same sum with one matrix element per pair of states without projections, see projects_on_J()
-    IsoMatrixElement sum_projected( void* params, bool corr );
+    IsoMatrixElement sum_projected( const Params& params, bool corr );
     /// division by the norm (and A-1 for the mean field), placeholders for channels without pairs
     IsoMatrixElement normalised( const IsoMatrixElement& sum, bool corr ) const;
 };

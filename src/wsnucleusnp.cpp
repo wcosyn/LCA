@@ -8,7 +8,6 @@ using std::vector;
 #include <sstream>
 using std::stringstream;
 #include <iostream>
-using std::cout;
 using std::endl;
 #include <fstream>
 using std::ofstream;
@@ -16,7 +15,6 @@ using std::ofstream;
 void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
 {
     double dP= 0.05;
-    vector< Shell*>::iterator it;
 
     int nsteps = int( (pmax-pmin)/dP );
 
@@ -27,13 +25,13 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
     int N1= 0;
     int A1= getA1();
     bool cont = true;
-    for( it= getShells1()->begin(); it!= getShells1()->end() && cont; it++ ) {
+    for( size_t i= 0; i < Shell::shells.size() && cont; i++ ) {
         stringstream wsfile;
-        wsfile << wsexp_inputdir <<  "/WF" << name << (*it)->getN() << (*it)->getL() << (*it)->getTwo_j() << getT1() << ".dat";
+        wsfile << wsexp_inputdir <<  "/WF" << name << Shell::shells[i].getN() << Shell::shells[i].getL() << Shell::shells[i].getTwo_j() << getT1() << ".dat";
         lca::logger::debug() << wsfile.str().c_str() << endl;
         std::unique_ptr<WSWF> wswf( new WSWF( wsfile.str().c_str() ) ); // was leaked
 
-        int amount= (*it)->getTwo_j()+ 1;
+        int amount= Shell::shells[i].getTwo_j()+ 1;
         double S= 1;
         if( N1+ amount >= A1 ) {
             S= double(A1- N1)/ amount;
@@ -41,7 +39,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
         }
         N1+= amount;
 
-        for( double pi= 0; pi< nsteps; pi++) {
+        for( int pi= 0; pi< nsteps; pi++) {
             double p= pmin+ pi*dP;
             double mom_dens = wswf->calculate_momentum_density( p );
 
@@ -54,18 +52,18 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
     int N2= 0;
     int A2= getA2();
     cont = true;
-    for( it= getShells2()->begin(); it!= getShells2()->end() && cont; it++ ) {
+    for( size_t i= 0; i < Shell::shells.size() && cont; i++ ) {
         stringstream wsfile;
-        wsfile << wsexp_inputdir << "/WF" << name << (*it)->getN() << (*it)->getL() << (*it)->getTwo_j() << getT2() << ".dat";
+        wsfile << wsexp_inputdir << "/WF" << name << Shell::shells[i].getN() << Shell::shells[i].getL() << Shell::shells[i].getTwo_j() << getT2() << ".dat";
         std::unique_ptr<WSWF> wswf( new WSWF( wsfile.str().c_str() ) ); // was leaked
 
-        int amount= (*it)->getTwo_j()+ 1;
+        int amount= Shell::shells[i].getTwo_j()+ 1;
         double S= 1;
         if( N2+ amount >= A2 ) {
             S= double(A2- N2)/ amount;
             cont= false;
         }
-        for( double pi= 0; pi< nsteps; pi++) {
+        for( int pi= 0; pi< nsteps; pi++) {
             double p= pmin+ pi*dP;
             double mom_dens = wswf->calculate_momentum_density( p );
 

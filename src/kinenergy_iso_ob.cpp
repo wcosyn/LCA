@@ -4,11 +4,9 @@
 #include "threej.h"
 #include <cmath>
 #include <iostream>
-using std::cout;
-using std::endl;
 
-kinenergy_iso_ob::kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central, bool tensor, bool isospin)
-    : operator_virtual_iso_ob( nucleus, norm, a, b, hard, central, tensor, isospin)
+kinenergy_iso_ob::kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
+    : operator_virtual_iso_ob( nucleus, norm, s )
 {
     init_tables();
 }
@@ -18,13 +16,13 @@ void kinenergy_iso_ob::init_tables()
     const double sqrtnu= sqrt(nu);
     for( int i= 0; i < 11; i++ ) {
         // division because of the dimensionless variable x in D.19 PhD Vanhalst
-        central_pow_norm[i]= get_central_pow( i, hard )/ pow( sqrtnu, i );
-        tensor_pow_norm[i]= get_tensor_pow( i )/ pow( sqrtnu, i );
-        spinisospin_pow_norm[i]= get_spinisospin_pow( i )/ pow( sqrtnu, i );
+        central_pow_norm[i]= lca::get_central_pow( i, central_type )/ pow( sqrtnu, i );
+        tensor_pow_norm[i]= lca::get_tensor_pow( i )/ pow( sqrtnu, i );
+        spinisospin_pow_norm[i]= lca::get_spinisospin_pow( i )/ pow( sqrtnu, i );
     }
-    exp_c= get_central_exp( hard )/nu;
-    exp_t= get_tensor_exp()/nu;
-    exp_s= get_spinisospin_exp()/nu;
+    exp_c= lca::get_central_exp( central_type )/nu;
+    exp_t= lca::get_tensor_exp()/nu;
+    exp_s= lca::get_spinisospin_exp()/nu;
 }
 
 double kinenergy_iso_ob::ho_kinetic(int nA, int nB, int l) const
@@ -35,14 +33,13 @@ double kinenergy_iso_ob::ho_kinetic(int nA, int nB, int l) const
     return 0.;
 }
 
-double kinenergy_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/)
+double kinenergy_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/)
 {
-    struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pcA.getS() != pcB.getS() ) return 0.;
-    if( kop->nA > -1 && pcA.getn() != kop->nA ) return 0.;
-    if( kop->nB > -1 && pcB.getn() != kop->nB ) return 0.;
-    if( kop->lA > -1 && pcA.getl() != kop->lA ) return 0.;
-    if( kop->lB > -1 && pcB.getl() != kop->lB ) return 0.;
+    if( params.nA > -1 && pcA.getn() != params.nA ) return 0.;
+    if( params.nB > -1 && pcB.getn() != params.nB ) return 0.;
+    if( params.lA > -1 && pcA.getl() != params.lA ) return 0.;
+    if( params.lB > -1 && pcB.getl() != params.lB ) return 0.;
     // T = 0 <-> 1: only the P.p term of the proton (neutron) kinetic energy of a np pair, see cross_me
     if( pcA.getT() != pcB.getT() ) return cross_me( pcA, pcB, false, false );
     if( pcA.getj() != pcB.getj() ) return 0.;
@@ -63,14 +60,14 @@ double kinenergy_iso_ob::one_sided_radial(int nA, int lA, int nB, int lB, bool e
 {
     double sum= 0.;
     for( int i= 0; i < nA+1; i++ ) {
-        const double anli= laguerre_coeff( nA, lA, i );
+        const double anli= lca::laguerre_coeff( nA, lA, i );
         for( int j= 0; j < nB+1; j++ ) {
-            const double anlj= laguerre_coeff( nB, lB, j );
+            const double anlj= lca::laguerre_coeff( nB, lB, j );
             for( int lambda= 0; lambda < nlambda; lambda++ ) {
                 const double alambda= powers[lambda];
                 // Term 1, the cm kinetic energy
                 int N= -3-2*i-2*j-lambda-lA-lB;
-                sum+= 0.5* kin_cm* anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+lA+lB )* pow( 1.+expo, 0.5*N );
+                sum+= 0.5* kin_cm* anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+lA+lB )* pow( 1.+expo, 0.5*N );
                 // Term 2, the relative kinetic energy (only for equal cm states)
                 if( equalN ) {
                     const int lp= lA;
@@ -81,23 +78,22 @@ double kinenergy_iso_ob::one_sided_radial(int nA, int lA, int nB, int lB, bool e
                     const double fint=
                         ( ea*ea*(lp+lp*lp-N*(N+1)) + e*e*(lp+lp*lp-Na*(Na+1))
                           + e*ea*( 3+2*lp*(1+lp)+ 3*N+ 3*Na+ 2*N*Na ) )
-                        * hiGamma( 1+N+Na )/ pow( sqrt(e+ea), 5+N+Na );
+                        * lca::hiGamma( 1+N+Na )/ pow( sqrt(e+ea), 5+N+Na );
                     sum+= 0.5* nu* anli* anlj* alambda* fint;
                 }
             }
         }
     }
-    return sum* ho_norm( nA, lA )* ho_norm( nB, lB );
+    return sum* lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
 }
 
-double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/)
+double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/)
 {
-    struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pcA.getS() != pcB.getS() ) return 0.;
-    if( kop->nA > -1 && pcA.getn() != kop->nA ) return 0.;
-    if( kop->nB > -1 && pcB.getn() != kop->nB ) return 0.;
-    if( kop->lA > -1 && pcA.getl() != kop->lA ) return 0.;
-    if( kop->lB > -1 && pcB.getl() != kop->lB ) return 0.;
+    if( params.nA > -1 && pcA.getn() != params.nA ) return 0.;
+    if( params.nB > -1 && pcB.getn() != params.nB ) return 0.;
+    if( params.lA > -1 && pcA.getl() != params.lA ) return 0.;
+    if( params.lB > -1 && pcB.getl() != params.lB ) return 0.;
     // T = 0 <-> 1: only the P.p term; <A| T l |B> = <B| l T |A>, so the correlation sits on the bra of cross_me
     if( pcA.getT() != pcB.getT() ) return cross_me( pcB, pcA, true, false );
     // the correlation operators do not change S, j, m_j, T, L, M_L
@@ -125,22 +121,20 @@ double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPai
     return sum;
 }
 
-double kinenergy_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link)
+double kinenergy_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link)
 {
     // <pcA| l^dagger T |pcB> is the hermitian conjugate of <pcB| T l |pcA> (real, symmetric kinetic operator)
-    struct kin_ob_params* kop= (struct kin_ob_params*) params;
-    struct kin_ob_params swapped= { kop->nB, kop->lB, kop->nA, kop->lA };
-    return get_me_corr_right( pcB, pcA, &swapped, link );
+    const lca::RelativeSelection swapped= { params.nB, params.lB, params.nA, params.lA };
+    return get_me_corr_right( pcB, pcA, swapped, link );
 }
 
-double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/)
+double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/)
 {
-    struct kin_ob_params* kop= (struct kin_ob_params*) params;
     if( pcA.getS() != pcB.getS() ) return 0.;
-    if( kop->nA > -1 && pcA.getn() != kop->nA ) return 0.;
-    if( kop->nB > -1 && pcB.getn() != kop->nB ) return 0.;
-    if( kop->lA > -1 && pcA.getl() != kop->lA ) return 0.;
-    if( kop->lB > -1 && pcB.getl() != kop->lB ) return 0.;
+    if( params.nA > -1 && pcA.getn() != params.nA ) return 0.;
+    if( params.nB > -1 && pcB.getn() != params.nB ) return 0.;
+    if( params.lA > -1 && pcA.getl() != params.lA ) return 0.;
+    if( params.lB > -1 && pcB.getl() != params.lB ) return 0.;
     if( pcA.getT() != pcB.getT() ) return cross_me( pcA, pcB, true, true ); // T = 0 <-> 1: P.p term only
     if( pcA.getj() != pcB.getj() ) return 0.;
     if( pcA.getmj() != pcB.getmj() ) return 0.;
@@ -173,9 +167,9 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPair
         get_spinisospin_me( lp, lB, S, T, mB[2] );
 
         for( int i= 0; i < nA+1; i++ ) {
-            const double anli= laguerre_coeff( nA, lA, i );
+            const double anli= lca::laguerre_coeff( nA, lA, i );
             for( int jj= 0; jj < nB+1; jj++ ) {
-                const double anlj= laguerre_coeff( nB, lB, jj );
+                const double anlj= lca::laguerre_coeff( nB, lB, jj );
                 for( int lambdai= 0; lambdai < 11; lambdai++ ) {
                     for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
                         const int Ni= 2*i+lA+lambdai;   // power of r of bra part
@@ -200,14 +194,14 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPair
                                 }
                             }
                         }
-                        sum+= 0.5* kin_cm* anli* anlj* cm_sum* hiGamma( 3+2*i+2*jj+lambdai+lambdaj+lA+lB );
-                        if( equalN ) sum+= 0.5* nu* anli* anlj* rel_sum* hiGamma( 1+Ni+Nj );
+                        sum+= 0.5* kin_cm* anli* anlj* cm_sum* lca::hiGamma( 3+2*i+2*jj+lambdai+lambdaj+lA+lB );
+                        if( equalN ) sum+= 0.5* nu* anli* anlj* rel_sum* lca::hiGamma( 1+Ni+Nj );
                     }
                 }
             }
         }
     }
-    return sum* ho_norm( nA, lA )* ho_norm( nB, lB );
+    return sum* lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
 }
 
 
@@ -247,15 +241,15 @@ double kinenergy_iso_ob::cross_angular( const IsoPaircoef& pcA, const IsoPaircoe
 double kinenergy_iso_ob::cross_cm_radial( int NA, int LA, int NB, int LB ) const
 {
     if( LA != LB+ 1 && LA != LB- 1 ) return 0.;
-    const double nocm= ho_norm( NA, LA )* ho_norm( NB, LB );
+    const double nocm= lca::ho_norm( NA, LA )* lca::ho_norm( NB, LB );
     double me= 0.;
     for( int i= 0; i < NA+1; i++ ) {
-        const double anli= laguerre_coeff( NA, LA, i );
+        const double anli= lca::laguerre_coeff( NA, LA, i );
         for( int j= 0; j < NB+1; j++ ) {
-            const double anlj= laguerre_coeff( NB, LB, j );
+            const double anlj= lca::laguerre_coeff( NB, LB, j );
             const int Nj= 2*j+ LB;
             const double d= ( LA == LB+ 1 ) ? ( Nj- LB ) : ( Nj+ LB+ 1 ); // d/dx -/+ ... acting on x^Nj
-            me+= anli* anlj* 0.5* ( d* hiGamma( 2+ 2*i+ 2*j+ LA+ LB ) - hiGamma( 4+ 2*i+ 2*j+ LA+ LB ) );
+            me+= anli* anlj* 0.5* ( d* lca::hiGamma( 2+ 2*i+ 2*j+ LA+ LB ) - lca::hiGamma( 4+ 2*i+ 2*j+ LA+ LB ) );
         }
     }
     return me* nocm;
@@ -279,7 +273,7 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pc
     const double sgn[3]= { -1., 1., 1. };
     const double one= 1.;
 
-    const double no= ho_norm( nA, lA )* ho_norm( nB, lB );
+    const double no= lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
     double total= 0.;
     for( int lpA= ( corr_bra ? jA-1 : lA ); lpA <= ( corr_bra ? jA+1 : lA ); lpA++ ) {
         if( lpA < 0 ) continue;
@@ -316,9 +310,9 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pc
                     const double sexp= 1.+ exx+ exy;
                     const double c2= 1.+ 2.*exy; // 2 x (exponent of the ket Gaussian): -x^(N+1) term of the derivative
                     for( int i= 0; i < nA+1; i++ ) {
-                        const double anli= laguerre_coeff( nA, lA, i );
+                        const double anli= lca::laguerre_coeff( nA, lA, i );
                         for( int jj= 0; jj < nB+1; jj++ ) {
-                            const double anlj= laguerre_coeff( nB, lB, jj );
+                            const double anlj= lca::laguerre_coeff( nB, lB, jj );
                             for( int li= 0; li < nlx; li++ ) {
                                 const double wi= corr_bra ? pw[X][li] : one;
                                 for( int lj= 0; lj < nly; lj++ ) {
@@ -326,8 +320,8 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pc
                                     const int Ni= 2*i+ lA+ li;
                                     const int Nj= 2*jj+ lB+ lj;
                                     const double d= ( lpA == lpB+ 1 ) ? ( Nj- lpB ) : ( Nj+ lpB+ 1 );
-                                    const double integral= 0.5* ( d* hiGamma( 2+ Ni+ Nj )* pow( sexp, -0.5*( 2+ Ni+ Nj ) )
-                                                                  - c2* hiGamma( 4+ Ni+ Nj )* pow( sexp, -0.5*( 4+ Ni+ Nj ) ) );
+                                    const double integral= 0.5* ( d* lca::hiGamma( 2+ Ni+ Nj )* pow( sexp, -0.5*( 2+ Ni+ Nj ) )
+                                                                  - c2* lca::hiGamma( 4+ Ni+ Nj )* pow( sexp, -0.5*( 4+ Ni+ Nj ) ) );
                                     me_r+= sg* wi* wj* anli* anlj* integral;
                                 }
                             }

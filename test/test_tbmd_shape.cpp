@@ -66,7 +66,7 @@ static double transform(Function f, int n, int l, int lp, double p) {
     double sum = 0.;
     for (int i = 1; i < steps; i++) {
         const double x = i * h; // the fits are functions of x = |r1 - r2| / sqrt(2), see correlation_functions.h
-        const double corr = f == NONE ? 1. : f == CENTRAL ? min_central_fit_Hard(x) : f == TENSOR ? tensor_fit(x) : spinisospin_fit(x);
+        const double corr = f == NONE ? 1. : f == CENTRAL ? lca::min_central_fit_Hard(x) : f == TENSOR ? lca::tensor_fit(x) : lca::spinisospin_fit(x);
         sum += (i % 2 ? 4. : 2.) * x * x * corr * oscillator(n, l, x) * gsl_sf_bessel_jl(lp, p * x);
     }
     return done[key] = sum * h / 3. * std::sqrt(2. / M_PI);
@@ -226,17 +226,17 @@ int main(int argc, char** argv) {
     const Switches full = {true, true, true};
     // p = sqrt(2) k, Q = P / sqrt(2): the volume elements p^2 dp Q^2 dQ = k^2 dk P^2 dP are the same, n2(k) alone has the factor sqrt(8)
     if (A == 40) {
-        density_td td(&nucleus, true, true, true, 1.);
+        density_td td(&nucleus, options::Correlations(), 1.);
         Deviation td_mf("n2(k,P) mean field, closed form");
         for (double p : {0., 0.35, 0.7, 1.2, 1.9})
             for (double Q : {0., 0.3, 0.6, 1.1, 1.6}) {
-                density_td::dens_td_params params = {p, Q};
-                td_mf.add(p, td.sum_me(&params), closed_form(A, p, Q));
+                dens_td_params params = {p, Q};
+                td_mf.add(p, td.sum_me(params), closed_form(A, p, Q));
             }
         td_mf.check(1e-6, 1e-6);
     } else if (A == 4) {
         double mf, b2, b3;
-        density_rel(&nucleus, true, true, true, 1., 10).write(dir.c_str(), "He4", -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
+        density_rel(&nucleus, options::Correlations(), 1., 10).write(dir.c_str(), "He4", -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
         const Switches c = {true, false, false}, t = {false, true, false}, s = {false, false, true}, cs = {true, false, true};
         Deviation rel_mf("n2(k) mean field"), rel_2b("n2(k) two-body"), rel_3b("n2(k) three-body"), rel_c("n2(k) central"), rel_t("n2(k) tensor"), rel_s("n2(k) spin-isospin"), rel_cs("n2(k) central x spin-isospin");
         const auto rows = read(dir, "dens_rel.");
@@ -253,7 +253,7 @@ int main(int argc, char** argv) {
             rel_cs.add(k, r[9], both(cs) - both(c) - both(s));
         }
         for (const Deviation* d : {&rel_mf, &rel_2b, &rel_3b, &rel_c, &rel_t, &rel_s, &rel_cs}) d->check(1e-3, 1e-3);
-        density_td(&nucleus, true, true, true, 1.).write(dir.c_str(), "He4");
+        density_td(&nucleus, options::Correlations(), 1.).write(dir.c_str(), "He4");
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
         const auto grid = read(dir, "dens_td.");
         CHECK(grid.size() == 10000);
@@ -265,28 +265,28 @@ int main(int argc, char** argv) {
         td_mf.check(2e-3, 2e-3);
         td_2b.check(2e-3, 2e-3);
     } else {
-        density_rel rel(&nucleus, true, true, true, 1., 10);
-        density_td td(&nucleus, true, true, true, 1.);
+        density_rel rel(&nucleus, options::Correlations(), 1., 10);
+        density_td td(&nucleus, options::Correlations(), 1.);
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body"), td_closed("n2(k,P) mean field, closed form");
         for (int S = 0; S < 2; S++)
             for (int T = 0; T < 2; T++) {
                 const std::string st = " S=" + std::to_string(S) + " T=" + std::to_string(T);
                 Deviation rel_mf("n2(k) mean field" + st), rel_2b("n2(k) two-body" + st);
                 for (double p : {0., 0.35, 0.7, 1.2, 1.9, 2.8, 4., 5.5}) {
-                    density_rel::dens_rel_params params = {p, all, all, all, all, S, T, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-                    rel_mf.add(p, rel.sum_me(&params), two_body(A, p, -1., S, T, false, full));
-                    rel_2b.add(p, rel.sum_me_corr_coefs(&params), two_body(A, p, -1., S, T, true, full));
+                    dens_rel_params params = {p, all, all, all, all, S, T, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+                    rel_mf.add(p, rel.sum_me(params), two_body(A, p, -1., S, T, false, full));
+                    rel_2b.add(p, rel.sum_me_corr_coefs(params), two_body(A, p, -1., S, T, true, full));
                 }
                 rel_mf.check(1e-8, 1e-8);
                 rel_2b.check(1e-8, 1e-8);
             }
         for (double p : {0.35, 0.7, 1.2, 2.8, 4.})
             for (double Q : {0., 0.3, 0.6, 1.1}) {
-                density_td::dens_td_params params = {p, Q};
-                const double mf = td.sum_me(&params);
+                dens_td_params params = {p, Q};
+                const double mf = td.sum_me(params);
                 td_mf.add(p, mf, total(A, p, Q, false, full));
                 td_closed.add(p, mf, closed_form(A, p, Q));
-                td_2b.add(p, td.sum_me_corr(&params), total(A, p, Q, true, full));
+                td_2b.add(p, td.sum_me_corr(params), total(A, p, Q, true, full));
             }
         td_mf.check(1e-8, 1e-8);
         td_2b.check(1e-8, 1e-8);

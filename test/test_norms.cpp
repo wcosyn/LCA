@@ -38,10 +38,10 @@ static Norm compute(int A, int Z, bool hard) {
     Norm r;
     r.A = A; r.Z = Z;
     r.prenorm = IsoMatrixElement(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d);
-    norm_iso_ob no(&nuc, r.prenorm, 45., 25., hard);
-    norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-    r.mf = no.sum_me_coefs(&nob);
-    r.corr = no.sum_me_corr(&nob);
+    norm_iso_ob no(&nuc, r.prenorm, options::Settings{hard ? options::Central::HardCore : options::Central::VMC, {true, true, true}, 45., 25.});
+    lca::RelativeSelection nob = {-1, -1, -1, -1};
+    r.mf = no.sum_me_coefs(nob);
+    r.corr = no.sum_me_corr(nob);
     return r;
 }
 

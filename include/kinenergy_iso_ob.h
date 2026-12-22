@@ -6,6 +6,7 @@
  */
 #include "nucleus_iso.h"
 #include "operator_virtual_iso_ob.h"
+#include "relative_selection.h"
 
 /**
  * @brief Expectation value of the one-body kinetic energy \f$ \sum_i p_i^2/2m \f$ in the LCA wave function,
@@ -40,43 +41,20 @@
  *
  * @see rms_iso_ob similar operator
  */
-class kinenergy_iso_ob : public operator_virtual_iso_ob
+class kinenergy_iso_ob : public operator_virtual_iso_ob<lca::RelativeSelection>
 {
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param nucleus pointer to NucleusIso that holds all paircoefs and link strengths
-     * @param norm denominator of the matrix elements: (1,1,1,1) gives absolute kinetic energies, see the class description
-     * @param a [MeV] coefficient a of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 45)
-     * @param b [MeV] coefficient b of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 25)
-     * @param hard true: hard-core central correlation function, false: soft (VMC) central correlation
-     * @param central enable the central correlation
-     * @param tensor enable the tensor correlation
-     * @param isospin enable the spin-isospin correlation
-     */
-    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=true);
     /**
      * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
      * \param s the settings
      */
-    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s)
-        : kinenergy_iso_ob(nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin) {}
+    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s);
 
     /// destructor
     virtual ~kinenergy_iso_ob() {};
 
-    /**
-     * @brief Selection of coefficients with specific relative quantum numbers; -1 means no selection
-     */
-    struct kin_ob_params {
-        int nA; ///< relative n of the left paircoef
-        int lA; ///< relative l of the left paircoef
-        int nB; ///< relative n of the right paircoef
-        int lB; ///< relative l of the right paircoef
-    };
 
     /**
      * @brief Mean-field matrix element \f$\langle pc_A | T_1+T_2 | pc_B \rangle\f$ of two (linked) pair coefficients
@@ -85,48 +63,48 @@ public:
      * kinetic energy for equal (N,L). Both are tridiagonal in the radial quantum number (HO ladder).
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here: applied in the sum_me functions)
      * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$; for different isospin T only the P.p term (see cross_me())
      */
-    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the bra (left):
      * \f$\langle pc_A | l^\dagger (T_1+T_2) | pc_B \rangle\f$, equal to get_me_corr_right with the roles of the two paircoefs exchanged
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the ket (right):
      * \f$\langle pc_A | (T_1+T_2)\, l | pc_B \rangle\f$.
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient (the one carrying the correlation function)
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with a correlation operator on both sides:
      * \f$\langle pc_A | l^\dagger (T_1+T_2)\, l | pc_B \rangle\f$, including the interference terms between the central, tensor
      * and spin-isospin correlation functions (signs as in norm_iso_ob).
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
 
     /**
      * @brief Tridiagonal HO matrix element of the kinetic energy of one oscillator coordinate between radial states nA and nB
      *
      * \f$ \langle n_A l | p^2/2m | n_B l \rangle = \nu\,[(2n+l+3/2)\delta_{n_A n_B} + \sqrt{n_>(n_<+l+3/2)}\,\delta_{|n_A-n_B|,1}] \f$
-     * with \f$ n_> = \max(n_A,n_B) \f$ (phase convention of laguerre_coeff(): radial functions positive at the origin).
+     * with \f$ n_> = \max(n_A,n_B) \f$ (phase convention of lca::laguerre_coeff(): radial functions positive at the origin).
      * Used for both the relative (n,l) and the centre-of-mass (N,L) motion.
      * @param nA radial quantum number, bra
      * @param nB radial quantum number, ket

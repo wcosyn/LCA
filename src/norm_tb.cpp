@@ -3,27 +3,25 @@
 
 #include "correlation_functions.h"
 #include <iostream>
-using std::cout;
 using std::endl;
 
-norm_tb::norm_tb(Nucleus* nucleus, bool central, bool tensor, bool isospin)
-    : operator_virtual( nucleus, central, tensor, isospin )
+norm_tb::norm_tb(Nucleus* nucleus, const options::Correlations& corr)
+    : operator_virtual( nucleus, corr, 1. )
 {
     lca::logger::debug() << "norm_tb operator made" << endl;
 
 }
 
 
-double norm_tb::get_me( Pair* pair, void* params )
+double norm_tb::get_me( Pair* pair, const norm_tb_params& params )
 {
 
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 
     if( nA != nB || lA!=lB )
         return 0;
@@ -65,15 +63,14 @@ double norm_tb::get_me( Pair* pair, void* params )
 }
 
 
-double norm_tb::get_me_corr_left( Pair* pair, void* params)
+double norm_tb::get_me_corr_left( Pair* pair, const norm_tb_params& params)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
     int factor_right= 1;
     // If diagonal is left = right,
@@ -124,57 +121,57 @@ double norm_tb::get_me_corr_left( Pair* pair, void* params)
             if( central && get_central_me( l2, l1, S, j, T, &cen ) ) {
                 double cen_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 11; lambda++ ) { // magic number 11 is because correlation function is expanded up to power r^10
-                            double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_central_exp()/nu;
+                            double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_central_exp( central_type )/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power; // note the minus sign!
+                            cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power; // note the minus sign!
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* cen_sum* cen;
             }
             if( tensor && get_tensor_me( l2, l1, S, j, T, &ten ) ) {
                 double ten_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_tensor_exp()/nu;
+                            double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_tensor_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* ten_sum* ten;
             }
             if( spinisospin && get_spinisospin_me( l2, l1, S, j, T, &iso ) ) {
                 double iso_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_spinisospin_exp()/nu;
+                            double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_spinisospin_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* iso_sum* iso;
             }
@@ -184,15 +181,14 @@ double norm_tb::get_me_corr_left( Pair* pair, void* params)
     return result*2./A/(A-1);
 }
 
-double norm_tb::get_me_corr_right( Pair* pair, void* params)
+double norm_tb::get_me_corr_right( Pair* pair, const norm_tb_params& params)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
     // If diagonal is left = right,
     // so it is not necesarry to calculate right
@@ -241,19 +237,19 @@ double norm_tb::get_me_corr_right( Pair* pair, void* params)
             if( central && get_central_me( l1, l2, S, j, T, &cen ) ) {
                 double cen_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 11; lambda++ ) {
-                            double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_central_exp()/nu;
+                            double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_central_exp( central_type )/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* cen_sum* cen;
             }
@@ -261,38 +257,38 @@ double norm_tb::get_me_corr_right( Pair* pair, void* params)
             if( tensor && get_tensor_me( l1, l2, S, j, T, &ten ) ) {
                 double ten_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_tensor_exp()/nu;
+                            double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_tensor_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* ten_sum* ten;
             }
             if( spinisospin && get_spinisospin_me( l1, l2, S, j, T, &iso ) ) {
                 double iso_sum= 0;
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_spinisospin_exp()/nu;
+                            double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_spinisospin_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l1-l2;
                             double power= pow( 1.+aa, 0.5*N);
-                            iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                            iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+                double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
                 result+= val1*val2* norm* 0.5* iso_sum* iso;
             }
@@ -301,15 +297,14 @@ double norm_tb::get_me_corr_right( Pair* pair, void* params)
     return result*2/A/(A-1);
 }
 
-double norm_tb::get_me_corr_both( Pair* pair, void* params)
+double norm_tb::get_me_corr_both( Pair* pair, const norm_tb_params& params)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
     for( int c1= 0; c1 < pair->get_number_of_coeff(); c1++ ) {
         Newcoef* coef1;
@@ -340,7 +335,7 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
             int n2= coef2->getn();
             int l1= coef1->getl();
             int l2= coef2->getl();
-            double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+            double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
             if( nA > -1 && n1 != nA ) continue;
             if( lA > -1 && l1 != lA ) continue;
             if( nB > -1 && n2 != nB ) continue;
@@ -363,9 +358,9 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
             // get_tensor_matrix()* wf_tensor (ni, ki )
             // ) *
             // This makes l=2 component in deuteron possible
-            double expt= get_tensor_exp()/nu;
-            double expc= get_central_exp()/nu;
-            double expi= get_spinisospin_exp()/nu;
+            double expt= lca::get_tensor_exp()/nu;
+            double expc= lca::get_central_exp( central_type )/nu;
+            double expi= lca::get_spinisospin_exp()/nu;
             for( int k= j-1; k<= j+1; k++ ) {
                 if( k < 0 ) continue;
                 double mec1, mec2, met1, met2, iso1, iso2;
@@ -377,9 +372,9 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
                 get_spinisospin_me( k, l2, S, j, T, &iso2 );
 
                 for( int i= 0; i < n1+1; i++ ) {
-                    double anli=  laguerre_coeff( n1, l1, i );
+                    double anli=  lca::laguerre_coeff( n1, l1, i );
                     for( int j= 0; j < n2+1; j++ ) {
-                        double anlj=  laguerre_coeff( n2, l2, j );
+                        double anlj=  lca::laguerre_coeff( n2, l2, j );
                         for( int lambdaa= 0; lambdaa < 11; lambdaa++ ) {
                             for( int lambdab= 0; lambdab < 11; lambdab++ ) {
                                 int N= -3-2*i-2*j-l1-l2-lambdaa-lambdab;
@@ -387,53 +382,53 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
                                 double prefactor_sum= 0;
                                 if( central && mec1 && mec2 ) {
                                     double power= pow(1+ 2*expc, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= mec1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && met1 && met2 ) {
                                     double power= pow(1+ 2*expt, 0.5*N );
-                                    double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= met1* met2* alambdaa* alambdab* power;
                                 }
                                 if( spinisospin && iso1 && iso2 ) {
                                     double power= pow(1+ 2*expi, 0.5*N );
-                                    double alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= iso1* iso2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && central ) {
                                     double power= pow(1+ expc+ expt, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= mec1* met2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= met1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( central && spinisospin ) {
                                     double power= pow(1+ expc+ expi, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= mec1* iso2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= iso1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && spinisospin ) {
                                     double power= pow(1+ expt+ expi, 0.5*N );
-                                    double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= met1* iso2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                                 }
-                                result+= 0.5*norm* val1*val2*anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
+                                result+= 0.5*norm* val1*val2*anli* anlj* prefactor_sum* lca::hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
                             }
                         }
                     }
@@ -445,15 +440,14 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
 
 }
 
-double norm_tb::get_me_3b_corr_left( Triplet* triplet, void* params)
+double norm_tb::get_me_3b_corr_left( Triplet* triplet, const norm_tb_params& params)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double total= 0;
     for( int ci= 0; ci < triplet->getSize(); ci++ ) {
         Threebodycoef* coefi;
@@ -567,8 +561,8 @@ double norm_tb::get_me_3b_corr_left( Triplet* triplet, void* params)
                 for( int ml= -l12B; ml<= l12B; ml++ ) {
                     int MSA = mj12A-ml;
                     int MSB = mj12B-ml;
-                    if( fabs(MSA) > S12A ) continue;
-                    if( fabs(MSB) > S12B ) continue;
+                    if( std::abs(MSA) > S12A ) continue;
+                    if( std::abs(MSB) > S12B ) continue;
                     double Sval= 0;
                     if( getTselection( S12A, MSA, coefi->gettwo_ms3(),
                                        S12B, MSB, coefj->gettwo_ms3(), Ss, &Sval ) ) {
@@ -585,57 +579,57 @@ double norm_tb::get_me_3b_corr_left( Triplet* triplet, void* params)
             if( central && get_central_me( l12B, l12A, S12A, j12A, T12A, &cen ) ) {
                 double cen_sum= 0;
                 for( int i= 0; i < n12A+1; i++ ) {
-                    double anli=  laguerre_coeff( n12A, l12A, i );
+                    double anli=  lca::laguerre_coeff( n12A, l12A, i );
                     for( int j= 0; j < n12B+1; j++ ) {
-                        double anlj=  laguerre_coeff( n12B, l12B, j );
+                        double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                         for( int lambda= 0; lambda < 11; lambda++ ) {
-                            double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_central_exp()/nu;
+                            double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_central_exp( central_type )/nu;
                             int N= -3-2*i-2*j-lambda-l12A-l12B;
                             double power= pow( 1.+aa, 0.5*N);
-                            cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                            cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+                double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
                 sum+=  norm* 0.5* cen_sum* cen;
             }
             if( tensor && get_tensor_me( l12B, l12A, S12A, j12A, T12A, &ten ) ) {
                 double ten_sum= 0;
                 for( int i= 0; i < n12A+1; i++ ) {
-                    double anli=  laguerre_coeff( n12A, l12A, i );
+                    double anli=  lca::laguerre_coeff( n12A, l12A, i );
                     for( int j= 0; j < n12B+1; j++ ) {
-                        double anlj=  laguerre_coeff( n12B, l12B, j );
+                        double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_tensor_exp()/nu;
+                            double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_tensor_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l12A-l12B;
                             double power= pow( 1.+aa, 0.5*N);
-                            ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                            ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+                double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
                 sum+=  norm* 0.5* ten_sum* ten;
             }
             if( spinisospin && get_spinisospin_me( l12B, l12A, S12A, j12A, T12A, &iso ) ) {
                 double iso_sum= 0;
                 for( int i= 0; i < n12A+1; i++ ) {
-                    double anli=  laguerre_coeff( n12A, l12A, i );
+                    double anli=  lca::laguerre_coeff( n12A, l12A, i );
                     for( int j= 0; j < n12B+1; j++ ) {
-                        double anlj=  laguerre_coeff( n12B, l12B, j );
+                        double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                         for( int lambda= 0; lambda < 10; lambda++ ) {
-                            double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                            double aa= get_spinisospin_exp()/nu;
+                            double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                            double aa= lca::get_spinisospin_exp()/nu;
                             int N= -3-2*i-2*j-lambda-l12A-l12B;
                             double power= pow( 1.+aa, 0.5*N);
-                            iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                            iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                         }
                     }
                 }
-                double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+                double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
                 sum+=  norm* 0.5* iso_sum* iso;
             }
@@ -647,15 +641,14 @@ double norm_tb::get_me_3b_corr_left( Triplet* triplet, void* params)
     return 3*2.*total*2/A/(A-1);
 }
 
-double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
+double norm_tb::get_me_3b_corr_both( Triplet* triplet, const norm_tb_params& params)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double total= 0;
     for( int ci= 0; ci < triplet->getSize(); ci++ ) {
         Threebodycoef* coefi;
@@ -728,9 +721,9 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
             int mj12B= coefj->getmj12();
 
             double sum= 0;
-            double expt= get_tensor_exp()/nu;
-            double expc= get_central_exp()/nu;
-            double expi= get_spinisospin_exp()/nu;
+            double expt= lca::get_tensor_exp()/nu;
+            double expc= lca::get_central_exp( central_type )/nu;
+            double expi= lca::get_spinisospin_exp()/nu;
             for( int k= j12A-1; k<= j12A+1; k++ ) {
                 if( k < 0 ) continue;
                 if( k > j12B+1 || k < j12B-1 ) continue;
@@ -740,8 +733,8 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
                     for( int mk= -k; mk<= k; mk++ ) {
                         int MSA = mj12A-mk;
                         int MSB = mj12B-mk;
-                        if( fabs(MSA) > S12A ) continue;
-                        if( fabs(MSB) > S12B ) continue;
+                        if( std::abs(MSA) > S12A ) continue;
+                        if( std::abs(MSB) > S12B ) continue;
                         double Sval= 0;
                         if( getTselection( S12A, MSA, coefi->gettwo_ms3(),
                                            S12B, MSB, coefj->gettwo_ms3(), Ss, &Sval ) ) {
@@ -760,9 +753,9 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
                 get_spinisospin_me( k, l12A, S12A, j12A, T12A, &iso1 );
                 get_spinisospin_me( k, l12B, S12B, j12B, T12B, &iso2 );
                 for( int i= 0; i < n12A+1; i++ ) {
-                    double anli=  laguerre_coeff( n12A, l12A, i );
+                    double anli=  lca::laguerre_coeff( n12A, l12A, i );
                     for( int j= 0; j < n12B+1; j++ ) {
-                        double anlj=  laguerre_coeff( n12B, l12B, j );
+                        double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                         for( int lambdaa= 0; lambdaa < 11; lambdaa++ ) {
                             for( int lambdab= 0; lambdab < 11; lambdab++ ) {
                                 int N= -3-2*i-2*j-l12A-l12B-lambdaa-lambdab;
@@ -770,59 +763,59 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
                                 double prefactor_sum= 0;
                                 if( central && mec1 && mec2 ) {
                                     double power= pow(1+ 2*expc, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= mec1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && met1 && met2 ) {
                                     double power= pow(1+ 2*expt, 0.5*N );
-                                    double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= met1* met2* alambdaa* alambdab* power;
                                 }
                                 if( spinisospin && iso1 && iso2 ) {
                                     double power= pow(1+ 2*expi, 0.5*N );
-                                    double alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= iso1* iso2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && central ) {
                                     double power= pow(1+ expc+ expt, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= mec1* met2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= met1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( central && spinisospin ) {
                                     double power= pow(1+ expc+ expi, 0.5*N );
-                                    double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= mec1* iso2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum-= iso1* mec2* alambdaa* alambdab* power;
                                 }
                                 if( tensor && spinisospin ) {
                                     double power= pow(1+ expt+ expi, 0.5*N );
-                                    double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= met1* iso2* alambdaa* alambdab* power;
 
-                                    alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                                    alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                                    alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                                    alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                                     prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                                 }
-                                sum+= anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
+                                sum+= anli* anlj* prefactor_sum* lca::hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
                             }
                         }
                     }
                 }
             }
-            double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+            double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
             total+= sum*0.5*norm*vali*valj* Tval;
         }
     }
@@ -832,15 +825,14 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
     return 3*2.*total*2/A/(A-1);
 }
 
-double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val)
+double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double total= 0;
 
 //      if( tc1->gettwo_ms3() != tc2->gettwo_ms3() ) return 0;
@@ -922,8 +914,8 @@ double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* p
         for( int ml= -l12B; ml<= l12B; ml++ ) {
             int MSA = mj12A-ml;
             int MSB = mj12B-ml;
-            if( fabs(MSA) > S12A ) continue;
-            if( fabs(MSB) > S12B ) continue;
+            if( std::abs(MSA) > S12A ) continue;
+            if( std::abs(MSB) > S12B ) continue;
             double Sval= 0;
             if( getTselection( S12A, MSA, tc1->gettwo_ms3(),
                                S12B, MSB, tc2->gettwo_ms3(), Ss, &Sval ) ) {
@@ -940,57 +932,57 @@ double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* p
     if( central && get_central_me( l12B, l12A, S12A, j12A, T12A, &cen ) ) {
         double cen_sum= 0;
         for( int i= 0; i < n12A+1; i++ ) {
-            double anli=  laguerre_coeff( n12A, l12A, i );
+            double anli=  lca::laguerre_coeff( n12A, l12A, i );
             for( int j= 0; j < n12B+1; j++ ) {
-                double anlj=  laguerre_coeff( n12B, l12B, j );
+                double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
-                    double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_central_exp()/nu;
+                    double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_central_exp( central_type )/nu;
                     int N= -3-2*i-2*j-lambda-l12A-l12B;
                     double power= pow( 1.+aa, 0.5*N);
-                    cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                    cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                 }
             }
         }
-        double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+        double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
         sum+=  norm* 0.5* cen_sum* cen;
     }
     if( tensor && get_tensor_me( l12B, l12A, S12A, j12A, T12A, &ten ) ) {
         double ten_sum= 0;
         for( int i= 0; i < n12A+1; i++ ) {
-            double anli=  laguerre_coeff( n12A, l12A, i );
+            double anli=  lca::laguerre_coeff( n12A, l12A, i );
             for( int j= 0; j < n12B+1; j++ ) {
-                double anlj=  laguerre_coeff( n12B, l12B, j );
+                double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_tensor_exp()/nu;
+                    double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_tensor_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l12A-l12B;
                     double power= pow( 1.+aa, 0.5*N);
-                    ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                    ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                 }
             }
         }
-        double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+        double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
         sum+=  norm* 0.5* ten_sum* ten;
     }
     if( spinisospin && get_spinisospin_me( l12B, l12A, S12A, j12A, T12A, &iso ) ) {
         double iso_sum= 0;
         for( int i= 0; i < n12A+1; i++ ) {
-            double anli=  laguerre_coeff( n12A, l12A, i );
+            double anli=  lca::laguerre_coeff( n12A, l12A, i );
             for( int j= 0; j < n12B+1; j++ ) {
-                double anlj=  laguerre_coeff( n12B, l12B, j );
+                double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_spinisospin_exp()/nu;
+                    double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_spinisospin_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l12A-l12B;
                     double power= pow( 1.+aa, 0.5*N);
-                    iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
+                    iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l12A+l12B)* power;
                 }
             }
         }
-        double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+        double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
 
         sum+=  norm* 0.5* iso_sum* iso;
     }
@@ -1000,15 +992,14 @@ double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* p
     return factor_right* 3*2.*total*2/A/(A-1);
 }
 
-double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val)
+double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val)
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
 //      if( tc1->gettwo_ms3() != tc2->gettwo_ms3() ) return 0;
 //      if( tc1->gettwo_t3() != tc2->gettwo_t3() ) return 0;
     if( tc1->getN123() != tc2->getN123() ) return 0;
@@ -1060,9 +1051,9 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
     int mj12B= tc2->getmj12();
 
     double sum= 0;
-    double expt= get_tensor_exp()/nu;
-    double expc= get_central_exp()/nu;
-    double expi= get_spinisospin_exp()/nu;
+    double expt= lca::get_tensor_exp()/nu;
+    double expc= lca::get_central_exp( central_type )/nu;
+    double expi= lca::get_spinisospin_exp()/nu;
     for( int k= j12A-1; k<= j12A+1; k++ ) {
         if( k < 0 ) continue;
         if( k > j12B+1 || k < j12B-1 ) continue;
@@ -1072,8 +1063,8 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
             for( int mk= -k; mk<= k; mk++ ) {
                 int MSA = mj12A-mk;
                 int MSB = mj12B-mk;
-                if( fabs(MSA) > S12A ) continue;
-                if( fabs(MSB) > S12B ) continue;
+                if( std::abs(MSA) > S12A ) continue;
+                if( std::abs(MSB) > S12B ) continue;
                 double Sval= 0;
                 if( getTselection( S12A, MSA, tc1->gettwo_ms3(),
                                    S12B, MSB, tc2->gettwo_ms3(), Ss, &Sval ) ) {
@@ -1092,9 +1083,9 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
         get_spinisospin_me( k, l12A, S12A, j12A, T12A, &iso1 );
         get_spinisospin_me( k, l12B, S12B, j12B, T12B, &iso2 );
         for( int i= 0; i < n12A+1; i++ ) {
-            double anli=  laguerre_coeff( n12A, l12A, i );
+            double anli=  lca::laguerre_coeff( n12A, l12A, i );
             for( int j= 0; j < n12B+1; j++ ) {
-                double anlj=  laguerre_coeff( n12B, l12B, j );
+                double anlj=  lca::laguerre_coeff( n12B, l12B, j );
                 for( int lambdaa= 0; lambdaa < 11; lambdaa++ ) {
                     for( int lambdab= 0; lambdab < 11; lambdab++ ) {
                         int N= -3-2*i-2*j-l12A-l12B-lambdaa-lambdab;
@@ -1102,59 +1093,59 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
                         double prefactor_sum= 0;
                         if( central && mec1 && mec2 ) {
                             double power= pow(1+ 2*expc, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= mec1* mec2* alambdaa* alambdab* power;
                         }
                         if( tensor && met1 && met2 ) {
                             double power= pow(1+ 2*expt, 0.5*N );
-                            double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= met1* met2* alambdaa* alambdab* power;
                         }
                         if( spinisospin && iso1 && iso2 ) {
                             double power= pow(1+ 2*expi, 0.5*N );
-                            double alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= iso1* iso2* alambdaa* alambdab* power;
                         }
                         if( tensor && central ) {
                             double power= pow(1+ expc+ expt, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= mec1* met2* alambdaa* alambdab* power;
 
-                            alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= met1* mec2* alambdaa* alambdab* power;
                         }
                         if( central && spinisospin ) {
                             double power= pow(1+ expc+ expi, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= mec1* iso2* alambdaa* alambdab* power;
 
-                            alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= iso1* mec2* alambdaa* alambdab* power;
                         }
                         if( tensor && spinisospin ) {
                             double power= pow(1+ expt+ expi, 0.5*N );
-                            double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= met1* iso2* alambdaa* alambdab* power;
 
-                            alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                         }
-                        sum+= anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
+                        sum+= anli* anlj* prefactor_sum* lca::hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
                     }
                 }
             }
         }
     }
-    double norm= ho_norm( n12A, l12A)* ho_norm( n12B, l12B );
+    double norm= lca::ho_norm( n12A, l12A)* lca::ho_norm( n12B, l12B );
     double total= sum*0.5*norm*val*Tval;
     // Where does the factor 3*2 comes from?
     // 3 from l(12), l(13), l(23) and according 2 from omega(13)+omega(23) ,
@@ -1162,15 +1153,14 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
     return 3*2.*total*2/A/(A-1);
 }
 
-double norm_tb::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double norm_tb::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
 
     /*
@@ -1203,72 +1193,71 @@ double norm_tb::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, do
     if( central && get_central_me( l2, l1, S, j, T, &cen ) ) {
         double cen_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
-                    double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_central_exp()/nu;
+                    double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_central_exp( central_type )/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* cen_sum* cen;
     }
     if( tensor && get_tensor_me( l2, l1, S, j, T, &ten ) ) {
         double ten_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_tensor_exp()/nu;
+                    double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_tensor_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* ten_sum* ten;
     }
     if( spinisospin && get_spinisospin_me( l2, l1, S, j, T, &iso ) ) {
         double iso_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_spinisospin_exp()/nu;
+                    double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_spinisospin_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* iso_sum* iso;
     }
     return result*2./A/(A-1);
 }
 
-double norm_tb::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double norm_tb::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
     /*
      * All correlation operator matrix elements have delta(SS'), (jj') (mjmj') (TT') (MTMT')
@@ -1300,72 +1289,71 @@ double norm_tb::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, d
     if( central && get_central_me( l1, l2, S, j, T, &cen ) ) {
         double cen_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
-                    double alambda= get_central_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_central_exp()/nu;
+                    double alambda= lca::get_central_pow( lambda, central_type )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_central_exp( central_type )/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    cen_sum-= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    cen_sum-= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* cen_sum* cen;
     }
     if( tensor && get_tensor_me( l1, l2, S, j, T, &ten ) ) {
         double ten_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_tensor_exp()/nu;
+                    double alambda= lca::get_tensor_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_tensor_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    ten_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    ten_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* ten_sum* ten;
     }
     if( spinisospin && get_spinisospin_me( l1, l2, S, j, T, &iso ) ) {
         double iso_sum= 0;
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambda= 0; lambda < 10; lambda++ ) {
-                    double alambda= get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
-                    double aa= get_spinisospin_exp()/nu;
+                    double alambda= lca::get_spinisospin_pow( lambda )/ pow( sqrt(nu), lambda );
+                    double aa= lca::get_spinisospin_exp()/nu;
                     int N= -3-2*i-2*j-lambda-l1-l2;
                     double power= pow( 1.+aa, 0.5*N);
-                    iso_sum+= anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
+                    iso_sum+= anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+l1+l2)* power;
                 }
             }
         }
-        double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
 
         result+= val*norm* 0.5* iso_sum* iso;
     }
     return result*2/A/(A-1);
 }
 
-double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val )
+double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
 {
-    struct norm_tb_params* p = (struct norm_tb_params*) params;
-    int nA = p->nA;
-    int lA = p->lA;
-    int nB = p->nB;
-    int lB = p->lB;
-    int Ss= p->S;
-    int Ts= p->T;
+    int nA = params.nA;
+    int lA = params.lA;
+    int nB = params.nB;
+    int lB = params.lB;
+    int Ss= params.S;
+    int Ts= params.T;
     double result= 0;
     /*
      * All correlation operator matrix elements have delta(SS'), (jj') (mjmj') (TT') (MTMT')
@@ -1385,7 +1373,7 @@ double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, do
     int n2= pc2->getn();
     int l1= pc1->getl();
     int l2= pc2->getl();
-    double norm= ho_norm( n1, l1)* ho_norm( n2, l2 );
+    double norm= lca::ho_norm( n1, l1)* lca::ho_norm( n2, l2 );
     if( nA > -1 && n1 != nA ) return 0;
     if( lA > -1 && l1 != lA ) return 0;
     if( nB > -1 && n2 != nB ) return 0;
@@ -1408,9 +1396,9 @@ double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, do
     // get_tensor_matrix()* wf_tensor (ni, ki )
     // ) *
     // This makes l=2 component in deuteron possible
-    double expt= get_tensor_exp()/nu;
-    double expc= get_central_exp()/nu;
-    double expi= get_spinisospin_exp()/nu;
+    double expt= lca::get_tensor_exp()/nu;
+    double expc= lca::get_central_exp( central_type )/nu;
+    double expi= lca::get_spinisospin_exp()/nu;
     for( int k= j-1; k<= j+1; k++ ) {
         if( k < 0 ) continue;
         double mec1, mec2, met1, met2, iso1, iso2;
@@ -1422,9 +1410,9 @@ double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, do
         get_spinisospin_me( k, l2, S, j, T, &iso2 );
 
         for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
+            double anli=  lca::laguerre_coeff( n1, l1, i );
             for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+                double anlj=  lca::laguerre_coeff( n2, l2, j );
                 for( int lambdaa= 0; lambdaa < 11; lambdaa++ ) {
                     for( int lambdab= 0; lambdab < 11; lambdab++ ) {
                         int N= -3-2*i-2*j-l1-l2-lambdaa-lambdab;
@@ -1432,53 +1420,53 @@ double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, do
                         double prefactor_sum= 0;
                         if( central && mec1 && mec2 ) {
                             double power= pow(1+ 2*expc, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= mec1* mec2* alambdaa* alambdab* power;
                         }
                         if( tensor && met1 && met2 ) {
                             double power= pow(1+ 2*expt, 0.5*N );
-                            double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= met1* met2* alambdaa* alambdab* power;
                         }
                         if( spinisospin && iso1 && iso2 ) {
                             double power= pow(1+ 2*expi, 0.5*N );
-                            double alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= iso1* iso2* alambdaa* alambdab* power;
                         }
                         if( tensor && central ) {
                             double power= pow(1+ expc+ expt, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= mec1* met2* alambdaa* alambdab* power;
 
-                            alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= met1* mec2* alambdaa* alambdab* power;
                         }
                         if( central && spinisospin ) {
                             double power= pow(1+ expc+ expi, 0.5*N );
-                            double alambdaa= get_central_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_central_pow( lambdaa, central_type )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= mec1* iso2* alambdaa* alambdab* power;
 
-                            alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_central_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_central_pow( lambdab, central_type )/ pow( sqrt(nu), lambdab );
                             prefactor_sum-= iso1* mec2* alambdaa* alambdab* power;
                         }
                         if( tensor && spinisospin ) {
                             double power= pow(1+ expt+ expi, 0.5*N );
-                            double alambdaa= get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            double alambdab= get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            double alambdaa= lca::get_tensor_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            double alambdab= lca::get_spinisospin_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= met1* iso2* alambdaa* alambdab* power;
 
-                            alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
-                            alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
+                            alambdaa= lca::get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
+                            alambdab= lca::get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
                             prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                         }
-                        result+= 0.5*norm* val*anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
+                        result+= 0.5*norm* val*anli* anlj* prefactor_sum* lca::hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
                     }
                 }
             }

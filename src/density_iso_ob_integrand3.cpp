@@ -85,7 +85,7 @@ void density_iso_ob_integrand3::merge()
     // the entries are moved and every shard is released as soon as it is done (clear() would keep the memory)
     for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
         IntegralMap& part = shards.shard( sh ).map;
-        if( mapintegrals.empty() && part.size() > 0 ) {
+        if( mapintegrals.empty() && !part.empty() ) {
             mapintegrals.swap( part );
             continue;
         }

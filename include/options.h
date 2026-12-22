@@ -4,9 +4,7 @@
  * @file options.h
  * @brief Named (enum) versions of the integer/boolean switches used by the drivers and output headers.
  *
- * The library classes still take the historical bool/int arguments (hard = true for the hard-core
- * central correlation, t = -1/0/+1 for n/all/p, ...); these helpers convert between those and readable
- * names so that command lines, provenance headers and output headers say what was run.
+ * The command line also accepts the historical numbers (1 = hard core, 0 = VMC, ...); the library takes these types. The names are used so that command lines, provenance headers and output headers say what was run.
  * Parsing accepts the names and, for backward compatibility, the old numeric forms.
  */
 #include <cmath>

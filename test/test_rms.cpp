@@ -81,11 +81,11 @@ int main() {
             options::Settings st;
             st.central = hard ? options::Central::HardCore : options::Central::VMC; st.a = a; st.b = b;
             norm_iso_ob no(&nuc, prenorm, st);
-            norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-            const IsoMatrixElement norm = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
-            rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
+            lca::RelativeSelection nob = {-1, -1, -1, -1};
+            const IsoMatrixElement norm = no.sum_me_coefs(nob) + no.sum_me_corr(nob);
+            lca::RelativeSelection pr = {-1, -1, -1, -1};
             rms_iso_ob rms_all(&nuc, norm, st);
-            const IsoMatrixElement ra = rms_all.sum_me_coefs(&pr), rca = rms_all.sum_me_corr(&pr);
+            const IsoMatrixElement ra = rms_all.sum_me_coefs(pr), rca = rms_all.sum_me_corr(pr);
             const IsoMatrixElement rn = ra * norm, tot = (ra + rca) * norm;
 
             // same quantities, in the same order, as the columns written by calcrms()
@@ -133,8 +133,8 @@ int main() {
         const double d = double(A) * (A - 1);
         const IsoMatrixElement prenorm(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d);
         options::Settings st; // a = 45, b = 25
-        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
-        const IsoMatrixElement r2 = rms_iso_ob(&nuc, prenorm, st).sum_me_coefs(&pr) * prenorm;
+        lca::RelativeSelection pr = {-1, -1, -1, -1};
+        const IsoMatrixElement r2 = rms_iso_ob(&nuc, prenorm, st).sum_me_coefs(pr) * prenorm;
         const double nu = st.nu(A);
         const double p = std::sqrt(r2.getValue(4) * A / Z), n = std::sqrt(r2.getValue(5) * A / N);
         std::cout << "[test] A=" << A << " mean field p " << p << " exact " << std::sqrt(ho_r2(Z, nu)) << "  n " << n << " exact " << std::sqrt(ho_r2(N, nu)) << std::endl;

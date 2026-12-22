@@ -15,7 +15,7 @@
 int main() {
     // 1. before setA
     {
-        MapWavefunctionP fresh(nothing);
+        MapWavefunctionP fresh(lca::no_correlation);
         bool threw = false;
         try { fresh.get(0, 0, 0, 0.5); } catch (const lca::Error&) { threw = true; }
         CHECK(threw);

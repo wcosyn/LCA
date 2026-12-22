@@ -1,6 +1,6 @@
 // Test: options::Settings (include/options.h) and the Settings constructors of the iso operators.
-// The constructors taking a Settings must give the same results (to rounding, the OpenMP sums are not bit-reproducible) to the argument-list constructors (4He, 9Be, hard-core and VMC,
-// all and a subset of the correlations, non-default a, b), and Settings::nu must be the nu of the operators (mean field of the kinetic energy = nu sum(2n+l+3/2)).
+// The central type and the correlation switches must change the results of the operators (4He, 9Be, non-default a, b), and Settings::nu must be
+// the nu of the operators (mean field of the kinetic energy = nu sum(2n+l+3/2)).
 #include "check.h"
 #include "nucleus_iso.h"
 #include "norm_iso_ob.h"
@@ -10,6 +10,7 @@
 #include "shell.h"
 #include <cmath>
 #include <iostream>
+#include <vector>
 
 #ifndef DATA_MOSH_DIR
 #error "DATA_MOSH_DIR must point at data/mosh"
@@ -24,15 +25,6 @@ static double sum_K(int nuc) {
         left -= occ;
     }
     return sum;
-}
-
-// the OpenMP sums are not reproducible to the last bit between runs, so compare to rounding level
-static bool same(const IsoMatrixElement& x, const IsoMatrixElement& y) {
-    for (int i = 0; i < 4; i++)
-        if (std::fabs(x.getValue(i) - y.getValue(i)) > 1e-11 * (std::fabs(x.getValue(i)) + std::fabs(y.getValue(i)) + 1e-300)) {
-            std::cerr << "diff ch " << i << ": " << x.getValue(i) << " " << y.getValue(i) << std::endl; return false;
-        }
-    return true;
 }
 
 int main() {
@@ -55,27 +47,24 @@ int main() {
         const int A = nuclei[in][0], Z = nuclei[in][1], N = A - Z;
         NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
         const IsoMatrixElement pc(1., 1., 1., 1.);
+        const lca::RelativeSelection all; // no selection
+        std::vector<double> values; // np_p channel of the correlated norm, r^2 and kinetic energy for the four settings
         for (int hard = 1; hard >= 0; hard--) {
             for (int sub = 0; sub < 2; sub++) {
                 Settings t; t.central = hard ? Central::HardCore : Central::VMC; t.a = 43.; t.b = 22.;
                 t.corr = sub ? Correlations(true, true, false) : Correlations(true, true, true);
-                norm_iso_ob n1(&nuc, pc, 43., 22., hard, t.corr.central, t.corr.tensor, t.corr.spinisospin), n2(&nuc, pc, t);
-                norm_iso_ob::norm_ob_params p = {-1, -1, -1, -1};
-                CHECK(same(n1.sum_me_coefs(&p), n2.sum_me_coefs(&p)));
-                CHECK(same(n1.sum_me_corr(&p), n2.sum_me_corr(&p)));
-                rms_iso_ob r1(&nuc, pc, 43., 22., hard, t.corr.central, t.corr.tensor, t.corr.spinisospin), r2(&nuc, pc, t);
-                rms_iso_ob::rms_ob_params q = {-1, -1, -1, -1};
-                CHECK(same(r1.sum_me_corr(&q), r2.sum_me_corr(&q)));
-                kinenergy_iso_ob k1(&nuc, pc, 43., 22., hard, t.corr.central, t.corr.tensor, t.corr.spinisospin), k2(&nuc, pc, t);
-                kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
-                CHECK(same(k1.sum_me_coefs(&kp), k2.sum_me_coefs(&kp)));
-                CHECK(same(k1.sum_me_corr(&kp), k2.sum_me_corr(&kp)));
+                const IsoMatrixElement norm = norm_iso_ob(&nuc, pc, t).sum_me_corr(all), r2 = rms_iso_ob(&nuc, pc, t).sum_me_corr(all),
+                                       kin = kinenergy_iso_ob(&nuc, pc, t).sum_me_corr(all);
+                for (const IsoMatrixElement& x : {norm, r2, kin}) values.push_back(x.getValue(2));
                 // Settings::nu is the nu of the operator: mean-field kinetic energy = nu sum(2n+l+3/2)
-                const IsoMatrixElement mf = k2.sum_me_coefs(&kp);
+                const IsoMatrixElement mf = kinenergy_iso_ob(&nuc, pc, t).sum_me_coefs(all);
                 const double tot = mf.getValue(0) + mf.getValue(1) + mf.getValue(2) + mf.getValue(3);
                 CHECK_NEAR(tot, t.nu(A) * (sum_K(Z) + sum_K(N)), 1e-6 * tot);
             }
         }
+        // central type and correlation switches arrive at the operators: all four settings give different values
+        for (size_t i = 0; i < values.size(); i++)
+            for (size_t j = i + 3; j < values.size(); j += 3) CHECK(std::fabs(values[i] - values[j]) > 1e-3 * std::fabs(values[i]));
     }
     std::cout << "test_settings: ok" << std::endl;
     return test_report();

@@ -111,25 +111,25 @@ int main(int argc, char** argv) {
     double maxdev_marg = 0, maxdev_r2 = 0;
 
     for (const Cfg& cf : cfgs) {
-        norm_iso_ob no(&nuc, prenorm, 45., 25., true, cf.c, cf.t, cf.s);
-        norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-        const IsoMatrixElement norm_all = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
+        norm_iso_ob no(&nuc, prenorm, options::Settings{options::Central::HardCore, {cf.c, cf.t, cf.s}, 45., 25.});
+        lca::RelativeSelection nob = {-1, -1, -1, -1};
+        const IsoMatrixElement norm_all = no.sum_me_coefs(nob) + no.sum_me_corr(nob);
         double mf, corr;
-        wigner_iso_ob3 w(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s, 10);
+        wigner_iso_ob3 w(&nuc, norm_all, options::Settings{options::Central::HardCore, {cf.c, cf.t, cf.s}, 45., 25., 10});
         w.write(out, which, mf, corr, -1, -1, -1, -1);
         const bool all = cf.c && cf.t && cf.s;
-        if (all) { density_iso_ob3 dob(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s, 10); dob.write(out, which, mf, corr, -1, -1, -1, -1, 1); }
+        if (all) { density_iso_ob3 dob(&nuc, norm_all, options::Settings{options::Central::HardCore, {cf.c, cf.t, cf.s}, 45., 25., 10}); dob.write(out, which, mf, corr, -1, -1, -1, -1); }
 
-        rms_iso_ob rms(&nuc, norm_all, 45., 25., true, cf.c, cf.t, cf.s);
-        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
-        const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
+        rms_iso_ob rms(&nuc, norm_all, options::Settings{options::Central::HardCore, {cf.c, cf.t, cf.s}, 45., 25.});
+        lca::RelativeSelection pr = {-1, -1, -1, -1};
+        const IsoMatrixElement ra = rms.sum_me_coefs(pr), rca = rms.sum_me_corr(pr);
 
         // correlated r^2 of the tensor/spin-isospin interference alone: (t and s) - (t) - (s)
         IsoMatrixElement r2_ts;
         if (all) {
-            rms_iso_ob rts(&nuc, norm_all, 45., 25., true, false, true, true), rt(&nuc, norm_all, 45., 25., true, false, true, false),
-                rs(&nuc, norm_all, 45., 25., true, false, false, true);
-            r2_ts = rts.sum_me_corr(&pr) + (rt.sum_me_corr(&pr) + rs.sum_me_corr(&pr)) * (-1.);
+            rms_iso_ob rts(&nuc, norm_all, options::Settings{options::Central::HardCore, {false, true, true}, 45., 25.}), rt(&nuc, norm_all, options::Settings{options::Central::HardCore, {false, true, false}, 45., 25.}),
+                rs(&nuc, norm_all, options::Settings{options::Central::HardCore, {false, false, true}, 45., 25.});
+            r2_ts = rts.sum_me_corr(pr) + (rt.sum_me_corr(pr) + rs.sum_me_corr(pr)) * (-1.);
         }
 
         for (int ch = 0; ch < 4; ++ch) {
