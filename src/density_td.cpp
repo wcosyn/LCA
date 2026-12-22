@@ -29,7 +29,7 @@ void density_td::write( const char* outputdir, const char* name )
     filename << central << tensor << spinisospin << "."  << name;
     ofstream file; lca::open_out( file, filename.str() );
 
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[80];
     tstruct = *localtime(&now);

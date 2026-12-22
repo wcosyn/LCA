@@ -163,41 +163,41 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
     ofstream fileall; lca::open_out(fileall, fn[6]);
     ofstream* files[7]={&filepp,&filenn,&filenpp,&filenpn,&filep,&filen,&fileall};
 
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[100];
     tstruct = *localtime(&now);
     strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
 
-    for(int i=0;i<7;i++){
-        *(files[i]) << "# " <<  buf << endl;
-        *(files[i]) << provenance::header();
-        *(files[i]) << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
-        *(files[i]) << "# qmax = " << qmax << endl;
-        *(files[i]) << "# nAlA = " << nA << lA << endl;
-        *(files[i]) << "# nBlB = " << nB << lB << endl;
-        *(files[i]) << "# A = " << nucleus->getA();
-        *(files[i]) << "  Z = " << nucleus->getZ();
-        *(files[i]) << "# central = " << bcentral;
-        *(files[i]) << "    tensor = " << tensor;
-        *(files[i]) << "    spinisospin = " << spinisospin;
-        *(files[i]) << endl;
-        *(files[i]) << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),options::name(central_type)) << endl;
-        *(files[i]) << "# norms ";
-        for(int j=0;j<4;j++) *(files[i]) << norm.getValue(j) << " ";
-        *(files[i]) << norm.norm_p(nucleus->getA(),nucleus->getZ()) << " " << norm.norm_n(nucleus->getA(),nucleus->getZ()) << " " << norm.norm(nucleus->getA(),nucleus->getZ()) << endl;
-        *(files[i]) << "#  " << std::setw(6) << "k[fm^-1]";
-        *(files[i]) << "   " << std::setw(10) << "r[fm]";
-        *(files[i]) << "   " << std::setw(10) << "mf";
-        *(files[i]) << "   " << std::setw(10) << "corr";
-        *(files[i]) << "   " << std::setw(10) << "total";
-        *(files[i]) << "   " << std::setw(10) << "central";
-        *(files[i]) << "   " << std::setw(10) << "tensor";
-        *(files[i]) << "   " << std::setw(10) << "spin/iso";
-        *(files[i]) << "   " << std::setw(10) << "ce/te";
-        *(files[i]) << "   " << std::setw(10) << "ce/si";
-        *(files[i]) << "   " << std::setw(10) << "te/si ";
-        *(files[i]) << endl;
+    for( auto& file : files ) {
+        *file << "# " <<  buf << endl;
+        *file << provenance::header();
+        *file << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
+        *file << "# qmax = " << qmax << endl;
+        *file << "# nAlA = " << nA << lA << endl;
+        *file << "# nBlB = " << nB << lB << endl;
+        *file << "# A = " << nucleus->getA();
+        *file << "  Z = " << nucleus->getZ();
+        *file << "# central = " << bcentral;
+        *file << "    tensor = " << tensor;
+        *file << "    spinisospin = " << spinisospin;
+        *file << endl;
+        *file << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),options::name(central_type)) << endl;
+        *file << "# norms ";
+        for(int j=0;j<4;j++) *file << norm.getValue(j) << " ";
+        *file << norm.norm_p(nucleus->getA(),nucleus->getZ()) << " " << norm.norm_n(nucleus->getA(),nucleus->getZ()) << " " << norm.norm(nucleus->getA(),nucleus->getZ()) << endl;
+        *file << "#  " << std::setw(6) << "k[fm^-1]";
+        *file << "   " << std::setw(10) << "r[fm]";
+        *file << "   " << std::setw(10) << "mf";
+        *file << "   " << std::setw(10) << "corr";
+        *file << "   " << std::setw(10) << "total";
+        *file << "   " << std::setw(10) << "central";
+        *file << "   " << std::setw(10) << "tensor";
+        *file << "   " << std::setw(10) << "spin/iso";
+        *file << "   " << std::setw(10) << "ce/te";
+        *file << "   " << std::setw(10) << "ce/si";
+        *file << "   " << std::setw(10) << "te/si ";
+        *file << endl;
     }
     const lca::ObDistribution result = compute( standard_k(), standard_r( nucleus->getA() ), nA, lA, nB, lB );
     typedef lca::ObDistribution D;
@@ -223,7 +223,7 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         out << "# mf  integral is: " << integrals[D::MF] << endl;
         out << "# cor integral is: " << integrals[D::CORR] << endl;
         out << "# tot integral is: " << integrals[D::TOTAL] << endl;
-        out << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
+        out << "# elapsed time is: " << std::fixed << difftime(time(nullptr),now) << " s " << endl;
         lca::close_out(*files[i], fn[i]);
         if( i == 6 ) {
             intmf= integrals[D::MF];

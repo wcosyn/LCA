@@ -23,7 +23,7 @@ public:
      * @brief Constructor: creates a pair with given quantum numbers.
      * two_t1 and two_t2, -1 or 1, determine if particle is n or p.
      * 
-     * @param mosh pointer to a RecMosh object created with the same n1,l1,n2,l2 as here
+     * @param mosh RecMosh object created with the same n1,l1,n2,l2 as here
      * @param n1 HO n quantum number of first nucleon
      * @param l1 HO l quantum number of first nucleon
      * @param two_j1 HO 2*j quantum number of first nucleon
@@ -35,7 +35,7 @@ public:
      * @param two_mj2 HO 2*m_j quantum number of second nucleon
      * @param two_t2 2*m_t isospin HO n quantum number of second nucleon  [-1 n, +1 p]
      */
-    Pair( RecMosh* mosh, const int n1, const int l1, const int two_j1, const int two_mj1, 
+    Pair( RecMosh& mosh, const int n1, const int l1, const int two_j1, const int two_mj1, 
             const int two_t1, const int n2, const int l2, const int two_j2, const int two_mj2, const int two_t2 );
     ~Pair();
     /*
@@ -208,7 +208,7 @@ private:
     std::vector < Newcoef> coeflist; /*!< list that keeps track of the expansion of the pair in coupled (rel + cm) states */
     int n1, l1, two_j1, two_mj1, two_t1; /*!< HO quantum numbers first nucleon in pair */
     int n2, l2, two_j2, two_mj2, two_t2; /*!< HO quantum numbers second nucleon in pair */
-    RecMosh* mosh; /*!< pointer to a RecMosh object that contains Moshinsky brackets for the n,l of the two nucleons in the pair */
+    RecMosh& mosh; /*!< RecMosh object that contains Moshinsky brackets for the n,l of the two nucleons in the pair */
     //int A; <--REMOVABLE?
 
     double sum; /*!< keeps track of the total sum in the expansion to coupled states, should be very close to 1 to have a convergent expansion */

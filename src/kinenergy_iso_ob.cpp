@@ -4,8 +4,6 @@
 #include "threej.h"
 #include <cmath>
 #include <iostream>
-using std::cout;
-using std::endl;
 
 kinenergy_iso_ob::kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
     : operator_virtual_iso_ob( nucleus, norm, s )

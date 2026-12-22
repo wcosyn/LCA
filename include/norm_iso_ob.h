@@ -8,7 +8,7 @@
  * \brief Calculates the norm for a one-body operator. 
  * 
  * - See appendix D2 of PhD thesis Vanhalst for information about the formulas.
- * - Everywhere a void* pointer is passed to one of the virtual functions, a pointer to a norm_iso_ob::norm_ob_params is expected
+ * - The parameter of the sums and matrix elements is a lca::RelativeSelection (default: all pair states)
  */
 class norm_iso_ob : public operator_virtual_iso_ob<lca::RelativeSelection>
 {

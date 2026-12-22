@@ -12,38 +12,38 @@
 #include <vector>
 
 /**
- * @struct dens_ob_params
- * \brief Structure used by the wigner_iso_ob3 class, used where the base class functions have void* pointers as arguments.
+ * @struct wigner_ob_params
+ * \brief Parameter of the sums and matrix elements of wigner_iso_ob3: the selection and the integrand tables that they fill.
  *
- * @var dens_ob_params::p
+ * @var wigner_ob_params::p
  * \brief [fm^-1] nucleon momentum.
- * @var dens_ob_params::nA
+ * @var wigner_ob_params::nA
  * \brief Selects pairs with certain relative n qn for the bra. -1 if you want all.
- * @var dens_ob_params::lA
+ * @var wigner_ob_params::lA
  * \brief Selects pairs with certain relative OAM qn for the bra. -1 if you want all.
- * @var dens_ob_params::nB
+ * @var wigner_ob_params::nB
  * \brief Selects pairs with certain relative n qn for the ket. -1 if you want all.
- * @var dens_ob_params::lB
+ * @var wigner_ob_params::lB
  * \brief Selects pairs with certain relative OAM qn for the ket. -1 if you want all.
- * @var dens_ob_params::i0
+ * @var wigner_ob_params::i0
  * \brief integral for uncorrelated system. [used for output]
- * @var dens_ob_params::ic
+ * @var wigner_ob_params::ic
  * \brief integral for system with one pair correlated by central correlation. [used for output]
- * @var dens_ob_params::it
+ * @var wigner_ob_params::it
  * \brief integral for system with one pair correlated by tensor correlation. [used for output]
- * @var dens_ob_params::is
+ * @var wigner_ob_params::is
  * \brief integral for system with one pair correlated by spin-isospin correlation. [used for output]
- * @var dens_ob_params::icc
+ * @var wigner_ob_params::icc
  * \brief integral for system with both pairs correlated by central correlation. [used for output]
- * @var dens_ob_params::itt
+ * @var wigner_ob_params::itt
  * \brief integral for system with both pairs correlated by tensor correlation. [used for output]
- * @var dens_ob_params::iss
+ * @var wigner_ob_params::iss
  * \brief integral for system with both pairs correlated by spin-isospin correlation. [used for output]
- * @var dens_ob_params::ict
+ * @var wigner_ob_params::ict
  * \brief integral for system with one pair correlated by central, and one by tensor correlations. [used for output]
- * @var dens_ob_params::ics
+ * @var wigner_ob_params::ics
  * \brief integral for system with one pair correlated by central, and one by spin-isospin correlations. [used for output]
- * @var dens_ob_params::ist
+ * @var wigner_ob_params::ist
  * \brief integral for system with one pair correlated by tensor, and one by spin-isospin correlations. [used for output]
  */
 struct wigner_ob_params {
@@ -68,7 +68,7 @@ struct wigner_ob_params {
  * \brief calculates the one-nucleon wigner distribution w_1(p,r), outputs all relevant isospin combinations at once
  *
  * - See LCA manual for information about the formulas, appendix D3 of PhD Vanhalst is also relevant since the derivation has many similarieties .  
- * - Everywhere a void* pointer appears in the virtual functions a wigner_iso_ob3::dens_ob_params pointer is expected!
+ * - The matrix elements store their result in the tables of the wigner_ob_params that they get
  */
 class wigner_iso_ob3 : public operator_virtual_iso_ob<wigner_ob_params>
 {

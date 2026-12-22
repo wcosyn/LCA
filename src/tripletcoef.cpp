@@ -5,8 +5,6 @@
 using std::fabs;
 
 
-using std::endl;
-using std::cerr;
 using std::map;
 
 

@@ -13,12 +13,6 @@ private:
     int getT2() override {
         return 1;
     };
-    std::vector < Shell* >* getShells1() override {
-        return &Shell::shellsP;
-    };
-    std::vector < Shell* >* getShells2() override {
-        return &Shell::shellsP;
-    };
     int getA1() override {
         return Z;
     };

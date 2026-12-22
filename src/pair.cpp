@@ -5,10 +5,9 @@
 #include <gsl/gsl_sf_legendre.h>
 #include <gsl/gsl_sf_trig.h>
 #include <gsl/gsl_sf_log.h>
-using std::vector;
 //double Pair::hbarc = 0.197327; // MeV*fm
 
-Pair::Pair( RecMosh* mosh,
+Pair::Pair( RecMosh& mosh,
             const int n1, const int l1, const int two_j1, const int two_mj1, const int two_t1,
             const int n2, const int l2, const int two_j2, const int two_mj2, const int two_t2 )
     : n1( n1), l1( l1), two_j1( two_j1), two_mj1( two_mj1), two_t1( two_t1),
@@ -16,8 +15,8 @@ Pair::Pair( RecMosh* mosh,
       mosh( mosh), coeflistmade( false),number_of_coeff(0)
 {
     // Let the moshinsky bracket know it is being used.
-    //mosh->use();
-    if(mosh->getn1()!=n1||mosh->getn2()!=n2||mosh->getl1()!=l1||mosh->getl2()!=l2){
+    //mosh.use();
+    if(mosh.getn1()!=n1||mosh.getn2()!=n2||mosh.getl1()!=l1||mosh.getl2()!=l2){
         throw lca::Error("moshinsky pointer passed to Pair object does not have the right quantum numbers");
     }
     norm = 1.;
@@ -28,7 +27,7 @@ Pair::~Pair()
 {
     // for( u_int i = 0; i < coeflist.size(); i++ )
     //     delete coeflist[i];
-    //mosh->remove();
+    //mosh.remove();
 }
 
 int Pair::get_number_of_coeff()
@@ -56,11 +55,11 @@ double Pair::getRelPair(const  int n, const int l, const int S )
 {
     if( coeflistmade == false) makecoeflist();
     double result = 0;
-    for( u_int i = 0; i < coeflist.size(); i++ ) {
-        if( coeflist[i].getl() != l && l >  -1 ) continue;
-        if( coeflist[i].getn() != n && n > -1 ) continue;
-        if( coeflist[i].getS() != S && S > -1 ) continue;
-        double value = coeflist[i].getCoef();
+    for( const Newcoef& c : coeflist ) {
+        if( c.getl() != l && l >  -1 ) continue;
+        if( c.getn() != n && n > -1 ) continue;
+        if( c.getS() != S && S > -1 ) continue;
+        double value = c.getCoef();
         result += value*value;
     }
     return norm* result;
@@ -70,12 +69,12 @@ double Pair::getRelPair( const int n, const int l, const int S, const int L )
 {
     if( coeflistmade == false) makecoeflist();
     double result = 0;
-    for( u_int i = 0; i < coeflist.size(); i++ ) {
-        if( coeflist[i].getl() != l && l >  -1 ) continue;
-        if( coeflist[i].getn() != n && n > -1 ) continue;
-        if( coeflist[i].getS() != S && S > -1 ) continue;
-        if( coeflist[i].getL() != L && L > -1 ) continue;
-        double value = coeflist[i].getCoef();
+    for( const Newcoef& c : coeflist ) {
+        if( c.getl() != l && l >  -1 ) continue;
+        if( c.getn() != n && n > -1 ) continue;
+        if( c.getS() != S && S > -1 ) continue;
+        if( c.getL() != L && L > -1 ) continue;
+        double value = c.getCoef();
         result += value*value;
     }
     return norm* result;
@@ -139,12 +138,12 @@ void Pair::makecoeflist()
                             int L;
                             L = totalEnergy-2*n-l-2*N;
                             for( int ML = -L; ML <= L; ML++) {
-                                for( int j = fabs( l-S ); j <= l+S; j++ ) {
+                                for( int j = std::abs( l-S ); j <= l+S; j++ ) {
                                     int mj= (two_mj1+two_mj2)/2 - ML;
 //                  for( int mj = -j; mj <= j; mj++ )
                                     {
                                         // Create coeff
-//                     cout << n1 << l1 << n2 << l2 << ":" << n << l << N << L << "| " << mosh->getn1() << mosh->getl1() << mosh->getn2() << mosh->getl2() << endl;
+//                     cout << n1 << l1 << n2 << l2 << ":" << n << l << N << L << "| " << mosh.getn1() << mosh.getl1() << mosh.getn2() << mosh.getl2() << endl;
 
                                         /*
                                                             lca::logger::debug() << "======" << endl;

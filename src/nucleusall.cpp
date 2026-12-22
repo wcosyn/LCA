@@ -2,9 +2,7 @@
 #include "nucleusall.h"
 
 #include <vector>
-using std::vector;
 #include <iostream>
-using std::cout;
 using std::endl;
 
 Nucleusall::Nucleusall( const std::string & inputdir, const std::string & resultdir, const int A, const int Z)

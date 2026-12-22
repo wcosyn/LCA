@@ -2,7 +2,6 @@
 #include "lca_error.h"
 #include "newcoef.h"
 
-using std::pow;
 using std::sqrt;
 using std::fabs;
 using std::string;
@@ -11,14 +10,14 @@ using std::stringstream;
 
 Newcoef::Newcoef( int n1, int l1, int two_j1, int two_mj1, int two_t1,
                   int n2, int l2, int two_j2, int two_mj2, int two_t2,
-                  RecMosh* mosh,
+                  RecMosh& mosh,
                   int N, int L, int ML, int n, int l, int S, int j, int mj, int T, int MT)
     : N(N), L(L), ML(ML), n(n), l(l), S( S ),j( j),mj( mj ),T( T ),MT( MT ),
       n1( n1 ),l1( l1 ),two_j1( two_j1 ),two_mj1( two_mj1 ),two_t1( two_t1),
       n2( n2 ),l2( l2 ),two_j2( two_j2 ),two_mj2( two_mj2 ),two_t2( two_t2)
 {
 
-    if(mosh->getn1()!=n1||mosh->getn2()!=n2||mosh->getl1()!=l1||mosh->getl2()!=l2){
+    if(mosh.getn1()!=n1||mosh.getn2()!=n2||mosh.getl1()!=l1||mosh.getl2()!=l2){
         throw lca::Error("moshinsky pointer passed to Pair object does not have the right quantum numbers");
     }
     stringstream strstream;
@@ -65,7 +64,7 @@ Newcoef::Newcoef( int n1, int l1, int two_j1, int two_mj1, int two_t1,
                 for( int Lambda = fabs(l1-l2); Lambda <= l1+l2; Lambda++) {
                     if( Lambda < fabs(l-L ) ) continue;
                     if( Lambda > l+ L ) continue;
-                    double moshme = mosh->getCoefficient(n, l, N, L, Lambda);
+                    double moshme = mosh.getCoefficient(n, l, N, L, Lambda);
                     if( moshme*moshme < 1e-8 ) {
                         continue;
                     }

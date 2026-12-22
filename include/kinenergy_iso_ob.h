@@ -63,7 +63,7 @@ public:
      * kinetic energy for equal (N,L). Both are tridiagonal in the radial quantum number (HO ladder).
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here: applied in the sum_me functions)
      * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$; for different isospin T only the P.p term (see cross_me())
      */
@@ -73,7 +73,7 @@ public:
      * \f$\langle pc_A | l^\dagger (T_1+T_2) | pc_B \rangle\f$, equal to get_me_corr_right with the roles of the two paircoefs exchanged
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
@@ -83,7 +83,7 @@ public:
      * \f$\langle pc_A | (T_1+T_2)\, l | pc_B \rangle\f$.
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient (the one carrying the correlation function)
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
@@ -94,7 +94,7 @@ public:
      * and spin-isospin correlation functions (signs as in norm_iso_ob).
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
-     * @param params pointer to a kin_ob_params
+     * @param params selection of the relative quantum numbers
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */

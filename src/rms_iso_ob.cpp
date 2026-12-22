@@ -3,9 +3,6 @@
 
 #include "correlation_functions.h"
 #include <iostream>
-using std::endl;
-using std::cout;
-using std::cerr;
 
 rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
     : operator_virtual_iso_ob( nucleus, norm, s )

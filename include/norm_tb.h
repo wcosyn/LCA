@@ -22,21 +22,19 @@
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_ob_params::lB
+ * @var norm_tb_params::lB
  * \brief Selects correlated pairs with certain qn.
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_ob_params::S
+ * @var norm_tb_params::S
  * \brief Select tagged pairs with certain qn.
  *
  * tagged pair= pair on wich the norm_tb operator acts
- * @var norm_ob_params::T
+ * @var norm_tb_params::T
  * \brief Select tagged pairs with certain qn.
  *
  * tagged pair= pair on wich the norm_tb operator acts
- * @var norm_ob_params::t
- * \brief select proton (+1), neutron (-1), both (0)
  */
 struct norm_tb_params {
     int nA;

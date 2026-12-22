@@ -505,13 +505,14 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
             }
         }
         std::vector< std::pair<const OrbitalKey, std::unique_ptr<OrbitalTable>>* > table_list;
+        table_list.reserve(tables.size());
         for( auto& entry : tables ) {
             table_list.push_back( &entry );
         }
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t i= 0; i < table_list.size(); i++ ) {
             const OrbitalKey& key = table_list[i]->first;
-            table_list[i]->second.reset( new OrbitalTable( key[0], key[1], key[2], key[3], qmax, resolve_q ) );
+            table_list[i]->second = std::make_unique<OrbitalTable>( key[0], key[1], key[2], key[3], qmax, resolve_q );
         }
 
         #pragma omp parallel
@@ -526,8 +527,8 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
                 const State& b = states[link.b];
                 const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, qmax, resolve_q );
                 const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
-                for( int part= 0; part < PARTS; part++ ) {
-                    w[part].assign( multipoles.size()*nk, IsoMatrixElement() );
+                for( auto& part : w ) {
+                    part.assign( multipoles.size()*nk, IsoMatrixElement() );
                 }
                 for( const Orbital& oa : orbitals[link.a] ) {
                     for( const Orbital& ob : orbitals[link.b] ) {

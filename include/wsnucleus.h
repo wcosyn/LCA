@@ -29,8 +29,6 @@ private:
     virtual int getT2() =0;
     virtual int getA1() =0;
     virtual int getA2() =0;
-    virtual std::vector< Shell* >* getShells1() =0;
-    virtual std::vector< Shell* >* getShells2() =0;
     bool pairsMade;
     int number_of_pairs;
 protected:

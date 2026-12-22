@@ -54,7 +54,7 @@ std::string header() {
     char host[256] = "unknown";
     gethostname(host, sizeof(host) - 1);
     host[sizeof(host) - 1] = '\0';
-    time_t now = time(0);
+    time_t now = time(nullptr);
     char buf[100];
     struct tm tm_;
     localtime_r(&now, &tm_);
@@ -75,8 +75,7 @@ namespace {
 /// JSON string literal (escapes quotes, backslashes and control characters)
 std::string quote(const std::string& in) {
     std::string o = "\"";
-    for (size_t i = 0; i < in.size(); ++i) {
-        const unsigned char c = in[i];
+    for (unsigned char c : in) {
         if (c == '"') o += "\\\"";
         else if (c == '\\') o += "\\\\";
         else if (c == '\n') o += "\\n";
@@ -92,7 +91,7 @@ std::string json() {
     char host[256] = "unknown";
     gethostname(host, sizeof(host) - 1);
     host[sizeof(host) - 1] = '\0';
-    time_t now = time(0);
+    time_t now = time(nullptr);
     char buf[100];
     struct tm tm_;
     localtime_r(&now, &tm_);

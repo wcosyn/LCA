@@ -13,7 +13,7 @@
 
 /**
  * @struct dens_ob_params
- * \brief Structure used by the density_iso_ob3 class, used where the base class functions have void* pointers as arguments.
+ * \brief Parameter of the sums and matrix elements of density_iso_ob3: the selection and the integrand tables that they fill.
  *
  * @var dens_ob_params::p
  * \brief [fm^-1] nucleon momentum.
@@ -69,7 +69,7 @@ struct dens_ob_params {
  *
  * - See appendix D3 of PhD Vanhalst for information about the formulas.  
  * - Also see the manual, section "One body operators acting on coupled states", for some more derivations/explanation.  eq:ob_master is the master formula [the one with missing bits coloured in red]
- * - Everywhere a void* pointer appears in the virtual functions a density_iso_ob3::dens_ob_params pointer is expected!
+ * - The matrix elements store their result in the tables of the dens_ob_params that they get
  */
 class density_iso_ob3 : public operator_virtual_iso_ob<dens_ob_params>
 {

@@ -52,7 +52,7 @@ density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(do
     max= int(pmax/pstep);
     nu75= pow( nu, 0.75 ); // fm^-3/2
 
-    w= NULL; // only the reference version calculate_adaptive() needs it, allocated on first use
+    w= nullptr; // only the reference version calculate_adaptive() needs it, allocated on first use
 
     integration::composite_nodes( integration::cf_fixed, nodes, weights );
     com= integration::com_fixed;
@@ -107,8 +107,8 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
     int imax = values_set.size()-1;
     //reserve more memory if needed
     while ( imax < 2*nA+lA ) {
-        values.push_back( vector< double> ( max, 0 ) );
-        values_set.push_back( vector< bool> ( max, false ) );
+        values.emplace_back( max, 0 );
+        values_set.emplace_back( max, false );
         imax++;
     }
 
@@ -274,8 +274,8 @@ namespace {
 size_t tail_cut( const std::vector<double>& b )
 {
     double m = 0.;
-    for( size_t j= 0; j < b.size(); j++ ) {
-        m= std::max( m, std::fabs( b[j] ) );
+    for( double x : b ) {
+        m= std::max( m, std::fabs( x ) );
     }
     size_t n = b.size();
     while( n > 0 && std::fabs( b[n-1] ) <= integration::cf_tail_cut*m ) {
@@ -294,8 +294,8 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     std::vector< std::vector<double> >& bp = base_pow[k];
     std::vector<size_t>& cut = base_cut[k];
     uint maxpow = 0;
-    for( size_t m= 0; m < powers.size(); m++ ) {
-        maxpow= std::max( maxpow, powers[m] );
+    for( unsigned int power : powers ) {
+        maxpow= std::max( maxpow, power );
     }
     if( bp.size() <= maxpow ) {
         if( bp.empty() ) {

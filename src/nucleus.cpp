@@ -7,7 +7,6 @@
 #include <memory>
 #include <string>
 using std::string;
-using std::stoi;
 #include <map>
 using std::map;
 #include <vector>
@@ -17,7 +16,6 @@ using std::stringstream;
 #include <fstream>
 using std::ofstream;
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 
@@ -29,7 +27,6 @@ Nucleus::Nucleus( const std::string & iinputdir, const std::string & iresultdir,
     /*
      * Initialize Shells
      */
-    // Shell::initializeShells();
 
     /*
      * Create empty containers
@@ -56,8 +53,6 @@ Nucleus::~Nucleus()
     // for( it= paircoefs.begin(); it != paircoefs.end(); it++ ) {
     //     delete it->second;
     // }
-
-    // Shell::deleteShells();
     lca::logger::debug() << "Nucleus deleted" << endl;
 }
 
@@ -286,12 +281,7 @@ void Nucleus::makepairs()
             int twoj2= Shell::shells[i2].getTwo_j();
             int q2 = twoj2 + 1;
 
-            RecMosh* mosh;
-            // create mosh brackets for pair caclulations
-            #pragma omp critical(recmosh)
-            {
-                mosh = &RecMosh::createRecMosh( n1, l1, n2, l2, inputdir );
-            }
+            RecMosh& mosh = RecMosh::createRecMosh( n1, l1, n2, l2, inputdir ); // brackets of this pair of shells (thread safe)
 
             for( int two_mj1 = -twoj1; two_mj1 < twoj1+1; two_mj1+=2 ) {
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {

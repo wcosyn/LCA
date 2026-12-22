@@ -11,6 +11,9 @@
  * Contains the virtual functions needed to calculate the EV of
  * two-body operators
  * @see operator_virtual_iso_ob Similar class for one-body operators
+ *
+ * @tparam Params type of the parameter that the sums hand to the matrix elements (selection of pair states, integrand tables, ...).
+ *   The sums are compiled in the .cpp file: a new type needs an explicit instantiation there.
  */
 template <class Params>
 class operator_virtual

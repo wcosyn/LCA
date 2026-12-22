@@ -3,7 +3,6 @@
 
 #include "correlation_functions.h"
 #include <iostream>
-using std::cout;
 using std::endl;
 
 norm_tb::norm_tb(Nucleus* nucleus, const options::Correlations& corr)
@@ -562,8 +561,8 @@ double norm_tb::get_me_3b_corr_left( Triplet* triplet, const norm_tb_params& par
                 for( int ml= -l12B; ml<= l12B; ml++ ) {
                     int MSA = mj12A-ml;
                     int MSB = mj12B-ml;
-                    if( fabs(MSA) > S12A ) continue;
-                    if( fabs(MSB) > S12B ) continue;
+                    if( std::abs(MSA) > S12A ) continue;
+                    if( std::abs(MSB) > S12B ) continue;
                     double Sval= 0;
                     if( getTselection( S12A, MSA, coefi->gettwo_ms3(),
                                        S12B, MSB, coefj->gettwo_ms3(), Ss, &Sval ) ) {
@@ -734,8 +733,8 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, const norm_tb_params& par
                     for( int mk= -k; mk<= k; mk++ ) {
                         int MSA = mj12A-mk;
                         int MSB = mj12B-mk;
-                        if( fabs(MSA) > S12A ) continue;
-                        if( fabs(MSB) > S12B ) continue;
+                        if( std::abs(MSA) > S12A ) continue;
+                        if( std::abs(MSB) > S12B ) continue;
                         double Sval= 0;
                         if( getTselection( S12A, MSA, coefi->gettwo_ms3(),
                                            S12B, MSB, coefj->gettwo_ms3(), Ss, &Sval ) ) {
@@ -915,8 +914,8 @@ double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const n
         for( int ml= -l12B; ml<= l12B; ml++ ) {
             int MSA = mj12A-ml;
             int MSB = mj12B-ml;
-            if( fabs(MSA) > S12A ) continue;
-            if( fabs(MSB) > S12B ) continue;
+            if( std::abs(MSA) > S12A ) continue;
+            if( std::abs(MSB) > S12B ) continue;
             double Sval= 0;
             if( getTselection( S12A, MSA, tc1->gettwo_ms3(),
                                S12B, MSB, tc2->gettwo_ms3(), Ss, &Sval ) ) {
@@ -1064,8 +1063,8 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const n
             for( int mk= -k; mk<= k; mk++ ) {
                 int MSA = mj12A-mk;
                 int MSB = mj12B-mk;
-                if( fabs(MSA) > S12A ) continue;
-                if( fabs(MSB) > S12B ) continue;
+                if( std::abs(MSA) > S12A ) continue;
+                if( std::abs(MSB) > S12B ) continue;
                 double Sval= 0;
                 if( getTselection( S12A, MSA, tc1->gettwo_ms3(),
                                    S12B, MSB, tc2->gettwo_ms3(), Ss, &Sval ) ) {

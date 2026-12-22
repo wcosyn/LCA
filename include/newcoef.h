@@ -48,7 +48,7 @@ public:
      * @param two_j2 second particle spin qn 2*j
      * @param two_mj2 second particle spin 3-component 2*m_j
      * @param two_t2 second particle isospin 3-component 2*m_t [-1 n, +1 p]
-     * @param[in] mosh pointer to a RecMosh object that holds all the Moshinsky brackets needed for the decomposition in coupled states 
+     * @param[in] mosh RecMosh object that holds all the Moshinsky brackets needed for the decomposition in coupled states 
      * @param N coupled state HO com quantum number N 
      * @param L coupled state HO com OAM quantum number
      * @param ML coupled state HO com OAM 3-component quantum number
@@ -62,7 +62,7 @@ public:
      */
     Newcoef( int n1, int l1, int two_j1, int two_mj1, int two_t1,
              int n2, int l2, int two_j2, int two_mj2, int two_t2,
-             RecMosh* mosh,
+             RecMosh& mosh,
              int N, int L, int ML, int n, int l, int S, int j, int mj, int T, int MT);
     /**
      * @brief Destructor

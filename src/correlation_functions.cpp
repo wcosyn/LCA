@@ -96,8 +96,8 @@ double min_central_fit_Hard( double r)
     }
     double powr= 1;
     double sum= 0;
-    for( int i= 0; i < 11; i++ ) {
-        sum+= central_coeff_Hard[i]*powr;
+    for( double c : central_coeff_Hard ) {
+        sum+= c*powr;
         powr*= r;
     }
     return -1*sum* exp.val;
@@ -116,8 +116,8 @@ double min_central_fit_VMC( double r)
     }
     double powr= 1;
     double sum= 0;
-    for( int i= 0; i < 11; i++ ) {
-        sum+= central_coeff_VMC[i]*powr;
+    for( double c : central_coeff_VMC ) {
+        sum+= c*powr;
         powr*= r;
     }
     return -1*sum* exp.val;

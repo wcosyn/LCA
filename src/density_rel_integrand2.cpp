@@ -103,23 +103,23 @@ double density_rel_integrand2::get( density_ob_integrand_cf* doic1, density_ob_i
         string key= it->first;
 
         size_t prevsep= 0;
-        size_t newsep= key.find_first_of(".",  prevsep);
+        size_t newsep= key.find_first_of('.',  prevsep);
         int n1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int l1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int k1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
 
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int n2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int l2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
         prevsep= newsep+1;
-        newsep= key.find_first_of(".",  prevsep);
+        newsep= key.find_first_of('.',  prevsep);
         int k2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
 
         prevsep= newsep+1;

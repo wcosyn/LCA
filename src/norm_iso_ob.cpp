@@ -2,10 +2,7 @@
 #include "norm_iso_ob.h"
 
 #include <algorithm>
-using std::min;
 #include <iostream>
-using std::cout;
-using std::endl;
 #include "correlation_functions.h"
 #include <cassert> //< testing... Camille
 #include <gsl/gsl_vector.h>

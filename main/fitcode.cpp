@@ -138,6 +138,7 @@ bool fit(const Set& set, const std::vector<std::unique_ptr<NucleusIso>>& nuclei)
     gsl_multifit_nlinear_workspace* w = gsl_multifit_nlinear_alloc(gsl_multifit_nlinear_trust, &settings, n, p);
     double start[2] = {40., 10.};
     std::vector<double> weights;
+    weights.reserve(measured.size());
     for (const Radius& r : measured) weights.push_back(1. / (r.error * r.error));
     const gsl_vector_const_view x = gsl_vector_const_view_array(start, p), wts = gsl_vector_const_view_array(weights.data(), n);
     gsl_multifit_nlinear_winit(&x.vector, &wts.vector, &functions, w);
@@ -166,7 +167,7 @@ bool fit(const Set& set, const std::vector<std::unique_ptr<NucleusIso>>& nuclei)
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
     std::vector<std::string> names = {"all"};
-    for (const Set& s : sets) names.push_back(s.name);
+    for (const Set& s : sets) names.emplace_back(s.name);
     int choice = 0;
     driver::parse_or_fail("fitcode [set=all|MFfit|MFfitcorr|hardfit|hardfitcorr|softfit|softfitcorr]\n"
                           "        fits a, b of hbar omega = a A^(-1/3) - b A^(-2/3) to the charge radii listed in the source; the LCA sets take 1/2 to 1 minute each", [&] {
@@ -180,6 +181,7 @@ int main(int argc, char* argv[]) {
     std::cout << provenance::header() << std::flush; // stdout only: the lines start with '# ', so the output can be piped to a file
 
     std::vector<std::unique_ptr<NucleusIso>> nuclei;
+    nuclei.reserve(measured.size());
     for (const Radius& r : measured) nuclei.push_back(std::make_unique<NucleusIso>(paths::cache_dir(), paths::cache_dir(), r.A, r.Z));
     bool converged = true;
     for (size_t i = 0; i < sets.size(); i++)

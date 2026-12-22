@@ -37,7 +37,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     filename << "." << S << T;
     ofstream file; lca::open_out( file, filename.str() );
 
-    time_t now = time(0);
+    time_t now = time(nullptr);
     struct tm tstruct;
     char buf[80];
     tstruct = *localtime(&now);
@@ -82,7 +82,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      * information is stored in the density_rel_integrand2* objects.
      * The way this works, the sum_me_.. function of operator_virtual
      * doesn't return the result, as is done in CLASS norm_iso_ob, norm_tb.
-     * But stores something in the const dens_rel_params& params they receive.
+     * But stores something in the tables of the dens_rel_params they receive.
      * works similar as density_iso_ob3
      */
 
@@ -226,7 +226,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "# cor integral is " << integral << endl;
     file << "# cor 3b integral is " << integral_3b << endl;
     file << "# tot integral is " << integral+ integral_mf+ integral_3b << endl;
-    file << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
+    file << "# elapsed time is: " << std::fixed << difftime(time(nullptr),now) << " s " << endl;
     file.close();
     lca::logger::info() << "[density_rel] written to file " << filename.str().c_str() << endl;
     lca::logger::info() << "[density_rel] mf integral is " << integral_mf << endl;
