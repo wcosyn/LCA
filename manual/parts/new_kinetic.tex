@@ -62,7 +62,7 @@ $^{16}$O VMC & 15.66 & 16.39 & 27.99 & 1.349 \\
 \begin{itemize}
 \item The radial formulas \eqref{eq:kin_overlap}, \eqref{eq:kin_fint}, \texttt{ho\_kinetic} and the gradient factors: \texttt{checks/kinetic\_checks.py} (exact).
 \item The mean-field sum $\nu\sum(2n+l+\frac32)$, also per species for $N\neq Z$, and the Hermiticity of \texttt{cross\_me}: \texttt{test\_kinenergy\_iso}.
-\item The iso operator against the legacy pair-based \texttt{kinenergy\_ob} per channel: \texttt{test\_kinenergy\_iso}, \texttt{test\_kinenergy}.
+\item The iso operator against stored values of the former pair-based \texttt{kinenergy\_ob} per pair type: \texttt{test\_legacy\_reference}; against the closed form: \texttt{test\_kinenergy\_iso}, \texttt{test\_kinenergy}.
 \item A constant spin-isospin function factorises into the mean field times $(1+cw_A)(1+cw_B)$ with $w=(4S-3)(4T-3)$ of the bra and ket (tests the isospin weights).
 \item $T$ per channel against $\int k^4n(k)\mathrm{d}k/\int k^2n(k)\mathrm{d}k$ for $^9$Be, up to the tail beyond the $k$ grid used for the check.
 \end{itemize}

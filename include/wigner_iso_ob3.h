@@ -57,10 +57,10 @@ public:
      * @param nB Selects pairs with certain relative n qn for the ket. -1 if you want all.
      * @param lB Selects pairs with certain relative OAM qn for the ket. -1 if you want all.
      * @param[out] intmf return integral over mf part of the momentum distribution. 
-     * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
+     * The normalisation will depend on the wigner_iso_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      * @param[out] intcorr return integral over corr part of the momentum distribution.
-     * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
+     * The normalisation will depend on the wigner_iso_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      */
     void write( const std::string& outputdir , const std::string& name, double& intmf, double& intcorr, int nA= -1, int lA=-1, int nB=-1, int lB=-1);

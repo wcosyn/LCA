@@ -9,7 +9,7 @@ namespace lca {
  * @brief Matrix element of the tensor operator S12 (times the isospin factor 4T-3) between the coupled states
  *        (l, S=1, J) and (lp, S=1, J).
  *
- * Shared by the `get_tensor_me` members of `operator_virtual`, `operator_virtual_ob` and `operator_virtual_iso_ob`
+ * Shared by the `get_tensor_me` members of `operator_virtual` and `operator_virtual_iso_ob`
  * (verified against the explicit angular integral by `manual/checks/angular_checks.py`).
  *
  * @param lp orbital angular momentum of the bra

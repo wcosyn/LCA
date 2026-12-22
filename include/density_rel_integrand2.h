@@ -17,11 +17,11 @@
  * The density_ob_integrand_cf are functions of one-nucleon momentum k and cm
  * momentum \f$P_{12}\f$.
  * k is the density_ob momentum: n1(k).
- * A different object of density_ob_integrand3 is needed for every correlation function combination e.g. central-central, central-tensor, nothing-central, ...
- * Similar to density_rel as density_ob_integrand3.h to density_ob.
+ * A different object of density_rel_integrand2 is needed for every correlation function combination e.g. central-central, central-tensor, nothing-central, ...
+ * Similar to density_rel as density_iso_ob_integrand3 to density_iso_ob3.
  * Even the integral to calculate is very similar (but not exact the same).
  * That is why the density_ob_integrand_cf objects are reused, and there doesnt exist a density_rel_integrand_cf class.
- * TODO: Like density_ob_integrand3: in get, instead of deriving the information if the integral from the string key, use a struct (like doi3_struct in density_ob_integrand3)
+ * TODO: Like density_iso_ob_integrand3: in get, instead of deriving the information if the integral from the string key, use a struct (like doi3_struct in density_iso_ob_integrand3)
  * Is faster aswell!!!!
  */
 class density_rel_integrand2

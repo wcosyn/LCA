@@ -37,7 +37,7 @@
 #error "REFERENCE_DIR must point at test/reference"
 #endif
 
-static const double HBAR2_2M = 20.7498; // MeV fm^2, as used in mainop.cpp
+static const double HBAR2_2M = 20.7498; // MeV fm^2
 
 // sum of (2n+l+3/2) over `nuc` nucleons of ONE species filling Shell::shells (protons and neutrons
 // fill the same table independently)

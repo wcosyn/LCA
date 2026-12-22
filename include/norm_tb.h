@@ -46,7 +46,7 @@ public:
 
     /**
      * @struct norm_tb_params
-     * \brief Structure used by the norm_ob class.
+     * \brief Structure used by the norm_tb class.
      *
      * @var norm_tb_params::nA
      * \brief Selects correlated pairs with certain qn.

@@ -11,7 +11,7 @@
  * Contains the virtual functions needed to calculate the EV of
  * one-body operators
  * @see operator_virtual Similar class for two-body operators
- * @see operator_virtual_ob Similar class for one-body operators that has isospin selection from the get go
+ * @see operator_virtual Similar class for two-body operators
  */
 class operator_virtual_iso_ob
 {

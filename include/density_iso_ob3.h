@@ -15,7 +15,7 @@
  *
  * - See appendix D3 of PhD Vanhalst for information about the formulas.  
  * - Also see the manual, section "One body operators acting on coupled states", for some more derivations/explanation.  eq:ob_master is the master formula [the one with missing bits coloured in red]
- * - Everywhere a void* pointer appears in the virtual functions a density_ob3::dens_ob_params pointer is expected!
+ * - Everywhere a void* pointer appears in the virtual functions a density_iso_ob3::dens_ob_params pointer is expected!
  */
 class density_iso_ob3 : public operator_virtual_iso_ob
 {
@@ -57,10 +57,10 @@ public:
      * @param lB Selects pairs with certain relative OAM qn for the ket. -1 if you want all.
      * @param hard [1] hard central corr f, [0] soft (VMC) central corr f
      * @param[out] intmf return integral over mf part of the momentum distribution. 
-     * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
+     * The normalisation will depend on the density_iso_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      * @param[out] intcorr return integral over corr part of the momentum distribution. [NORMALISATION?]
-     * The normalisation will depend on the density_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
+     * The normalisation will depend on the density_iso_ob3::norm value, but in general for the total momentum distribution the sum of intmf + intcorr divided
      * by the total correlated norm for all nucleons will yield something ~A (within algorithm limitations)
      */
     void write( const std::string& outputdir , const std::string& name, double& intmf, double& intcorr, int nA= -1, int lA=-1, int nB=-1, int lB=-1, const int hard=1);
@@ -108,7 +108,7 @@ private:
 protected:
     /**
      * @struct dens_ob_params
-     * \brief Structure used by the density_ob3 class, used where the base class functions have void* pointers as arguments.
+     * \brief Structure used by the density_iso_ob3 class, used where the base class functions have void* pointers as arguments.
      *
      * @var dens_ob_params::p
      * \brief [fm^-1] nucleon momentum.

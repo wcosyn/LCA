@@ -2,8 +2,7 @@
 //  - hiGamma / binomial against GSL,
 //  - generalised Laguerre coefficients against gsl_sf_laguerre_n,
 //  - radial HO wave functions: orthonormality (nu = 1), shape for nu != 1,
-//  - the closed-form momentum-space expansion used by the integrands (replaces the print-only
-//    test/hoft_test.cpp) against a numerical Hankel transform,
+//  - the closed-form momentum-space expansion used by the integrands against a numerical Hankel transform,
 //  - properties of the fitted correlation functions.
 //
 // (ho_norm(nu,n,l) used to carry nu^(l/2+3) instead of nu^(l/2+3/4), so that uncorrelatedradialwf and
@@ -86,7 +85,7 @@ static double ft_closed_form(int n, int l, double nu, double k) {
     return std::pow(-1., n) * ho_norm(n, l) * s / std::sqrt(std::pow(nu, l + 1.5)) * std::exp(-k * k / 2. / nu);
 }
 
-// the form used originally (hoft_test.cpp "codeMaarten"), summed over the same powers
+// the form used originally ("codeMaarten"), summed over the same powers
 static double ft_maarten(int n, int l, double nu, double k) {
     const double norm = ho_norm(n, l), pownu = std::sqrt(std::pow(nu, l + 1.5));
     double s = 0;
@@ -178,7 +177,7 @@ int main() {
                     Params p = {n, l, n, nu, k};
                     const double num = std::sqrt(2. / M_PI) * integrate(hankel_integrand, p, 40. / std::sqrt(nu));
                     CHECK_NEAR(num, ft_closed_form(n, l, nu, k), 1e-9);
-                    // equivalence of the two analytic forms (what hoft_test.cpp compared)
+                    // equivalence of the two analytic forms
                     CHECK_NEAR(ft_maarten(n, l, nu, k), ft_closed_form(n, l, nu, k), 1e-10 * (1. + std::fabs(ft_closed_form(n, l, nu, k))));
                 }
 

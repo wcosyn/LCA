@@ -180,7 +180,7 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
 
         {
             // factor 1/(A-1) because a one-body operator is calculated as 2-body
-            // this was taken care of in operator_virtual_ob::sum_me_coefs but that result isn't used here!!
+            // this was taken care of in operator_virtual_iso_ob::sum_me_coefs but that result isn't used here!!
             //rest of the factors is the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) 
             // + the normalisation supplied with the object (denominator matrix element)            
             mf= i0.get( cf0, cf0 )/norm*(2./M_PI*sqrt(8)/(A-1));  // we take info from the density_iso_ob_integrand3 objects

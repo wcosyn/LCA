@@ -8,7 +8,7 @@
  * \brief Calculates the two-dimensional two-nucleon momentum distribution \f$ n_2(k_{12}, P_{12}) \f$
  *
  * TODO:
- * - optimize and parallelize like density_rel and density_ob3
+ * - optimize and parallelize like density_iso_ob3
  * - implement 3-body terms
  */
 

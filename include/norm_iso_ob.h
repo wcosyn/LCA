@@ -7,7 +7,7 @@
  * \brief Calculates the norm for a one-body operator. 
  * 
  * - See appendix D2 of PhD thesis Vanhalst for information about the formulas.
- * - Everywhere a void* pointer is passed to one of the virtual functions, a pointer to a norm_ob::norm_ob_params is expected
+ * - Everywhere a void* pointer is passed to one of the virtual functions, a pointer to a norm_iso_ob::norm_ob_params is expected
  */
 class norm_iso_ob : public operator_virtual_iso_ob
 {
@@ -49,7 +49,7 @@ public:
     
     /**
      * @struct norm_ob_params
-     * \brief Structure used by the norm_ob class.
+     * \brief Structure used by the norm_iso_ob class.
      *
      * @var norm_ob_params::nA
      * \brief Selects bra pairs with certain coupled HO relative n qn. -1 if you want all.

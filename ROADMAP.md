@@ -3,11 +3,11 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #117 (#118 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #118 (#119 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
-Items from the old root `TODO` file are merged in here (marked `TODO #n`); the old `TODO` / `pending_issues.txt` files were deleted in #80 (they stay in the git history; the two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, only the legacy `density_ob3` keeps the old signature).
+Items from the old root `TODO` file are merged in here (marked `TODO #n`); the old `TODO` / `pending_issues.txt` files were deleted in #80 (they stay in the git history; the two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, the legacy `density_ob3` with the old signature was removed in #119).
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
@@ -16,7 +16,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The `fitcode` fits use the proton radius and are affected by #106 and #107 (proton / neutron radii of N != Z nuclei change by up to 0.005 fm for A < 90, 0.011 fm for 124Xe): part of the refit below.
 - Refit of the correlation/HO parameters with `fitcode` (integer vs floating-point N/Z, see B): the owner will schedule it; it needs a long run (hours, ~1.3 GB per run, run with enough free memory: the scratch runs were probably OOM-killed) and regenerates the stored sets in `rms_calc` and the rms references.
 - Make `layout=tree` the default once existing results are migrated.
-- Retire the legacy code (decided): after #118 push the tag `legacy-final`, then delete `mainop.cpp`, `density_ob3`, `density_ob_integrand3`, `density_ob_integrand_pow`, `norm_ob`, `rms_ob`, `kinenergy_ob`, `operator_virtual_ob`, the drivers `normob` and `rms`, the non-iso modes of `obmd`, the print-only test programs and `test_obmd_legacy`. Stay: the Woods-Saxon code (with `mainwswf.cpp`), the two-body distributions, `attic/density_angle`.
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
@@ -33,11 +32,11 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 **D. Code health**
 - The old operator constructors still take bool/int (`hard`, `t`); new code uses the `Settings` constructors.
 - Moshinsky object pointer created inside `Pair`/`Newcoef` instead of being passed (`TODO #20`); namespace for `correlation_functions.h` (`TODO #29`); replace the `void` params in the operators by templates (`TODO #33`); `TODO #1` split into several libraries (low value while everything is one `libnmd`).
-- Raw pointers left on purpose: `Shell::shellsN/shellsP` (Woods-Saxon), `doi3_struct::pow_values` (legacy), `mainop.cpp`/`mainwswf.cpp`. Remaining direct `std::cout` prints in some drivers.
+- Raw pointers left on purpose: `Shell::shellsN/shellsP` (Woods-Saxon), `mainwswf.cpp`. Remaining direct `std::cout` prints in some drivers.
 - `clang-tidy` (advisory, `.clang-tidy`), findings left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
-- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
+- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking).
 
 - `obmd`: no longer pressing (208Pb with norm, radii and kinetic energy: 76 s and 1.9 GB with 4 threads since #109). Ideas not done: store the `pow_values` sparse or in float; free the `get_grid` tables of the `cf` objects earlier.
 
@@ -149,6 +148,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #116 | to-do list brought up to date: finished items removed, open points of the renaming added |
 | #117 | `# nBlB` header line of the `obmd` / `obwd` files prints nB, lB (it printed nA, lA; `test_selection_header`); `wigner_iso_ob_integrand3::get( r, A, B )` takes the correlation functions in the same order as `density_iso_ob_integrand3::get( A, B )`; results unchanged |
 | #118 | two-body drivers: new `tbmd_td` (k-P distribution), `tbmd_rel` with selection options (`pairs=`, `nA=` ... `lB=`, `S=`, `T=`; default output unchanged), `normtb [A Z]` on the iso norm and the cache dir (it wrote bracket files into the cwd); `test_tbmd_drivers`. Preparation for the removal of the legacy classes: their norms, r^2 and T (7 nuclei, per pair type, every correlation set) stored in `test/reference/legacy_operators.txt` and compared with the iso classes to 1e-9 (`test_legacy_reference`); `test_kinenergy`, `test_kinenergy_iso`, `test_norm_tb`, `test_obwd_corr` use only the iso classes |
+| #119 | legacy code removed, last version = git tag `legacy-final`: `mainop.cpp`, `density_ob3`, `density_ob_integrand3`, `density_ob_integrand_pow`, `norm_ob`, `rms_ob`, `kinenergy_ob`, `operator_virtual_ob`, drivers `normob` and `rms`, the pair-based modes of `obmd` (`all iso` stays, output identical), five print-only test programs, `test_obmd_legacy`. Kept: Woods-Saxon code, two-body distributions, `attic/density_angle` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
@@ -224,7 +224,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - [x] **Named (enum) options (done; Settings struct in #71):** `include/options.h` + `src/options.cpp`: `Central {HardCore, VMC}`, `Nucleon {Neutron=-1, All=0, Proton=1}`, `Pairs {PP, NN, NP, All, Iso}`, `Correlations {central, tensor, spinisospin}` with name/parse/describe helpers; old numeric forms (`1`/`0`, `hard`/`soft`) still accepted. `obmd`/`obwd`: `hardcore|vmc` replaces `1|0`, and the optional trailing arguments are key=value (`a=`, `b=`, `qmax=`, `correlations=all|central,tensor,spinisospin`), the legacy positional `a b` still works. The correlation operators and `qmax` were hard-coded before; now selectable (tensor requires central; non-default correlations only in the iso mode). Output headers get `# correlations = central(hardcore),tensor,spinisospin` and the provenance lines use the names. Output file names are unchanged (`hard1`, `.111.`, `-1-1-1-1`) so existing reference files and scripts keep working. Open parts: see To do C/D.
 - [x] **Argument checking (done for all drivers, PRs "Argument checking" and "Remaining drivers"):** `include/cliargs.h` (header-only, throws `cli::Error`, `cli::fail` prints `[Error] ...` + usage and exits 2) is used by every driver: `obmd`, `obwd`, `pairs`, `rms_iso`, `normob_iso`, `rms_calc`, `rms`, `normob`, `tbmd_rel`, `normtb`, `fitcode`. Strict number parsing, A >= 1 and 0 <= Z <= A, choice lists, `hardcore|vmc` (also `hard|soft|1|0`), `a`,`b` optional (default 45, 25) and range-checked, name without `/`, output dir and `../data/mosh` must exist, argc bounds. Tested by `test_cliargs`, `test_options` and 37 `cli_*` ctest cases (label `cli`) that feed the drivers bad input. Open: see To do C.
 - [x] **Provenance logging (done, extended in #35, #58, #70):** `include/provenance.h` / `src/provenance.cpp`: drivers call `provenance::init(argc, argv)` and `provenance::set(key, value)` for the resolved parameters (defaults filled in); `density_iso_ob3::write` and `wigner_iso_ob3::write` put `# provenance: ...` lines (command line, A, Z, name, nucleon/pair type, central correlation, a, b, output dir, git describe + clean/dirty + commit + branch, build type/compiler, date, host, OpenMP threads) at the top of every output file (all comment lines, existing readers unaffected); `normob_iso` writes `results/norms*.dat.provenance` next to the tables (kept comment-free). The git state is generated at build time by `cmake/GitVersion.cmake` on every `make` (tracked files only for the dirty flag; untracked scratch files are ignored). Tested by `test_provenance` and a header check in `test_obmd_He4`. Note the command line is recorded verbatim, including absolute paths, which matters when files are shared.
-- [ ] Retire the legacy path: open, see To do A.
+- [x] Retire the legacy path: done in #119 (git tag `legacy-final`).
 - [x] Performance: 3j cache, flat hash maps, fixed quadrature rules (PR table, #37-#60); the single binary Moshinsky file was decided against, the text cache was hardened instead (#77). Open: To do E.
 - [x] Logger with verbosity flag (#36).
 

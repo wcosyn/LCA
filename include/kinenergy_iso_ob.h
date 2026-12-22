@@ -11,19 +11,18 @@
  * @brief Expectation value of the one-body kinetic energy \f$ \sum_i p_i^2/2m \f$ in the LCA wave function,
  * with all isospin pair channels (pp, nn, np) from one pass over the coupled pair states of a NucleusIso.
  *
- * This is the isospin-resolved version of kinenergy_ob (which works on Pair objects and only distinguishes
- * "all", "protons" and "neutrons"). It follows the structure of rms_iso_ob: the pair states are expanded in relative
+ * It follows the structure of rms_iso_ob: the pair states are expanded in relative
  * \f$(n,l)\f$ and centre-of-mass \f$(N,L)\f$ harmonic oscillator states (Moshinsky brackets), the pair kinetic energy is
  * \f$ T_1+T_2 = T_{cm} + T_{rel} \f$, and the correlated expectation value contains the terms with one correlation operator
  * acting to the left (get_me_corr_left), to the right (get_me_corr_right) and on both sides (get_me_corr_both).
  * Central, tensor and spin-isospin correlation operators are implemented, with the same matrix elements
- * and signs as norm_iso_ob and rms_iso_ob. The radial integrals are those of kinenergy_ob (Maarten Vanhalst's analytic
+ * and signs as norm_iso_ob and rms_iso_ob. The radial integrals are those of the former pair-based class (Maarten Vanhalst's analytic
  * expressions: the kinetic energy is integrated over all momenta, \f$ k \to \infty \f$, there is no cut-off at the
  * non-relativistic limit as one has when integrating the momentum distribution on the finite grid written by the drivers).
  *
  * <b>Units and normalisation.</b> The results are in units of \f$ \hbar^2/2m \f$ [fm^-2]; multiply by 20.7498 MeV fm^2
  * (the value used throughout the code, \f$ \hbar^2/2m \f$ for \f$ m=938 \f$ MeV) to get MeV. The result of sum_me_coefs()
- * and sum_me_corr() are the same quantities as kinenergy_ob::sum_me_pairs / sum_me_corr_pairs split in channels, divided by the
+ * and sum_me_corr() are the mean-field and the correlated part per channel, divided by the
  * IsoMatrixElement `norm` passed to the constructor: with `norm` = (1,1,1,1) the sum pp+nn+np_p+np_n of the mean-field part is the
  * total kinetic energy of all A nucleons \f$ \nu \sum (2n+l+3/2) \f$ and the sum of the correlated parts is
  * the correlated part of the total kinetic energy. To get the kinetic energy per nucleon of the correlated nucleus
@@ -39,7 +38,6 @@
  * for N != Z), and for 9Be the per-channel T of the correlated part agrees with \f$ \int k^4 n(k) / \int k^2 n(k) \f$ of the channel
  * momentum distributions (density_iso_ob3) up to the tail beyond the k = 14.9 fm^-1 grid used for the check.
  *
- * @see kinenergy_ob legacy pair based implementation, used to validate this class
  * @see rms_iso_ob similar operator
  */
 class kinenergy_iso_ob : public operator_virtual_iso_ob
@@ -104,7 +102,7 @@ public:
     virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the ket (right):
-     * \f$\langle pc_A | (T_1+T_2)\, l | pc_B \rangle\f$. Radial integrals as in kinenergy_ob::get_me_corr_right
+     * \f$\langle pc_A | (T_1+T_2)\, l | pc_B \rangle\f$.
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient (the one carrying the correlation function)
      * @param params pointer to a kin_ob_params
@@ -115,7 +113,7 @@ public:
     /**
      * @brief Correlated matrix element with a correlation operator on both sides:
      * \f$\langle pc_A | l^\dagger (T_1+T_2)\, l | pc_B \rangle\f$, including the interference terms between the central, tensor
-     * and spin-isospin correlation functions (signs as in norm_iso_ob). Radial integrals as in kinenergy_ob::get_me_corr_both
+     * and spin-isospin correlation functions (signs as in norm_iso_ob).
      * @param pcA left pair coefficient
      * @param pcB right pair coefficient
      * @param params pointer to a kin_ob_params
@@ -183,7 +181,7 @@ protected:
 
     /**
      * @brief Radial integral of one correlation function acting to the right, \f$\langle \phi_A | T\, f \phi_B\rangle\f$,
-     * summed over the expansion \f$ f(r) = \sum_\lambda a_\lambda r^\lambda e^{-b r^2} \f$ (kinenergy_ob, Eq. D.19-D.37 of the thesis)
+     * summed over the expansion \f$ f(r) = \sum_\lambda a_\lambda r^\lambda e^{-b r^2} \f$ (Eq. D.19-D.37 of the thesis)
      *
      * Contains the centre-of-mass kinetic energy term (cm kinetic energy times the overlap) and, for equal N, the relative
      * kinetic energy term. The correlation function, matrix element and sign are applied by the caller.

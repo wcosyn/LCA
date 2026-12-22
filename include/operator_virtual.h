@@ -9,7 +9,7 @@
  *
  * Contains the virtual functions needed to calculate the EV of
  * two-body operators
- * @see operator_virtual_ob Similar class for one-body operators
+ * @see operator_virtual_iso_ob Similar class for one-body operators
  */
 class operator_virtual
 {
