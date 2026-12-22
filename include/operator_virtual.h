@@ -1,6 +1,7 @@
 #ifndef OPERATOR_V_H
 #define OPERATOR_V_H
 #include "nucleus.h"
+#include "options.h"
 
 
 
@@ -11,6 +12,7 @@
  * two-body operators
  * @see operator_virtual_iso_ob Similar class for one-body operators
  */
+template <class Params>
 class operator_virtual
 {
 public:
@@ -18,12 +20,10 @@ public:
      * \brief  Constructor
      *
      * @param nucleus has all the pairs or paircoefs to compute matrix elements
-     * @param central turn on/off the central correlations.  
-     * @param tensor turn on/off the tensor correlations .  
-     * @param isospin turn on/off the spin-isospin correlations .  
+     * @param corr correlations switched on
      * @param norm the renormalization factor needed to renormalize .
      */
-    operator_virtual( Nucleus* nucleus, bool central=true, bool tensor=true, bool isospin=false, double norm=1);
+    operator_virtual( Nucleus* nucleus, const options::Correlations& corr, double norm );
     /**
      * \brief destructor
      */
@@ -36,35 +36,35 @@ public:
      *
      * @param params parameter specific to child class
      */
-    double sum_me( void* params );
+    double sum_me( const Params& params );
     /**
      * \brief Gives the two-body operator EV of the two-body part, using sum over pairs
      *
      * @param params parameter specific to child class.
      * @see sum_me_corr_coefs Similar function but uses sum over coefpairs.
      */
-    double sum_me_corr( void* params );
+    double sum_me_corr( const Params& params );
     /**
      * \brief Gives the two-body operator EV of the two-body part, using sum over pairs
      *
      * @param params parameter specific to child class
      * @see sum_me_corr Similar function but uses sum over pairs
      */
-    double sum_me_corr_coefs( void* params );
+    double sum_me_corr_coefs( const Params& params );
     /**
      * \brief Gives the two-body operator EV of the three-body part, using sum over pairs
      *
      * @param params parameter specific to child class.
      * @see sum_me_3b_corr_coefs Similar function but uses sum over coefpairs.
      */
-    double sum_me_3b_corr( void* params );
+    double sum_me_3b_corr( const Params& params );
     /**
      * \brief Gives the two-body operator EV of the thee-body part, using sum over pairs
      *
      * @param params parameter specific to child class
      * @see sum_me_3b_corr Similar function but uses sum over pairs
      */
-    double sum_me_3b_corr_coefs( void* params );
+    double sum_me_3b_corr_coefs( const Params& params );
 
     /********************************************************************
      * THE FOLLOWING FUNCTIONS ARE VIRTUAL FUNCTIONS WHICH ARE CALLED BY
@@ -78,7 +78,7 @@ public:
      * @param pair The considered pair
      * @param params Parameter specific to the child class
      */
-    virtual double get_me( Pair* pair, void* params) =0;
+    virtual double get_me( Pair* pair, const Params& params) =0;
     /**
      * \brief Calculates the correlated EV of a particle pair
      * correlation operator working to the left.
@@ -90,7 +90,7 @@ public:
      * @param pair The considered pair
      * @param params Parameter specific to the child class
      */
-    virtual double get_me_corr_left( Pair* pair, void* params ) =0;
+    virtual double get_me_corr_left( Pair* pair, const Params& params ) =0;
     /**
      * \brief Calculates the correlated EV of a particle pair
      * correlation operator working to the right
@@ -102,7 +102,7 @@ public:
      * @param pair The considered pair
      * @param params Parameter specific to the child class
      */
-    virtual double get_me_corr_right( Pair* pair, void* params ) =0;
+    virtual double get_me_corr_right( Pair* pair, const Params& params ) =0;
     /**
      * \brief Calculates the correlated EV of a particle pair
      * correlation operator working to the left and right.
@@ -114,7 +114,7 @@ public:
      * @param pair The considered pair
      * @param params Parameter specific to the child class
      */
-    virtual double get_me_corr_both( Pair* pair, void* params ) =0;
+    virtual double get_me_corr_both( Pair* pair, const Params& params ) =0;
     /**
      * \brief Calculates the correlated 3-body EV of a nucleon triplet
      * with correlation operator acting to the left
@@ -122,18 +122,18 @@ public:
      * This function is adapted to also include the equivalent function with
      * correlation operator acting to the right.
      */
-    virtual double get_me_3b_corr_left( Triplet* triplet, void* params )= 0;
-//        virtual double get_me_3b_corr_right( Triplet* triplet, void* params )= 0;
+    virtual double get_me_3b_corr_left( Triplet* triplet, const Params& params )= 0;
+//        virtual double get_me_3b_corr_right( Triplet* triplet, const Params& params )= 0;
     /**
      * \brief Calculates the correlated 3-body EV of a nucleon triplet
      * with correlation operator acting to the left and right
      *
      */
-    virtual double get_me_3b_corr_both( Triplet* triplet, void* params )= 0;
+    virtual double get_me_3b_corr_both( Triplet* triplet, const Params& params )= 0;
 
 
 
-    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) =0;
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const Params& params, double val= 1) =0;
     /**
      * \brief Calculates the correlated 2-body EV of a paircoefs combination
      * with a correlation operator working to the right.
@@ -147,7 +147,7 @@ public:
      * @param params Parameter specific to the child class
      * @param val The strength of the paircoef combination pc1 - pc2
      */
-    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) =0;
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const Params& params, double val= 1) =0;
     /**
      * \brief Calculates the correlated 2-body EV of a paircoefs combination
      * with a correlation operator working to the left and right
@@ -161,7 +161,7 @@ public:
      * @param params Parameter specific to the child class
      * @param val The strength of the paircoef combination pc1 - pc2
      */
-    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) =0;
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const Params& params, double val= 1) =0;
     /**
      * \brief Calculates the correlated 3-body EV of a tripletcoef
      * combination with correlation operator acting to the left
@@ -174,7 +174,7 @@ public:
      * @param params Parameter specific to the child class
      * @param val The strength of the paircoef combination pc1 - pc2
      */
-    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) =0;
+    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const Params& params, double val= 1) =0;
     /**
      * \brief Calculates the correlated 3-body EV of a tripletcoef
      * combination with correlation operator acting to the left and right
@@ -187,7 +187,7 @@ public:
      * @param params Parameter specific to the child class
      * @param val The strength of the paircoef combination pc1 - pc2
      */
-    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) =0;
+    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const Params& params, double val= 1) =0;
 
 
 
@@ -195,6 +195,7 @@ public:
 protected:
     /// The considere nucleus
     Nucleus* nucleus;
+    options::Central central_type = options::Central::HardCore; ///< central correlation function: fixed, no other choice yet
     ///Indicates if central correlations are used
     bool central;
     ///Indicates if tensor correlations are used

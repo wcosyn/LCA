@@ -57,15 +57,15 @@ int main(int argc, char** argv) {
 
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     const bool central = true, tensor = true, isospin = true;
-    norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, central, tensor, isospin);
+    norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
+    norm_tb nt(&nucleus, {central, tensor, isospin});
     const double npairs = A * (A - 1) * 0.5;
-    const double norm_mf = nt.sum_me(&ntp) * npairs;
-    const double norm_2b = nt.sum_me_corr_coefs(&ntp) * npairs;
+    const double norm_mf = nt.sum_me(ntp) * npairs;
+    const double norm_2b = nt.sum_me_corr_coefs(ntp) * npairs;
 
     provenance::init(argc, argv);
     provenance::set("name", which);
-    density_td td(&nucleus, central, tensor, isospin, 1.);
+    density_td td(&nucleus, {central, tensor, isospin}, 1.);
     td.write(outdir.c_str(), which.c_str());
     const std::string file = outdir + "/dens_td.00.111." + which;
     const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");

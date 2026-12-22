@@ -27,9 +27,8 @@ using std::to_string;
 
 #include <cassert> // for testing purposes
 
-wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement & norm, double a, double b, bool hard, bool central, bool tensor, bool isospin, int qmax)
-    : operator_virtual_iso_ob( nucleus, norm, a,b, hard, central, tensor, isospin),
-      qmax( qmax )
+wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
+    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax )
 {
     lca::logger::debug() << "[Wigner_ob3] ob density operator made" << endl;
 }
@@ -43,19 +42,19 @@ wigner_iso_ob3::~wigner_iso_ob3()
 void wigner_iso_ob3::write(const string& outputdir, const string& name, double& intmf, double& intcorr, int nA, int lA, int nB, int lB )
 {
     stringstream filenamepp;
-    filenamepp << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 1 << 1 << ".";
+    filenamepp << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 1 << 1 << ".";
     stringstream filenamenn;
-    filenamenn << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << -1 << -1 << ".";
+    filenamenn << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << -1 << -1 << ".";
     stringstream filenamenpp;
-    filenamenpp << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << -1 << 1 << ".";
+    filenamenpp << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << -1 << 1 << ".";
     stringstream filenamenpn;
-    filenamenpn << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << -1 << 1 << ".";
+    filenamenpn << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << -1 << 1 << ".";
     stringstream filenamep;
-    filenamep << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
+    filenamep << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
     stringstream filenamen;
-    filenamen << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
+    filenamen << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
     stringstream filenameall;
-    filenameall << outputdir << "/wigner_iso_ob2.hard" << to_string(hard) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
+    filenameall << outputdir << "/wigner_iso_ob2.hard" << to_string(options::is_hard(central_type)) << ".nu" << to_string(nu) << "." << 0 << 0 << ".";
 
 
     filenamepp << bcentral << tensor << spinisospin << "."  << name << "." << nA << lA << nB << lB;
@@ -124,10 +123,10 @@ lca::ObDistribution wigner_iso_ob3::compute( const std::vector<double>& momenta,
     #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
     for( int ik= 0; ik < nk; ik++ ) {
         const double k= result.k[ik];
-        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
-        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? min_central_fit_Hard : min_central_fit_VMC, nu );
-        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, tensor_fit, nu );
-        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, spinisospin_fit, nu );
+        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, lca::no_correlation, nu );
+        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, options::is_hard(central_type)? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu );
+        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, lca::tensor_fit, nu );
+        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, lca::spinisospin_fit, nu );
 
         for( int ir= 0; ir < nr; ir++ ) {
             const double r= result.r[ir];
@@ -183,7 +182,7 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         *(files[i]) << "    tensor = " << tensor;
         *(files[i]) << "    spinisospin = " << spinisospin;
         *(files[i]) << endl;
-        *(files[i]) << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),hard?"hardcore":"vmc") << endl;
+        *(files[i]) << "# correlations = " << options::describe(options::Correlations(bcentral,tensor,spinisospin),options::name(central_type)) << endl;
         *(files[i]) << "# norms ";
         for(int j=0;j<4;j++) *(files[i]) << norm.getValue(j) << " ";
         *(files[i]) << norm.norm_p(nucleus->getA(),nucleus->getZ()) << " " << norm.norm_n(nucleus->getA(),nucleus->getZ()) << " " << norm.norm(nucleus->getA(),nucleus->getZ()) << endl;
@@ -236,8 +235,8 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
 
 void wigner_iso_ob3::fill_direct( wigner_ob_params& dop )
 {
-    sum_me_coefs( &dop );
-    sum_me_corr( &dop );
+    sum_me_coefs( dop );
+    sum_me_corr( dop );
 }
 
 void wigner_iso_ob3::fill_projected( wigner_ob_params& dop )
@@ -252,15 +251,14 @@ void wigner_iso_ob3::fill_projected( wigner_ob_params& dop )
 }
 
 
-double wigner_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double wigner_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct wigner_ob_params* dop = (struct wigner_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
-    wigner_iso_ob_integrand3* integrand = dop->i0;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
+    wigner_iso_ob_integrand3* integrand = params.i0;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -388,23 +386,22 @@ double wigner_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, v
     return 0;
 }
 
-double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct wigner_ob_params* dop = (struct wigner_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
     // If diagonal is left = right,
     // so it is not necesarry to calculate right
 
     if( nAs == nBs && lAs == lBs )
         return 0;
 
-    wigner_iso_ob_integrand3* integrand_c = dop->ic;
-    wigner_iso_ob_integrand3* integrand_t = dop->it;
-    wigner_iso_ob_integrand3* integrand_s = dop->is;
+    wigner_iso_ob_integrand3* integrand_c = params.ic;
+    wigner_iso_ob_integrand3* integrand_t = params.it;
+    wigner_iso_ob_integrand3* integrand_s = params.is;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -537,14 +534,13 @@ double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPairc
     return 0;
 }
 
-double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
+double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct wigner_ob_params* dop = (struct wigner_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
     int factor_right= 1;
     // If diagonal is left = right,
     // so it is not necesarry to calculate right
@@ -552,9 +548,9 @@ double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPairco
     if( nAs == nBs && lAs == lBs )
         factor_right*=2;
 
-    wigner_iso_ob_integrand3* integrand_c = dop->ic;
-    wigner_iso_ob_integrand3* integrand_t = dop->it;
-    wigner_iso_ob_integrand3* integrand_s = dop->is;
+    wigner_iso_ob_integrand3* integrand_c = params.ic;
+    wigner_iso_ob_integrand3* integrand_t = params.it;
+    wigner_iso_ob_integrand3* integrand_s = params.is;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
@@ -689,21 +685,20 @@ double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPairco
     return 0;
 }
 
-double wigner_iso_ob3::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links )
+double wigner_iso_ob3::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const wigner_ob_params& params, const Isolinkstrength& links )
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
-    struct wigner_ob_params* dop = (struct wigner_ob_params*) params;
-    int nAs= dop->nA;
-    int lAs= dop->lA;
-    int nBs= dop->nB;
-    int lBs= dop->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
-    wigner_iso_ob_integrand3* integrand_cc = dop->icc;
-    wigner_iso_ob_integrand3* integrand_tt = dop->itt;
-    wigner_iso_ob_integrand3* integrand_ss = dop->iss;
-    wigner_iso_ob_integrand3* integrand_ct = dop->ict;
-    wigner_iso_ob_integrand3* integrand_cs = dop->ics;
-    wigner_iso_ob_integrand3* integrand_st = dop->ist;
+    wigner_iso_ob_integrand3* integrand_cc = params.icc;
+    wigner_iso_ob_integrand3* integrand_tt = params.itt;
+    wigner_iso_ob_integrand3* integrand_ss = params.iss;
+    wigner_iso_ob_integrand3* integrand_ct = params.ict;
+    wigner_iso_ob_integrand3* integrand_cs = params.ics;
+    wigner_iso_ob_integrand3* integrand_st = params.ist;
 
     assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
     assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement

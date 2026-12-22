@@ -73,16 +73,16 @@ double charge_radius(const Problem& problem, size_t i, double a, double b) {
     s.a = a;
     s.b = b;
     const IsoMatrixElement weights = driver::pair_weights(A, Z);
-    rms_iso_ob::rms_ob_params all = {-1, -1, -1, -1};
+    lca::RelativeSelection all = {-1, -1, -1, -1};
     double r2;
     if (problem.set->correlated) {
         norm_iso_ob norm_operator(nucleus, weights, s);
-        norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
-        const IsoMatrixElement norm = norm_operator.sum_me_coefs(&q) + norm_operator.sum_me_corr(&q);
+        lca::RelativeSelection q = {-1, -1, -1, -1};
+        const IsoMatrixElement norm = norm_operator.sum_me_coefs(q) + norm_operator.sum_me_corr(q);
         rms_iso_ob rms(nucleus, norm, s);
-        r2 = (rms.sum_me_coefs(&all) + rms.sum_me_corr(&all)).getValue(4) * A / Z;
+        r2 = (rms.sum_me_coefs(all) + rms.sum_me_corr(all)).getValue(4) * A / Z;
     } else {
-        r2 = (rms_iso_ob(nucleus, weights, s).sum_me_coefs(&all) * weights).getValue(4) * A / Z;
+        r2 = (rms_iso_ob(nucleus, weights, s).sum_me_coefs(all) * weights).getValue(4) * A / Z;
     }
     if (problem.set->nucleon_size) r2 += 0.769 - 0.116 * double(A - Z) / Z + 0.033;
     return std::sqrt(r2);

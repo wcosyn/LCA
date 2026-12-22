@@ -28,11 +28,11 @@ int main(int argc, char* argv[]) {
 
     const std::unique_ptr<Nucleus> nucleus = driver::make_pair_nucleus(spec, sel.pairs);
     const double npairs = spec.A * (spec.A - 1) * 0.5;
-    norm_tb nt(nucleus.get(), true, true, true);
-    norm_tb::norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    std::cout << "[tbmd_td] normalisation mf\t" << nt.sum_me(&ntp) * npairs << std::endl;
-    std::cout << "[tbmd_td] normalisation 2b corr\t" << nt.sum_me_corr_coefs(&ntp) * npairs << std::endl;
+    norm_tb nt(nucleus.get(), options::Correlations());
+    norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
+    std::cout << "[tbmd_td] normalisation mf\t" << nt.sum_me(ntp) * npairs << std::endl;
+    std::cout << "[tbmd_td] normalisation 2b corr\t" << nt.sum_me_corr_coefs(ntp) * npairs << std::endl;
     std::cout << "[tbmd_td] the three-body part is not implemented" << std::endl;
-    density_td(nucleus.get(), true, true, true, 1.).write(".", spec.name.c_str());
+    density_td(nucleus.get(), options::Correlations(), 1.).write(".", spec.name.c_str());
     return 0;
 }

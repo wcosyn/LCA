@@ -143,18 +143,17 @@ int main(int argc, char** argv) {
         const int A = 4, Z = 2, N = 2;
         NucleusIso nuc(DATA_MOSH_DIR, out, A, Z);
         const double d = double(A) * (A - 1);
-        norm_iso_ob no(&nuc, IsoMatrixElement(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d),
-                       45., 25., true, true, true, true);
-        norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-        IsoMatrixElement norm_all = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
-        wigner_iso_ob3 w(&nuc, norm_all, 45., 25., true, true, true, true, 10);
+        norm_iso_ob no(&nuc, IsoMatrixElement(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d), options::Settings());
+        lca::RelativeSelection nob = {-1, -1, -1, -1};
+        IsoMatrixElement norm_all = no.sum_me_coefs(nob) + no.sum_me_corr(nob);
+        wigner_iso_ob3 w(&nuc, norm_all, options::Settings());
         double mf, corr;
         w.write(out, "He4", mf, corr, -1, -1, -1, -1);
 
         // rms_iso_ob per channel (same calls as main/rms_calc.cpp): ra = mean field / norm, rca = correlated / norm, per pair weight
-        rms_iso_ob rms(&nuc, norm_all, 45., 25., true, true, true, true);
-        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
-        const IsoMatrixElement ra = rms.sum_me_coefs(&pr), rca = rms.sum_me_corr(&pr);
+        rms_iso_ob rms(&nuc, norm_all, options::Settings());
+        lca::RelativeSelection pr = {-1, -1, -1, -1};
+        const IsoMatrixElement ra = rms.sum_me_coefs(pr), rca = rms.sum_me_corr(pr);
         // ratio (r^2 of mf+corr) / (r^2 of mf) for the pp (index 0) and np (index 2) channels
         code_ratio_pp = (ra.getValue(0) + rca.getValue(0)) / (ra.getValue(0) * norm_all.getValue(0));
         code_ratio_np = (ra.getValue(2) + rca.getValue(2)) / (ra.getValue(2) * norm_all.getValue(2));

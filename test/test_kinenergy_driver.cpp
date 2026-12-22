@@ -93,11 +93,11 @@ int main() {
         // independent assembly from the operators with unit norms
         NucleusIso nuc(DATA_MOSH_DIR, dir + "/cache", A, Z);
         const IsoMatrixElement one(1., 1., 1., 1.);
-        kinenergy_iso_ob kin(&nuc, one, 45., 25., true, true, true, true);
-        norm_iso_ob no(&nuc, one, 45., 25., true, true, true, true);
-        kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
-        norm_iso_ob::norm_ob_params np = {-1, -1, -1, -1};
-        const IsoMatrixElement km = kin.sum_me_coefs(&kp), kc = kin.sum_me_corr(&kp), nm = no.sum_me_coefs(&np), nc = no.sum_me_corr(&np);
+        kinenergy_iso_ob kin(&nuc, one, options::Settings());
+        norm_iso_ob no(&nuc, one, options::Settings());
+        lca::RelativeSelection kp = {-1, -1, -1, -1};
+        lca::RelativeSelection np = {-1, -1, -1, -1};
+        const IsoMatrixElement km = kin.sum_me_coefs(kp), kc = kin.sum_me_corr(kp), nm = no.sum_me_coefs(np), nc = no.sum_me_corr(np);
         const char* chn[4] = {"pp", "nn", "np_p", "np_n"};
         for (int i = 0; i < 4; i++) {
             const double ref = nm.getValue(i) * (km.getValue(i) + kc.getValue(i)) / (nm.getValue(i) + nc.getValue(i)) / A * hb2m;

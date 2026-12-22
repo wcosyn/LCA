@@ -141,7 +141,7 @@ Pairs scalar(int A, bool even, const std::function<double(double)>& f) {
 /// Same for the square of the tensor operator without its isospin factor, summed over the three spin states of S = 1
 Pairs tensor(int A, bool even) {
     Pairs result;
-    const auto g = [](double r) { return tensor_fit(r) * ground(r); };
+    const auto g = [](double r) { return lca::tensor_fit(r) * ground(r); };
     if (even) {
         const Grid u = transform(2, g);
         if (A == 4) {
@@ -178,11 +178,11 @@ const char* const names[COLUMNS] = {"mean field", "correlated", "total", "centra
 struct Reference {
     std::array<Pairs, 2> mean, central, spin, both, tens; ///< [0]: pp, [1]: np
     Reference(int A, options::Central type) {
-        const auto g = type == options::Central::HardCore ? min_central_fit_Hard : min_central_fit_VMC;
+        const auto g = type == options::Central::HardCore ? lca::min_central_fit_Hard : lca::min_central_fit_VMC;
         const Pairs even = scalar(A, true, [](double) { return 1.; }), odd = scalar(A, false, [](double) { return 1.; });
         const auto fill = [&](std::array<Pairs, 2>& target, bool c, bool s) {
             // (4S-3)(4T-3): -3 for even l, 1 (S = T = 1) and 9 (S = T = 0) for odd l; the function with a sign: min_central = -g_c
-            const auto f = [=](int st) { return [=](double r) { return 1. + (c ? g(r) : 0.) + (s ? st * spinisospin_fit(r) : 0.); }; };
+            const auto f = [=](int st) { return [=](double r) { return 1. + (c ? g(r) : 0.) + (s ? st * lca::spinisospin_fit(r) : 0.); }; };
             const Pairs e = scalar(A, true, f(-3)), o1 = scalar(A, false, f(1)), o9 = scalar(A, false, f(9));
             // states (2S+1)(2T+1): T = 1 has 3 (even) and 9 (odd), one third of them pp; T = 0 (np only) has 3 and 1
             target[0].add(1., e), target[0].add(3., o1), target[0].add(-1., even), target[0].add(-3., odd);
@@ -239,8 +239,8 @@ public:
     /// pp ([0]) and np ([1], protons + neutrons) distribution, not divided by the norm
     std::array<std::array<double, COLUMNS>, 2> rows(double p) {
         const double unit = 2. / M_PI * std::sqrt(8.);
-        density_ob_integrand_cf cf0(A, p, nothing, nu), cft(A, p, tensor_fit, nu), cfs(A, p, spinisospin_fit, nu);
-        density_ob_integrand_cf cfc(A, p, settings.hard() ? min_central_fit_Hard : min_central_fit_VMC, nu);
+        density_ob_integrand_cf cf0(A, p, nothing, nu), cft(A, p, lca::tensor_fit, nu), cfs(A, p, lca::spinisospin_fit, nu);
+        density_ob_integrand_cf cfc(A, p, settings.hard() ? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu);
         enum { I0, IC, IT, IS, ICC, ICT, ITT, ISS, ICS, IST };
         std::array<IsoMatrixElement, COLUMNS> m;
         m[MF] = tables[I0]->get(cf0, cf0) * (1. / (A - 1));

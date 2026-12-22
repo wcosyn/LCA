@@ -61,11 +61,11 @@ int main() {
         norm_iso_ob norm(nucleus.get(), one, settings);
         rms_iso_ob rms(nucleus.get(), one, settings);
         kinenergy_iso_ob kin(nucleus.get(), one, settings);
-        norm_iso_ob::norm_ob_params pn = {-1, -1, -1, -1};
-        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
-        kinenergy_iso_ob::kin_ob_params pk = {-1, -1, -1, -1};
-        const double val[6] = {select(norm.sum_me_coefs(&pn), pairs), select(norm.sum_me_corr(&pn), pairs), select(rms.sum_me_coefs(&pr), pairs),
-                               select(rms.sum_me_corr(&pr), pairs), select(kin.sum_me_coefs(&pk), pairs), select(kin.sum_me_corr(&pk), pairs)};
+        lca::RelativeSelection pn = {-1, -1, -1, -1};
+        lca::RelativeSelection pr = {-1, -1, -1, -1};
+        lca::RelativeSelection pk = {-1, -1, -1, -1};
+        const double val[6] = {select(norm.sum_me_coefs(pn), pairs), select(norm.sum_me_corr(pn), pairs), select(rms.sum_me_coefs(pr), pairs),
+                               select(rms.sum_me_corr(pr), pairs), select(kin.sum_me_coefs(pk), pairs), select(kin.sum_me_corr(pk), pairs)};
         for (int i = 0; i < 6; i++) {
             // relative deviation; relative to the mean field where the correlated part vanishes (tensor operator on the pp and nn pairs of 4He)
             const double deviation = std::fabs(val[i] - ref[i]) / std::fabs(ref[i] != 0. ? ref[i] : ref[i - 1]);

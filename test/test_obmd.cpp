@@ -110,12 +110,12 @@ static void run(int A, int Z, const std::string& name, const std::string& outdir
     const int N = A - Z;
     const double d = double(A) * (A - 1);
     norm_iso_ob no(&nuc, IsoMatrixElement(Z > 1 ? Z * (Z - 1.) / d : 1, N > 1 ? N * (N - 1.) / d : 1,
-                   double(N) * Z / d, double(N) * Z / d), 45., 25., true, true, true, true);
-    norm_iso_ob::norm_ob_params nob = {-1, -1, -1, -1};
-    IsoMatrixElement norm_all = no.sum_me_coefs(&nob) + no.sum_me_corr(&nob);
-    density_iso_ob3 dob3(&nuc, norm_all, 45., 25., true, true, true, true, 10);
+                   double(N) * Z / d, double(N) * Z / d), options::Settings());
+    lca::RelativeSelection nob = {-1, -1, -1, -1};
+    IsoMatrixElement norm_all = no.sum_me_coefs(nob) + no.sum_me_corr(nob);
+    density_iso_ob3 dob3(&nuc, norm_all, options::Settings());
     double mf, corr;
-    dob3.write(outdir, name, mf, corr, -1, -1, -1, -1, 1);
+    dob3.write(outdir, name, mf, corr, -1, -1, -1, -1);
 }
 
 int main(int argc, char** argv) {

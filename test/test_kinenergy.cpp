@@ -63,21 +63,21 @@ static void sums(const IsoMatrixElement& x, int Z, int N, double& all, double& p
 }
 
 static Kinetic kinetic(NucleusIso& nuc, bool central, bool tensor, bool spinisospin) {
-    kinenergy_iso_ob kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
-    kinenergy_iso_ob::kin_ob_params p = {-1, -1, -1, -1};
+    kinenergy_iso_ob kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {central, tensor, spinisospin}, 45., 25.});
+    lca::RelativeSelection p = {-1, -1, -1, -1};
     Kinetic k;
-    sums(kin.sum_me_coefs(&p), nuc.getZ(), nuc.getN(), k.mf, k.mfp, k.mfn);
-    sums(kin.sum_me_corr(&p), nuc.getZ(), nuc.getN(), k.corr, k.corrp, k.corrn);
+    sums(kin.sum_me_coefs(p), nuc.getZ(), nuc.getN(), k.mf, k.mfp, k.mfn);
+    sums(kin.sum_me_corr(p), nuc.getZ(), nuc.getN(), k.corr, k.corrp, k.corrn);
     return k;
 }
 
 /// mean field + correlated norm of all channels
 static double total_norm(NucleusIso& nuc, bool central, bool tensor, bool spinisospin) {
-    norm_iso_ob no(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
-    norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
+    norm_iso_ob no(&nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {central, tensor, spinisospin}, 45., 25.});
+    lca::RelativeSelection q = {-1, -1, -1, -1};
     double mf, corr, p, n;
-    sums(no.sum_me_coefs(&q), nuc.getZ(), nuc.getN(), mf, p, n);
-    sums(no.sum_me_corr(&q), nuc.getZ(), nuc.getN(), corr, p, n);
+    sums(no.sum_me_coefs(q), nuc.getZ(), nuc.getN(), mf, p, n);
+    sums(no.sum_me_corr(q), nuc.getZ(), nuc.getN(), corr, p, n);
     return mf + corr;
 }
 

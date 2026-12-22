@@ -25,7 +25,7 @@ typedef double (*Fn)(double);
  */
 double scan(const integration::FixedGL& rule, const integration::FixedGL& ref, bool adaptive) {
     const double nu = 0.358596; // 12C
-    Fn fs[] = {nothing, min_central_fit_Hard, tensor_fit, spinisospin_fit};
+    Fn fs[] = {lca::no_correlation, lca::min_central_fit_Hard, lca::tensor_fit, lca::spinisospin_fit};
     const double ks[] = {0.2, 3.7};
     const double rs[] = {0.0, 0.9, 5.0}; // fm
     const int nl[][2] = {{0, 0}, {0, 1}, {1, 1}, {2, 0}}; // (n, l)

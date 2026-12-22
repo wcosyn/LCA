@@ -2,6 +2,9 @@
 #include <vector>
 #include "log.h"
 #include "operator_virtual.h"
+#include "norm_tb.h"
+#include "density_rel.h"
+#include "density_td.h"
 
 #include <omp.h>
 #include <iostream>
@@ -20,23 +23,23 @@ using std::endl;
  * (obviously, <nA lA | G^+ O | nB lB > != < nA lA | O G | nB lB > )
  */
 
-operator_virtual::operator_virtual( Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm )
-    : nucleus( nucleus ), central( central ), tensor( tensor ), spinisospin( isospin ),
-      norm( norm )
+template <class Params>
+operator_virtual<Params>::operator_virtual( Nucleus* nucleus, const options::Correlations& corr, double norm )
+    : nucleus( nucleus ), central( corr.central ), tensor( corr.tensor ), spinisospin( corr.spinisospin ), norm( norm ),
+      A( nucleus->getA() ), nu( options::Settings().nu( nucleus->getA() ) ) // a = 45, b = 25 MeV
 {
-    A= nucleus->getA();
-    double hbaromega =45.*pow(A, -1./3.) - 25 * pow( A, -2./3.); //MeV
-    nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
 }
 
 
-operator_virtual::~operator_virtual()
+template <class Params>
+operator_virtual<Params>::~operator_virtual()
 {
 
 }
 
 
-double operator_virtual::sum_me_3b_corr( void* params )
+template <class Params>
+double operator_virtual<Params>::sum_me_3b_corr( const Params& params )
 {
     double sum= 0;
     int max = nucleus->get_number_of_triplets();
@@ -65,7 +68,8 @@ double operator_virtual::sum_me_3b_corr( void* params )
 }
 
 
-double operator_virtual::sum_me_3b_corr_coefs( void* params )
+template <class Params>
+double operator_virtual<Params>::sum_me_3b_corr_coefs( const Params& params )
 {
     double sum= 0;
 
@@ -119,7 +123,8 @@ double operator_virtual::sum_me_3b_corr_coefs( void* params )
     return sum/ norm;
 }
 
-double operator_virtual::sum_me_corr( void* params )
+template <class Params>
+double operator_virtual<Params>::sum_me_corr( const Params& params )
 {
     double sum= 0;
     int max= nucleus->get_number_of_pairs();
@@ -141,7 +146,8 @@ double operator_virtual::sum_me_corr( void* params )
     return sum/ norm;
 }
 
-double operator_virtual::sum_me_corr_coefs( void* params )
+template <class Params>
+double operator_virtual<Params>::sum_me_corr_coefs( const Params& params )
 {
     double sum= 0;
 
@@ -199,7 +205,8 @@ double operator_virtual::sum_me_corr_coefs( void* params )
     return sum/ norm;
 }
 
-double operator_virtual::sum_me( void* params )
+template <class Params>
+double operator_virtual<Params>::sum_me( const Params& params )
 {
     double sum= 0;
     int max= nucleus->get_number_of_pairs();
@@ -215,7 +222,8 @@ double operator_virtual::sum_me( void* params )
     return sum/ norm;
 }
 
-int operator_virtual::get_central_me( int la, int l, int /*S*/, int /*J*/, int /*T*/, double* result )
+template <class Params>
+int operator_virtual<Params>::get_central_me( int la, int l, int /*S*/, int /*J*/, int /*T*/, double* result )
 {
     *result= 0;
     if( la == l ) {
@@ -225,12 +233,14 @@ int operator_virtual::get_central_me( int la, int l, int /*S*/, int /*J*/, int /
         return 0;
 }
 
-int operator_virtual::get_tensor_me( int la, int l, int S, int J, int T, double* result )
+template <class Params>
+int operator_virtual<Params>::get_tensor_me( int la, int l, int S, int J, int T, double* result )
 {
     return lca::tensor_me( la, l, S, J, T, *result );
 }
 
-int operator_virtual::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
+template <class Params>
+int operator_virtual<Params>::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
 {
     *result= 0;
     if( la == l ) {
@@ -246,4 +256,7 @@ int operator_virtual::get_spinisospin_me( int la, int l, int S, int /*J*/, int T
         return 0;
 }
 
-
+// the parameter types of the operators in the library; a new operator with another type needs a line here
+template class operator_virtual<norm_tb_params>;
+template class operator_virtual<dens_rel_params>;
+template class operator_virtual<dens_td_params>;

@@ -7,36 +7,36 @@ using std::endl;
 using std::cout;
 using std::cerr;
 
-rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm , double a, double b, bool hard, bool central, bool tensor, bool isospin)
-    : operator_virtual_iso_ob( nucleus, norm ,  a, b, hard, central, tensor, isospin)
+rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
+    : operator_virtual_iso_ob( nucleus, norm, s )
 {
     //cout << "ob_d rms operator made" << endl;
     double sqrtnu=sqrt(nu);
     for(int i=0;i<11;i++){
         // division because dimensionless variable x in D.19
-        central_pow_norm[i]=get_central_pow( i, hard )/ pow( sqrtnu, i );
-        tensor_pow_norm[i]=get_tensor_pow( i )/ pow( sqrtnu, i );
-        spinisospin_pow_norm[i]=get_spinisospin_pow( i )/ pow( sqrtnu, i );
+        central_pow_norm[i]=lca::get_central_pow( i, central_type )/ pow( sqrtnu, i );
+        tensor_pow_norm[i]=lca::get_tensor_pow( i )/ pow( sqrtnu, i );
+        spinisospin_pow_norm[i]=lca::get_spinisospin_pow( i )/ pow( sqrtnu, i );
     }
 
     for(int i=0;i<64;i++){
-        double arg=1./sqrt(1.+get_central_exp(hard)/nu);
+        double arg=1./sqrt(1.+lca::get_central_exp(central_type)/nu);
         exp_c_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+get_tensor_exp()/nu);
+        arg=1./sqrt(1.+lca::get_tensor_exp()/nu);
         exp_t_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+get_spinisospin_exp()/nu);
+        arg=1./sqrt(1.+lca::get_spinisospin_exp()/nu);
         exp_s_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_central_exp(hard)/nu);
+        arg=1./sqrt(1.+2.*lca::get_central_exp(central_type)/nu);
         exp_cc_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_tensor_exp()/nu);
+        arg=1./sqrt(1.+2.*lca::get_tensor_exp()/nu);
         exp_tt_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+2.*get_spinisospin_exp()/nu);
+        arg=1./sqrt(1.+2.*lca::get_spinisospin_exp()/nu);
         exp_ss_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_central_exp(hard)+get_tensor_exp())/nu);
+        arg=1./sqrt(1.+(lca::get_central_exp(central_type)+lca::get_tensor_exp())/nu);
         exp_ct_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_spinisospin_exp()+get_tensor_exp())/nu);
+        arg=1./sqrt(1.+(lca::get_spinisospin_exp()+lca::get_tensor_exp())/nu);
         exp_ts_norm[i]=pow(arg, i);
-        arg=1./sqrt(1.+(get_central_exp(hard)+get_spinisospin_exp())/nu);
+        arg=1./sqrt(1.+(lca::get_central_exp(central_type)+lca::get_spinisospin_exp())/nu);
         exp_cs_norm[i]=pow(arg, i);
     }
 
@@ -44,13 +44,12 @@ rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm , doubl
 }
 
 
-double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
+double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/){
     
-    struct rms_ob_params* nob= (struct rms_ob_params*) params;
-    int nAs= nob->nA;
-    int lAs= nob->lA;
-    int nBs= nob->nB;
-    int lBs= nob->lB;
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
     //orthogonalities
     if( pcA.getS()  != pcB.getS()  ) return 0.;
@@ -77,23 +76,23 @@ double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void*
         int L= pcA.getL();
         double me1=0.;
         if( NA == NB ) {
-            double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+            double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
             for( int i= 0; i < nA+1; i++ ) {
-                double anli=  laguerre_coeff( nA, lA, i );
+                double anli=  lca::laguerre_coeff( nA, lA, i );
                 for( int j= 0; j < nB+1; j++ ) {
-                    double anlj=  laguerre_coeff( nB, lB, j );
-                        me1+=  no* 0.5* anli* anlj* hiGamma(5+2*i+2*j+lA+lB)/nu;
+                    double anlj=  lca::laguerre_coeff( nB, lB, j );
+                        me1+=  no* 0.5* anli* anlj* lca::hiGamma(5+2*i+2*j+lA+lB)/nu;
                 }
             }
         }
         double me2_cm=0;
         if(nA==nB) {
-            double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+            double nocm= lca::ho_norm( NA, L )* lca::ho_norm( NB, L);
             for( int i= 0; i< NA+1; i++ ) {
-                double anli= laguerre_coeff( NA, L, i );
+                double anli= lca::laguerre_coeff( NA, L, i );
                 for( int j= 0; j< NB+1; j++ ) {
-                    double anlj= laguerre_coeff( NB, L, j );
-                    me2_cm+= 0.5* anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L )* nocm/ nu;
+                    double anlj= lca::laguerre_coeff( NB, L, j );
+                    me2_cm+= 0.5* anli* anlj* lca::hiGamma( 5+ 2*i+ 2*j+ 2*L )* nocm/ nu;
                 }
             }
         }
@@ -117,21 +116,21 @@ double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void*
         int mjB= pcB.getmj();
         int S= pcA.getS();
         double me_r=0.;
-        double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+        double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
         for( int i= 0; i < nA+1; i++ ) {
-            double anli=  laguerre_coeff( nA, lA, i );
+            double anli=  lca::laguerre_coeff( nA, lA, i );
             for( int j= 0; j < nB+1; j++ ) {
-                double anlj=  laguerre_coeff( nB, lB, j );
-                    me_r+=  no* 0.5* anli* anlj* hiGamma(4+2*i+2*j+lA+lB);
+                double anlj=  lca::laguerre_coeff( nB, lB, j );
+                    me_r+=  no* 0.5* anli* anlj* lca::hiGamma(4+2*i+2*j+lA+lB);
             }
         }
         double me_R=0;
-        double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
+        double nocm= lca::ho_norm( NA, LA )* lca::ho_norm( NB, LB);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, LA, i );
+            double anli= lca::laguerre_coeff( NA, LA, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, LB, j );
-                me_R+= nocm * 0.5* anli* anlj* hiGamma( 4+ 2*i+ 2*j+ LA+LB );
+                double anlj= lca::laguerre_coeff( NB, LB, j );
+                me_R+= nocm * 0.5* anli* anlj* lca::hiGamma( 4+ 2*i+ 2*j+ LA+LB );
             }
         }
         //angular part
@@ -168,12 +167,11 @@ double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void*
 
 
 
-double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
-    struct rms_ob_params* nob= (struct rms_ob_params*) params;
-    int nAs= nob->nA;
-    int lAs= nob->lA;
-    int nBs= nob->nB;
-    int lBs= nob->lB;
+double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/){
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
     int factor_right= 1;
     // If diagonal is left = right,
@@ -215,12 +213,12 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
         int s_check=get_spinisospin_me( lB, lA, S, T, iso);
 
 
-        double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+        double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
 
         for( int i= 0; i < nA+1; i++ ) {
-            double anli=  laguerre_coeff( nA, lA, i );
+            double anli=  lca::laguerre_coeff( nA, lA, i );
             for( int j= 0; j < nB+1; j++ ) {
-                double anlj=  laguerre_coeff( nB, lB, j );
+                double anlj=  lca::laguerre_coeff( nB, lB, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
                     double pre2=0.,pre1=0.;
                     int rpow2= 3+2*i+2*j+lambda+lA+lB;
@@ -233,8 +231,8 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
                         if( tensor && t_check) pre1+=ten*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && s_check) pre1+=iso*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
                     }
-                    me2+=pre2*anli*anlj* hiGamma(rpow2);
-                    me1+=pre1*anli*anlj* hiGamma(rpow1);
+                    me2+=pre2*anli*anlj* lca::hiGamma(rpow2);
+                    me1+=pre1*anli*anlj* lca::hiGamma(rpow1);
                 }
             }
         }
@@ -242,12 +240,12 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
         me1*=0.5*no;
 
         double me2_cm=0;
-        double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+        double nocm= lca::ho_norm( NA, L )* lca::ho_norm( NB, L);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, L, i );
+            double anli= lca::laguerre_coeff( NA, L, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, L, j );
-                me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
+                double anlj= lca::laguerre_coeff( NB, L, j );
+                me2_cm+= anli* anlj* lca::hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
         me2_cm*=0.5* nocm;
@@ -275,12 +273,12 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
         int TA= pcA.getT();
 
         double me_R=0;
-        double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
+        double nocm= lca::ho_norm( NA, LA )* lca::ho_norm( NB, LB);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, LA, i );
+            double anli= lca::laguerre_coeff( NA, LA, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, LB, j );
-                me_R+= anli* anlj* hiGamma( 4+ 2*i+ 2*j+ LA+LB );
+                double anlj= lca::laguerre_coeff( NB, LB, j );
+                me_R+= anli* anlj* lca::hiGamma( 4+ 2*i+ 2*j+ LA+LB );
             }
         }
 
@@ -299,19 +297,19 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
             int mesA_check=get_spinisospin_me( lpA, lA, S, TA, mesA );
 
             double me_r= 0;
-            double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+            double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
 
             for( int i= 0; i < nA+1; i++ ) {
-                double anli=  laguerre_coeff( nA, lA, i );
+                double anli=  lca::laguerre_coeff( nA, lA, i );
                 for( int j= 0; j < nB+1; j++ ) {
-                    double anlj=  laguerre_coeff( nB, lB, j );
+                    double anlj=  lca::laguerre_coeff( nB, lB, j );
                     for( int lambda= 0; lambda < 11; lambda++ ) {
                         double pre1=0.;
                         int rpow1= 4+2*i+2*j+lambda+lA+lB;
                         if( bcentral && mecA_check )  pre1-=  mecA* central_pow_norm[lambda]*getExp_c(rpow1);
                         if( tensor && metA_check) pre1+=metA*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && mesA_check) pre1+=mesA*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
-                        me_r+=pre1*anli*anlj* hiGamma(rpow1);
+                        me_r+=pre1*anli*anlj* lca::hiGamma(rpow1);
                     }
                 }
             }
@@ -347,12 +345,11 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& 
 }
 
 
-double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
-    struct rms_ob_params* nob= (struct rms_ob_params*) params;
-    int nAs= nob->nA;
-    int lAs= nob->lA;
-    int nBs= nob->nB;
-    int lBs= nob->lB;
+double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/){
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
     // If diagonal is left = right,
     // so it is not necessary to calculate right
@@ -393,12 +390,12 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
         int s_check=get_spinisospin_me( lA, lB, S, T, iso);
 
 
-        double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+        double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
 
         for( int i= 0; i < nA+1; i++ ) {
-            double anli=  laguerre_coeff( nA, lA, i );
+            double anli=  lca::laguerre_coeff( nA, lA, i );
             for( int j= 0; j < nB+1; j++ ) {
-                double anlj=  laguerre_coeff( nB, lB, j );
+                double anlj=  lca::laguerre_coeff( nB, lB, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
                     double pre2=0.,pre1=0.;
                     int rpow2= 3+2*i+2*j+lambda+lA+lB;
@@ -411,8 +408,8 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
                         if( tensor && t_check) pre1+=ten*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && s_check) pre1+=iso*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
                     }
-                    me2+=pre2*anli*anlj* hiGamma(rpow2);
-                    me1+=pre1*anli*anlj* hiGamma(rpow1);
+                    me2+=pre2*anli*anlj* lca::hiGamma(rpow2);
+                    me1+=pre1*anli*anlj* lca::hiGamma(rpow1);
                 }
             }
         }
@@ -420,12 +417,12 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
         me1*=0.5*no;
 
         double me2_cm=0;
-        double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+        double nocm= lca::ho_norm( NA, L )* lca::ho_norm( NB, L);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, L, i );
+            double anli= lca::laguerre_coeff( NA, L, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, L, j );
-                me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
+                double anlj= lca::laguerre_coeff( NB, L, j );
+                me2_cm+= anli* anlj* lca::hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
         me2_cm*=0.5* nocm;
@@ -453,12 +450,12 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
         int TB= pcB.getT();
 
         double me_R=0;
-        double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
+        double nocm= lca::ho_norm( NA, LA )* lca::ho_norm( NB, LB);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, LA, i );
+            double anli= lca::laguerre_coeff( NA, LA, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, LB, j );
-                me_R+= anli* anlj* hiGamma( 4+ 2*i+ 2*j+ LA+LB );
+                double anlj= lca::laguerre_coeff( NB, LB, j );
+                me_R+= anli* anlj* lca::hiGamma( 4+ 2*i+ 2*j+ LA+LB );
             }
         }
 
@@ -477,19 +474,19 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
             int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
             double me_r= 0;
-            double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+            double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
 
             for( int i= 0; i < nA+1; i++ ) {
-                double anli=  laguerre_coeff( nA, lA, i );
+                double anli=  lca::laguerre_coeff( nA, lA, i );
                 for( int j= 0; j < nB+1; j++ ) {
-                    double anlj=  laguerre_coeff( nB, lB, j );
+                    double anlj=  lca::laguerre_coeff( nB, lB, j );
                     for( int lambda= 0; lambda < 11; lambda++ ) {
                         double pre1=0.;
                         int rpow1= 4+2*i+2*j+lambda+lA+lB;
                         if( bcentral && mecB_check )  pre1-=  mecB* central_pow_norm[lambda]*getExp_c(rpow1);
                         if( tensor && metB_check) pre1+=metB*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && mesB_check) pre1+=mesB*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
-                        me_r+=pre1*anli*anlj* hiGamma(rpow1);
+                        me_r+=pre1*anli*anlj* lca::hiGamma(rpow1);
                     }
                 }
             }
@@ -523,12 +520,11 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef&
 }
 
 
-double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
-    struct rms_ob_params* nob= (struct rms_ob_params*) params;
-    int nAs= nob->nA;
-    int lAs= nob->lA;
-    int nBs= nob->nB;
-    int lBs= nob->lB;
+double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/){
+    int nAs= params.nA;
+    int lAs= params.lA;
+    int nBs= params.nB;
+    int lBs= params.lB;
 
     if( pcA.getS() != pcB.getS() ) return 0.;
     if( nAs > -1 && pcA.getn() != nAs ) return 0.;
@@ -556,15 +552,15 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
         int TB = pcB.getT();
         int j = pcA.getj();
 
-        double norm_rel= ho_norm( nA, lA)* ho_norm( nB, lB );
-        double norm_cm= ho_norm( NA, L)* ho_norm( NB, L);
+        double norm_rel= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB );
+        double norm_cm= lca::ho_norm( NA, L)* lca::ho_norm( NB, L);
 
         double me2_cm=0;
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, L, i );
+            double anli= lca::laguerre_coeff( NA, L, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, L, j );
-                me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
+                double anlj= lca::laguerre_coeff( NB, L, j );
+                me2_cm+= anli* anlj* lca::hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
         me2_cm*=0.5*norm_cm;
@@ -583,9 +579,9 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
             int mesB_check=get_spinisospin_me( lp, lB, S, TB, mesB );
 
             for( int i= 0; i < nA+1; i++ ) {
-                double anli=  laguerre_coeff( nA, lA, i );
+                double anli=  lca::laguerre_coeff( nA, lA, i );
                 for( int j= 0; j < nB+1; j++ ) {
-                    double anlj=  laguerre_coeff( nB, lB, j );
+                    double anlj=  lca::laguerre_coeff( nB, lB, j );
                     for( int lambdai= 0; lambdai < 11; lambdai++ ) {
                         for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
                             int rpow1= 5+2*i+2*j+lambdai+lambdaj+lA+lB;
@@ -636,8 +632,8 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
                                     me2_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow2) * ( metA*mesB );
                                 }
                             }
-                            me1+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;
-                            me2+=me2_fact*anli*anlj* hiGamma( rpow2 );
+                            me1+=me1_fact*anli*anlj* lca::hiGamma( rpow1 ) ;
+                            me2+=me2_fact*anli*anlj* lca::hiGamma( rpow2 );
                         }
                     }
                 }
@@ -667,12 +663,12 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
         int TB= pcB.getT();
 
         double me_R=0;
-        double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
+        double nocm= lca::ho_norm( NA, LA )* lca::ho_norm( NB, LB);
         for( int i= 0; i< NA+1; i++ ) {
-            double anli= laguerre_coeff( NA, LA, i );
+            double anli= lca::laguerre_coeff( NA, LA, i );
             for( int j= 0; j< NB+1; j++ ) {
-                double anlj= laguerre_coeff( NB, LB, j );
-                me_R+= anli* anlj* hiGamma( 4+ 2*i+ 2*j+ LA+LB );
+                double anlj= lca::laguerre_coeff( NB, LB, j );
+                me_R+= anli* anlj* lca::hiGamma( 4+ 2*i+ 2*j+ LA+LB );
             }
         }
 
@@ -696,12 +692,12 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
                 int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
                 double me_r= 0;
-                double no= ho_norm( nA, lA)* ho_norm( nB, lB);
+                double no= lca::ho_norm( nA, lA)* lca::ho_norm( nB, lB);
 
                 for( int i= 0; i < nA+1; i++ ) {
-                    double anli=  laguerre_coeff( nA, lA, i );
+                    double anli=  lca::laguerre_coeff( nA, lA, i );
                     for( int j= 0; j < nB+1; j++ ) {
-                        double anlj=  laguerre_coeff( nB, lB, j );
+                        double anlj=  lca::laguerre_coeff( nB, lB, j );
                         for( int lambdai= 0; lambdai < 11; lambdai++ ) {
                             for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
                                 int rpow1= 4+2*i+2*j+lambdai+lambdaj+lA+lB;
@@ -739,7 +735,7 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& 
                                         me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( metA* mesB );
                                     }
                                 }
-                                me_r+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;
+                                me_r+=me1_fact*anli*anlj* lca::hiGamma( rpow1 ) ;
                             } //lambdaj
                         } //lambdai
                     } //j

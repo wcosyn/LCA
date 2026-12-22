@@ -13,8 +13,8 @@ using std::ofstream;
 using std::cout;
 using std::endl;
 
-density_td::density_td(Nucleus* nucleus, bool central, bool tensor, bool isospin, double norm)
-    : operator_virtual( nucleus, central, tensor, isospin, norm )
+density_td::density_td(Nucleus* nucleus, const options::Correlations& corr, double norm)
+    : operator_virtual( nucleus, corr, norm )
 {
     lca::logger::debug() << "td density operator made" << endl;
 
@@ -60,9 +60,9 @@ void density_td::write( const char* outputdir, const char* name )
         for( int intk= 0; intk< 100; intk++ ) {
             double P= intP*dP;
             double k= intk*dP;
-            struct dens_td_params params = { k*sqrt(2), P/sqrt(2) };
-            double mf= sum_me( &params );
-            double corr= sum_me_corr( &params );
+            dens_td_params params = { k*sqrt(2), P/sqrt(2) };
+            double mf= sum_me( params );
+            double corr= sum_me_corr( params );
 //      #pragma omp critical(write)
             {
                 // No factor for the change of variables to p = sqrt(2) k, Q = P / sqrt(2): p^2 dp Q^2 dQ = k^2 dk P^2 dP
@@ -93,11 +93,10 @@ void density_td::write( const char* outputdir, const char* name )
 
 }
 
-double density_td::get_me( Pair* pair, void* params )
+double density_td::get_me( Pair* pair, const dens_td_params& params )
 {
-    struct dens_td_params* p = (struct dens_td_params*) params;
-    double k = p->k;
-    double P = p->P;
+    double k = params.k;
+    double P = params.P;
 
     double sum= 0;
 
@@ -151,11 +150,10 @@ double density_td::get_me( Pair* pair, void* params )
 }
 
 
-double density_td::get_me_corr_left( Pair* pair, void* params)
+double density_td::get_me_corr_left( Pair* pair, const dens_td_params& params)
 {
-    struct dens_td_params* p = (struct dens_td_params*) params;
-    double k = p->k;
-    double P = p->P;
+    double k = params.k;
+    double P = params.P;
 
 
     double result= 0;
@@ -232,11 +230,10 @@ double density_td::get_me_corr_left( Pair* pair, void* params)
     return result;
 }
 
-double density_td::get_me_corr_right( Pair* pair, void* params)
+double density_td::get_me_corr_right( Pair* pair, const dens_td_params& params)
 {
-    struct dens_td_params* p = (struct dens_td_params*) params;
-    double k = p->k;
-    double P = p->P;
+    double k = params.k;
+    double P = params.P;
 
     double result= 0;
     double pair_norm= pair->getfnorm();
@@ -314,11 +311,10 @@ double density_td::get_me_corr_right( Pair* pair, void* params)
 
 }
 
-double density_td::get_me_corr_both( Pair* pair, void* params)
+double density_td::get_me_corr_both( Pair* pair, const dens_td_params& params)
 {
-    struct dens_td_params* p = (struct dens_td_params*) params;
-    double q = p->k;
-    double P = p->P;
+    double q = params.k;
+    double P = params.P;
 
     double result= 0;
     double pair_norm= pair->getfnorm();
@@ -430,33 +426,33 @@ double density_td::get_me_corr_both( Pair* pair, void* params)
     return result;
 }
 
-double density_td::get_me_corr_left( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
+double density_td::get_me_corr_left( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
 {
     return 0;
 }
-double density_td::get_me_corr_right( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
+double density_td::get_me_corr_right( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
 {
     return 0;
 }
-double density_td::get_me_corr_both( Paircoef* /*pc1*/, Paircoef* /*pc2*/, void* /*params*/, double /*val*/ )
-{
-    return 0;
-}
-
-double density_td::get_me_3b_corr_left( Triplet* /*triplet*/, void* /*params*/)
+double density_td::get_me_corr_both( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
 {
     return 0;
 }
 
-double density_td::get_me_3b_corr_both( Triplet* /*triplet*/, void* /*params*/)
+double density_td::get_me_3b_corr_left( Triplet* /*triplet*/, const dens_td_params& /*params*/)
 {
     return 0;
 }
-double density_td::get_me_3b_corr_left( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, void* /*params*/, double /*val*/ )
+
+double density_td::get_me_3b_corr_both( Triplet* /*triplet*/, const dens_td_params& /*params*/)
 {
     return 0;
 }
-double density_td::get_me_3b_corr_both( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, void* /*params*/, double /*val*/ )
+double density_td::get_me_3b_corr_left( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ )
+{
+    return 0;
+}
+double density_td::get_me_3b_corr_both( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ )
 {
     return 0;
 }

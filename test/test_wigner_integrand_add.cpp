@@ -24,7 +24,7 @@ void add_entry(wigner_iso_ob_integrand3& it, int n) {
 int main() {
     const double nu = 0.358596;
     const int entries = 20000;
-    density_ob_integrand_cf cf0(4, 1.3, nothing, nu);
+    density_ob_integrand_cf cf0(4, 1.3, lca::no_correlation, nu);
 
     wigner_iso_ob_integrand3 serial(4, nu);
     for (int n = 0; n < entries; n++) {

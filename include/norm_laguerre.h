@@ -13,7 +13,7 @@
 namespace lca {
 
 /**
- * @brief c_i = ho_norm(N,L) * laguerre_coeff(N,L,i), i = 0..N, cached per thread for N, L < 32.
+ * @brief c_i = lca::ho_norm(N,L) * lca::laguerre_coeff(N,L,i), i = 0..N, cached per thread for N, L < 32.
  *
  * @param N radial quantum number
  * @param L angular momentum
@@ -29,9 +29,9 @@ inline const std::vector<double>& norm_laguerre( int N, int L, std::vector<doubl
     }
     if( v->empty() ) {
         v->resize( N+1 );
-        const double honorm = ho_norm( N, L );
+        const double honorm = lca::ho_norm( N, L );
         for( int i= 0; i <= N; i++ ) {
-            (*v)[i]= honorm*laguerre_coeff( N, L, i );
+            (*v)[i]= honorm*lca::laguerre_coeff( N, L, i );
         }
     }
     return *v;

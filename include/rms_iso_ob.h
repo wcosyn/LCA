@@ -2,36 +2,23 @@
 #define RMS_ISO_H
 #include "nucleus_iso.h"
 #include "operator_virtual_iso_ob.h"
+#include "relative_selection.h"
 
 
 /**
  * @brief Class that calculates expectation values of r_1^2 and returns all isospin separated contributions.  Derived from operator_virual_iso_ob.
  * 
  */
-class rms_iso_ob : public operator_virtual_iso_ob
+class rms_iso_ob : public operator_virtual_iso_ob<lca::RelativeSelection>
 {
 public:
-    /**
-     * @brief Constructor
-     * 
-     * @param nucleus pointer to isonucleus object that holds all paircoefs and linkstrengths
-     * @param central enable central correlation or not
-     * @param tensor enable tensor correlation or not
-     * @param isospin enable isospin correlation or not
-     * @param hard [1] hard central corr f, [0] soft (VMC) central corr f
-     * @param norm denominator of matrix elements, see norm_iso_ob for calculations
-     * @param a coefficient A^(-1/3) of hbaromega calculation for nu
-     * @param b coefficient A^(-2/3) of hbaromega calculation for nu
-     */
-    rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=true);
     /**
      * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
      * \param s the settings
      */
-    rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s)
-        : rms_iso_ob(nucleus, norm, s.a, s.b, s.hard(), s.corr.central, s.corr.tensor, s.corr.spinisospin) {}
+    rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, const options::Settings& s);
 
     /**
      * @brief destructor
@@ -40,18 +27,12 @@ public:
     virtual ~rms_iso_ob() {};
     
     //commented in base class
-    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& link) override;
     
     
-    struct rms_ob_params {
-        int nA;
-        int lA;
-        int nB;
-        int lB;
-    };
 
     double central_pow_norm[11]; ///< array with normalized dimensionless expansion coefficients for central corr function
     double tensor_pow_norm[11]; ///< array with normalized dimensionless expansion coefficients for tensor corr function

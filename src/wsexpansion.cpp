@@ -230,6 +230,6 @@ double WSexpansion::wsexpf( double x, void * p )
 
 double WSexpansion::radialwf( int n_HO, int l_HO, double x, double nu )
 {
-    return uncorrelatedradialwf( n_HO, l_HO, x, nu);
+    return lca::uncorrelatedradialwf( n_HO, l_HO, x, nu);
 }
 

@@ -28,7 +28,7 @@ void make(std::unique_ptr<wigner_iso_ob_integrand3>& p, int A, double nu) { p.re
 template <class Operator, class Integrand, class Params>
 class Access : public Operator {
 public:
-    Access(NucleusIso* nuc, bool c, bool t, bool s, int qmax) : Operator(nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, c, t, s, qmax) {}
+    Access(NucleusIso* nuc, bool c, bool t, bool s, int qmax) : Operator(nuc, IsoMatrixElement(1., 1., 1., 1.), options::Settings{options::Central::HardCore, {c, t, s}, 45., 25., qmax}) {}
     /// the ten tables, in the order of the parameter struct
     std::vector<Table> tables(bool projected, const int (&sel)[4]) {
         std::vector<std::unique_ptr<Integrand>> d(10);
@@ -42,15 +42,8 @@ public:
     }
 };
 
-/// the parameter structs are protected members of the operators
-struct DensityParams : density_iso_ob3 {
-    typedef dens_ob_params type;
-};
-struct WignerParams : wigner_iso_ob3 {
-    typedef wigner_ob_params type;
-};
-typedef Access<density_iso_ob3, density_iso_ob_integrand3, DensityParams::type> Density;
-typedef Access<wigner_iso_ob3, wigner_iso_ob_integrand3, WignerParams::type> Wigner;
+typedef Access<density_iso_ob3, density_iso_ob_integrand3, dens_ob_params> Density;
+typedef Access<wigner_iso_ob3, wigner_iso_ob_integrand3, wigner_ob_params> Wigner;
 
 /// strength number i of key k, 0 if the table does not have it
 IsoMatrixElement at(const Table& t, unsigned long long k, size_t i) {

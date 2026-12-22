@@ -6,11 +6,77 @@
 
 
 /**
+ * @struct dens_rel_params
+ * \brief Structure used by the density_rel class
+ *
+ * Select correlated pairs ( = pairs subject to the correlation operator) with
+ * certain quantum numbers nAlA, nBlB And selected tagged pairs (= pairs on
+ * which the norm_tb operators acts) with quantum numbers S and T
+ *
+ * @var density_rel_params::k
+ * \brief relative momentum of nucleon pairs
+ * @var density_rel_params::nA
+ * \brief Selects correlated pairs (= pairs subject to the correlation
+ * operator) with certain qn. -1 if you want all pairs.
+ * @var density_rel_params::lA
+ * \brief Selects correlated pairs (= pairs subject to the correlation
+ * operator) with certain qn. -1 if you want all pairs.
+ * @var density_rel_params::nB
+ * \brief Selects correlated pairs (= pairs subject to the correlation
+ * operator) with certain qn. -1 if you want all pairs.
+ * @var density_rel_params::lB
+ * \brief Selects correlated pairs (= pairs subject to the correlation
+ * operator) with certain qn. -1 if you want all pairs.
+ * @var density_rel_params::S
+ * \brief Selects tagged pairs (= pairs on which tb operator acts) with
+ * certain qn number.
+ * @var density_rel_params::T
+ * \brief Selects tagged pairs (= pairs on which tb operator acts) with
+ * certain qn number.
+ * @var density_rel_params::ic
+ * \brief integral for system with one pair correlated by central correlation
+ * @var density_rel_params::it
+ * \brief integral for system with one pair correlated by tensor correlation
+ * @var density_rel_params::is
+ * \brief integral for system with one pair correlated by spin-isospin correlation
+ * @var density_rel_params::icc
+ * \brief integral for system with both pairs correlated by central correlation
+ * @var density_rel_params::itt
+ * \brief integral for system with both pairs correlated by tensor correlation
+ * @var density_rel_params::iss
+ * \brief integral for system with both pairs correlated by spin-isospin correlation
+ * @var density_rel_params::ict
+ * \brief integral for system with one pair correlated by central and one by tensor correlation.
+ * @var density_rel_params::ist
+ * \brief integral for system with one pair correlated by spin-isospin and one by tensor correlation.
+ * @var density_rel_params::its
+ * \brief integral for system with one pair correlated by tensor and one by spin-isospin correlation.
+ */
+struct dens_rel_params {
+    double k;
+    int nA;
+    int lA;
+    int nB;
+    int lB;
+    int S;
+    int T;
+    density_rel_integrand2* ic;
+    density_rel_integrand2* it;
+    density_rel_integrand2* is;
+    density_rel_integrand2* icc;
+    density_rel_integrand2* ict;
+    density_rel_integrand2* ics;
+    density_rel_integrand2* itt;
+    density_rel_integrand2* its;
+    density_rel_integrand2* iss;
+};
+
+/**
  * \brief Calculates the relative two-nucleon momentum distribution \f$ n_2(k_{12}) \f$
  *
  * See appendix D4 of my thesis for information about the formulas
  */
-class density_rel : public operator_virtual
+class density_rel : public operator_virtual<dens_rel_params>
 {
 public:
 
@@ -18,13 +84,11 @@ public:
      * \brief Constructor.
      *
      * \param nucleus
-     * \param central turn on/off the central correlations
-     * \param tensor turn on/off the tensor correlations
-     * \param isospin turn on/off the spin-isospin correlations
+     * @param corr correlations switched on (default all)
      * \param norm the renormalization factor needed to renormalize
      * \param qmax max q for summation
      */
-    density_rel(Nucleus* nucleus, bool central= true, bool tensor=true, bool isospin=true, double norm=1, int qmax= 3 );
+    explicit density_rel(Nucleus* nucleus, const options::Correlations& corr = options::Correlations(), double norm=1, int qmax= 3 );
     /**
      * \brief Destructor
      */
@@ -48,87 +112,22 @@ public:
      */
     void write(const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf = nullptr, double* int2b = nullptr, double* int3b = nullptr);
 
-    virtual double get_me( Pair* pair, void* params ) override;
-    virtual double get_me_corr_left( Pair* pair, void* params) override;
-    virtual double get_me_corr_right( Pair* pair, void* params) override;
-    virtual double get_me_corr_both( Pair* pair, void* params) override;
+    virtual double get_me( Pair* pair, const dens_rel_params& params ) override;
+    virtual double get_me_corr_left( Pair* pair, const dens_rel_params& params) override;
+    virtual double get_me_corr_right( Pair* pair, const dens_rel_params& params) override;
+    virtual double get_me_corr_both( Pair* pair, const dens_rel_params& params) override;
 
-    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
-    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
-    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, double val= 1) override;
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val= 1) override;
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val= 1) override;
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const dens_rel_params& params, double val= 1) override;
 
-    virtual double get_me_3b_corr_left( Triplet* triplet, void* params) override;
-    virtual double get_me_3b_corr_both( Triplet* triplet, void* params) override;
+    virtual double get_me_3b_corr_left( Triplet* triplet, const dens_rel_params& params) override;
+    virtual double get_me_3b_corr_both( Triplet* triplet, const dens_rel_params& params) override;
 
-    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) override;
-//  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1);
-    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) override;
+    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1) override;
+//  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1);
+    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1) override;
 
-    /**
-     * @struct dens_rel_params
-     * \brief Structure used by the density_rel class
-     *
-     * Select correlated pairs ( = pairs subject to the correlation operator) with
-     * certain quantum numbers nAlA, nBlB And selected tagged pairs (= pairs on
-     * which the norm_tb operators acts) with quantum numbers S and T
-     *
-     * @var density_rel_params::k
-     * \brief relative momentum of nucleon pairs
-     * @var density_rel_params::nA
-     * \brief Selects correlated pairs (= pairs subject to the correlation
-     * operator) with certain qn. -1 if you want all pairs.
-     * @var density_rel_params::lA
-     * \brief Selects correlated pairs (= pairs subject to the correlation
-     * operator) with certain qn. -1 if you want all pairs.
-     * @var density_rel_params::nB
-     * \brief Selects correlated pairs (= pairs subject to the correlation
-     * operator) with certain qn. -1 if you want all pairs.
-     * @var density_rel_params::lB
-     * \brief Selects correlated pairs (= pairs subject to the correlation
-     * operator) with certain qn. -1 if you want all pairs.
-     * @var density_rel_params::S
-     * \brief Selects tagged pairs (= pairs on which tb operator acts) with
-     * certain qn number.
-     * @var density_rel_params::T
-     * \brief Selects tagged pairs (= pairs on which tb operator acts) with
-     * certain qn number.
-     * @var density_rel_params::ic
-     * \brief integral for system with one pair correlated by central correlation
-     * @var density_rel_params::it
-     * \brief integral for system with one pair correlated by tensor correlation
-     * @var density_rel_params::is
-     * \brief integral for system with one pair correlated by spin-isospin correlation
-     * @var density_rel_params::icc
-     * \brief integral for system with both pairs correlated by central correlation
-     * @var density_rel_params::itt
-     * \brief integral for system with both pairs correlated by tensor correlation
-     * @var density_rel_params::iss
-     * \brief integral for system with both pairs correlated by spin-isospin correlation
-     * @var density_rel_params::ict
-     * \brief integral for system with one pair correlated by central and one by tensor correlation.
-     * @var density_rel_params::ist
-     * \brief integral for system with one pair correlated by spin-isospin and one by tensor correlation.
-     * @var density_rel_params::its
-     * \brief integral for system with one pair correlated by tensor and one by spin-isospin correlation.
-     */
-    struct dens_rel_params {
-        double k;
-        int nA;
-        int lA;
-        int nB;
-        int lB;
-        int S;
-        int T;
-        density_rel_integrand2* ic;
-        density_rel_integrand2* it;
-        density_rel_integrand2* is;
-        density_rel_integrand2* icc;
-        density_rel_integrand2* ict;
-        density_rel_integrand2* ics;
-        density_rel_integrand2* itt;
-        density_rel_integrand2* its;
-        density_rel_integrand2* iss;
-    };
 
 private:
     /// max q for summation
