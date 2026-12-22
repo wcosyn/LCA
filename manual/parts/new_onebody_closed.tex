@@ -92,19 +92,19 @@ The averages of $t$, $t^2$ and $t\cos^2\gamma$ over the Gaussian are 3, 15 and 1
 \begin{itemize}
 \item \texttt{checks/onebody\_checks.py}: the coefficients $w$ against the explicit sum over the states \eqref{eq:obc_even}, \eqref{eq:obc_odd} with numerical three-dimensional Fourier transforms and spin matrices; Eq.~\eqref{eq:obc_mf} from Eq.~\eqref{eq:obc_fold}; Eq.~\eqref{eq:obc_he4}.
 \item \texttt{test\_obmd\_shape}: the pp and np distributions of \texttt{density\_iso\_ob3} for $^4$He and $^{16}$O, every column, hard-core and VMC central correlation. The deviations are in the table below. The norms agree to $5\cdot10^{-5}$, the part of the integral above $\kappa=14$\,fm$^{-1}$. $^{40}$Ca: mean field.
-\item The remaining deviation of the calculated mean field is the cut of the multipole sum at \texttt{qmax} $=10$. It grows with $p$: relative to the mean field itself $4\cdot10^{-5}$ at 1.5\,fm$^{-1}$ and 2\% at 3\,fm$^{-1}$ for $^{16}$O ($8\cdot10^{-4}$ and 5\% for $^{40}$Ca), far below the correlated part there. With \texttt{qmax} $=18$ it is $2\cdot10^{-5}$ ($3\cdot10^{-4}$) at 3\,fm$^{-1}$.
+\item The remaining deviation of the calculated mean field is the cut of the multipole sum at \texttt{qmax}. With \texttt{qmax} $=10$, the default before \#129, it grows with $p$: relative to the mean field itself $4\cdot10^{-5}$ at 1.5\,fm$^{-1}$ and 2\% at 3\,fm$^{-1}$ for $^{16}$O ($8\cdot10^{-4}$ and 5\% for $^{40}$Ca), far below the correlated part there. With the present default 18 it is $2\cdot10^{-5}$ ($3\cdot10^{-4}$) at 3\,fm$^{-1}$. In heavy nuclei the cut at 10 is visible at the maximum of $n(p)$ (3\% for the neutrons of $^{208}$Pb; with 18 $3\cdot10^{-5}$, \texttt{test\_heavy\_mean\_field}).
 \end{itemize}
 Largest deviation of \texttt{obmd} from the formulas of this section, as a fraction of the maximum of the column ($^4$He and $^{16}$O, hard-core and VMC):
 \begin{center}
 \begin{tabular}{llll}
 compared&columns&with interpolation in $P$&now\\\hline
-calculated values&mean field&$4.5\cdot10^{-3}$&$6\cdot10^{-7}$\\
+calculated values&mean field&$4.5\cdot10^{-3}$&$6\cdot10^{-7}$ ($10^{-11}$ with \texttt{qmax} $=18$)\\
 &correlated&$3.4\cdot10^{-3}$ ($8.5\cdot10^{-3}$)&$3\cdot10^{-8}$\\
 files&mean field&$3.8\cdot10^{-3}$&$2\cdot10^{-4}$\\
 &correlated&$3.4\cdot10^{-3}$ ($6.1\cdot10^{-3}$)&$4\cdot10^{-4}$
 \end{tabular}
 \end{center}
-In brackets: the small central column with the VMC correlation. Both comparisons are with the same formulas; they differ in what is taken from the code:
+In brackets after the correlated columns: the small central column with the VMC correlation. Both comparisons are with the same formulas; they differ in what is taken from the code:
 \begin{itemize}
 \item \emph{calculated values}: the pp and np distributions in memory, with full precision and before the division by the norm. This tests the calculation.
 \item \emph{files}: the all-nucleon file that \texttt{obmd} writes, i.e.\ divided by the norms and rounded to four digits. This is the accuracy of the results as they are used; it is now set by the rounding (up to $5\cdot10^{-4}$ of a value).

@@ -4,8 +4,8 @@
 Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution) and `obwd` (Wigner
 distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner). Every nucleus is one `lca_all` process: the nucleus (pair data,
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). All with the central correlation of
---central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25, qmax = 10 (the driver defaults), `layout=tree`:
-    <out>/<name>/<central>_all_a45_b25_q10/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
+--central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25, qmax = 18 (the driver defaults), `layout=tree`:
+    <out>/<name>/<central>_all_a45_b25_q18/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
 
 Output (never inside the repository, never in ~/Calculations/Momdistr/results):
     <out>/timing.tsv     per nucleus one line per phase (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one

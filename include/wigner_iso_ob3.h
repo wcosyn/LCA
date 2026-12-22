@@ -127,6 +127,17 @@ public:
      * @return [] the values with full precision; column MF is not divided by the norm, TOTAL is MF/norm + CORR
      */
     lca::ObDistribution compute( const std::vector<double>& k, const std::vector<double>& r, int nA= -1, int lA=-1, int nB=-1, int lB=-1 );
+    /**
+     * @brief Sets how many multipoles q compute() treats at once; the result does not depend on it, memory use and time do.
+     * @param width number of multipoles, 0: automatic_slice() (the default)
+     */
+    void set_slice( int width ) { slice_width= width; }
+    /**
+     * @brief Number of multipoles per slice: all of them for light nuclei, one at a time for A > 100 (108Ag has 13500 links).
+     * @param links number of linked pairs of states without projections (lca::ProjectedLinks::links())
+     * @return the width, at least 1
+     */
+    static int automatic_slice( size_t links );
     /// @return [fm^-1] the momenta of the output files (0 to 4.9 in steps of 0.1)
     static std::vector<double> standard_k();
     /**
@@ -163,6 +174,8 @@ private:
      * For more information over q, see the formulas in appendix D3 (Eq. D.37) and LCA manual
      */
     int qmax;
+    /// Number of multipoles that compute() treats at once, 0: automatic_slice()
+    int slice_width = 0;
 
 protected:
 
@@ -173,8 +186,12 @@ protected:
      * of products of scalars, so the method of density_iso_ob3::fill_projected() holds for every q (manual section "Sums over the projections").
      * The tables are those of fill_direct() up to rounding, for any occupation of the shells.
      * @param dop the tables (all of them must be set) and the selection nA, lA, nB, lB
+     * @param qlow smallest multipole q
+     * @param qhigh largest multipole q
      */
-    void fill_projected( wigner_ob_params& dop );
+    void fill_projected( wigner_ob_params& dop, int qlow, int qhigh );
+    /// All multipoles, q = 0 ... qmax
+    void fill_projected( wigner_ob_params& dop ) { fill_projected( dop, 0, qmax ); }
     /**
      * @brief Reference for fill_projected(): the sum over all linked pair states with get_me(), get_me_corr_left/right/both().
      * @param dop as in fill_projected()

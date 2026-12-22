@@ -295,7 +295,7 @@ int main(int argc, char** argv) {
             if (A < 40) worst_pairs = std::max(worst_pairs, std::fabs((6. * even.distribution(p) + 10. * odd.distribution(p)) / (A - 1) - closed_form(A, p)) / closed_form(A, 0.5));
         }
         std::cout << "mean field, closed form: deviation " << worst << ", from the pair states: " << worst_pairs << std::endl;
-        CHECK(worst < 5e-5);       // cut of the multipole sum at qmax = 10 (40Ca 2.4e-5, 16O 6e-7; it vanishes with a larger qmax)
+        CHECK(worst < 1e-8);       // cut of the multipole sum at the default qmax = 18 (40Ca 1.4e-10, 16O 1e-12; 2.4e-5 and 6e-7 with qmax = 10)
         CHECK(worst_pairs < 1e-7);
     }
     if (A < 40)
@@ -315,8 +315,8 @@ int main(int argc, char** argv) {
                 pp.add(r[0], reference.row(0, A, p));
                 np.add(r[1], reference.row(1, A, p));
             }
-            pp.check(label + "pp table", 2e-6);
-            np.check(label + "np table", 2e-6);
+            pp.check(label + "pp table", 1e-7);
+            np.check(label + "np table", 1e-7);
             // 2. the files of the drivers: all nucleons, each channel divided by its norm
             double mf, corr;
             const std::vector<std::string> files = layout::tree_files("obmd", dir, which, settings);

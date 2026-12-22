@@ -42,7 +42,7 @@ class Nucleus:
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
 
     @staticmethod
-    def _settings(central="hardcore", correlations="all", a=45., b=25., qmax=10):
+    def _settings(central="hardcore", correlations="all", a=45., b=25., qmax=18):
         if not isinstance(correlations, str):
             correlations = ",".join(correlations)
         return _core.Settings(central, correlations, a, b, qmax)
@@ -87,13 +87,13 @@ class Nucleus:
         header = self._header(s, self._norms(s)["total"])
         return {ch: make(dict(zip(lio.COLUMNS, columns)), header, self._meta(s, ch)) for ch, columns in zip(lio.CHANNELS, result["values"])}
 
-    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=10):
+    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18):
         """One-body momentum distributions, {channel: Distribution}, on the k grid of the driver (0 to 4.9 fm^-1)."""
         s = self._settings(central, correlations, a, b, qmax)
         result = self._nucleus.obmd(s, self.threads)
         return self._distributions(result, s, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
 
-    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=10):
+    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18):
         """Wigner distributions, {channel: Wigner}, on the (k, r) grid of the driver."""
         s = self._settings(central, correlations, a, b, qmax)
         result = self._nucleus.obwd(s, self.threads)

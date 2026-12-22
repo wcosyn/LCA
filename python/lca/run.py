@@ -74,7 +74,7 @@ class Runner:
         """Run ``obmd A Z name all iso <central> <outdir> [options]`` and return {channel: Distribution}.
 
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
-        (a=45, b=25, qmax=10, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h)."""
+        (a=45, b=25, qmax=18, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
         self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout))

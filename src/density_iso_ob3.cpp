@@ -233,7 +233,7 @@ void density_iso_ob3::fill_projected( dens_ob_params& dop )
     // in the order of lca::Term
     density_iso_ob_integrand3* const tables[] = { dop.i0, dop.ic, dop.it, dop.is, dop.icc, dop.ict, dop.itt, dop.iss, dop.ics, dop.ist };
     typedef lca::ProjectedLinks::State State;
-    lca::project_strengths( nucleus->projected_links(), qmax, false, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
+    lca::project_strengths( nucleus->projected_links(), { 0, qmax, false }, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
         [&]( lca::Term term, const State& a, const State& b, int lb, int la, int k, int /*q*/, const IsoMatrixElement& val ) {
             tables[(int)term]->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, lb, la, k, val );
         } );

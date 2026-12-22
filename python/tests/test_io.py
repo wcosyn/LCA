@@ -82,10 +82,10 @@ class TestReaders(unittest.TestCase):
         d = lca.parse_filename("/x/Be9/vmc_ct_a41.5_b25_q6/obwd.np_n.dat")
         self.assertEqual((d["kind"], d["channel"], d["name"], d["tag"]), ("obwd", "np_n", "Be9", "vmc_ct_a41.5_b25_q6"))
         self.assertTrue(not d["hard"] and d["central"] and d["tensor"] and not d["spinisospin"] and d["a"] == 41.5 and d["b"] == 25. and d["qmax"] == 6)
-        self.assertEqual(lca.parse_tag("hardcore_all_a45_b25_q10")["spinisospin"], True)
-        self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_q10")["tensor"], False)
-        with self.assertRaises(ValueError): lca.parse_tag("hard_all_a45_b25_q10")
-        for tag in ("hardcore_all_a45_b25_q10", "vmc_ct_a41.5_b25_q6", "vmc_s_a45_b0_q1"):
+        self.assertEqual(lca.parse_tag("hardcore_all_a45_b25_q18")["spinisospin"], True)
+        self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_q18")["tensor"], False)
+        with self.assertRaises(ValueError): lca.parse_tag("hard_all_a45_b25_q18")
+        for tag in ("hardcore_all_a45_b25_q18", "vmc_ct_a41.5_b25_q6", "vmc_s_a45_b0_q1"):
             d = lca.parse_tag(tag)
             names = [c for c in ("central", "tensor", "spinisospin") if d[c]]
             self.assertEqual(lca.io.make_tag("hard" if d["hard"] else "vmc", d["a"], d["b"], d["qmax"], names), tag)

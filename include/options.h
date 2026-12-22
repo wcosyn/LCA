@@ -44,7 +44,7 @@ struct Settings {
     Correlations corr;                   ///< correlation operators switched on
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
-    int qmax = 10;                       ///< upper limit of the q sum in the correlated terms (manual, thesis Eq. D.37)
+    int qmax = 18;                       ///< largest multipole q in `obmd` / `obwd` (manual, thesis Eq. D.37); 10 was too low for A > 100 (208Pb: 2.5%)
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
 
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
@@ -59,7 +59,7 @@ struct Settings {
         return 938. * hbaromega / 197.327 / 197.327;
     }
     /**
-     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q10" (correlations: all, or the letters c, t, s).
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q18" (correlations: all, or the letters c, t, s).
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;

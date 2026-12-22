@@ -48,12 +48,12 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
-| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=tree\|legacy]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
-| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=...] [layout=...] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
+| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=all\|pp\|nn\|np] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | relative two-nucleon momentum distribution, `dens_rel.*` in the cwd: mean-field, two-body and three-body part; prints the norm and the integral of each part, which should agree. `nA` ... `lB` select the correlated pairs, `S`, `T` the pairs whose momentum is measured |
 | `tbmd_td` | `tbmd_td A Z name [pairs=all\|pp\|nn\|np]` | the same as a function of the relative momentum k and the pair momentum P, `dens_td.*` in the cwd; mean-field and two-body part only |
 | `normtb` | `normtb [A Z]` | norms of the two-body operator (mean field, two-body, three-body) and the one-body norm, on stdout; default 12C |
@@ -69,7 +69,7 @@ Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agre
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
-`qmax` is the upper limit of the q sum in the Moshinsky expansion (Eq. D.37 of the thesis, which is incomplete, see the manual).
+`qmax` is the largest multipole q in the sums of `obmd` and `obwd` (Eq. D.37 of the thesis, which is incomplete, see the manual). The default 18 is converged for all nuclei up to 208Pb (compared with the exact mean field: 3e-5 of the maximum); the default was 10 before #129, too low for A > 100 (section 8). The other quantities do not depend on it.
 
 Example (with 8 threads: 4He about 0.1 s for `obmd` (0.1 s for `obwd`); 12C about 0.2 s for `obmd`, 0.3 s for `obwd`; 40Ca about 0.6 s for `obmd`, 1.1 s for `obwd`):
 
@@ -90,7 +90,7 @@ One directory per run, named by the settings (`layout=tree`, the default since #
 <outputdir>/<name>/<tag>/obmd.provenance.json
 ```
 
-with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q10`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
+with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q18`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
 
 **Legacy layout** (`layout=legacy`, for scripts that expect the old names; same file content): `dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
 `11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
@@ -107,7 +107,7 @@ thread-completion order). Then columns:
 - `obwd`: `k`, `r [fm]`, then the same columns. Here `mf` is the **un-normalised** mean field and
   `total = mf/norm + corr` with the channel norm from the header; int d^3r W(k, r) = n(k) (x 4 pi).
 
-`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `obmd.provenance.json` (`obwd.provenance.json`) in the run directory (legacy layout: `obmd.<name>.<tag>.provenance.json` in the output directory; `<tag>` is e.g. `hardcore_all_a45_b25_q10`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
+`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `obmd.provenance.json` (`obwd.provenance.json`) in the run directory (legacy layout: `obmd.<name>.<tag>.provenance.json` in the output directory; `<tag>` is e.g. `hardcore_all_a45_b25_q18`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
 Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-1) + (-11).n`, `00 = 00.p + 00.n`.
 
 ### Batch runs: `tools/regenerate/regenerate.py`
@@ -245,7 +245,8 @@ Results written before these fixes are slightly off. The code version of an outp
 | #109 | the pair setup dropped coefficients below 0.007 (and links below 1e-5) | norms, radii, kinetic energy and `obmd` of heavy nuclei | norm: < 1e-4 up to 56Fe, 1.4e-4 for 108Ag, 8e-4 for 208Pb (1.7402 -> 1.7409); 208Pb radius +0.0004 fm; `obmd` 1e-3 of the column maximum |
 | #110 | `obwd` uses the pair setup of #109 | `obwd` of heavier nuclei | 12C: none at the printed digits; 40Ca 6e-5, 48Ca 5e-4 of the maximum of W. Columns of interference terms that vanish for closed LS shells held noise of 1e-9 of the maximum, now 1e-19 |
 | #37-#50 (fixed quadrature rules) | radial P and Hankel integrals of `obmd` / `obwd` (adaptive qag replaced by fixed Gauss-Legendre rules) | every `obmd` / `obwd` file | up to 4e-3 of the column maximum (the old qag error), typically 1e-4 |
-| #126 | `obmd` / `obwd`: the relative-momentum integral chi was interpolated linearly in the c.m. momentum (steps of 0.1 fm^-1); now it is computed at the integration points | every `obmd` / `obwd` file, including `regen_tree` | up to 0.5% (4He, small columns), 1% (12C, 48Ca) of the maximum of a column, mean field included (4He 0.1%, 40Ca 0.8%); norms, radii and kinetic energies unchanged |
+| #126 | `obmd` / `obwd`: the relative-momentum integral chi was interpolated linearly in the c.m. momentum (steps of 0.1 fm^-1); now it is computed at the integration points | every `obmd` / `obwd` file, including `regen_tree` | up to 0.5% (4He, small columns), 1% (12C, 48Ca), 2.8% (208Pb) of the maximum of a column, mean field included (4He 0.1%, 40Ca 0.8%, 208Pb 2.7%); norms, radii and kinetic energies unchanged |
+| #129 | default `qmax` 10 -> 18: the multipole sum was cut too early | `obmd` and `obwd` of heavy nuclei, including `regen_tree` | largest change of the total neutron `obmd`, as a fraction of its maximum: 48Ca 1e-4, 108Ag 0.3%, 208Pb 2.5% (protons 1%); mean field at 3 fm^-1 (tiny there) 2% for 16O, 5% for 40Ca. `obwd`: 108Ag 4e-4, 208Pb 0.5%. Radii, norms and kinetic energies do not depend on it |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
@@ -276,7 +277,7 @@ Accuracy of `obmd`: largest deviation from an independent calculation (`test_obm
 
 | compared | columns | before #126 | since #126 |
 |---|---|---|---|
-| calculated values | mean field | 4.5e-3 | 6e-7 |
+| calculated values | mean field | 4.5e-3 | 6e-7 (1e-11 since #129) |
 | calculated values | correlated | 3.4e-3 (small VMC central column: 8.5e-3) | 3e-8 |
 | files | mean field | 3.8e-3 | 2e-4 |
 | files | correlated | 3.4e-3 (small VMC central column: 6.1e-3) | 4e-4 |
@@ -288,6 +289,8 @@ Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values
 nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the files of the night before
 (code from before #106, for some nuclei before #104): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (mostly the
 cutoffs that #109 removed, for the radii also #106); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
+
+Since #129 (`qmax` = 18, multipoles in slices) 208Pb takes about 13 min with a peak of 3.0 GB (`obmd`; `obwd` stays at about 0.6 GB). The table is from the run with `qmax` = 10.
 
 Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak memory of the process:
 

@@ -85,7 +85,7 @@ int main() {
         std::ostringstream cmd;
         cmd << RADIUS_EXE << " " << c.A << " " << c.Z << " " << c.name << " hardcore " << out << " > /dev/null 2>&1";
         CHECK(system(cmd.str().c_str()) == 0);
-        const std::string file = out + "/" + c.name + "/hardcore_all_a45_b25_q10/radius.dat";
+        const std::string file = out + "/" + c.name + "/hardcore_all_a45_b25_q18/radius.dat";
         CHECK(exists(file));
         bool prov = false;
         std::map<std::string, std::vector<double> > t = read_table(file, &prov);
@@ -113,7 +113,7 @@ int main() {
         std::ostringstream cmd;
         cmd << RADIUS_EXE << " 4 2 He4 hardcore " << dir << "/out layout=legacy > /dev/null 2>&1";
         CHECK(system(cmd.str().c_str()) == 0);
-        CHECK(exists(dir + "/out/radius.He4.hardcore_all_a45_b25_q10.dat"));
+        CHECK(exists(dir + "/out/radius.He4.hardcore_all_a45_b25_q18.dat"));
     }
     const std::string rm = "rm -rf " + dir;
     if (std::system(rm.c_str()) != 0) return 1;

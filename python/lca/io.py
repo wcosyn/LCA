@@ -54,7 +54,7 @@ def make_tag(central="hardcore", a=None, b=None, qmax=None, correlations=None):
     names = correlations.split(",") if isinstance(correlations, str) else list(correlations or ["all"])
     letters = "".join(c[0] for c in ("central", "tensor", "spinisospin") if c in names)
     corr = "all" if "all" in names or letters == "cts" else letters or "none"
-    return "%s_%s_a%g_b%g_q%d" % (central, corr, 45 if a is None else a, 25 if b is None else b, 10 if qmax is None else qmax)
+    return "%s_%s_a%g_b%g_q%d" % (central, corr, 45 if a is None else a, 25 if b is None else b, 18 if qmax is None else qmax)
 
 
 def parse_filename(path):

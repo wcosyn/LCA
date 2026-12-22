@@ -141,10 +141,17 @@ private:
     std::vector<Link> link_list;
 };
 
+/// The multipoles q of a sum: min <= q <= max, summed over or kept apart
+struct MultipoleRange {
+    int min; ///< smallest q
+    int max; ///< largest q
+    bool resolve; ///< false: one term per (lb, la), summed over q (momentum distribution); true: one per (lb, la, q) (Wigner distribution)
+};
+
 /**
  * @brief Orbital part of the angular factor of the momentum distribution (eq:ob_master in the manual) for one (lpA, LA, lpB, LB).
  *
- * Holds g_Lambda(lb, la, k), summed over the multipole q <= qmax or for every q, for all (lb, la, k) allowed by the selection rules. The angular factor
+ * Holds g_Lambda(lb, la, k), summed over the multipoles q of a range or for every q of it, for all (lb, la, k) allowed by the selection rules. The angular factor
  * of density_iso_ob3::get_me_corr_both, including the i^a[1+(-1)^a] factor, projected on J is
  * sum_Lambda recoupling(lpA,S,jA,LA,Lambda,J) recoupling(lpB,S,jB,LB,Lambda,J) g_Lambda(lb,la,k).
  */
@@ -165,24 +172,22 @@ public:
         size_t offset; ///< position of kmin in values()
     };
     /**
-     * @brief The multipoles allowed by LA, LB and qmax.
+     * @brief The multipoles allowed by LA, LB and the range of q.
      * @param LA c.m. orbital angular momentum of the bra
      * @param LB c.m. orbital angular momentum of the ket
-     * @param qmax largest q
-     * @param resolve_q false: one entry per (lb, la), summed over q (momentum distribution); true: one per (lb, la, q) (Wigner distribution)
+     * @param range the multipoles q
      * @return the list, sorted in lb, la, q
      */
-    static std::vector<Multipole> multipoles( int LA, int LB, int qmax, bool resolve_q );
+    static std::vector<Multipole> multipoles( int LA, int LB, const MultipoleRange& range );
     /**
      * @brief Computes the table.
      * @param lpA relative orbital angular momentum of the bra after the correlation operator
      * @param LA c.m. orbital angular momentum of the bra
      * @param lpB as lpA, for the ket
      * @param LB as LA, for the ket
-     * @param qmax largest multipole q
-     * @param resolve_q see multipoles()
+     * @param range the multipoles q
      */
-    OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool resolve_q= false );
+    OrbitalTable( int lpA, int LA, int lpB, int LB, const MultipoleRange& range );
 
     /// @return smallest Lambda
     int lambda_min() const { return Lmin; }
@@ -222,13 +227,13 @@ typedef std::function<void( Term, const ProjectedLinks::State&, const ProjectedL
  * The result equals the sum of the matrix elements get_me and get_me_corr_* of density_iso_ob3 / wigner_iso_ob3 over all linked pair states. In
  * the tables with one or two different correlation operators (C, T, S, CT, CS, ST) the first operator of the name acts on the first state.
  * @param links projected link strengths of the nucleus
- * @param qmax largest multipole q
- * @param resolve_q true to keep the terms of different q apart (Wigner distribution)
+ * @param range the multipoles q. The strengths of adjacent ranges add up to those of the whole range; if the range resolves q, every strength belongs to
+ * one of them, so a calculation can be split in ranges to save memory (wigner_iso_ob3::compute())
  * @param on the correlation operators
  * @param selection selection of the relative states
  * @param sink receives the strengths
  */
-void project_strengths( const ProjectedLinks& links, int qmax, bool resolve_q, const Correlators& on, const Selection& selection, const StrengthSink& sink );
+void project_strengths( const ProjectedLinks& links, const MultipoleRange& range, const Correlators& on, const Selection& selection, const StrengthSink& sink );
 
 } // namespace lca
 
