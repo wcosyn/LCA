@@ -196,7 +196,25 @@ Results written before these fixes are slightly off. The code version of an outp
 |---|---|---|
 | #66, `f2d9919`: `wigner_iso_ob3` passed the radial functions of the interference terms (central-tensor, central-spin-isospin, spin-isospin-tensor) in the wrong order | `obwd` output (`wigner_iso_ob2.*`), all nuclei | for N != Z the np.p / np.n split of the central-spin-isospin column was interchanged (that column is about 1% of the np channels at k = 0, so the np.p and np.n files change by up to 1%); the other cross columns and N = Z change by about 1e-3 of the column |
 | #67, `b207337`: `rms_iso_ob::get_me_corr_left` lacked a factor 2 in the np cross term of the central correlation | `rms_calc`, `rms_iso` (and the rms moment of the Wigner check) for N != Z | proton and neutron radii by up to 3e-3 fm (48Ca; 9Be 1e-3 fm); the all-nucleon radii not at the printed digits; N = Z unchanged |
+| #21-#23 | `density_iso_ob3` (`obmd`): the linear correlation terms were assembled with the arguments in the wrong order (np_p / np_n split) | `obmd` / `dens_iso_ob5*` files of N != Z nuclei: the np.p, np.n and the all-nucleon proton / neutron files (not pp, nn, np, all) | the correlated column changes by 3-20% of its maximum (total column 1-6%, up to 4% for 48Ca, 11Be); N = Z unchanged (compared on the 2026-12 regeneration, see below) |
+| #37-#50 (fixed quadrature rules) | radial P and Hankel integrals of `obmd` / `obwd` (adaptive qag replaced by fixed Gauss-Legendre rules) | every `obmd` / `obwd` file | up to 4e-3 of the column maximum (the old qag error), typically 1e-4 |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
 
-Not affected: `obmd` (momentum distributions, checked against the legacy pair-based code), the norms, the kinetic energy, and any nucleus with N = Z
+Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
+
+### Regeneration of 2026-12 (all nuclei, hard-core correlations, a = 45, b = 25)
+
+`tools/regenerate/regenerate.py` (4 threads) recomputed norms, radii, kinetic energy and `obmd` of 35 nuclei (4He to 208Pb) and `obwd` of 12C, 40Ca, 48Ca with the
+tree layout; the output lives outside the repository. Comparison with the old reference files (`~/Calculations/Momdistr/results`, those whose header norms
+show the same parameters):
+
+- norms and rms radii (all, p, n; `rms4.txt` / `norms.dat`): equal at the printed digits for all 13 nuclei that have a reference row (4He ... 208Pb); a difference of
+  1e-4 fm in some p radii.
+- `obmd` pp, nn, np and all-nucleon channels: agree to 1e-4 ... 1e-3 of the column maximum (fixed quadrature rules); N = Z nuclei also in the np_p / np_n and all_p / all_n files.
+- `obmd` np_p, np_n, all_p, all_n of N != Z nuclei (9Be, 10Be, 11B, 11Be, 48Ca, 54Fe, 18O, 63Cu): differ from the old files by 1-6% (correlated column up to 20%), the effect of #21-#23.
+- `obwd` (12C, 40Ca, 48Ca vs `wigner_iso_ob2.*`): all columns of the pp, nn, np, all-nucleon files agree to 1e-3 ... 5e-3 of the column maximum; for 48Ca the np.p / np.n split of the interference columns
+  differs by up to 6% (#66); the cross columns of the N = Z nuclei vanish identically (1e-7 numerical noise).
+
+Wall times (4 threads, setup + radius + kinetic energy + obmd): up to 20Ne about 1 s, 40Ca 6 s (+ Wigner), 48Ca 1 min, 84Kr 3.6 min, 108Ag-124Xe 8 min, 132Xe / 142Nd 30 min, 184W 1 h,
+196Pt / 197Au / 200Hg 3.0-3.2 h with a peak of 8.1-8.2 GB (the thread-local 3j tables grow with the run). 202Hg was killed by the memory watchdog a few minutes before the end (available memory below 1.5 GB), 208Pb was stopped by hand after 37 minutes of obmd; both are to be rerun. The rows of these files are in thread-completion order (the ordered writers came with #101).
