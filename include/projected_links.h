@@ -145,7 +145,7 @@ private:
  * @brief Orbital part of the angular factor of the momentum distribution (Eq. 56 of the manual) for one (kA, LA, kB, LB).
  *
  * Holds g_Lambda(l, la, k), summed over the multipole q <= qmax or for every q, for all (l, la, k) allowed by the selection rules. The angular factor
- * of density_iso_ob3::get_me_corr_both, including the i^a[1-(-1)^a] factor, projected on J is
+ * of density_iso_ob3::get_me_corr_both, including the i^a[1+(-1)^a] factor, projected on J is
  * sum_Lambda recoupling(kA,S,jA,LA,Lambda,J) recoupling(kB,S,jB,LB,Lambda,J) g_Lambda(l,la,k).
  */
 class OrbitalTable
@@ -153,8 +153,8 @@ class OrbitalTable
 public:
     /// The multipoles of one term: l couples with LA to q, la with LB to q
     struct Multipole {
-        int l; ///< multipole on the side of A (k' in the master formula)
-        int la; ///< multipole on the side of B (k in the master formula)
+        int l; ///< multipole of the c.m. momentum in the chi integral of B, couples with LA (k' in the master formula)
+        int la; ///< multipole of the c.m. momentum in the chi integral of A, couples with LB (k in the master formula)
         int q; ///< q, or -1 if the term is summed over q
     };
     /// All k = kmin, kmin+2, ... for one multipole

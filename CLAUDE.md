@@ -96,6 +96,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Reference material (outside the repo)
 
+- `docs/NOTATION.md`: names of the same quantity in manual, code and papers, with the proposed common name (nothing renamed yet).
 - `docs/LITERATURE.md`: papers, thesis, notes and their mapping to manual and code (the core LCA reference is arXiv:1405.3814).
 
 - `~/Calculations/Momdistr/results/`: reference output, files `dens_iso_ob{4,5}.<T-selection>.<...>.<Nucleus>...`, `wigner_iso_ob2*`, plus `norms*`, `rms*`. `ob5` = correct per-isospin normalisation (also `_Hard`, `_VMC` variants and `hard0.nu...` fits). `scripts/` has Lua batch + `sort.py`. `ForWimSep2022/` is a snapshot sent to collaborators.
