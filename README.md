@@ -213,9 +213,9 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository.
 
 Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values to 5e-10 fm for every nucleus; the r integral of the Wigner distribution (all
-nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the run of the night before
-(code of #104, next section): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (all from the
-cutoffs that #109 removed); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
+nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the files of the night before
+(code from before #106, for some nuclei before #104): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (mostly the
+cutoffs that #109 removed, for the radii also #106); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
 
 Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak memory of the process:
 
