@@ -34,6 +34,43 @@ double recoupling( int k, int S, int j, int L, int Lambda, int J )
     return sum;
 }
 
+VectorCoupling::VectorCoupling( int jA, int LA, int jB, int LB )
+    : jA( jA ), LA( LA ), jB( jB ), LB( LB ), ref{ 0, 0, 0, 0 }, largest( 0. )
+{
+    for( int mjA= -jA; mjA <= jA; mjA++ ) {
+        for( int MLA= -LA; MLA <= LA; MLA++ ) {
+            for( int mjB= std::max( -jB, mjA-1 ); mjB <= std::min( jB, mjA+1 ); mjB++ ) {
+                const Projections m = { mjA, MLA, mjB, mjA+MLA-mjB };
+                const double g = G( m );
+                if( std::fabs( g ) > std::fabs( largest )+1e-12 ) { // 1e-12: the choice does not depend on rounding
+                    largest = g;
+                    ref = m;
+                }
+            }
+        }
+    }
+}
+
+double VectorCoupling::G( const Projections& m ) const
+{
+    const int q = m.mjA-m.mjB;
+    if( std::abs( q ) > 1 || std::abs( m.MLB ) > LB || m.MLA != m.MLB-q ) {
+        return 0.;
+    }
+    return ((q & 1)? -1. : 1.)*clebsch( jB, m.mjB, 1, q, jA, m.mjA )*clebsch( LB, m.MLB, 1, -q, LA, m.MLA );
+}
+
+double VectorCoupling::ratio( int J ) const
+{
+    double sum= 0.; // at M = J
+    for( int mjA= std::max( -jA, J-LA ); mjA <= std::min( jA, J+LA ); mjA++ ) {
+        for( int mjB= std::max( std::max( -jB, J-LB ), mjA-1 ); mjB <= std::min( std::min( jB, J+LB ), mjA+1 ); mjB++ ) {
+            sum+= clebsch( jA, mjA, LA, J-mjA, J, J )*clebsch( jB, mjB, LB, J-mjB, J, J )*G( { mjA, J-mjA, mjB, J-mjB } );
+        }
+    }
+    return sum/largest;
+}
+
 ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
 {
     // the pair states with the index of their state without projections, M and the Clebsch-Gordan coefficients <j mj L ML|J M> for J = |j-L| ... j+L

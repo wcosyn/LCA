@@ -91,6 +91,18 @@ $^{84}$Kr & 1\,074\,091 & 22\,111 & 48.6
 \end{center}
 The first column is the number of times the loops over $(q,l,l_a,k_A,k_B,k)$ are run term by term, the second the number of $(a,b)$ in both orders. \texttt{obmd} with 4 threads, pair setup included: $^{40}$Ca 1.6 $\to$ 0.9 s, $^{48}$Ca 19.9 $\to$ 2.7 s. What remains is mostly the loop over $p$.
 
+\subsection{Norm, radii and kinetic energy}
+The same projected strengths $s_{\mathcal{J}}(a,b)$ give the norm, $r^2$ and the kinetic energy (\texttt{operator\_virtual\_iso\_ob::sum\_projected}). No angular tables are needed:
+\begin{itemize}
+\item For $T_a=T_b$ the matrix element is diagonal in $j$, $m_j$, $L$, $M_L$ and does not depend on $m_j$, $M_L$. It is evaluated once and multiplied by $\sum_{\mathcal{J}}s_{\mathcal{J}}(a,b)$.
+\item For $T_a\neq T_b$ the operators $\vec{R}\cdot\vec{r}$ and $\vec{P}\cdot\vec{p}$ are scalar products of a vector on the c.m.\ and one on the relative coordinate (with its spin). By the Wigner--Eckart theorem all matrix elements are $R(a,b)\,G$ with
+\begin{equation}
+G=\sum_q(-1)^q\braket{j_Bm_{j_B}\,1\,q|j_Am_{j_A}}\braket{L_BM_{L_B}\,1\,{-q}|L_AM_{L_A}} \, .
+\end{equation}
+One matrix element, at the projections where $|G|$ is largest, fixes $R(a,b)$. It is multiplied by $\sum_{\mathcal{J}}s_{\mathcal{J}}(a,b)\,G_{\mathcal{J}}/G$, where $G_{\mathcal{J}}$ is $G$ between the coupled states $\ket{(j_AL_A)\mathcal{J}M}$ and $\ket{(j_BL_B)\mathcal{J}M}$. The correlation operators are scalars in the relative coordinate and do not change this.
+\end{itemize}
+$^{84}$Kr with 4 threads: radii 1.8 $\to$ 0.07 s, kinetic energy 9.9 $\to$ 0.3 s.
+
 \subsection{What is checked}
 \texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:
 \begin{itemize}
@@ -98,4 +110,4 @@ The first column is the number of times the loops over $(q,l,l_a,k_A,k_B,k)$ are
 \item Eq.~\eqref{eq:msum_now} against Eq.~\eqref{eq:msum_new} for random $V_{AB}$ (no symmetry assumed);
 \item the first 3j symbol with the opposite signs, as written in \texttt{get\_me} (mean field), gives the same $\mathcal{F}$ for all allowed terms.
 \end{itemize}
-The code is checked by \texttt{test\_projected\_links}: all entries of the ten tables (mean field, linear, quadratic and mixed terms) of \texttt{fill\_projected()} agree with \texttt{fill\_direct()} to $10^{-13}$ of the largest one, for closed and open shells with $N=Z$ and $N\neq Z$, single correlations, and selections of $n,l$. The output files of $^{40}$Ca and $^{48}$Ca are identical in all printed digits. The Wigner distribution has an additional angular dependence and still uses the term by term sum.
+The code is checked by \texttt{test\_projected\_links}: all entries of the ten tables (mean field, linear, quadratic and mixed terms) of \texttt{fill\_projected()} agree with \texttt{fill\_direct()} to $10^{-13}$ of the largest one, for closed and open shells with $N=Z$ and $N\neq Z$, single correlations, and selections of $n,l$. The output files of $^{40}$Ca and $^{48}$Ca are identical in all printed digits. The norm, $r^2$ and kinetic energy sums agree with the direct ones to $10^{-15}$ (\texttt{test\_projected\_operators}). The Wigner distribution has an additional angular dependence and still uses the term by term sum.

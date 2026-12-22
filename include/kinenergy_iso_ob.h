@@ -212,6 +212,10 @@ protected:
     double exp_t;
     /// dimensionless exponent \f$ b_s/\nu \f$ of the spin-isospin correlation function
     double exp_s;
+
+protected:
+    /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
+    virtual bool projects_on_J() const override { return true; }
 };
 
 #endif // KINENERGY_ISO_OB_H
