@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #101 (#103 in progress; #102 is the docs PR of the regeneration run). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #102 (#103 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -11,8 +11,9 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- (Started with #100: `tools/regenerate/regenerate.py` runs norm, kinetic energy, radii and obmd for 35 nuclei, then Wigner for 12C, 40Ca, 48Ca; the owner decides what to keep.) - Large regeneration run (Wigner, rms, kinetic energy, obmd for many nuclei): the owner will request it with the nucleus list and settings (central type, a/b, qmax, correlation set, `layout`). 208Pb takes minutes per quantity.
-- Output from before the fixes is slightly off (README section 8): Wigner files of N != Z nuclei before #66 (np.p / np.n split), rms for N != Z before #67. Regenerate 9Be, 27Al, 48Ca, 56Fe into a scratch dir for the owner to swap into `~/Calculations/Momdistr/results` (never write there directly).
+- Regeneration run of 2026-12-21/22 (`tools/regenerate/regenerate.py`, hard-core, all correlations, a = 45, b = 25, 4 threads, output in `~/Calculations/Momdistr/regen_tree/`, tree layout; results, timings and the comparison with the old reference files in README section 8): **33 of 35 nuclei done** (norms, radii, kinetic energy, obmd; obwd for 12C, 40Ca, 48Ca). **Still to do (owner will schedule): 202Hg (killed by the memory watchdog a few minutes before the end, after 3 h 17 min) and 208Pb (stopped by the owner after 37 min of obmd; setup, radius and kinetic energy are saved)**: `regenerate.py --only Hg202,Pb208` after a `make install` of the ordered-output code (#101); each needs about 3.2 h and about 8 GB (peak RSS of 196Pt-202Hg 8.1-8.2 GB), 208Pb probably more. The files of the run are unsorted in k (thread order; sort them or rerun). The owner decides which results to keep / swap into `~/Calculations/Momdistr/results`.
+- Memory of the heavy `obmd` runs (A > 190: 8 GB peak, grows during the run): see item E below.
+- Output from before the fixes (README section 8) is off in the cases listed there; the regeneration above covers 9Be, 27Al, 48Ca, 56Fe, so the old N != Z files can be replaced by those.
 - Refit of the correlation/HO parameters with `fitcode` (integer vs floating-point N/Z, see B): the owner will schedule it; it needs a long run (hours, ~1.3 GB per run, run with enough free memory: the scratch runs were probably OOM-killed) and regenerates the stored sets in `rms_calc` and the rms references.
 - Make `layout=tree` the default once existing results are migrated.
 - Retire the legacy code (`mainop.cpp`, `mainwswf.cpp`, non-iso operator classes, `density_ob3`, `rms_ob`, `kinenergy_ob`) and the Woods-Saxon side branch: ask first; some tests still use the legacy classes as cross-checks.
@@ -129,6 +130,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #99 | ROADMAP: results of the scratch `fitcode` runs (integer-division vs floating-point N/Z): integer form reproduces the stored `hardfitcorr`, floating-point form shifts a by -0.09 and b by -0.15; refit decision pending |
 | #100 | batch regeneration: `radius` driver (norms + rms radii of any nucleus, `test_radius_driver`), `lca_all` (nucleus and norm built once, then radius / kinenergy / obmd / obwd, `[timing]` lines; calculations moved to `driver_steps`, single drivers unchanged: output identical), `tools/regenerate/regenerate.py` (35 nuclei, tree layout, timing log, resumable, memory watchdog), `test_lca_all` |
 | #101 | ordered output: `obmd` / `obwd` writers (`density_iso_ob3`, `wigner_iso_ob3`, legacy `density_ob3`) buffer the row of every k (k, r) and write them in order after the OpenMP loop (no `*_sorted` post-processing script needed); the integrals in the footer are summed in the same order (independent of the thread schedule); numbers and row text unchanged; `test_lca_all` checks the order (mutation-checked against the old library) |
+| #102 | docs: results of the 2026-12 regeneration run (33 nuclei) in README section 8: comparison with the old reference files (norms and radii equal, obmd/obwd up to 1e-3 ... 5e-3 except the N != Z np_p / np_n splits fixed by #21-#23 and #66), wall times and memory; section 8 corrected (the N != Z np and proton / neutron obmd files are affected by #21-#23); ROADMAP regeneration items |
 | #103 | memory of `obmd` / `obwd`: the integrand tables (`add`) in one sharded container (`include/sharded_key_map.h`, mutex per shard) instead of one per thread (3.4x the entries at 4 threads), the merge moves entries and frees the shards (`include/memory_util.h`, `malloc_trim`); `FlatKeyMap` gets move insertion; 48Ca peak 205 -> 124 MB, about +7% time; output identical (rel. 1e-20 at the printed digits); tests: `test_integrand_add` (add after get), `test_flat_key_map` (move) |
 
 ### Detail log (findings from the tests and reviews)
