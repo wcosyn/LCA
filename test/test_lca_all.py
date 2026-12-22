@@ -6,7 +6,7 @@ Usage: test_lca_all.py <lca_all> <radius> <kinenergy> <obmd> <obwd> <regenerate.
    every step and the total, and honours steps=;
  - a wrong step is rejected with exit status 2;
  - the nucleus list of the script is consistent (A and Z agree with the name, no duplicates, ascending A plan, the requested nuclei are in)
-   and a dry run lists one lca_all process per nucleus, with obwd only for the Wigner nuclei (in the same process).
+   and a dry run lists one lca_all process per nucleus, with obwd for all nuclei or those of --wigner (in the same process).
 """
 import glob
 import os
@@ -120,11 +120,16 @@ for n, A, Z in mod.NUCLEI:
 for n in ["He4", "Be8", "Be9", "C12", "O16", "Ne20", "Ar40", "Ca40", "Ca48", "Cr52", "Fe56", "Ni56", "Ni58", "Kr84", "Kr86", "Sn118", "Sn120",
           "Xe132", "Pt196", "Hg200", "Hg202", "Pb208", "Al27", "Au197", "Nd142", "W184"]:
     check(n in names, "nucleus missing from the script: " + n)
-check(set(mod.WIGNER) == {"C12", "Ca40", "Ca48"}, "Wigner list")
 p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all), "--out", os.path.join(tmp, "plan")], stdout=subprocess.PIPE, universal_newlines=True)
 lines = [l for l in p.stdout.splitlines() if " lca_all " in l and "steps=" in l]
 check(p.returncode == 0 and len(lines) == len(names), "dry run: %d processes" % len(lines))
-check(all(("obwd" in l) == (l.split()[0] in mod.WIGNER) for l in lines), "obwd only for the Wigner nuclei, in the same process")
+check(all("obwd" in l for l in lines), "obwd for all nuclei, in the same process")
+def wigner_nuclei(*extra):
+    p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all), "--out", os.path.join(tmp, "plan")] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    return p.returncode, {l.split()[0] for l in p.stdout.splitlines() if " lca_all " in l and "obwd" in l}
+check(wigner_nuclei("--wigner", "C12,Ca40") == (0, {"C12", "Ca40"}), "--wigner list")
+check(wigner_nuclei("--no-wigner") == (0, set()), "--no-wigner")
+check(wigner_nuclei("--wigner", "C99")[0] != 0, "unknown nucleus in --wigner rejected")
 As = [int(l.split()[2]) for l in lines]
 check(As == sorted(As), "ascending A")
 check(all(" hardcore " in l for l in lines), "hard core is the default")

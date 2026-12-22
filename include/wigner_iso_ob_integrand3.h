@@ -42,7 +42,7 @@ public:
      * 
      * Integrals itself are not calculated yet, happens later.  
      * Method is called in all the wigner_iso_ob3::get_me_xxx methods.
-     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the first get().
+     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the sparse matrix by the first get().
      * Do not call add() concurrently with get().
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
      * @param lA parameter of the integral, lp in master formula (56) of LCA manual
@@ -150,28 +150,12 @@ private:
         density_ob_integrand_cf* doic; ///< object that holds value of a chi integral Eq(55) LCA manual
     };
 
-    /**
-     * @struct doi3_struct
-     * \brief Structure which contains all information of an integral.
-     */
-    struct doi3_struct {
-        int n1; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int l1; ///< parameter of the integral, lp in master formula (56) of LCA manual
-        int k1; ///< parameter of the integral, k in master formula (56) of LCA manual
-        int n2; ///< parameter of the integral, n' in master formula (56) of LCA manual
-        int l2; ///< parameter of the integral, l'q in master formula (56) of LCA manual
-        int k2; ///< parameter of the integral, k' in master formula (56) of LCA manual
-        int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
-        int q; ///< parameter of the integral, q in master formula (56) of LCA manual
-        std::vector< std::vector<IsoMatrixElement> > pow_values; ///< integral values for different powers of P/sqrt(nu)
-    };
-
-    /// Key of an integral: nA, lA, la, nB, lB, l, k, q (each < 64) packed in 6 bits each
+    /// Key of a strength: nA, lA, la, nB, lB, l, k, q, power of P on the A side, power on the B side (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
-    /// Containers of the integrals
-    typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
+    /// Container of the strengths while they are accumulated
+    typedef lca::FlatKeyMap< IsoMatrixElement > StrengthMap;
 
-    /// One radial integral (see radial_fixed()); several integrals of the map share it
+    /// One radial integral (see radial_fixed()); several strengths share it
     struct Radial {
         int n; ///< radial quantum number of the chi integral
         int l; ///< angular momentum of the chi integral
@@ -196,13 +180,13 @@ private:
     std::vector<Entry> entries; ///< all non-zero strengths, ordered by left integral (filled by merge())
     std::vector<size_t> row_start; ///< the strengths of left integral i are entries[row_start[i]] ... entries[row_start[i+1]-1]
 
-    /// Move the shards into mapintegrals and build the lists for get() (idempotent, thread safe)
+    /// The strengths of entries with their keys (the inverse of what merge() does with them)
+    std::vector<StrengthMap::Entry> keyed_strengths() const;
+    /// Move the shards into the sparse matrix for get() (idempotent, thread safe)
     void merge();
 
-    ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k.q
-    IntegralMap mapintegrals;
-    /// The integrals that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
-    lca::ShardedKeyMap< doi3_struct > shards;
+    /// The strengths that add() accumulates into (one container for all threads, a mutex per shard, only the non-zero ones); emptied by merge()
+    lca::ShardedKeyMap< IsoMatrixElement > shards;
     /// false while the shards hold data not yet merged
     std::atomic<bool> merged;
     /// protects merge()

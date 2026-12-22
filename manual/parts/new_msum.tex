@@ -127,9 +127,9 @@ $W(r,p)$ is integrated over the directions of $\vec{r}$ and $\vec{p}$. Its stren
 
 For every $(p,r)$ the radial integral of a term is a product of one integral with the quantum numbers of $B$ and one with those of $A$, so
 \begin{equation}
-W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=(n_B,l_B,l_a,k,q,i),\quad \beta=(n_A,l_A,l,k,q,j),
+W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=(n_B,l_B,l,k,q,i),\quad \beta=(n_A,l_A,l_a,k,q,j),
 \end{equation}
-with $i,j$ the powers of the c.m.\ momentum. The sparse matrix $V$ does not depend on $p$ and $r$ and is built once (\texttt{wigner\_iso\_ob\_integrand3::merge()}); every different $L_\alpha$, $R_\beta$ is computed once per $(p,r)$.
+with $i$ and $j$ the powers of the c.m.\ momentum from the expansion of the c.m.\ functions of $A$ and $B$ (the relative function of $B$ and the c.m.\ function of $A$ are in the same integral). Only the strengths that occur are stored. The sparse matrix $V$ does not depend on $p$ and $r$ and is built once (\texttt{wigner\_iso\_ob\_integrand3::merge()}); every different $L_\alpha$, $R_\beta$ is computed once per $(p,r)$.
 
 \subsection{What is checked}
 \texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:

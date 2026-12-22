@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #109 (#110 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #110 (#111 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -38,7 +38,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
-- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Open: the memory of the heaviest nuclei (208Pb over 9.4 GB, not finished; not yet profiled, first suspects are the dense power tables that `wigner_iso_ob_integrand3` keeps next to the sparse matrix, and the per-thread radial caches). Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
+- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
 
 - Memory of the heavy `obmd` runs (8.1-8.2 GB for A > 190, 4 threads): the peak is the integrand tables built in the initialisation phase. #103: one sharded container instead of one per thread (-40% on 48Ca, 3.4x fewer entries at 4 threads) and moves in the merge. Further ideas, not done: store the `pow_values` sparse / in float for the many tiny entries; free the `get_grid` tables of the `cf` objects earlier (the k loop adds ~100 MB per thread for 84Kr); fewer threads (4 instead of 8) already costs less memory. #104: no longer pressing, 200Hg peaks at 3.6 GB.
 
@@ -142,6 +142,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #108 | Norm, radii and kinetic energy with the sums over the projections done first (`sum_projected`): 84Kr radii 1.8 -> 0.07 s, kinetic energy 9.9 -> 0.3 s; `test_projected_operators` |
 | #109 | Pair setup from the shell pairs (coupled two-nucleon states, `lca::shell_pairs`): 208Pb 7 min -> 0.03 s, no dropped coefficients, strengths can be split by shell pair; `results/norms*.dat` updated for A >= 63 (<= 1e-3); `test_shell_pair_setup`; no test is labelled `slow` any more |
 | #110 | `obwd` with the sums over the projections done first (`lca::project_strengths`, shared with `obmd`, one angular table per multipole q) and the (k, r) grid evaluated as a sparse bilinear form of the different radial integrals: 40Ca 5 -> 1.3 s, 48Ca 83 -> 5 s, 108Ag 43 s (4 threads); `test_projected_links` covers the ten Wigner tables; manual subsection "Wigner distribution" |
+| #111 | memory of `obwd` for heavy nuclei: only the strengths that occur are stored (power indices in the key, no dense power tables), angular tables per (LA, LB) group: 108Ag 2.2 -> 0.5 GB, 208Pb 4.0 GB and 5 min; `regenerate.py` makes Wigner distributions for all nuclei (`--wigner`), watchdog every second |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
