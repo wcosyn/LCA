@@ -57,10 +57,9 @@ class Runner:
         return p.stdout
 
     @staticmethod
-    def _options(a, b, qmax, correlations, layout=None):
+    def _options(a, b, qmax, correlations, layout="tree"):
         opts = []
-        if layout is not None:
-            opts.append("layout=%s" % layout)
+        opts.append("layout=%s" % layout)
         if a is not None:
             opts.append("a=%r" % float(a))
         if b is not None:
@@ -71,11 +70,11 @@ class Runner:
             opts.append("correlations=%s" % (correlations if isinstance(correlations, str) else ",".join(correlations)))
         return opts
 
-    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout=None):
+    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout="tree"):
         """Run ``obmd A Z name all iso <central> <outdir> [options]`` and return {channel: Distribution}.
 
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
-        (a=45, b=25, qmax=10, all correlations). ``layout="tree"`` writes the one-directory-per-run layout (see include/output_layout.h)."""
+        (a=45, b=25, qmax=10, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
         self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout))
@@ -83,7 +82,7 @@ class Runner:
             outdir = lio.find_run(outdir, name)
         return lio.load_channels(outdir, "dens", name)
 
-    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout=None):
+    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree"):
         """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}."""
         outdir = os.path.join(self.workdir, "out", "obwd_%s_%s" % (name, central))
         os.makedirs(outdir, exist_ok=True)
@@ -109,7 +108,7 @@ class Runner:
         self._run("rms_calc", [nuclei, "variants=" + variants])
         return lio.read_rms(os.path.join(self.bindir, "rms4.txt"))
 
-    def kinenergy(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, outdir=None, layout=None):
+    def kinenergy(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, outdir=None, layout="tree"):
         """Run ``kinenergy A Z name <central> <outdir> [options]`` and return a ``KinEnergy`` (kinetic energy per nucleon in MeV per
         isospin channel: ``kin["all"]["T_LCA"]``). There is no ``qmax`` (the momentum integral is analytic)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "kinenergy_%s_%s" % (name, central)))

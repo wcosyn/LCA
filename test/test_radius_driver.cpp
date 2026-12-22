@@ -83,7 +83,7 @@ int main() {
     for (const Case& c : cases) {
         const std::string out = dir + "/out";
         std::ostringstream cmd;
-        cmd << RADIUS_EXE << " " << c.A << " " << c.Z << " " << c.name << " hardcore " << out << " layout=tree > /dev/null 2>&1";
+        cmd << RADIUS_EXE << " " << c.A << " " << c.Z << " " << c.name << " hardcore " << out << " > /dev/null 2>&1";
         CHECK(system(cmd.str().c_str()) == 0);
         const std::string file = out + "/" + c.name + "/hardcore_all_a45_b25_q10/radius.dat";
         CHECK(exists(file));
@@ -111,7 +111,7 @@ int main() {
     // legacy layout: file name in the output directory
     {
         std::ostringstream cmd;
-        cmd << RADIUS_EXE << " 4 2 He4 hardcore " << dir << "/out > /dev/null 2>&1";
+        cmd << RADIUS_EXE << " 4 2 He4 hardcore " << dir << "/out layout=legacy > /dev/null 2>&1";
         CHECK(system(cmd.str().c_str()) == 0);
         CHECK(exists(dir + "/out/radius.He4.hardcore_all_a45_b25_q10.dat"));
     }

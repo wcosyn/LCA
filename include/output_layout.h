@@ -4,10 +4,10 @@
  * @file output_layout.h
  * @brief File names of the drivers' output.
  *
- * Legacy layout (default, what all older results use): everything in the output directory, the settings encoded in the file
+ * Legacy layout (`layout=legacy`, the default until #124, what all older results use): everything in the output directory, the settings encoded in the file
  * name (`dens_iso_ob5.hard1.nu0.3412.00.111.He4.-1-1-1-1`, `wigner_iso_ob2....`), see density_iso_ob3::write.
  *
- * Tree layout (`layout=tree`): one directory per run, named by the settings, and readable file names for the channels
+ * Tree layout (`layout=tree`, default): one directory per run, named by the settings, and readable file names for the channels
  * @code
  * <outdir>/<name>/<tag>/obmd.<channel>.dat        e.g. He4/hardcore_all_a45_b25_q10/obmd.np_p.dat
  * <outdir>/<name>/<tag>/obwd.<channel>.dat

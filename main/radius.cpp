@@ -26,10 +26,10 @@
  */
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "radius A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
+    const std::string usage = "radius A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
         "       norms and rms radii of one nucleus (any A, Z): mean-field, correlated and total norm and the IPM and LCA3 radii of the all-nucleon, proton and neutron sums\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; qmax is not used;\n"
-        "        legacy layout writes <outputdir>/radius.<name>.<settings>.dat, tree layout <outputdir>/<name>/<settings>/radius.dat)";
+        "        writes <outputdir>/<name>/<settings>/radius.dat; layout=legacy: <outputdir>/radius.<name>.<settings>.dat)";
     driver::NucleusSpec spec;
     std::string outputdir;
     cli::RunOptions run;

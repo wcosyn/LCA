@@ -65,7 +65,7 @@ int main() {
     for (int in = 0; in < 2; in++) {
         const int A = nuclei[in][0], Z = nuclei[in][1], N = A - Z;
         const std::string name = names[in];
-        const std::string cmd = std::string(KINENERGY_EXE) + " " + std::to_string(A) + " " + std::to_string(Z) + " " + name + " hardcore " + dir + " > /dev/null 2>&1";
+        const std::string cmd = std::string(KINENERGY_EXE) + " " + std::to_string(A) + " " + std::to_string(Z) + " " + name + " hardcore " + dir + " layout=legacy > /dev/null 2>&1";
         CHECK(std::system(cmd.c_str()) == 0);
         const std::string tag = "hardcore_all_a45_b25_q10";
         bool prov = false;
@@ -105,16 +105,16 @@ int main() {
         }
     }
 
-    // tree layout, restricted correlation set: file in <outdir>/<name>/<tag>/kinenergy.dat, provenance json next to it
+    // default (tree) layout, restricted correlation set: file in <outdir>/<name>/<tag>/kinenergy.dat, provenance json next to it
     {
-        const std::string cmd = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " correlations=central layout=tree > /dev/null 2>&1";
+        const std::string cmd = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " correlations=central > /dev/null 2>&1";
         CHECK(std::system(cmd.c_str()) == 0);
         bool prov = false;
         std::map<std::string, Row> c = read_table(dir + "/He4/vmc_c_a45_b25_q10/kinenergy.dat", &prov);
         CHECK(prov && c.size() == 7);
         // central only has less correlated kinetic energy than all correlations
         std::map<std::string, Row> a;
-        const std::string cmd2 = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " > /dev/null 2>&1";
+        const std::string cmd2 = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " layout=legacy > /dev/null 2>&1";
         CHECK(std::system(cmd2.c_str()) == 0);
         a = read_table(dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat", nullptr);
         CHECK(a["all"].corr != c["all"].corr);
@@ -123,11 +123,11 @@ int main() {
     }
     // central=vmc as a key (anywhere on the line, also --central=) instead of the positional argument: the same table
     {
-        const std::string pos = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " > /dev/null 2>&1";
+        const std::string pos = std::string(KINENERGY_EXE) + " 4 2 He4 vmc " + dir + " layout=legacy > /dev/null 2>&1";
         CHECK(std::system(pos.c_str()) == 0);
         std::map<std::string, Row> a = read_table(dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat", nullptr);
         CHECK(std::system(("rm -f " + dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat").c_str()) == 0);
-        const std::string key = std::string(KINENERGY_EXE) + " 4 2 He4 " + dir + " central=vmc > /dev/null 2>&1";
+        const std::string key = std::string(KINENERGY_EXE) + " 4 2 He4 " + dir + " central=vmc layout=legacy > /dev/null 2>&1";
         CHECK(std::system(key.c_str()) == 0);
         std::map<std::string, Row> k1 = read_table(dir + "/kinenergy_iso.He4.vmc_all_a45_b25_q10.dat", nullptr); // exists again: the key form wrote it
         CHECK(a.size() == 7 && k1.size() == 7);

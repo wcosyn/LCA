@@ -44,15 +44,15 @@ locations are recorded in the provenance header. Every driver checks its argumen
 
 **Console output:** the library is quiet by default except for short result summaries. `-v` / `--verbose` (anywhere on the command line) also prints the internal progress messages, `-q` / `--quiet` suppresses all library messages; `LCA_VERBOSE=0|1|2` sets the default (a flag wins). Errors and warnings (stderr) and the drivers' own result tables are not affected. In library code use `lca::logger::info()` (summaries) and `lca::logger::debug()` (progress / internal state) from `include/log.h` instead of `std::cout`.
 
-The optional `key=value` parameters can also be written `--key=value` (`--a=40 --layout=tree`). In `obmd`, `obwd`, `kinenergy`, `radius` and `lca_all` the central correlation may be given as `central=hardcore|vmc` (or `--central=vmc`) anywhere on the line instead of the positional argument, which must then be left out: `kinenergy 4 2 He4 out central=vmc`.
+The optional `key=value` parameters can also be written `--key=value` (`--a=40 --layout=legacy`). In `obmd`, `obwd`, `kinenergy`, `radius` and `lca_all` the central correlation may be given as `central=hardcore|vmc` (or `--central=vmc`) anywhere on the line instead of the positional argument, which must then be left out: `kinenergy 4 2 He4 out central=vmc`.
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
-| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=legacy\|tree]` | 7 files `wigner_iso_ob2.*` in the cwd |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=tree\|legacy]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
-| `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: legacy `<outputdir>/kinenergy_iso.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/kinenergy.dat`) with the `# provenance:` header, plus `kinenergy.<name>.<tag>.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
-| `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): legacy `<outputdir>/radius.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/radius.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
+| `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
+| `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
 | `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=...] [layout=...] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=all\|pp\|nn\|np] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | relative two-nucleon momentum distribution, `dens_rel.*` in the cwd: mean-field, two-body and three-body part; prints the norm and the integral of each part, which should agree. `nA` ... `lB` select the correlated pairs, `S`, `T` the pairs whose momentum is measured |
 | `tbmd_td` | `tbmd_td A Z name [pairs=all\|pp\|nn\|np]` | the same as a function of the relative momentum k and the pair momentum P, `dens_td.*` in the cwd; mean-field and two-body part only |
@@ -83,11 +83,7 @@ Cost: light nuclei (4He, 12C, 16O) take seconds; beyond A ~ 20 the sums over pai
 
 ### Output files
 
-`dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
-`11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
-type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). This is the default (`layout=legacy`), kept so that existing scripts and results stay valid. It has the drawbacks that `a`, `b` and `qmax` are not in the name (runs differing only in those overwrite each other) and that the channel is a digit code.
-
-**Tree layout** (`layout=tree`, `obmd` iso mode and `obwd`): one directory per run, named by the settings, readable channel names, same file content:
+One directory per run, named by the settings (`layout=tree`, the default since #124):
 
 ```
 <outputdir>/<name>/<tag>/obmd.<channel>.dat       (obwd: ./<name>/<tag>/obwd.<channel>.dat)
@@ -95,6 +91,11 @@ type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). This is the 
 ```
 
 with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q10`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
+
+**Legacy layout** (`layout=legacy`, for scripts that expect the old names; same file content): `dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
+`11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
+type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). These are the names of all older results. Drawbacks: `a`, `b` and `qmax` are not in the name (runs differing only in those overwrite each other) and that the channel is a digit code.
+
 Each file starts with `#` comment lines: timestamp, **provenance** (full command line, resolved parameters, git
 commit / branch / clean-or-dirty of the compiled code, build, host, threads), the correlation operators, and the norms
 `# norm(s) = pp nn np_p np_n p n total`. The data rows are written in the order of `k` (for `obwd` of `k`, then `r`); the threads
@@ -106,7 +107,7 @@ thread-completion order). Then columns:
 - `obwd`: `k`, `r [fm]`, then the same columns. Here `mf` is the **un-normalised** mean field and
   `total = mf/norm + corr` with the channel norm from the header; int d^3r W(k, r) = n(k) (x 4 pi).
 
-`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `<outputdir>/obmd.<name>.<tag>.provenance.json` (tree layout: `obmd.provenance.json` in the run directory) (`obwd`: `obwd.<name>.<tag>.provenance.json` in the cwd; `<tag>` is e.g. `hardcore_all_a45_b25_q10`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
+`normob_iso` and `rms_calc` write tables without comment lines and put the provenance in `<table>.provenance` and, machine-readable, `<table>.provenance.json` (Python: `lca.read_provenance_json`). The provenance also covers the radial-integral settings (fixed Gauss-Legendre rule of the correlation-function integrals and `gsl qag` tolerances of the radial integrals, `include/integration_params.h`), and for a build from a dirty tree the SHA1 of the uncommitted diff and the changed files. `pairs` tables (`Pairs.*`), legacy `obmd` modes and `rms_iso` (stdout) carry the header too. `obmd` (iso mode) and `obwd` also write one `obmd.provenance.json` (`obwd.provenance.json`) in the run directory (legacy layout: `obmd.<name>.<tag>.provenance.json` in the output directory; `<tag>` is e.g. `hardcore_all_a45_b25_q10`, correlations `all` or the letters c/t/s, so runs with different settings do not overwrite each other) per run, next to the files that carry the `# provenance:` header. Every driver prints its code version with `--version`.
 Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-1) + (-11).n`, `00 = 00.p + 00.n`.
 
 ### Batch runs: `tools/regenerate/regenerate.py`
@@ -231,7 +232,10 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 ### Regeneration of 2026-12-22 (35 nuclei, hard-core and VMC central correlation, a = 45, b = 25)
 
 `tools/regenerate/regenerate.py` recomputed norms, radii, kinetic energy, `obmd` and `obwd` of 35 nuclei (4He to 208Pb) with all correlations, for both central
-correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository.
+correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository, in `~/Calculations/Momdistr/regen_tree`.
+
+**These files are the reference results** (since #124; `regenerate.py --force` refuses to overwrite them). The older files in `~/Calculations/Momdistr/results` are kept as an archive only: do not use them for
+comparisons or plots without checking the table above. The test references for 12C (`obmd`) and 4He (`obwd`) are copies (of a subset) of the new files.
 
 Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values to 5e-10 fm for every nucleus; the r integral of the Wigner distribution (all
 nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the files of the night before

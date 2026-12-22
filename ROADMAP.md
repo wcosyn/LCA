@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #122 (#123 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #123 (#124 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -11,9 +11,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- Regenerated results: 35 nuclei, hard-core and VMC, all quantities including `obwd` for every nucleus, complete with commit `abb9179` (2026-12-22, `~/Calculations/Momdistr/regen_tree/`; timings, checks and comparison in README section 8). **The owner decides which regenerated files replace the old reference files.**
-- Once that is decided: replace the old N != Z reference files (9Be, 27Al, 48Ca, 56Fe are off, README section 8) by the regenerated ones.
-- Make `layout=tree` the default once existing results are migrated.
+- (settled, for information) Reference results: 35 nuclei, hard-core and VMC, all quantities including `obwd` for every nucleus, complete with commit `abb9179` (2026-12-22, `~/Calculations/Momdistr/regen_tree/`; timings, checks and comparison in README section 8). Owner's decision: all regenerated files are the reference now, the old files stay as an archive.
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
@@ -153,6 +151,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #121 | shape of `density_rel` and `density_td` checked against an independent calculation for closed LS shells (4He, 16O; `test_tbmd_shape`), sqrt(2) comment in `density_td` settled; documented that the correlation-function fits are functions of abs(r1 - r2)/sqrt(2); no results change |
 | #122 | refit of the oscillator parameters (`fitcode` rewritten: any of the six sets on the command line, a minute per LCA set, errors and residuals printed, test); 108Ag charge radius corrected (4.5638 fm, digits were interchanged), N/Z no longer truncated to an integer; new fitted sets in `rms_calc` (hbar omega +0.1 to +0.5%, radii <= 0.009 fm), old ones in README section 8; the default a = 45, b = 25 and all other results unchanged |
 | #123 | manual section on the two-body momentum distributions of closed-shell nuclei: closed form of the mean field (4He, 16O, 40Ca), two-body part as a finite sum of Kummer functions, three-body part of 4He as one integral; `manual/checks/twobody_checks.py`; `test_tbmd_shape` also compares the closed forms, new case Ca40 |
+| #124 | `layout=tree` is the default of the drivers and of the Python runner (`layout=legacy` for the old names); the regenerated results of 2026-12-22 are the reference (test references of 12C `obmd` and 4He `obwd` taken from them, `regenerate.py --force` refuses to overwrite them), the old files are an archive; Python: `meta["nu"]` also for tree files |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

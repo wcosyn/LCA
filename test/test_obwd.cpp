@@ -2,9 +2,8 @@
 // (hard-core central + tensor + spin-isospin correlations, hbar*omega = 45 A^-1/3 - 25 A^-2/3, qmax = 10).
 //
 //   test_obwd He4 (~15 s with 8 threads):
-//     - all 7 output files agree with a subsample (every 3rd k and r) of the 2018 reference results
-//       wigner_iso_ob2.*.He4 in ~/Calculations/Momdistr/results (the current code reproduces them
-//       bit-identically in the printed digits),
+//     - all 7 output files agree with a subsample (every 3rd k and r) of the reference results of 2026-12-22
+//       (test/reference/obwd_He4, from He4/hardcore_all_a45_b25_q10/obwd.*.dat),
 //     - symmetric 4He: pp = nn and np.p = np.n,
 //     - the r-integral of W is the momentum distribution: int 4 pi r^2 W(k,r) dr = 4 pi n(k) for the
 //       correlated and total columns (n(k) from the obmd regression pin test/reference/obmd_He4_00.txt),

@@ -73,9 +73,9 @@ int main() {
     // layout
     CHECK(parse_layout("tree") == Layout::Tree && parse_layout("legacy") == Layout::Legacy && throws([] { parse_layout("flat"); }));
     {
-        char* argv[] = {(char*)"x", (char*)"layout=tree"};
+        char* argv[] = {(char*)"x", (char*)"layout=legacy"};
         cli::RunOptions r = cli::parse_run_options(argv, 1, 2);
-        CHECK(r.layout == Layout::Tree && Settings().layout == Layout::Legacy);
+        CHECK(r.layout == Layout::Legacy && Settings().layout == Layout::Tree);
         CHECK(throws([] { char* v[] = {(char*)"x", (char*)"layout=x"}; cli::parse_run_options(v, 1, 2); }));
     }
     { // file names of the tree layout
