@@ -4,6 +4,8 @@ bin
 lib
 doc
 manual
+python/lca/_core*.so
+**/__pycache__
 claude_initial.txt
 # results are written at run time, but the two tracked norm tables are test references
 results/*

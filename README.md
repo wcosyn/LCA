@@ -18,7 +18,7 @@ Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgs
 
 ```
 mkdir -p build results && cd build
-cmake ..            # -DCMAKE_BUILD_TYPE=Release|Debug|Profile  -DNMD_NATIVE=OFF (portable binaries)  -DSTATIC_BUILD=yes  -DNMD_SANITIZE=address,undefined (sanitizer build, see CLAUDE.md)
+cmake ..            # -DCMAKE_BUILD_TYPE=Release|Debug|Profile  -DNMD_NATIVE=OFF (portable binaries)  -DSTATIC_BUILD=yes  -DNMD_SANITIZE=address,undefined (sanitizer build, see CLAUDE.md)  -DNMD_PYTHON=ON (Python module, section 4)
 make -j
 make install        # copies the executables to bin/ and libnmd.so to lib/ (the executables find it via rpath)
 ctest               # test suite, see section 5 (needs `make install` first)
@@ -122,7 +122,7 @@ main/           drivers
 test/           ctest suite + test/reference/ data
 data/mosh/      shipped Moshinsky brackets (read only; new ones go to the cache dir)
 manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: checks of the angular sums and radial formulas)
-python/lca/     Python readers and sandbox runner for the drivers
+python/         `lca/`: Python package (calculations in Python, runner for the drivers, readers); `src/core.cpp`: its compiled part
 tools/profile/  self-sampling profiler
 docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
 attic/          unbuilt legacy code kept for reference (`density_angle`)
@@ -137,8 +137,42 @@ correlated parts; correlation functions are in `correlation_functions.h`.
 
 ## 4. Python
 
-`python/lca` is a thin wrapper (numpy only, no compiled code): it runs the drivers in a sandbox and reads their output
-(with the provenance header) into numpy arrays. Use it from the repository after `make install`:
+The package `python/lca` has two ways to get results, both as numpy arrays in the same classes:
+
+- `lca.Nucleus` calculates in the Python process, without files. It needs the compiled module.
+- `lca.Runner` runs the drivers in a sandbox and reads their output files with the provenance header (numpy only).
+
+### Calculating in Python
+
+The module is built with the option `NMD_PYTHON`; it needs the Python headers and pybind11 (Debian/Ubuntu: `python3-dev pybind11-dev`, or `pip install pybind11`):
+
+```
+cd build && cmake -DNMD_PYTHON=ON .. && make -j && make install     # another Python: -DPython3_EXECUTABLE=/path/to/python3
+```
+
+```python
+import sys; sys.path.insert(0, "python")          # or: pip install ./python (after make install; keep the repository, the library and data stay there)
+import lca
+
+c12 = lca.Nucleus(12, 6, "C12", threads=4)          # the pair data are kept: further calculations with this nucleus are faster
+c12.radius()                                        # {"all", "p", "n"} -> {"IPM": 2.458, "LCA3": 2.342} (fm)
+c12.kinenergy()["all"]["T_LCA"]                     # 31.5 (MeV per nucleon)
+c12.norms()["total"]["total"]                       # 1.4349
+mom = c12.obmd()                                    # {channel: Distribution}, on the k grid of the driver
+wig = c12.obwd(central="vmc")                       # {channel: Wigner}
+
+for a in (40, 45, 50):                              # every method takes the settings of the drivers
+    print(a, c12.radius(a=a, b=25, central="vmc", correlations=["central", "tensor"])["all"]["LCA3"])
+```
+
+The numbers are those of the drivers `radius`, `kinenergy`, `obmd` and `obwd`, with full precision instead of the printed digits. Wrong values raise
+`ValueError`. In `norms()`, as in the file headers, `p` and `n` are parts of the norm per nucleon (p + n = total); the table `norms.dat` has them multiplied by A/Z and A/N.
+One calculation runs at a time (it uses `threads` OpenMP threads), other Python threads can continue. With `multiprocessing` use the start method `spawn` or `forkserver`.
+Large nuclei need as much memory as the drivers (section 8).
+
+### Running the drivers
+
+Use it from the repository after `make install`:
 
 ```python
 import sys; sys.path.insert(0, "python")          # or: pip install ./python
@@ -162,7 +196,7 @@ Existing output (also the reference files in `test/reference/`) is read with `lc
 `lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.read_rms(path)` (`Runner.rms_calc(n)` runs `rms_calc`), `lca.read_kinenergy(path)` (`Runner.kinenergy`), `lca.read_pairs(path)` (`Runner.pairs`; the `PairsPerShell.*` tables are not parsed), `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
 decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The root of the installation is taken from
 `LCA_ROOT` or from the location of the package. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
-`python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`); bindings to the C++ library itself are on the roadmap.
+`python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`). The tests of the compiled module are skipped if it is not built.
 
 ## 5. Docker, CI
 
@@ -175,7 +209,7 @@ docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 H
 
 The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves); the volume keeps the Moshinsky cache between runs (`LCA_CACHE_DIR` is set to it in the image).
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
-files unchanged, and builds the Docker image.
+files unchanged, and builds the Docker image. The image contains the Python package with the compiled module (`docker run --rm -it lca python3`, then `import lca`).
 
 ## 6. Tests
 

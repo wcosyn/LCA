@@ -79,6 +79,73 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
     write_files(fn, intmf, intcorr, nA, lA, nB, lB);
 }
 
+std::vector<double> density_iso_ob3::standard_k()
+{
+    std::vector<double> k( 50 );
+    for( size_t i= 0; i < k.size(); i++ ) {
+        k[i]= i*0.10;
+    }
+    return k;
+}
+
+lca::ObDistribution density_iso_ob3::compute( const std::vector<double>& momenta, int nA, int lA, int nB, int lB )
+{
+    lca::ObDistribution result( momenta );
+    /*
+     * The initialization phase sums over all pairs.
+     * For every pairs all the OBMD is calculated, but instead of
+     * calculating the integrals, the prefactor and other
+     * information is stored in the density_ob_integrand* objects.
+     * The sums over the angular momentum projections of the pairs are done first (fill_projected(), manual section "Sums over the
+     * projections"). fill_direct() is the term by term sum with the sum_me_.. functions of operator_virtual_iso_ob, which store their
+     * result in the void* params they receive; it gives the same tables and is kept as reference (test_projected_links).
+     */
+    lca::logger::debug() << "[Density_ob3] start initialization" << endl;
+    density_iso_ob_integrand3 icc(nu);
+    density_iso_ob_integrand3 itt(nu);
+    density_iso_ob_integrand3 iss(nu);
+    density_iso_ob_integrand3 ict(nu);
+    density_iso_ob_integrand3 ics(nu);
+    density_iso_ob_integrand3 ist(nu);
+    density_iso_ob_integrand3 i0(nu);
+    density_iso_ob_integrand3 ic(nu);
+    density_iso_ob_integrand3 it(nu);
+    density_iso_ob_integrand3 is(nu);
+    dens_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
+
+    fill_projected( dop );
+    lca::logger::debug() << "[Density_ob3] initialization done ... " << endl; lca::logger::debug().flush();
+
+    // All the to-be-calculated integrals and their prefactors are known: do the integrations for all momenta
+    const int nk = result.k.size();
+    #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
+    for( int ik= 0; ik < nk; ik++ ) {
+        const double k= result.k[ik];
+        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
+        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? min_central_fit_Hard : min_central_fit_VMC, nu );
+        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, tensor_fit, nu );
+        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, spinisospin_fit, nu );
+
+        // factor 1/(A-1) because a one-body operator is calculated as 2-body (operator_virtual_iso_ob::sum_me_coefs, which has it, is not
+        // used here); the other factors are the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) + the normalisation
+        // supplied with the object (denominator matrix element)
+        const IsoMatrixElement mf= i0.get( cf0, cf0 )/norm*(2./M_PI*sqrt(8)/(A-1));
+
+        IsoMatrixElement corr_c=  ic.get( cfc, cf0 ) + icc.get( cfc, cfc );
+        IsoMatrixElement corr_t=  it.get( cft, cf0 ) + itt.get( cft, cft );
+        IsoMatrixElement corr_s= is.get( cfs, cf0 )  + iss.get( cfs, cfs );
+        IsoMatrixElement corr_ct= ( ict.get( cfc, cft ));
+        IsoMatrixElement corr_cs= ( ics.get( cfc, cfs ));
+        IsoMatrixElement corr_st= ( ist.get( cfs, cft ));
+
+        const IsoMatrixElement corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(2./M_PI*sqrt(8));
+
+        result.store( ik, mf, corr, mf+corr, { corr_c/norm, corr_t/norm, corr_s/norm, corr_ct/norm, corr_cs/norm, corr_st/norm }, 2./M_PI*sqrt(8) );
+        lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+    }
+    return result;
+}
+
 void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& intmf, double& intcorr, int nA, int lA, int nB, int lB)
 {
     ofstream filepp; lca::open_out(filepp, fn[0]);
@@ -125,119 +192,34 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
         *(files[i]) << "   " << std::setw(10) << "te/si ";
         *(files[i]) << endl;
     }
-    std::vector<double> integral_vec(7,0.), integral_mf_vec(7,0.);
-    
-    std::vector<double> kinenergy_mf_vec(7,0.), kinenergy_co_vec(7,0.);
-
-
-    /*
-     * The initialization phase sums over all pairs.
-     * For every pairs all the OBMD is calculated, but instead of
-     * calculating the integrals, the prefactor and other
-     * information is stored in the density_ob_integrand* objects.
-     * The sums over the angular momentum projections of the pairs are done first (fill_projected(), manual section "Sums over the
-     * projections"). fill_direct() is the term by term sum with the sum_me_.. functions of operator_virtual_iso_ob, which store their
-     * result in the void* params they receive; it gives the same tables and is kept as reference (test_projected_links).
-     */
-    lca::logger::debug() << "[Density_ob3] start initialization" << endl;
-    density_iso_ob_integrand3 icc(nu);
-    density_iso_ob_integrand3 itt(nu);
-    density_iso_ob_integrand3 iss(nu);
-    density_iso_ob_integrand3 ict(nu);
-    density_iso_ob_integrand3 ics(nu);
-    density_iso_ob_integrand3 ist(nu);
-    density_iso_ob_integrand3 i0(nu);
-    density_iso_ob_integrand3 ic(nu);
-    density_iso_ob_integrand3 it(nu);
-    density_iso_ob_integrand3 is(nu);
-    dens_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
-
-    fill_projected( dop );
-    lca::logger::debug() << "[Density_ob3] initialization done ... " << endl; lca::logger::debug().flush();
-
-    /*
-     * All the to-be-calculated integrals and their prefactors are known
-     * So it is time to perform the integrations for all values "k" (or "p" )
-     * And write it out to file
-     */
-
-    double kstep= 0.10; //fm^-1
-    const int nk = 50;
-    // one text row and one set of integral contributions per (k, channel): written / summed in the order of k after the loop,
-    // so the files are sorted in k and the sums do not depend on the thread schedule
-    std::vector<std::array<std::ostringstream,7>> rows(nk);
-    std::vector<std::array<std::array<double,4>,7>> sums(nk);
-    #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
-    for( int int_k= 0; int_k< nk; int_k++ ) {
-//    cout << int_k << endl;
-        double k= int_k* kstep;
-        density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
-        density_ob_integrand_cf cfc = density_ob_integrand_cf( A, k, hard? min_central_fit_Hard : min_central_fit_VMC, nu );
-        density_ob_integrand_cf cft = density_ob_integrand_cf( A, k, tensor_fit, nu );
-        density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, spinisospin_fit, nu );
-
-        IsoMatrixElement mf, corr;
-
-        {
-            // factor 1/(A-1) because a one-body operator is calculated as 2-body
-            // this was taken care of in operator_virtual_iso_ob::sum_me_coefs but that result isn't used here!!
-            //rest of the factors is the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) 
-            // + the normalisation supplied with the object (denominator matrix element)            
-            mf= i0.get( cf0, cf0 )/norm*(2./M_PI*sqrt(8)/(A-1));  // we take info from the density_iso_ob_integrand3 objects
-        }
-
-        IsoMatrixElement corr_c=  ic.get( cfc, cf0 ) + icc.get( cfc, cfc );
-        IsoMatrixElement corr_t=  it.get( cft, cf0 ) + itt.get( cft, cft );
-        IsoMatrixElement corr_s= is.get( cfs, cf0 )  + iss.get( cfs, cfs );
-        IsoMatrixElement corr_ct= ( ict.get( cfc, cft ));
-        IsoMatrixElement corr_cs= ( ics.get( cfc, cfs ));
-        IsoMatrixElement corr_st= ( ist.get( cfs, cft ));
-
-        corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(2./M_PI*sqrt(8));
-
-        // the row of this k goes into a buffer, written in the order of k after the loop (the threads finish in any order)
-        {
-            for(int i=0;i<7;i++){
-                std::ostream& out = rows[int_k][i];
-                out << std::scientific << std::setprecision(3);
-                out << std::setw(10) << k;
-                out << "   " << std::setw(10) << mf.getValue(i);
-                out << "   " << std::setw(10) << corr.getValue(i);
-                out << "   " << std::setw(10) << (mf+ corr).getValue(i);
-                out << "   " << std::setw(10) << (corr_c/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << "   " << std::setw(10) << (corr_t/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << "   " << std::setw(10) << (corr_s/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << "   " << std::setw(10) << (corr_ct/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << "   " << std::setw(10) << (corr_cs/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << "   " << std::setw(10) << (corr_st/norm).getValue(i)*(2./M_PI*sqrt(8));
-                out << endl;
-                sums[int_k][i] = { kstep*k*k*(mf.getValue(i)), kstep*k*k*(corr.getValue(i)), kstep*k*k*k*k*(mf.getValue(i)), kstep*k*k*k*k*(corr.getValue(i)) }; //kinetic energy does not include mass denominator!!!
+    const lca::ObDistribution result = compute( standard_k(), nA, lA, nB, lB );
+    typedef lca::ObDistribution D;
+    const double kstep= result.k[1]; // the grid starts at 0
+    for( int i= 0; i < 7; i++ ) {
+        std::ostream& out = *(files[i]);
+        out << std::scientific << std::setprecision(3);
+        double integrals[2] = { 0., 0. }; // sums over the grid: mf, corr
+        for( size_t point= 0; point < result.k.size(); point++ ) {
+            const double k= result.k[point];
+            out << std::setw(10) << k;
+            for( int c= 0; c < D::COLUMNS; c++ ) {
+                out << "   " << std::setw(10) << result.values[i][c][point];
+            }
+            out << endl;
+            for( int c= D::MF; c <= D::CORR; c++ ) {
+                integrals[c]+= kstep*k*k*result.values[i][c][point];
             }
         }
-        if ( !(int_k%10) ) {
-            lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
-            //      cout << k << " done" << endl;
-        }
-    }
-    for(int int_k=0; int_k<nk; int_k++){
-        for(int i=0;i<7;i++){
-            *(files[i]) << rows[int_k][i].str();
-            integral_mf_vec[i]  += sums[int_k][i][0];
-            integral_vec[i]     += sums[int_k][i][1];
-            kinenergy_mf_vec[i] += sums[int_k][i][2];
-            kinenergy_co_vec[i] += sums[int_k][i][3];
-        }
-    }
-    for(int i=0;i<7;i++){
-        *(files[i]) << std::scientific << std::setprecision(3); // the formatting of the rows (kept for the integrals)
-        *(files[i]) << "# mf  integral is: " << integral_mf_vec[i] << endl;
-        *(files[i]) << "# cor integral is: " << integral_vec[i] << endl;
-        *(files[i]) << "# tot integral is: " << integral_vec[i]+ integral_mf_vec[i] << endl;
-        *(files[i]) << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
+        out << "# mf  integral is: " << integrals[D::MF] << endl;
+        out << "# cor integral is: " << integrals[D::CORR] << endl;
+        out << "# tot integral is: " << integrals[D::CORR]+ integrals[D::MF] << endl;
+        out << "# elapsed time is: " << std::fixed << difftime(time(0),now) << " s " << endl;
         lca::close_out(*files[i], fn[i]);
+        if( i == 6 ) {
+            intmf= integrals[D::MF];
+            intcorr= integrals[D::CORR];
+        }
     }
-    intmf= integral_mf_vec[6];
-    intcorr= integral_vec[6];
 }
 
 

@@ -26,7 +26,7 @@ int main(int argc,char* argv[]){
     driver::NucleusSpec spec;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 4, 8);
+        cli::check_argc(argc, 4, 9);
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
         run = cli::parse_run_options(argv, 5, argc); run.central = central;

@@ -14,11 +14,11 @@ jobs:
         with:
           fetch-depth: 0   # git describe for the provenance headers
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev python3 python3-numpy
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev python3 python3-numpy python3-dev pybind11-dev
       - name: Toolchain versions (recorded in the log)
         run: g++ --version | head -1 && cmake --version | head -1 && gsl-config --version
       - name: Configure
-        run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_WERROR=ON ..
+        run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_WERROR=ON -DNMD_PYTHON=ON ..
       - name: Build and install   # test binaries load lib/libnmd.so, so install is required before ctest
         run: cd build && make -j"$(nproc)" && make install
       - name: Test
@@ -56,3 +56,7 @@ jobs:
           set +e
           docker run --rm lca obmd 4 5 He4 all iso hardcore /tmp 2>&1 | tee out.txt
           grep -q "\[Error\] Z = 5" out.txt
+      - name: "Smoke test: Python module in the image"
+        run: |
+          docker run --rm lca python3 -c 'import lca; print(lca.Nucleus(4, 2, "He4").radius())' | tee radius.txt
+          grep -q "LCA3" radius.txt

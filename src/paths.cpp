@@ -19,14 +19,17 @@ static void make_dirs(const std::string& p) {
 }
 
 void setup() {
-    const std::string data = mosh_dir(), cache = cache_dir();
+    setup(mosh_dir(), cache_dir());
+    provenance::set("results directory", results_dir());
+}
+
+void setup(const std::string& data, const std::string& cache) {
     if (cache != data) {
         make_dirs(cache);
         RecMosh::setFallbackDir(data);
     }
     provenance::set("Moshinsky data directory", data);
     provenance::set("Moshinsky cache directory", cache);
-    provenance::set("results directory", results_dir());
 }
 
 } // namespace paths

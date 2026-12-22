@@ -42,6 +42,23 @@ class TestRun(unittest.TestCase):
         self.assertEqual(a.provenance["qmax"], "6")
         self.assertTrue(np.all(a.spinisospin == 0))
 
+    def test_all_options_and_several_settings(self):
+        """All five options at once (the drivers used to refuse the fifth), and runs with different settings in one sandbox."""
+        with lca.Runner(threads=2) as r:
+            for run in (r.obmd, r.obwd, r.kinenergy):
+                q = {} if run == r.kinenergy else {"qmax": 3}
+                for central, a, b in (("hard", 40.5, 25), ("vmc", 45., 20.)):
+                    out = run(2, 1, "d", central, a=a, b=b, correlations="spinisospin,central", **q)
+                    p = (out if run == r.kinenergy else out["all"]).provenance
+                    self.assertEqual((p["central correlation function"], float(p["a"]), float(p["b"]), "tensor" in p["correlations"]),
+                                     ("hardcore" if central == "hard" else "vmc", a, b, False))
+                run(2, 1, "d")
+            options = ["a=40", "b=20", "qmax=3", "correlations=central", "layout=tree"]
+            r._run("radius", [2, 1, "d", "vmc", r.workdir] + options)
+            r._run("lca_all", [2, 1, "d", "vmc", r.workdir] + options + ["steps=radius,obmd"])
+            with self.assertRaises(lca.run.DriverError):
+                r._run("radius", [2, 1, "d", "vmc", r.workdir] + options + ["a=40"])
+
     def test_rms_calc(self):
         with lca.Runner(threads=2) as r:
             t = r.rms_calc(2, variants="all")

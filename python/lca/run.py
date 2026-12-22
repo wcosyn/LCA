@@ -79,7 +79,7 @@ class Runner:
         os.makedirs(outdir, exist_ok=True)
         self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout))
         if layout == "tree":
-            outdir = lio.find_run(outdir, name)
+            outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, qmax, correlations))
         return lio.load_channels(outdir, "dens", name)
 
     def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree"):
@@ -91,7 +91,7 @@ class Runner:
         os.makedirs(rundir, exist_ok=True)
         self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout), cwd=rundir)
         if layout == "tree":
-            rundir = lio.find_run(rundir, name)
+            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, qmax, correlations))
         return lio.load_channels(rundir, "wigner", name)
 
     def normob_iso(self, nuclei, central="hardcore"):
@@ -115,7 +115,7 @@ class Runner:
         os.makedirs(outdir, exist_ok=True)
         self._run("kinenergy", [A, Z, name, central, outdir] + self._options(a, b, None, correlations, layout))
         if layout == "tree":
-            return lio.read_kinenergy(os.path.join(lio.find_run(outdir, name), "kinenergy.dat"))
+            return lio.read_kinenergy(os.path.join(lio.find_run(outdir, name, lio.make_tag(central, a, b, None, correlations)), "kinenergy.dat"))
         files = [f for f in os.listdir(outdir) if f.startswith("kinenergy_iso.%s." % name) and f.endswith(".dat")]
         if len(files) != 1:
             raise DriverError("kinenergy: expected one output file in %s, found %s" % (outdir, files))
