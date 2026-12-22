@@ -4,6 +4,7 @@
 //  - all columns of test/reference/rms4_light.txt (rows of ~/Calculations/Momdistr/results/rms4.txt:
 //    hard, soft and fitted central-correlation / oscillator parameters, A = 4, 9, 12, 16; the 9Be and 12C rows were recomputed
 //    after the sign fix of the tensor/spin-isospin interference, changes <= 2e-4 fm),
+//  - mean-field p and n radii of 18O, 27Al, 48Ca against the closed form (R.r term of the np pairs),
 //  - physics: correlations shrink the rms, hard core more than VMC; p = n for N = Z; n > p for 9Be.
 // Reproduces main/rms_calc.cpp (same parameter sets, operators built from Settings).
 #include "check.h"
@@ -121,6 +122,24 @@ int main() {
         }
         CHECK(res["hard"][1] < res["soft"][1]); // hard-core correlations shrink the nucleus more
         if (A == 9) CHECK(res["hard"][9] > res["hard"][5]); // 9Be: neutron rms > proton rms
+    }
+    // Mean-field proton and neutron radii of open-shell and N != Z nuclei with n > 0 orbitals against the closed form: tests the R.r term
+    // of rms_iso_ob::get_me between T = 0 and T = 1 (wrong Laguerre coefficients there gave -0.0012 fm for p in 18O and -0.0047 fm in
+    // 48Ca; the nuclei above have too few n > 0 pairs to see it). The tolerance is the cutoff of small coefficients in the pair setup.
+    const int open_nuclei[][2] = {{18, 8}, {27, 13}, {48, 20}};
+    for (auto& nz : open_nuclei) {
+        const int A = nz[0], Z = nz[1], N = A - Z;
+        NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
+        const double d = double(A) * (A - 1);
+        const IsoMatrixElement prenorm(Z * (Z - 1.) / d, N * (N - 1.) / d, double(N) * Z / d, double(N) * Z / d);
+        options::Settings st; // a = 45, b = 25
+        rms_iso_ob::rms_ob_params pr = {-1, -1, -1, -1};
+        const IsoMatrixElement r2 = rms_iso_ob(&nuc, prenorm, st).sum_me_coefs(&pr) * prenorm;
+        const double nu = st.nu(A);
+        const double p = std::sqrt(r2.getValue(4) * A / Z), n = std::sqrt(r2.getValue(5) * A / N);
+        std::cout << "[test] A=" << A << " mean field p " << p << " exact " << std::sqrt(ho_r2(Z, nu)) << "  n " << n << " exact " << std::sqrt(ho_r2(N, nu)) << std::endl;
+        CHECK_NEAR(p, std::sqrt(ho_r2(Z, nu)), 5e-5);
+        CHECK_NEAR(n, std::sqrt(ho_r2(N, nu)), 5e-5);
     }
     return test_report();
 }
