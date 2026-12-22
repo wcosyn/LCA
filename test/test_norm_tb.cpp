@@ -1,11 +1,12 @@
 // Unit test of the two-body norm operator norm_tb with two exact relations, for every combination of the correlation operators:
-//  - the two-body correlated part equals the correlated norm of the one-body operator (norm_ob) divided by A-1;
+//  - the two-body correlated part equals the correlated norm of the one-body operator (norm_iso_ob) divided by A-1;
 //  - the three-body part is 2(A-2) times the two-body part (the correlated pair is one of the three pairs of a triplet).
 // The tensor/spin-isospin interference is also checked on its own: it vanishes for relative s waves, so 4He cannot see an error in it, the
 // open p shell nuclei can (norm_tb used to add one ordering of this term and to subtract the other, which cancelled it).
 #include "check.h"
-#include "norm_ob.h"
+#include "norm_iso_ob.h"
 #include "norm_tb.h"
+#include "nucleus_iso.h"
 #include "nucleusall.h"
 #include <cmath>
 #include <cstdio>
@@ -15,30 +16,32 @@
 namespace {
 /// Correlated norms of one combination of correlation operators
 struct Norms {
-    double ob;    ///< norm_ob / (A-1)
+    double ob;    ///< norm_iso_ob, all channels, / (A-1)
     double coefs; ///< norm_tb, sum over the pair coefficients
     double pairs; ///< norm_tb, sum over the pairs
     double three; ///< norm_tb, three-body part, sum over the triplet coefficients (0 if not asked for)
     double three_triplets; ///< same, sum over the triplets
 };
 
-Norms norms(Nucleusall& nucleus, int A, bool central, bool tensor, bool spinisospin, bool threebody) {
+Norms norms(Nucleusall& nucleus, NucleusIso& iso, int A, bool central, bool tensor, bool spinisospin, bool threebody) {
     norm_tb tb(&nucleus, central, tensor, spinisospin);
     norm_tb::norm_tb_params p = {-1, -1, -1, -1, -1, -1};
-    norm_ob ob(&nucleus, central, tensor, spinisospin);
-    norm_ob::norm_ob_params q = {-1, -1, -1, -1, 0};
-    return {ob.sum_me_corr(&q) / (A - 1.), tb.sum_me_corr_coefs(&p), tb.sum_me_corr(&p), threebody ? tb.sum_me_3b_corr_coefs(&p) : 0., threebody ? tb.sum_me_3b_corr(&p) : 0.};
+    norm_iso_ob ob(&iso, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
+    norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
+    const IsoMatrixElement c = ob.sum_me_corr(&q);
+    return {(c.getValue(0) + c.getValue(1) + c.getValue(2) + c.getValue(3)) / (A - 1.), tb.sum_me_corr_coefs(&p), tb.sum_me_corr(&p), threebody ? tb.sum_me_3b_corr_coefs(&p) : 0., threebody ? tb.sum_me_3b_corr(&p) : 0.};
 }
 
 /// first_three: three-body part for the sets >= this one (bits: 1 central, 2 tensor, 4 spin-isospin; 8 = never, it is slow);
 /// interference_visible: the tensor/spin-isospin term must not vanish
 void check(int A, int Z, const std::string& cache, int first_three, bool interference_visible) {
     Nucleusall nucleus(DATA_MOSH_DIR, cache, A, Z);
+    NucleusIso iso(DATA_MOSH_DIR, cache, A, Z);
     Norms n[8];
     for (int set = 1; set < 8; set++) {
         const bool threebody = set >= first_three;
-        n[set] = norms(nucleus, A, set & 1, set & 2, set & 4, threebody);
-        std::printf("A=%d central %d tensor %d spin-isospin %d: norm_ob/(A-1) %.10f norm_tb %.10f", A, set & 1, (set >> 1) & 1, (set >> 2) & 1, n[set].ob, n[set].coefs);
+        n[set] = norms(nucleus, iso, A, set & 1, set & 2, set & 4, threebody);
+        std::printf("A=%d central %d tensor %d spin-isospin %d: norm_iso_ob/(A-1) %.10f norm_tb %.10f", A, set & 1, (set >> 1) & 1, (set >> 2) & 1, n[set].ob, n[set].coefs);
         if (threebody) std::printf(" three-body/(2(A-2)) %.10f", n[set].three / (2. * (A - 2)));
         std::printf("\n");
         CHECK(n[set].ob > 1e-3);
@@ -50,7 +53,7 @@ void check(int A, int Z, const std::string& cache, int first_three, bool interfe
         }
     }
     const double ob = n[6].ob - n[2].ob - n[4].ob, tb = n[6].coefs - n[2].coefs - n[4].coefs;
-    std::printf("A=%d tensor/spin-isospin interference: norm_ob/(A-1) %.4e norm_tb %.4e\n", A, ob, tb);
+    std::printf("A=%d tensor/spin-isospin interference: norm_iso_ob/(A-1) %.4e norm_tb %.4e\n", A, ob, tb);
     CHECK_NEAR(tb, ob, 1e-12);
     CHECK((std::fabs(ob) > 1e-7) == interference_visible);
 }
