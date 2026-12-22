@@ -17,10 +17,10 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
+    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
-        "        legacy layout writes <outputdir>/kinenergy_iso.<name>.<settings>.dat, tree layout <outputdir>/<name>/<settings>/kinenergy.dat)";
+        "        writes <outputdir>/<name>/<settings>/kinenergy.dat; layout=legacy: <outputdir>/kinenergy_iso.<name>.<settings>.dat)";
     driver::NucleusSpec spec;
     std::string outputdir;
     cli::RunOptions run;

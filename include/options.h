@@ -17,7 +17,7 @@ namespace options {
 
 /** @brief Central correlation function: standard hard-core (legacy `hard=1`) or VMC (`hard=0`). */
 enum class Central { HardCore, VMC };
-/** @brief Layout of the output files of obmd / obwd: the historical file names, or one directory per run (see output_layout.h). */
+/** @brief Layout of the output files of obmd / obwd: one directory per run (default), or the historical file names (see output_layout.h). */
 enum class Layout { Legacy, Tree };
 /** @brief Nucleon species an observable refers to; the value is the legacy isospin projection t. */
 enum class Nucleon { Neutron = -1, All = 0, Proton = 1 };
@@ -47,7 +47,7 @@ struct Settings {
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
     int qmax = 10;                       ///< upper limit of the q sum in the correlated terms (manual, thesis Eq. D.37)
-    Layout layout = Layout::Legacy;      ///< output file naming (only used by the drivers, not part of the physics: not in tag())
+    Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
 
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
     bool hard() const { return central == Central::HardCore; }

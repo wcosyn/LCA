@@ -53,7 +53,7 @@ def parse_filename(path):
 
     ``channel`` combines pairs and nucleon suffix into one of CHANNELS. For a file of the tree layout
     (``<name>/<tag>/obmd.<channel>.dat``) the nucleus name and the settings come from the directories (keys ``name``, ``tag``,
-    ``hard``, ``central``, ``tensor``, ``spinisospin``, ``a``, ``b``, ``qmax``; no ``nu``)."""
+    ``hard``, ``central``, ``tensor``, ``spinisospin``, ``a``, ``b``, ``qmax``; no ``nu``, the readers add it with the mass number of the header)."""
     t = _TREE_RE.match(os.path.basename(path))
     if t:
         d = t.groupdict()
@@ -143,18 +143,27 @@ class Distribution:
         return "Distribution(%s, %d k points, k=[%g, %g])" % (self.meta.get("channel", self.path), len(self.k), self.k[0], self.k[-1])
 
 
+def _meta(path, header):
+    """Metadata of the file name ({} for other names). The names of the tree layout have a and b, not nu [fm^-2]: computed here."""
+    try:
+        meta = parse_filename(path)
+    except ValueError:
+        return {}
+    A = header["params"].get("A")
+    if "nu" not in meta and A:
+        meta["nu"] = 938. * (meta["a"] * A ** (-1. / 3) - meta["b"] * A ** (-2. / 3)) / 197.327 ** 2
+    return meta
+
+
 def read_distribution(path):
-    """Read a momentum distribution file (``dens_iso_ob5.*``); rows are sorted by k."""
+    """Read a momentum distribution file (``obmd.<channel>.dat`` or ``dens_iso_ob5.*``); rows are sorted by k."""
     rows = _data(path)
     rows = rows[np.argsort(rows[:, 0], kind="stable")]
     if rows.shape[1] != 1 + len(COLUMNS):
         raise ValueError("%s: expected %d columns, found %d" % (path, 1 + len(COLUMNS), rows.shape[1]))
     cols = {name: rows[:, 1 + i] for i, name in enumerate(COLUMNS)}
-    try:
-        meta = parse_filename(path)
-    except ValueError:
-        meta = {}
-    return Distribution(rows[:, 0], cols, read_header(path), meta, path)
+    header = read_header(path)
+    return Distribution(rows[:, 0], cols, header, _meta(path, header), path)
 
 
 class Wigner:
@@ -199,7 +208,7 @@ class Wigner:
 
 
 def read_wigner(path):
-    """Read a Wigner distribution file (``wigner_iso_ob2.*``) onto a (k, r) grid."""
+    """Read a Wigner distribution file (``obwd.<channel>.dat`` or ``wigner_iso_ob2.*``) onto a (k, r) grid."""
     rows = _data(path)
     if rows.shape[1] != 2 + len(COLUMNS):
         raise ValueError("%s: expected %d columns, found %d" % (path, 2 + len(COLUMNS), rows.shape[1]))
@@ -209,11 +218,8 @@ def read_wigner(path):
     if len(k) * len(r) != rows.shape[0]:
         raise ValueError("%s: rows do not form a regular (k, r) grid (%d k x %d r vs %d rows)" % (path, len(k), len(r), rows.shape[0]))
     cols = {name: rows[:, 2 + i].reshape(len(k), len(r)) for i, name in enumerate(COLUMNS)}
-    try:
-        meta = parse_filename(path)
-    except ValueError:
-        meta = {}
-    return Wigner(k, r, cols, read_header(path), meta, path)
+    header = read_header(path)
+    return Wigner(k, r, cols, header, _meta(path, header), path)
 
 
 def read_provenance_json(path):

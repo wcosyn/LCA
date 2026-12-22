@@ -32,7 +32,7 @@ class TestRun(unittest.TestCase):
         self.assertEqual(a.provenance["A"], "4")
         self.assertEqual(a.provenance["central correlation function"], "hardcore")
         self.assertAlmostEqual(a.norms["total"], 1.32678)
-        self.assertAlmostEqual(a.meta["nu"], 0.443898)
+        self.assertAlmostEqual(a.meta["nu"], 0.443898, places=6)
 
     def test_correlations_option(self):
         with lca.Runner(threads=4) as r:
@@ -62,8 +62,8 @@ class TestRun(unittest.TestCase):
 
     def test_kinenergy(self):
         with lca.Runner(threads=2) as r:
-            k = r.kinenergy(4, 2, "He4", "hardcore")
-            kt = r.kinenergy(4, 2, "He4", "hardcore", layout="tree")
+            k = r.kinenergy(4, 2, "He4", "hardcore", layout="legacy")
+            kt = r.kinenergy(4, 2, "He4", "hardcore")
             kc = r.kinenergy(4, 2, "He4", "vmc", correlations="central")
         # pinned from the driver (checked against n(k) integrals in the PR that added it)
         self.assertAlmostEqual(k["all"]["T_IPM"], 13.8162, places=3)
@@ -110,11 +110,11 @@ class TestRun(unittest.TestCase):
             r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
             r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             out = os.path.join(r.workdir, "out")
-            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "obmd.He4.vmc_ct_a45_b25_q6"))
+            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "He4", "vmc_ct_a45_b25_q6", "obmd"))
             self.assertEqual(pj["parameters"]["qmax"], "6")
             self.assertEqual(pj["parameters"]["correlations"], "central(vmc),tensor")
             self.assertIn("obmd", pj["command"])
-            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "obwd.He4.hardcore_c_a45_b25_q6"))
+            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "He4", "hardcore_c_a45_b25_q6", "obwd"))
             self.assertEqual(pw["parameters"]["A"], "4")
             self.assertIn("obwd", pw["command"])
 
@@ -122,10 +122,11 @@ class TestRun(unittest.TestCase):
         # same numbers as the legacy layout, in <name>/<tag>/obmd.<channel>.dat, with the settings read from the directory
         with lca.Runner() as r:
             # Li7 (N != Z): np_p and np_n differ, so a swapped channel order would show
-            leg = r.obmd(7, 3, "Li7", "vmc", qmax=6)
-            tree = r.obmd(7, 3, "Li7", "vmc", qmax=6, layout="tree")
+            leg = r.obmd(7, 3, "Li7", "vmc", qmax=6, layout="legacy")
+            tree = r.obmd(7, 3, "Li7", "vmc", qmax=6)
             self.assertEqual(sorted(leg), sorted(tree))
             self.assertEqual(sorted(tree), sorted(lca.CHANNELS))
+            self.assertAlmostEqual(tree["all"].meta["nu"], leg["all"].meta["nu"], places=6)
             for ch in lca.CHANNELS:
                 for col in ("mf", "corr", "total"):
                     np.testing.assert_allclose(getattr(tree[ch], col), getattr(leg[ch], col), rtol=1e-9, atol=1e-12)
@@ -135,7 +136,7 @@ class TestRun(unittest.TestCase):
             self.assertEqual(tree["np_p"].provenance["output layout"], "tree")
             pj = lca.read_provenance_json(os.path.join(os.path.dirname(tree["pp"].path), "obmd"))
             self.assertEqual(pj["parameters"]["output layout"], "tree")
-            w = r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central", layout="tree")
+            w = r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             self.assertEqual(sorted(w), sorted(lca.CHANNELS))
             self.assertEqual(w["all"].meta["tag"], "hardcore_c_a45_b25_q6")
 

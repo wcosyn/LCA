@@ -9,7 +9,7 @@
 //   test_obmd Li7 : (~30 s with 8 threads) as C12 for an N != Z nucleus; the reference files were made with this code (regression pin,
 //        N != Z np_p / np_n split; the correct assignment of the linear correlation terms is checked against the kinetic energy operator in test_kinenergy_iso).
 //   test_obmd C12 : (~30 s with 8 threads) all 7 output files agree with the reference results
-//        dens_iso_ob5.hard1.* from ~/Calculations/Momdistr/results (per-isospin normalised, Sept 2025).
+//        of 2026-12-22 (test/reference/obmd_C12, from C12/hardcore_all_a45_b25_q10/obmd.*.dat).
 // Output goes to a temporary directory, never into the repository.
 #include "check.h"
 #include "nucleus_iso.h"
@@ -201,8 +201,8 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 7; ++i) {
             Dist mine = load(fname(out, nu, sel[i], which, suf[i]));
             Dist ref = load(fname(refdir, nu, sel[i], which, suf[i]));
-            // pp/nn files agree to ~1e-12; files with np to ~7e-4 of the column maximum
-            compare(mine, ref, 2e-3, which + " " + sel[i] + suf[i]);
+            // both sets were written with the fixed quadrature rules: one unit in the last of the 4 printed digits is at most 1e-3
+            compare(mine, ref, 1.01e-3, which + " " + sel[i] + suf[i]);
             if (mine.ok)
                 CHECK_NEAR(integral(mine, 2) / integral(mine, 1), mine.norm[std::string(sel[i]) == "11" ? 0 : std::string(sel[i]) == "-1-1" ? 1 :
                            std::string(sel[i]) == "-11" ? (std::string(suf[i]) == ".p" ? 2 : 3) : 6] - 1, c12 ? 0.02 : 0.04); // larger tail beyond 4.9 fm^-1

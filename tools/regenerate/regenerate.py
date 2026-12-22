@@ -12,7 +12,7 @@ Output (never inside the repository, never in ~/Calculations/Momdistr/results):
                          `process` line (status, wall/user/sys seconds, peak RSS, start time)
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
     <out>/logs/<name>.log           stdout/stderr of the driver
-    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all)
+    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the default --out, the reference results)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway).
 
@@ -33,6 +33,7 @@ import threading
 import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree")   # the reference results (2026-12-22); --force refuses to overwrite them
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
@@ -220,7 +221,7 @@ def fmt(sec):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("--out", default=os.path.expanduser("~/Calculations/Momdistr/regen_tree"), help="output directory (created; default %(default)s)")
+    ap.add_argument("--out", default=REFERENCE, help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
     ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
@@ -231,6 +232,8 @@ def main():
     ap.add_argument("--force", action="store_true", help="redo calculations that are marked done")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     args = ap.parse_args()
+    if args.force and os.path.realpath(args.out) == os.path.realpath(REFERENCE):
+        sys.exit("%s holds the reference results: use --force only with another --out" % REFERENCE)
     if not os.path.isfile(os.path.join(args.bindir, "lca_all")):
         sys.exit("no drivers in %s: run `make install` or give --bindir" % args.bindir)
     sys.exit(Runner(args).main())
