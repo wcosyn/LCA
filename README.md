@@ -234,7 +234,7 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 `tools/regenerate/regenerate.py` recomputed norms, radii, kinetic energy, `obmd` and `obwd` of 35 nuclei (4He to 208Pb) with all correlations, for both central
 correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository, in `~/Calculations/Momdistr/regen_tree`.
 
-**These files are the reference results** (since #124; `regenerate.py --force` refuses to overwrite them). The older files in `~/Calculations/Momdistr/results` are kept as an archive only: do not use them for
+**These files are the reference results** (numerical accuracy of `obmd`: up to 1.4e-3 of the column maximum for 4He and 4e-3 for 16O, from the 0.1 fm^-1 grid in the c.m. momentum, `test_obmd_shape`) (since #124; `regenerate.py --force` refuses to overwrite them). The older files in `~/Calculations/Momdistr/results` are kept as an archive only: do not use them for
 comparisons or plots without checking the table above. The test references for 12C (`obmd`) and 4He (`obwd`) are copies (of a subset) of the new files.
 
 Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values to 5e-10 fm for every nucleus; the r integral of the Wigner distribution (all

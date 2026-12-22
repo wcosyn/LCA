@@ -50,5 +50,5 @@ The cell integrals of the smooth weight $w$ are done with a 4-point Gauss-Legend
 \begin{itemize}
 \item $\int r^2R_{nl}^2=1$, the Laguerre coefficients, Eq.~\eqref{eq:rad_chi} on the composite rule against the direct integral of $\chi$ (adaptive quadrature), the rule against a finer one for $P\le8$ fm$^{-1}$, the cell coefficients against a dense integral of the interpolants, and the power expansion above: \texttt{checks/radial\_checks.py} (agreement $10^{-13}$ to $10^{-14}$; the cell check is limited by its trapezoid reference, $3\cdot10^{-7}$; perturbing the sign of $a_{nl,i}$, the $\sqrt2$ of the $q$ argument, a cell coefficient or the phase is detected).
 \item The same rule changes in the code: \texttt{test\_cf\_quadrature}, \texttt{test\_obmd\_quadrature}, \texttt{test\_wigner\_quadrature}.
-\item The accuracy of the linear interpolation in $P$ itself (step 0.1 fm$^{-1}$) is not covered by these checks.
+\item The accuracy of the linear interpolation in $P$ itself (step 0.1 fm$^{-1}$) is not covered by these checks, but by the comparison with an independent calculation in Sec.~\ref{sec:onebody_closed}: up to $4\cdot10^{-3}$ of the maximum of a column for $^{16}$O.
 \end{itemize}
