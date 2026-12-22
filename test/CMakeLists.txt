@@ -111,6 +111,12 @@ add_test(NAME test_obwd_corr_Li7 COMMAND test_obwd_corr Li7)
 add_test(NAME test_obwd_corr_C12 COMMAND test_obwd_corr C12)
 set_tests_properties(test_obwd_corr_Li7 test_obwd_corr_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
+# norm_tb vs norm_ob and its three-body part, per combination of correlation operators
+add_executable(test_norm_tb test_norm_tb.cpp)
+target_link_libraries(test_norm_tb ${LIBS} nmd)
+target_compile_definitions(test_norm_tb PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_norm_tb COMMAND test_norm_tb)
+
 # tbmd_rel (two-body relative momentum distribution): normalisation of mf / 2b / 3b parts
 add_executable(test_tbmd_rel test_tbmd_rel.cpp)
 target_link_libraries(test_tbmd_rel ${LIBS} nmd)
