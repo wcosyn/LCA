@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #128 (#129 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #129 (#130 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -14,7 +14,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - (settled, for information) Reference results: 35 nuclei, hard-core and VMC, all quantities including `obwd` for every nucleus, complete with commit `abb9179` (2026-12-22, `~/Calculations/Momdistr/regen_tree/`; timings, checks and comparison in README section 8). Owner's decision: all regenerated files are the reference now, the old files stay as an archive.
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
-- **Reference results, rerun**: a full series with the code after #126 is in `~/Calculations/Momdistr/regen_tree_exact` (35 nuclei, both central correlations, `qmax` = 10). It was not made the reference, because `qmax` = 10 is too low for heavy nuclei (#129). To do after #129: run `obmd` and `obwd` again with `qmax` = 18, in a new directory (the finished-step markers in `regen_tree_exact` do not know about `qmax`), compare, make that series the reference (README section 8, `REFERENCE` in `regenerate.py`).
+- **Reference results, rerun**: a full series with the code after #126 is in `~/Calculations/Momdistr/regen_tree_exact` (35 nuclei, both central correlations, `qmax` = 10). It was not made the reference, because `qmax` = 10 is too low for heavy nuclei (#129). To do after #130: run `obmd` and `obwd` again with `qmax` = 18, in a new directory (the finished-step markers in `regen_tree_exact` do not know about `qmax`), compare, make that series the reference (README section 8, `REFERENCE` in `regenerate.py`).
 
 **B. Correctness checks (small, could change results)**
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
@@ -161,6 +161,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #127 | Python bindings: pybind11 module `lca._core` (`-DNMD_PYTHON=ON`) and class `lca.Nucleus` (norms, radii, kinetic energy, `obmd`, `obwd` in the Python process, same result classes as the readers); in the library the calculations are separated from the file writers (`compute()` of `density_iso_ob3` / `wigner_iso_ob3` returning `lca::ObDistribution`, `driver::compute_radii`, `compute_kinenergy`), driver output unchanged; `test_core.py`; module in CI and the Docker image. Fixed on the way: `obmd`, `obwd`, `kinenergy`, `radius`, `lca_all` refused all five options at once; two runs of a nucleus with different settings in one `lca.Runner` failed |
 | #128 | code health: the operator base classes are templates on their parameter type instead of taking `void*` (a wrong parameter struct is now a compile error), one `lca::RelativeSelection` for norm, radius and kinetic energy; constructors only from `options::Settings` / `options::Correlations`; correlation functions in namespace `lca` with `options::Central` instead of an int; Moshinsky brackets by reference; one shell table instead of three; clang-tidy fixes. Driver output unchanged |
 | #129 | default `qmax` 18 instead of 10 (208Pb `obmd` was 2.5% off at the maximum; found by comparing the mean field of all 35 nuclei with the closed form, now `test_heavy_mean_field`); `obwd` treats the multipoles q in slices, so memory no longer grows with `qmax` (208Pb: ~0.6 GB instead of 4.4 GB, ~10 min) |
+| #130 | `obmd` memory: the orders k of the Bessel function with the one-body momentum are done in slices of four (independent terms, no chi integral is needed twice), and only the non-zero powers of the c.m. momentum are stored; 108Ag 675 -> 176 MB, 208Pb 3.0 -> 0.42 GB (135 -> 103 s, 4 threads); printed digits unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -131,6 +131,8 @@ W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=
 \end{equation}
 with $i$ and $j$ the powers of the c.m.\ momentum from the expansion of the c.m.\ functions of $A$ and $B$ (the relative function of $B$ and the c.m.\ function of $A$ are in the same integral). Only the strengths that occur are stored. The sparse matrix $V$ does not depend on $p$ and $r$ and is built once (\texttt{wigner\_iso\_ob\_integrand3::merge()}); every different $L_\alpha$, $R_\beta$ is computed once per $(p,r)$. $q$ is the same on both sides, so $V$ is block diagonal in $q$ and $W$ a sum over $q$: for heavier nuclei the code builds and evaluates $V$ for a few $q$, for $A>100$ one $q$, at a time (\texttt{wigner\_iso\_ob3::compute()}), which limits the memory.
 
+The momentum distribution is summed over $q$ and cannot be split that way, but the order of the Bessel function with $p$ ($l_1$ in Eq.~\eqref{eq:ob_master}, \texttt{k} in the code) is also the same on both sides. \texttt{density\_iso\_ob3::compute()} does four orders at a time. A $\chi$ integral has one order, so none is computed twice.
+
 \subsection{What is checked}
 \texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:
 \begin{itemize}

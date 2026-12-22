@@ -290,7 +290,7 @@ nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in
 (code from before #106, for some nuclei before #104): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (mostly the
 cutoffs that #109 removed, for the radii also #106); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
 
-Since #129 (`qmax` = 18, multipoles in slices) 208Pb takes about 13 min with a peak of 3.0 GB (`obmd`; `obwd` stays at about 0.6 GB). The table is from the run with `qmax` = 10.
+Since #129 (`qmax` = 18, multipoles in slices) 208Pb takes about 13 min; since #130 (`obmd` in slices too) `obmd` needs 0.42 GB (3.0 GB before) and `obwd` about 0.6 GB. The table is from the run with `qmax` = 10.
 
 Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak memory of the process:
 

@@ -2,6 +2,7 @@
 #include "memory_util.h"
 #include "integration_params.h"
 #include "norm_laguerre.h"
+#include "dot.h"
 
 #include <map>
 using std::map;
@@ -40,6 +41,7 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
     // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
     // are expanded in powers of P.
     assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && lb < 64 && k < 64 );
+    assert( LA+LB+2*NA+2*NB < 64 );
     const Key key = ((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+lb)*64+k);
 
     if( merged.load( std::memory_order_relaxed ) ) {
@@ -52,22 +54,21 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
     const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
     const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
 
-    // LA+LB+2*NA+2*NB+1 is maximum power in P
-    const size_t size = LA+LB+2*NA+2*NB+1;
-    lca::ShardedKeyMap< doi3_struct >::Shard& shard = shards.shard_of( key );
+    // the power of P goes into the key: only the strengths that occur are stored. The shard is that of the key without the power, so one lock is enough
+    lca::ShardedKeyMap< IsoMatrixElement >::Shard& shard = shards.shard_of( key );
     std::lock_guard<std::mutex> lock( shard.mutex ); // only the threads that add to a key of this shard wait for each other
-    doi3_struct* entry = shard.map.find( key );
-    if( !entry ) {
-        // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, lb, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
-        entry= &shard.map.insert( key, std::move( key_struct ) );
-    } else if( entry->pow_values.size() < size ) {
-        entry->pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
-    }
-    std::vector< IsoMatrixElement >& key_vector = entry->pow_values;
-    for (int i=0; i<=NA;i++){
-        for (int j=0; j<=NB;j++){
-            key_vector[LA+LB+2*i+2*j] += val*(phase*cA[i]*cB[j]); //[dimensionless]
+    for( int m= 0; m <= NA+NB; m++ ) { // power LA+LB+2m
+        double c= 0.;
+        for( int i= std::max( 0, m-NB ); i <= std::min( m, NA ); i++ ) {
+            c+= cA[i]*cB[m-i];
+        }
+        const Key power_key = key*64+(LA+LB+2*m);
+        const IsoMatrixElement strength = val*(phase*c); //[dimensionless]
+        IsoMatrixElement* entry = shard.map.find( power_key );
+        if( entry ) {
+            *entry+= strength;
+        } else {
+            shard.map.insert( power_key, strength );
         }
     }
 }
@@ -81,32 +82,24 @@ void density_iso_ob_integrand3::merge()
     if( merged ) {
         return;
     }
-    // every key lives in exactly one shard (a key of an earlier merge may already be in mapintegrals: its values are then added);
-    // the entries are moved and every shard is released as soon as it is done (clear() would keep the memory)
+    // all strengths in one list, every shard is released as soon as it is done (clear() would keep the memory)
+    size_t total= entries.size();
     for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
-        IntegralMap& part = shards.shard( sh ).map;
-        if( mapintegrals.empty() && !part.empty() ) {
-            mapintegrals.swap( part );
-            continue;
-        }
-        for( IntegralMap::iterator it = part.begin(); it != part.end(); ++it ) {
-            doi3_struct* target = mapintegrals.find( it->key );
-            if( !target ) {
-                mapintegrals.insert( it->key, std::move( it->value ) );
-            } else {
-                std::vector< IsoMatrixElement >& dst = target->pow_values;
-                const std::vector< IsoMatrixElement >& src = it->value.pow_values;
-                if( dst.size() < src.size() ) {
-                    dst.resize( src.size(), IsoMatrixElement(0.,0.,0.,0.) );
-                }
-                for( size_t i= 0; i < src.size(); i++ ) {
-                    dst[i]+= src[i];
-                }
+        total+= shards.shard( sh ).map.size();
+    }
+    entries.reserve( total );
+    for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
+        StrengthMap& part = shards.shard( sh ).map;
+        for( const StrengthMap::Entry& item : part ) {
+            if( !item.value.is_zero() ) {
+                entries.push_back( item );
             }
         }
-        IntegralMap().swap( part );
+        StrengthMap().swap( part );
     }
-    mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
+    // in key order: the summation order in get() does not depend on the threads, and the powers of one integral are next to each other. Equal
+    // keys can only come from an earlier merge, they simply stay two entries
+    std::sort( entries.begin(), entries.end(), []( const StrengthMap::Entry& a, const StrengthMap::Entry& b ) { return a.key < b.key; } );
     lca::release_free_memory(); // the memory of the shards goes back to the system (the resident size otherwise stays at the peak)
     merged= true;
 }
@@ -115,36 +108,16 @@ std::map< unsigned long long, std::vector<IsoMatrixElement> > density_iso_ob_int
 {
     merge();
     std::map< unsigned long long, std::vector<IsoMatrixElement> > result;
-    for( const IntegralMap::Entry& entry : mapintegrals ) {
-        result[entry.key]= entry.value.pow_values;
+    for( const StrengthMap::Entry& entry : entries ) {
+        std::vector<IsoMatrixElement>& values = result[entry.key/64];
+        const size_t power = entry.key%64;
+        if( values.size() <= power ) {
+            values.resize( power+1 );
+        }
+        values[power]+= entry.value;
     }
     return result;
 }
-
-IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB)
-{
-
-    IsoMatrixElement sum(0.,0.,0.,0.);
-    merge();
-
-    for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
-        const doi3_struct& integral= it->value;
-
-        const vector< IsoMatrixElement >* key_vector = &integral.pow_values;
-
-        for( size_t i= 0;  i< key_vector->size(); i++ ) { //loop over powers of P
-            IsoMatrixElement val= key_vector->at(i); //[dimmensionless]
-            if( val.is_zero() ) {
-//        cerr << "val == 0 " << endl;
-                continue;
-            }
-            double result= calculate( integral.nA, integral.lA, integral.la, integral.nB, integral.lB, integral.lb, integral.k, i, doicA, doicB); //[fm^3]
-            sum+= val*result; //[fm^3]
-        }
-    }
-    return sum;//[fm^3]
-}
-
 
 namespace {
 /**
@@ -190,6 +163,33 @@ double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int
         result+= c[m]*y[m]*z[m];
     }
     return result; //[fm^3]
+}
+
+IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB )
+{
+    merge();
+    IsoMatrixElement sum;
+    std::vector<double> product( doicA.com_nodes().size() ); // the two chi integrals at the nodes
+    for( size_t e= 0; e < entries.size(); ) {
+        const Key key = entries[e].key/64;
+        int field[7]; // nA, lA, la, nB, lB, lb, k
+        Key rest = key;
+        for( int f= 6; f >= 0; f-- ) {
+            field[f]= rest%64;
+            rest/= 64;
+        }
+        const std::vector<double>& y = doicA.get_com_values( field[6], field[2], field[0], field[1] );
+        const std::vector<double>& z = doicB.get_com_values( field[6], field[5], field[3], field[4] );
+        assert( y.size() == product.size() && z.size() == product.size() );
+        for( size_t m= 0; m < product.size(); m++ ) {
+            product[m]= y[m]*z[m];
+        }
+        for( ; e < entries.size() && entries[e].key/64 == key; e++ ) { // the powers of P
+            const std::vector<double>& c = obmd_coefficients.get( doicA, entries[e].key%64 );
+            sum+= entries[e].value*lca::dot( &c[0], &product[0], product.size() ); //[fm^3]
+        }
+    }
+    return sum;//[fm^3]
 }
 
 double density_iso_ob_integrand3::calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,

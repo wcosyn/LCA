@@ -39,7 +39,7 @@ public:
      * 
      * Integrals itself are not calculated yet, happens later.  
      * Method is called in all the density_iso_ob3::get_me_xxx methods.
-     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the
+     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into one sorted list by the
      * first get(). Do not call add() concurrently with get().
      *
      * @param nA parameter of the integral, n in the master formula
@@ -141,32 +141,18 @@ private:
         density_ob_integrand_cf* doicB; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
     };
 
-    /**
-     * @struct doi3_struct
-     * \brief Structure which contains all information of an integral.
-     */
-    struct doi3_struct {
-        int nA; ///< parameter of the integral, n in the master formula
-        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in the master formula
-        int la; ///< parameter of the integral, k in the master formula
-        int nB; ///< parameter of the integral, n' in the master formula
-        int lB; ///< parameter of the integral, l' (not l'q) in the master formula
-        int lb; ///< parameter of the integral, k' in the master formula
-        int k; ///< parameter of the integral, l1 in the master formula
-        std::vector< IsoMatrixElement > pow_values; ///< integral values for different powers of P/sqrt(nu)
-    };
-    /// Key of an integral: nA, lA, la, nB, lB, lb, k (each < 64) packed in 6 bits each
+    /// Key of a strength: nA, lA, la, nB, lB, lb, k, power of P (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
-    /// Containers of the integrals
-    typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
+    /// Container of the strengths while they are accumulated
+    typedef lca::FlatKeyMap< IsoMatrixElement > StrengthMap;
 
-    /// Move the shards into mapintegrals (idempotent, thread safe)
+    /// Move the shards into entries (idempotent, thread safe)
     void merge();
 
-    ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.lb.k
-    IntegralMap mapintegrals;
-    /// The integrals that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
-    lca::ShardedKeyMap< doi3_struct > shards;
+    /// All non-zero strengths in key order (merged result)
+    std::vector< StrengthMap::Entry > entries;
+    /// The strengths that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
+    lca::ShardedKeyMap< IsoMatrixElement > shards;
     /// false while the shards hold data not yet merged
     std::atomic<bool> merged;
     /// protects merge()
