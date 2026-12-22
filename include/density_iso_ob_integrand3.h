@@ -66,11 +66,11 @@ public:
      * correlation function combinations.
      * Remember: the density_ob_integrand_cf are functions of one-nucleon
      * momentum k [fm^-1] and cm momentum P.
-     * \param doic1 object of density_ob_integrand_cf for left pair
-     * \param doic2 object of density_ob_integrand_cf for right pair
+     * \param doicA object of density_ob_integrand_cf for A (bra)
+     * \param doicB object of density_ob_integrand_cf for B (ket)
      * \return [fm^3] double sum of all the integrals
      */
-    IsoMatrixElement get( density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    IsoMatrixElement get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB );
 
     /**
      * @brief Reference version of one radial integral over P (adaptive GSL qag, slow): see calculate().
@@ -83,11 +83,11 @@ public:
      * @param lb parameter of the integral, k' in the master formula
      * @param k parameter of the integral, l1 in the master formula
      * @param index power of com momentum P (Laguerre polynomials were expanded!): L+L'+2i+2j
-     * @param doic1 object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
-     * @param doic2 object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
+     * @param doicA object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
+     * @param doicB object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
      * @return [fm^3] double result of the CM integral with power index of P
      */
-    double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB );
     /**
      * @brief Same integral as calculate_adaptive(), with a Gauss-Legendre rule per cell of the P grid (integration::obmd_fixed).
      *
@@ -95,7 +95,7 @@ public:
      * (density_ob_integrand_cf::get_grid()) whose coefficients only depend on the power (cached per thread).
      * Parameters as in calculate_adaptive().
      */
-    double calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    double calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB );
 
     /**
      * @brief Copy of the accumulated strengths (to compare tables, used by the tests).
@@ -137,8 +137,8 @@ private:
         int k; ///< parameter of the integral, l1 in the master formula
         uint index; ///< power of com momentum P (Laguerre polynomials were expanded!)
         double sqrtnu; ///< Sqrt of HO parameter
-        density_ob_integrand_cf* doic1; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
-        density_ob_integrand_cf* doic2; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
+        density_ob_integrand_cf* doicA; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
+        density_ob_integrand_cf* doicB; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
     };
 
     /**

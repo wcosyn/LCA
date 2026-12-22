@@ -165,7 +165,7 @@ double spinisospin_fit( double r )
 
 double uncorrelatedradialwf(int n, int l, double r, double nu)
 {
-    // double hbaromega =nu1*pow(A, -1./3.) - nu2 * pow( A, -2./3.); //MeV
+    // double hbaromega =a*pow(A, -1./3.) - b * pow( A, -2./3.); //MeV
     // double nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm = fm^-2
 
     gsl_sf_result exp;

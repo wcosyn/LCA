@@ -50,14 +50,14 @@ public:
      *
      * @param nucleus pointer to NucleusIso that holds all paircoefs and link strengths
      * @param norm denominator of the matrix elements: (1,1,1,1) gives absolute kinetic energies, see the class description
-     * @param nu1 [MeV] coefficient a of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 45)
-     * @param nu2 [MeV] coefficient b of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 25)
+     * @param a [MeV] coefficient a of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 45)
+     * @param b [MeV] coefficient b of \f$ \hbar\omega = a A^{-1/3} - b A^{-2/3} \f$ (default 25)
      * @param hard true: hard-core central correlation function, false: soft (VMC) central correlation
      * @param central enable the central correlation
      * @param tensor enable the tensor correlation
      * @param isospin enable the spin-isospin correlation
      */
-    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central= true, bool tensor=true, bool isospin=true);
+    kinenergy_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=true);
     /**
      * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
      * \param nucleus nucleus the operator is evaluated for
@@ -81,61 +81,61 @@ public:
     };
 
     /**
-     * @brief Mean-field matrix element \f$\langle pc_1 | T_1+T_2 | pc_2 \rangle\f$ of two (linked) pair coefficients
+     * @brief Mean-field matrix element \f$\langle pc_A | T_1+T_2 | pc_B \rangle\f$ of two (linked) pair coefficients
      *
      * Non-zero for equal S, T, j, m_j, L, M_L and l: the cm kinetic energy for equal relative (n,l), plus the relative
      * kinetic energy for equal (N,L). Both are tridiagonal in the radial quantum number (HO ladder).
-     * @param pc1 left pair coefficient
-     * @param pc2 right pair coefficient
+     * @param pcA left pair coefficient
+     * @param pcB right pair coefficient
      * @param params pointer to a kin_ob_params
      * @param link link strength between the two paircoefs (not used here: applied in the sum_me functions)
      * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$; for different isospin T only the P.p term (see cross_me())
      */
-    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the bra (left):
-     * \f$\langle pc_1 | l^\dagger (T_1+T_2) | pc_2 \rangle\f$, equal to get_me_corr_right with the roles of the two paircoefs exchanged
-     * @param pc1 left pair coefficient
-     * @param pc2 right pair coefficient
+     * \f$\langle pc_A | l^\dagger (T_1+T_2) | pc_B \rangle\f$, equal to get_me_corr_right with the roles of the two paircoefs exchanged
+     * @param pcA left pair coefficient
+     * @param pcB right pair coefficient
      * @param params pointer to a kin_ob_params
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with one correlation operator acting on the ket (right):
-     * \f$\langle pc_1 | (T_1+T_2)\, l | pc_2 \rangle\f$. Radial integrals as in kinenergy_ob::get_me_corr_right
-     * @param pc1 left pair coefficient
-     * @param pc2 right pair coefficient (the one carrying the correlation function)
+     * \f$\langle pc_A | (T_1+T_2)\, l | pc_B \rangle\f$. Radial integrals as in kinenergy_ob::get_me_corr_right
+     * @param pcA left pair coefficient
+     * @param pcB right pair coefficient (the one carrying the correlation function)
      * @param params pointer to a kin_ob_params
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
     /**
      * @brief Correlated matrix element with a correlation operator on both sides:
-     * \f$\langle pc_1 | l^\dagger (T_1+T_2)\, l | pc_2 \rangle\f$, including the interference terms between the central, tensor
+     * \f$\langle pc_A | l^\dagger (T_1+T_2)\, l | pc_B \rangle\f$, including the interference terms between the central, tensor
      * and spin-isospin correlation functions (signs as in norm_iso_ob). Radial integrals as in kinenergy_ob::get_me_corr_both
-     * @param pc1 left pair coefficient
-     * @param pc2 right pair coefficient
+     * @param pcA left pair coefficient
+     * @param pcB right pair coefficient
      * @param params pointer to a kin_ob_params
      * @param link link strength between the two paircoefs (not used here)
      * @return [fm^-2] in units of \f$\hbar^2/2m\f$
      */
-    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
 
     /**
-     * @brief Tridiagonal HO matrix element of the kinetic energy of one oscillator coordinate between radial states n1 and n2
+     * @brief Tridiagonal HO matrix element of the kinetic energy of one oscillator coordinate between radial states nA and nB
      *
-     * \f$ \langle n_1 l | p^2/2m | n_2 l \rangle = \nu\,[(2n+l+3/2)\delta_{n_1 n_2} + \sqrt{n_>(n_<+l+3/2)}\,\delta_{|n_1-n_2|,1}] \f$
-     * with \f$ n_> = \max(n_1,n_2) \f$ (phase convention of laguerre_coeff(): radial functions positive at the origin).
+     * \f$ \langle n_A l | p^2/2m | n_B l \rangle = \nu\,[(2n+l+3/2)\delta_{n_A n_B} + \sqrt{n_>(n_<+l+3/2)}\,\delta_{|n_A-n_B|,1}] \f$
+     * with \f$ n_> = \max(n_A,n_B) \f$ (phase convention of laguerre_coeff(): radial functions positive at the origin).
      * Used for both the relative (n,l) and the centre-of-mass (N,L) motion.
-     * @param n1 radial quantum number, bra
-     * @param n2 radial quantum number, ket
+     * @param nA radial quantum number, bra
+     * @param nB radial quantum number, ket
      * @param l orbital angular momentum (equal in bra and ket)
-     * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$, 0 if |n1-n2|>1
+     * @return [fm^-2] matrix element in units of \f$\hbar^2/2m\f$, 0 if |nA-nB|>1
      */
-    double ho_kinetic(int n1, int n2, int l) const;
+    double ho_kinetic(int nA, int nB, int l) const;
 
 protected:
     /**
@@ -150,23 +150,23 @@ protected:
      * tensor \f$ C^1 \f$ times a radial operator \f$ D_+ = d/dx - l/x \f$ for \f$ l\to l+1 \f$ and \f$ D_- = d/dx + (l+1)/x \f$ for
      * \f$ l\to l-1 \f$ acting on the ket, in the correlated case on \f$ f(x) R_{nl}(x) \f$ with the expansion of the correlation
      * functions; the correlation operators act at the intermediate angular momentum lp = j-1, j, j+1).
-     * @param pc1 left pair coefficient
-     * @param pc2 right pair coefficient (different T)
-     * @param corr_bra a correlation operator acts on the bra (<pc1| l^dagger ...)
-     * @param corr_ket a correlation operator acts on the ket (... l |pc2>)
+     * @param pcA left pair coefficient
+     * @param pcB right pair coefficient (different T)
+     * @param corr_bra a correlation operator acts on the bra (<pcA| l^dagger ...)
+     * @param corr_ket a correlation operator acts on the ket (... l |pcB>)
      * @return [fm^-2] matrix element in units of \f$ \hbar^2/2m \f$, 0 for forbidden angular momentum couplings
      */
-    double cross_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, bool corr_bra, bool corr_ket );
+    double cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, bool corr_bra, bool corr_ket );
     /**
      * @brief Angular-spin factor of \f$ C^1_R \cdot C^1_r \f$ between two pair coefficients for intermediate relative angular momenta lpA, lpB
      * (identical to the angular part of the \f$ \mathbf{R}\cdot\mathbf{r} \f$ branch of rms_iso_ob)
-     * @param pc1 left pair coefficient (quantum numbers j, m_j, L, M_L, S)
-     * @param pc2 right pair coefficient
+     * @param pcA left pair coefficient (quantum numbers j, m_j, L, M_L, S)
+     * @param pcB right pair coefficient
      * @param lpA relative orbital angular momentum of the bra after the correlation operator
      * @param lpB relative orbital angular momentum of the ket after the correlation operator
      * @return dimensionless angular factor
      */
-    double cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int lpA, int lpB );
+    double cross_angular( const IsoPaircoef& pcA, const IsoPaircoef& pcB, int lpA, int lpB );
     /**
      * @brief Radial matrix element \f$ \langle N_A L_A | D | N_B L_B \rangle \f$ of the gradient between cm oscillator states
      * (dimensionless coordinate, \f$ |L_A-L_B|=1 \f$), including the HO normalisation factors
@@ -182,15 +182,15 @@ protected:
     void init_tables();
 
     /**
-     * @brief Radial integral of one correlation function acting to the right, \f$\langle \phi_1 | T\, f \phi_2\rangle\f$,
+     * @brief Radial integral of one correlation function acting to the right, \f$\langle \phi_A | T\, f \phi_B\rangle\f$,
      * summed over the expansion \f$ f(r) = \sum_\lambda a_\lambda r^\lambda e^{-b r^2} \f$ (kinenergy_ob, Eq. D.19-D.37 of the thesis)
      *
      * Contains the centre-of-mass kinetic energy term (cm kinetic energy times the overlap) and, for equal N, the relative
      * kinetic energy term. The correlation function, matrix element and sign are applied by the caller.
-     * @param n1 relative n of the bra
-     * @param l1 relative l of the bra
-     * @param n2 relative n of the ket (carries the correlation function)
-     * @param l2 relative l of the ket
+     * @param nA relative n of the bra
+     * @param lA relative l of the bra
+     * @param nB relative n of the ket (carries the correlation function)
+     * @param lB relative l of the ket
      * @param equalN true if the cm radial quantum numbers of bra and ket are equal (the relative kinetic term only contributes then)
      * @param kin_cm [fm^-2] centre-of-mass kinetic energy matrix element between the cm states of bra and ket
      * @param powers array of 11 normalised expansion coefficients \f$ a_\lambda / \nu^{\lambda/2} \f$ of the correlation function
@@ -198,7 +198,7 @@ protected:
      * @param expo dimensionless exponent \f$ b/\nu \f$ of the correlation function
      * @return [fm^-2] sum including the HO normalisation factors
      */
-    double one_sided_radial(int n1, int l1, int n2, int l2, bool equalN, double kin_cm, const double* powers, int nlambda, double expo) const;
+    double one_sided_radial(int nA, int lA, int nB, int lB, bool equalN, double kin_cm, const double* powers, int nlambda, double expo) const;
 
     /// tabulated \f$ a_\lambda/\nu^{\lambda/2}\f$ of the central correlation function
     double central_pow_norm[11];

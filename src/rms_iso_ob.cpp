@@ -44,7 +44,7 @@ rms_iso_ob::rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm , doubl
 }
 
 
-double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
+double rms_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
     
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
@@ -53,46 +53,46 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
     int lBs= nob->lB;
 
     //orthogonalities
-    if( pc1.getS()  != pc2.getS()  ) return 0.;
-    if( nAs > -1 && pc1.getn() != nAs ) return 0.;
-    if( nBs > -1 && pc2.getn() != nBs ) return 0.;
-    if( lAs > -1 && pc1.getl() != lAs ) return 0.;
-    if( lBs > -1 && pc2.getl() != lBs ) return 0.;
+    if( pcA.getS()  != pcB.getS()  ) return 0.;
+    if( nAs > -1 && pcA.getn() != nAs ) return 0.;
+    if( nBs > -1 && pcB.getn() != nBs ) return 0.;
+    if( lAs > -1 && pcA.getl() != lAs ) return 0.;
+    if( lBs > -1 && pcB.getl() != lBs ) return 0.;
 
 
-    if(pc1.getT() == pc2.getT()){
-        if( pc1.getj()  != pc2.getj()  ) return 0.;
-        if( pc1.getmj() != pc2.getmj() ) return 0.;
-        if( pc1.getL()  != pc2.getL()  ) return 0.;
-        if( pc1.getML() != pc2.getML() ) return 0.;
-        if( pc1.getl()  != pc2.getl()  ) return 0.;
+    if(pcA.getT() == pcB.getT()){
+        if( pcA.getj()  != pcB.getj()  ) return 0.;
+        if( pcA.getmj() != pcB.getmj() ) return 0.;
+        if( pcA.getL()  != pcB.getL()  ) return 0.;
+        if( pcA.getML() != pcB.getML() ) return 0.;
+        if( pcA.getl()  != pcB.getl()  ) return 0.;
 
 
-        int n1= pc1.getn();
-        int n2= pc2.getn();
-        int l1= pc1.getl();
-        int l2= pc2.getl();
-        int N1= pc1.getN();
-        int N2= pc2.getN();
-        int L= pc1.getL();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int L= pcA.getL();
         double me1=0.;
-        if( N1 == N2 ) {
-            double no= ho_norm( n1, l1)* ho_norm( n2, l2 );
-            for( int i= 0; i < n1+1; i++ ) {
-                double anli=  laguerre_coeff( n1, l1, i );
-                for( int j= 0; j < n2+1; j++ ) {
-                    double anlj=  laguerre_coeff( n2, l2, j );
-                        me1+=  no* 0.5* anli* anlj* hiGamma(5+2*i+2*j+l1+l2)/nu;
+        if( NA == NB ) {
+            double no= ho_norm( nA, lA)* ho_norm( nB, lB );
+            for( int i= 0; i < nA+1; i++ ) {
+                double anli=  laguerre_coeff( nA, lA, i );
+                for( int j= 0; j < nB+1; j++ ) {
+                    double anlj=  laguerre_coeff( nB, lB, j );
+                        me1+=  no* 0.5* anli* anlj* hiGamma(5+2*i+2*j+lA+lB)/nu;
                 }
             }
         }
         double me2_cm=0;
-        if(n1==n2) {
-            double nocm= ho_norm( N1, L )* ho_norm( N2, L);
-            for( int i= 0; i< N1+1; i++ ) {
-                double anli= laguerre_coeff( N1, L, i );
-                for( int j= 0; j< N2+1; j++ ) {
-                    double anlj= laguerre_coeff( N2, L, j );
+        if(nA==nB) {
+            double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+            for( int i= 0; i< NA+1; i++ ) {
+                double anli= laguerre_coeff( NA, L, i );
+                for( int j= 0; j< NB+1; j++ ) {
+                    double anlj= laguerre_coeff( NB, L, j );
                     me2_cm+= 0.5* anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L )* nocm/ nu;
                 }
             }
@@ -101,21 +101,21 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
     }
     // TA != TB -> 2Rrcos(theta) contribution
     else{
-        int nA= pc1.getn();
-        int nB= pc2.getn();
-        int lA= pc1.getl();
-        int lB= pc2.getl();
-        int NA= pc1.getN();
-        int NB= pc2.getN();
-        int LA= pc1.getL();
-        int LB= pc2.getL();
-        int MLA= pc1.getML();
-        int MLB= pc2.getML();
-        int jA= pc1.getj();
-        int jB= pc2.getj();
-        int mjA= pc1.getmj();
-        int mjB= pc2.getmj();
-        int S= pc1.getS();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int LA= pcA.getL();
+        int LB= pcB.getL();
+        int MLA= pcA.getML();
+        int MLB= pcB.getML();
+        int jA= pcA.getj();
+        int jB= pcB.getj();
+        int mjA= pcA.getmj();
+        int mjB= pcB.getmj();
+        int S= pcA.getS();
         double me_r=0.;
         double no= ho_norm( nA, lA)* ho_norm( nB, lB );
         for( int i= 0; i < nA+1; i++ ) {
@@ -168,7 +168,7 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
 
 
 
-double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
+double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;
@@ -183,52 +183,52 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
     if( nAs == nBs && lAs == lBs )
         factor_right*=2;
 
-    if( pc1.getS() != pc2.getS() ) return 0.;
-    if( nAs > -1 && pc1.getn() != nAs ) return 0.;
-    if( nBs > -1 && pc2.getn() != nBs ) return 0.;
-    if( lAs > -1 && pc1.getl() != lAs ) return 0.;
-    if( lBs > -1 && pc2.getl() != lBs ) return 0.;
+    if( pcA.getS() != pcB.getS() ) return 0.;
+    if( nAs > -1 && pcA.getn() != nAs ) return 0.;
+    if( nBs > -1 && pcB.getn() != nBs ) return 0.;
+    if( lAs > -1 && pcA.getl() != lAs ) return 0.;
+    if( lBs > -1 && pcB.getl() != lBs ) return 0.;
 
 
-    if(pc1.getT() == pc2.getT()){
-        if( pc1.getj() != pc2.getj() ) return 0.;
-        if( pc1.getmj() != pc2.getmj() ) return 0.;
-        if( pc1.getL() != pc2.getL() ) return 0.;
-        if( pc1.getML() != pc2.getML() ) return 0.;
+    if(pcA.getT() == pcB.getT()){
+        if( pcA.getj() != pcB.getj() ) return 0.;
+        if( pcA.getmj() != pcB.getmj() ) return 0.;
+        if( pcA.getL() != pcB.getL() ) return 0.;
+        if( pcA.getML() != pcB.getML() ) return 0.;
 
 
-        int n1= pc1.getn();
-        int n2= pc2.getn();
-        int l1= pc1.getl();
-        int l2= pc2.getl();
-        int N1= pc1.getN();
-        int N2= pc2.getN();
-        int L= pc1.getL();
-        int S = pc1.getS();
-        int T = pc1.getT();
-        int j = pc1.getj();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int L= pcA.getL();
+        int S = pcA.getS();
+        int T = pcA.getT();
+        int j = pcA.getj();
         double me1= 0;
         double me2= 0;
         double cen, ten, iso;
-        int c_check=get_central_me( l2, l1, cen );
-        int t_check=get_tensor_me( l2, l1, S, j, T, ten );
-        int s_check=get_spinisospin_me( l2, l1, S, T, iso);
+        int c_check=get_central_me( lB, lA, cen );
+        int t_check=get_tensor_me( lB, lA, S, j, T, ten );
+        int s_check=get_spinisospin_me( lB, lA, S, T, iso);
 
 
-        double no= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double no= ho_norm( nA, lA)* ho_norm( nB, lB );
 
-        for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
-            for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+        for( int i= 0; i < nA+1; i++ ) {
+            double anli=  laguerre_coeff( nA, lA, i );
+            for( int j= 0; j < nB+1; j++ ) {
+                double anlj=  laguerre_coeff( nB, lB, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
                     double pre2=0.,pre1=0.;
-                    int rpow2= 3+2*i+2*j+lambda+l1+l2;
+                    int rpow2= 3+2*i+2*j+lambda+lA+lB;
                     int rpow1= rpow2+2;
                     if( bcentral && c_check )  pre2-=  cen* central_pow_norm[lambda]*getExp_c(rpow2);
                     if( tensor && t_check) pre2+=ten*getExp_t(rpow2)*  tensor_pow_norm[lambda];
                     if( spinisospin && s_check) pre2+=iso*getExp_s(rpow2)*  spinisospin_pow_norm[lambda];
-                    if( N1 == N2 ) {
+                    if( NA == NB ) {
                         if( bcentral && c_check )  pre1-=  cen* central_pow_norm[lambda]*getExp_c(rpow1);
                         if( tensor && t_check) pre1+=ten*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && s_check) pre1+=iso*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
@@ -242,11 +242,11 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
         me1*=0.5*no;
 
         double me2_cm=0;
-        double nocm= ho_norm( N1, L )* ho_norm( N2, L);
-        for( int i= 0; i< N1+1; i++ ) {
-            double anli= laguerre_coeff( N1, L, i );
-            for( int j= 0; j< N2+1; j++ ) {
-                double anlj= laguerre_coeff( N2, L, j );
+        double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+        for( int i= 0; i< NA+1; i++ ) {
+            double anli= laguerre_coeff( NA, L, i );
+            for( int j= 0; j< NB+1; j++ ) {
+                double anlj= laguerre_coeff( NB, L, j );
                 me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
@@ -257,22 +257,22 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
     // TA != TB -> 2Rrcos(theta) contribution
     else{
 
-        int nA= pc1.getn();
-        int nB= pc2.getn();
-        int lA= pc1.getl();
-        int lB= pc2.getl();
-        int NA= pc1.getN();
-        int NB= pc2.getN();
-        int LA= pc1.getL();
-        int LB= pc2.getL();
-        int MLA= pc1.getML();
-        int MLB= pc2.getML();
-        int jA= pc1.getj();
-        int jB= pc2.getj();
-        int mjA= pc1.getmj();
-        int mjB= pc2.getmj();
-        int S= pc1.getS();
-        int TA= pc1.getT();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int LA= pcA.getL();
+        int LB= pcB.getL();
+        int MLA= pcA.getML();
+        int MLB= pcB.getML();
+        int jA= pcA.getj();
+        int jB= pcB.getj();
+        int mjA= pcA.getmj();
+        int mjB= pcB.getmj();
+        int S= pcA.getS();
+        int TA= pcA.getT();
 
         double me_R=0;
         double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
@@ -293,10 +293,10 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
                         *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
             if(threej1==0) continue;
 
-            double mec1, met1, mes1;
-            int mec1_check=get_central_me( lpA, lA, mec1 );
-            int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
-            int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
+            double mecA, metA, mesA;
+            int mecA_check=get_central_me( lpA, lA, mecA );
+            int metA_check=get_tensor_me( lpA, lA, S, jA, TA, metA );
+            int mesA_check=get_spinisospin_me( lpA, lA, S, TA, mesA );
 
             double me_r= 0;
             double no= ho_norm( nA, lA)* ho_norm( nB, lB );
@@ -308,9 +308,9 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
                     for( int lambda= 0; lambda < 11; lambda++ ) {
                         double pre1=0.;
                         int rpow1= 4+2*i+2*j+lambda+lA+lB;
-                        if( bcentral && mec1_check )  pre1-=  mec1* central_pow_norm[lambda]*getExp_c(rpow1);
-                        if( tensor && met1_check) pre1+=met1*getExp_t(rpow1)*  tensor_pow_norm[lambda];
-                        if( spinisospin && mes1_check) pre1+=mes1*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
+                        if( bcentral && mecA_check )  pre1-=  mecA* central_pow_norm[lambda]*getExp_c(rpow1);
+                        if( tensor && metA_check) pre1+=metA*getExp_t(rpow1)*  tensor_pow_norm[lambda];
+                        if( spinisospin && mesA_check) pre1+=mesA*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
                         me_r+=pre1*anli*anlj* hiGamma(rpow1);
                     }
                 }
@@ -347,7 +347,7 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
 }
 
 
-double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
+double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;
@@ -361,52 +361,52 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
     if( nAs == nBs && lAs == lBs )
         return 0.;
 
-    if( pc1.getS() != pc2.getS() ) return 0.;
-    if( nAs > -1 && pc1.getn() != nAs ) return 0.;
-    if( nBs > -1 && pc2.getn() != nBs ) return 0.;
-    if( lAs > -1 && pc1.getl() != lAs ) return 0.;
-    if( lBs > -1 && pc2.getl() != lBs ) return 0.;
+    if( pcA.getS() != pcB.getS() ) return 0.;
+    if( nAs > -1 && pcA.getn() != nAs ) return 0.;
+    if( nBs > -1 && pcB.getn() != nBs ) return 0.;
+    if( lAs > -1 && pcA.getl() != lAs ) return 0.;
+    if( lBs > -1 && pcB.getl() != lBs ) return 0.;
 
 
-    if(pc1.getT() == pc2.getT()){
-        if( pc1.getj() != pc2.getj() ) return 0.;
-        if( pc1.getmj() != pc2.getmj() ) return 0.;
-        if( pc1.getL() != pc2.getL() ) return 0.;
-        if( pc1.getML() != pc2.getML() ) return 0.;
+    if(pcA.getT() == pcB.getT()){
+        if( pcA.getj() != pcB.getj() ) return 0.;
+        if( pcA.getmj() != pcB.getmj() ) return 0.;
+        if( pcA.getL() != pcB.getL() ) return 0.;
+        if( pcA.getML() != pcB.getML() ) return 0.;
 
 
-        int n1= pc1.getn();
-        int n2= pc2.getn();
-        int l1= pc1.getl();
-        int l2= pc2.getl();
-        int N1= pc1.getN();
-        int N2= pc2.getN();
-        int L= pc1.getL();
-        int S = pc1.getS();
-        int T = pc2.getT();
-        int j = pc1.getj();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int L= pcA.getL();
+        int S = pcA.getS();
+        int T = pcB.getT();
+        int j = pcA.getj();
         double me1= 0;
         double me2= 0;
         double cen, ten, iso;
-        int c_check=get_central_me( l1, l2, cen );
-        int t_check=get_tensor_me( l1, l2, S, j, T, ten );
-        int s_check=get_spinisospin_me( l1, l2, S, T, iso);
+        int c_check=get_central_me( lA, lB, cen );
+        int t_check=get_tensor_me( lA, lB, S, j, T, ten );
+        int s_check=get_spinisospin_me( lA, lB, S, T, iso);
 
 
-        double no= ho_norm( n1, l1)* ho_norm( n2, l2 );
+        double no= ho_norm( nA, lA)* ho_norm( nB, lB );
 
-        for( int i= 0; i < n1+1; i++ ) {
-            double anli=  laguerre_coeff( n1, l1, i );
-            for( int j= 0; j < n2+1; j++ ) {
-                double anlj=  laguerre_coeff( n2, l2, j );
+        for( int i= 0; i < nA+1; i++ ) {
+            double anli=  laguerre_coeff( nA, lA, i );
+            for( int j= 0; j < nB+1; j++ ) {
+                double anlj=  laguerre_coeff( nB, lB, j );
                 for( int lambda= 0; lambda < 11; lambda++ ) {
                     double pre2=0.,pre1=0.;
-                    int rpow2= 3+2*i+2*j+lambda+l1+l2;
+                    int rpow2= 3+2*i+2*j+lambda+lA+lB;
                     int rpow1= rpow2+2;
                     if( bcentral && c_check )  pre2-=  cen* central_pow_norm[lambda]*getExp_c(rpow2);
                     if( tensor && t_check) pre2+=ten*getExp_t(rpow2)*  tensor_pow_norm[lambda];
                     if( spinisospin && s_check) pre2+=iso*getExp_s(rpow2)*  spinisospin_pow_norm[lambda];
-                    if( N1 == N2 ) {
+                    if( NA == NB ) {
                         if( bcentral && c_check )  pre1-=  cen* central_pow_norm[lambda]*getExp_c(rpow1);
                         if( tensor && t_check) pre1+=ten*getExp_t(rpow1)*  tensor_pow_norm[lambda];
                         if( spinisospin && s_check) pre1+=iso*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
@@ -420,11 +420,11 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
         me1*=0.5*no;
 
         double me2_cm=0;
-        double nocm= ho_norm( N1, L )* ho_norm( N2, L);
-        for( int i= 0; i< N1+1; i++ ) {
-            double anli= laguerre_coeff( N1, L, i );
-            for( int j= 0; j< N2+1; j++ ) {
-                double anlj= laguerre_coeff( N2, L, j );
+        double nocm= ho_norm( NA, L )* ho_norm( NB, L);
+        for( int i= 0; i< NA+1; i++ ) {
+            double anli= laguerre_coeff( NA, L, i );
+            for( int j= 0; j< NB+1; j++ ) {
+                double anlj= laguerre_coeff( NB, L, j );
                 me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
@@ -435,22 +435,22 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
     // TA != TB -> 2Rrcos(theta) contribution
     else{
 
-        int nA= pc1.getn();
-        int nB= pc2.getn();
-        int lA= pc1.getl();
-        int lB= pc2.getl();
-        int NA= pc1.getN();
-        int NB= pc2.getN();
-        int LA= pc1.getL();
-        int LB= pc2.getL();
-        int MLA= pc1.getML();
-        int MLB= pc2.getML();
-        int jA= pc1.getj();
-        int jB= pc2.getj();
-        int mjA= pc1.getmj();
-        int mjB= pc2.getmj();
-        int S= pc1.getS();
-        int TB= pc2.getT();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int LA= pcA.getL();
+        int LB= pcB.getL();
+        int MLA= pcA.getML();
+        int MLB= pcB.getML();
+        int jA= pcA.getj();
+        int jB= pcB.getj();
+        int mjA= pcA.getmj();
+        int mjB= pcB.getmj();
+        int S= pcA.getS();
+        int TB= pcB.getT();
 
         double me_R=0;
         double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
@@ -471,10 +471,10 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
                         *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
             if(threej1==0) continue;
 
-            double mec1, met1, mes1;
-            int mec1_check=get_central_me( lpB, lB, mec1 );
-            int met1_check=get_tensor_me( lpB, lB, S, jB, TB, met1 );
-            int mes1_check=get_spinisospin_me( lpB, lB, S, TB, mes1 );
+            double mecB, metB, mesB;
+            int mecB_check=get_central_me( lpB, lB, mecB );
+            int metB_check=get_tensor_me( lpB, lB, S, jB, TB, metB );
+            int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
             double me_r= 0;
             double no= ho_norm( nA, lA)* ho_norm( nB, lB );
@@ -486,9 +486,9 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
                     for( int lambda= 0; lambda < 11; lambda++ ) {
                         double pre1=0.;
                         int rpow1= 4+2*i+2*j+lambda+lA+lB;
-                        if( bcentral && mec1_check )  pre1-=  mec1* central_pow_norm[lambda]*getExp_c(rpow1);
-                        if( tensor && met1_check) pre1+=met1*getExp_t(rpow1)*  tensor_pow_norm[lambda];
-                        if( spinisospin && mes1_check) pre1+=mes1*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
+                        if( bcentral && mecB_check )  pre1-=  mecB* central_pow_norm[lambda]*getExp_c(rpow1);
+                        if( tensor && metB_check) pre1+=metB*getExp_t(rpow1)*  tensor_pow_norm[lambda];
+                        if( spinisospin && mesB_check) pre1+=mesB*getExp_s(rpow1)*  spinisospin_pow_norm[lambda];
                         me_r+=pre1*anli*anlj* hiGamma(rpow1);
                     }
                 }
@@ -523,47 +523,47 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
 }
 
 
-double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& /*link*/){
+double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& /*link*/){
     struct rms_ob_params* nob= (struct rms_ob_params*) params;
     int nAs= nob->nA;
     int lAs= nob->lA;
     int nBs= nob->nB;
     int lBs= nob->lB;
 
-    if( pc1.getS() != pc2.getS() ) return 0.;
-    if( nAs > -1 && pc1.getn() != nAs ) return 0.;
-    if( nBs > -1 && pc2.getn() != nBs ) return 0.;
-    if( lAs > -1 && pc1.getl() != lAs ) return 0.;
-    if( lBs > -1 && pc2.getl() != lBs ) return 0.;
+    if( pcA.getS() != pcB.getS() ) return 0.;
+    if( nAs > -1 && pcA.getn() != nAs ) return 0.;
+    if( nBs > -1 && pcB.getn() != nBs ) return 0.;
+    if( lAs > -1 && pcA.getl() != lAs ) return 0.;
+    if( lBs > -1 && pcB.getl() != lBs ) return 0.;
 
 
-    if(pc1.getT() == pc2.getT()){
-        if( pc1.getj() != pc2.getj() ) return 0.;
-        if( pc1.getmj() != pc2.getmj() ) return 0.;
-        if( pc1.getL() != pc2.getL() ) return 0.;
-        if( pc1.getML() != pc2.getML() ) return 0.;
+    if(pcA.getT() == pcB.getT()){
+        if( pcA.getj() != pcB.getj() ) return 0.;
+        if( pcA.getmj() != pcB.getmj() ) return 0.;
+        if( pcA.getL() != pcB.getL() ) return 0.;
+        if( pcA.getML() != pcB.getML() ) return 0.;
 
 
-        int n1= pc1.getn();
-        int n2= pc2.getn();
-        int l1= pc1.getl();
-        int l2= pc2.getl();
-        int N1= pc1.getN();
-        int N2= pc2.getN();
-        int L= pc1.getL();
-        int S = pc1.getS();
-        int TA = pc2.getT();
-        int TB = pc2.getT();
-        int j = pc1.getj();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int L= pcA.getL();
+        int S = pcA.getS();
+        int TA = pcB.getT();
+        int TB = pcB.getT();
+        int j = pcA.getj();
 
-        double norm_rel= ho_norm( n1, l1)* ho_norm( n2, l2 );
-        double norm_cm= ho_norm( N1, L)* ho_norm( N2, L);
+        double norm_rel= ho_norm( nA, lA)* ho_norm( nB, lB );
+        double norm_cm= ho_norm( NA, L)* ho_norm( NB, L);
 
         double me2_cm=0;
-        for( int i= 0; i< N1+1; i++ ) {
-            double anli= laguerre_coeff( N1, L, i );
-            for( int j= 0; j< N2+1; j++ ) {
-                double anlj= laguerre_coeff( N2, L, j );
+        for( int i= 0; i< NA+1; i++ ) {
+            double anli= laguerre_coeff( NA, L, i );
+            for( int j= 0; j< NB+1; j++ ) {
+                double anlj= laguerre_coeff( NB, L, j );
                 me2_cm+= anli* anlj* hiGamma( 5+ 2*i+ 2*j+ 2*L );
             }
         }
@@ -573,67 +573,67 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
         double me2= 0;
         for( int lp= j-1; lp<= j+1; lp++ ) {
             if( lp < 0 ) continue;
-            double mec1, mec2, met1, met2, mes1, mes2;
+            double mecA, mecB, metA, metB, mesA, mesB;
             
-            int mec1_check=get_central_me( lp, l1, mec1 );
-            int mec2_check=get_central_me( lp, l2, mec2 );
-            int met1_check=get_tensor_me( lp, l1, S, j, TA, met1 );
-            int met2_check=get_tensor_me( lp, l2, S, j, TB, met2 );
-            int mes1_check=get_spinisospin_me( lp, l1, S, TA, mes1 );
-            int mes2_check=get_spinisospin_me( lp, l2, S, TB, mes2 );
+            int mecA_check=get_central_me( lp, lA, mecA );
+            int mecB_check=get_central_me( lp, lB, mecB );
+            int metA_check=get_tensor_me( lp, lA, S, j, TA, metA );
+            int metB_check=get_tensor_me( lp, lB, S, j, TB, metB );
+            int mesA_check=get_spinisospin_me( lp, lA, S, TA, mesA );
+            int mesB_check=get_spinisospin_me( lp, lB, S, TB, mesB );
 
-            for( int i= 0; i < n1+1; i++ ) {
-                double anli=  laguerre_coeff( n1, l1, i );
-                for( int j= 0; j < n2+1; j++ ) {
-                    double anlj=  laguerre_coeff( n2, l2, j );
+            for( int i= 0; i < nA+1; i++ ) {
+                double anli=  laguerre_coeff( nA, lA, i );
+                for( int j= 0; j < nB+1; j++ ) {
+                    double anlj=  laguerre_coeff( nB, lB, j );
                     for( int lambdai= 0; lambdai < 11; lambdai++ ) {
                         for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
-                            int rpow1= 5+2*i+2*j+lambdai+lambdaj+l1+l2;
+                            int rpow1= 5+2*i+2*j+lambdai+lambdaj+lA+lB;
                             int rpow2= rpow1-2;
                             double me1_fact=0., me2_fact=0.;
-                            if( bcentral && mec1_check && mec2_check ) {
-                                if( N1 == N2 ) me1_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow1) * mec1* mec2;
-                                me2_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow2) * mec1* mec2;
+                            if( bcentral && mecA_check && mecB_check ) {
+                                if( NA == NB ) me1_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow1) * mecA* mecB;
+                                me2_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow2) * mecA* mecB;
                             }
-                            if( tensor && met1_check && met2_check ) {
-                                if( N1 == N2 ) me1_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow1) * met1* met2;
-                                me2_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow2) * met1* met2;
+                            if( tensor && metA_check && metB_check ) {
+                                if( NA == NB ) me1_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow1) * metA* metB;
+                                me2_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow2) * metA* metB;
 
                             }
                             
-                            if( spinisospin && mes1_check && mes2_check ) {
-                                if( N1 == N2 ) me1_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow1) * mes1* mes2;
-                                me2_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow2) * mes1* mes2;
+                            if( spinisospin && mesA_check && mesB_check ) {
+                                if( NA == NB ) me1_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow1) * mesA* mesB;
+                                me2_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow2) * mesA* mesB;
 
                             }
                             if( bcentral && tensor ) {
-                                if(mec1_check && met2_check){
-                                    if( N1 == N2 ) me1_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow1) * ( mec1*met2 );
-                                    me2_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow2) * ( mec1*met2 );
+                                if(mecA_check && metB_check){
+                                    if( NA == NB ) me1_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow1) * ( mecA*metB );
+                                    me2_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow2) * ( mecA*metB );
                                 }
-                                if(met1_check && mec2_check){
-                                    if( N1 == N2 ) me1_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow1) * ( met1* mec2 );
-                                    me2_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow2) * ( met1*mec2 );
+                                if(metA_check && mecB_check){
+                                    if( NA == NB ) me1_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow1) * ( metA* mecB );
+                                    me2_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow2) * ( metA*mecB );
                                 }
                             }
                             if( bcentral && spinisospin ) {
-                                if(mec1_check && mes2_check){
-                                    if( N1 == N2 ) me1_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mec1*mes2 );
-                                    me2_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow2) * ( mec1*mes2 );
+                                if(mecA_check && mesB_check){
+                                    if( NA == NB ) me1_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mecA*mesB );
+                                    me2_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow2) * ( mecA*mesB );
                                 }
-                                if(mes1_check && mec2_check){
-                                    if( N1 == N2 ) me1_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mes1* mec2 );
-                                    me2_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow2) * ( mes1*mec2 );
+                                if(mesA_check && mecB_check){
+                                    if( NA == NB ) me1_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mesA* mecB );
+                                    me2_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow2) * ( mesA*mecB );
                                 }
                             }
                             if( spinisospin && tensor ) {
-                                if(mes1_check && met2_check){
-                                    if( N1 == N2 ) me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
-                                    me2_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow2) * ( mes1*met2 );
+                                if(mesA_check && metB_check){
+                                    if( NA == NB ) me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mesA*metB );
+                                    me2_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow2) * ( mesA*metB );
                                 }
-                                if(met1_check && mes2_check){
-                                    if( N1 == N2 ) me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
-                                    me2_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow2) * ( met1*mes2 );
+                                if(metA_check && mesB_check){
+                                    if( NA == NB ) me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( metA* mesB );
+                                    me2_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow2) * ( metA*mesB );
                                 }
                             }
                             me1+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;
@@ -648,23 +648,23 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
     // TA != TB -> 2Rrcos(theta) contribution
     else{
 
-        int nA= pc1.getn();
-        int nB= pc2.getn();
-        int lA= pc1.getl();
-        int lB= pc2.getl();
-        int NA= pc1.getN();
-        int NB= pc2.getN();
-        int LA= pc1.getL();
-        int LB= pc2.getL();
-        int MLA= pc1.getML();
-        int MLB= pc2.getML();
-        int jA= pc1.getj();
-        int jB= pc2.getj();
-        int mjA= pc1.getmj();
-        int mjB= pc2.getmj();
-        int S= pc1.getS();
-        int TA= pc1.getT();
-        int TB= pc2.getT();
+        int nA= pcA.getn();
+        int nB= pcB.getn();
+        int lA= pcA.getl();
+        int lB= pcB.getl();
+        int NA= pcA.getN();
+        int NB= pcB.getN();
+        int LA= pcA.getL();
+        int LB= pcB.getL();
+        int MLA= pcA.getML();
+        int MLB= pcB.getML();
+        int jA= pcA.getj();
+        int jB= pcB.getj();
+        int mjA= pcA.getmj();
+        int mjB= pcB.getmj();
+        int S= pcA.getS();
+        int TA= pcA.getT();
+        int TB= pcB.getT();
 
         double me_R=0;
         double nocm= ho_norm( NA, LA )* ho_norm( NB, LB);
@@ -687,13 +687,13 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
                             *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
                 if(threej1==0) continue;
 
-                double mec1, mec2, met1, met2, mes1, mes2;
-                int mec1_check=get_central_me( lpA, lA, mec1 );
-                int mec2_check=get_central_me( lpB, lB, mec2 );
-                int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
-                int met2_check=get_tensor_me( lpB, lB, S, jB, TB, met2 );
-                int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
-                int mes2_check=get_spinisospin_me( lpB, lB, S, TB, mes2 );
+                double mecA, mecB, metA, metB, mesA, mesB;
+                int mecA_check=get_central_me( lpA, lA, mecA );
+                int mecB_check=get_central_me( lpB, lB, mecB );
+                int metA_check=get_tensor_me( lpA, lA, S, jA, TA, metA );
+                int metB_check=get_tensor_me( lpB, lB, S, jB, TB, metB );
+                int mesA_check=get_spinisospin_me( lpA, lA, S, TA, mesA );
+                int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
                 double me_r= 0;
                 double no= ho_norm( nA, lA)* ho_norm( nB, lB);
@@ -706,37 +706,37 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
                             for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
                                 int rpow1= 4+2*i+2*j+lambdai+lambdaj+lA+lB;
                                 double me1_fact=0.;
-                                if( bcentral && mec1_check && mec2_check ) {
-                                    me1_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow1) * mec1* mec2;
+                                if( bcentral && mecA_check && mecB_check ) {
+                                    me1_fact+= central_pow_norm[lambdai]*central_pow_norm[lambdaj]* getExp_cc(rpow1) * mecA* mecB;
                                 }
-                                if( tensor && met1_check && met2_check ) {
-                                    me1_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow1) * met1* met2;
+                                if( tensor && metA_check && metB_check ) {
+                                    me1_fact+= tensor_pow_norm[lambdai]*tensor_pow_norm[lambdaj]* getExp_tt(rpow1) * metA* metB;
                                 }                           
-                                if( spinisospin && mes1_check && mes2_check ) {
-                                    me1_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow1) * mes1* mes2;
+                                if( spinisospin && mesA_check && mesB_check ) {
+                                    me1_fact+= spinisospin_pow_norm[lambdai]*spinisospin_pow_norm[lambdaj]* getExp_ss(rpow1) * mesA* mesB;
                                 }
                                 if( bcentral && tensor ) {
-                                    if(mec1_check && met2_check){
-                                        me1_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow1) * ( mec1*met2 );
+                                    if(mecA_check && metB_check){
+                                        me1_fact-= central_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ct(rpow1) * ( mecA*metB );
                                     }
-                                    if(met1_check && mec2_check){
-                                        me1_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow1) * ( met1* mec2 );
+                                    if(metA_check && mecB_check){
+                                        me1_fact-= tensor_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_ct(rpow1) * ( metA* mecB );
                                     }
                                 }
                                 if( bcentral && spinisospin ) {
-                                    if(mec1_check && mes2_check){
-                                        me1_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mec1*mes2 );
+                                    if(mecA_check && mesB_check){
+                                        me1_fact-= central_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mecA*mesB );
                                     }
-                                    if(mes1_check && mec2_check){
-                                        me1_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mes1* mec2 );
+                                    if(mesA_check && mecB_check){
+                                        me1_fact-= spinisospin_pow_norm[lambdai]* central_pow_norm[lambdaj]* getExp_cs(rpow1) * ( mesA* mecB );
                                     }
                                 }
                                 if( spinisospin && tensor ) {
-                                    if(mes1_check && met2_check){
-                                        me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mes1*met2 );
+                                    if(mesA_check && metB_check){
+                                        me1_fact+= spinisospin_pow_norm[lambdai]* tensor_pow_norm[lambdaj]* getExp_ts(rpow1) * ( mesA*metB );
                                     }
-                                    if(met1_check && mes2_check){
-                                        me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( met1* mes2 );
+                                    if(metA_check && mesB_check){
+                                        me1_fact+= tensor_pow_norm[lambdai]* spinisospin_pow_norm[lambdaj]* getExp_ts(rpow1) * ( metA* mesB );
                                     }
                                 }
                                 me_r+=me1_fact*anli*anlj* hiGamma( rpow1 ) ;

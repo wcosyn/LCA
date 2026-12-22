@@ -16,11 +16,11 @@ using std::cerr;
 using std::isnan;
 #include <omp.h>
 
-operator_virtual_iso_ob::operator_virtual_iso_ob( NucleusIso* nucleus,  const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central, bool tensor, bool isospin)
+operator_virtual_iso_ob::operator_virtual_iso_ob( NucleusIso* nucleus,  const IsoMatrixElement &norm, double a, double b, bool hard, bool central, bool tensor, bool isospin)
     : nucleus( nucleus ), hard(hard), bcentral( central ), tensor( tensor ), spinisospin( isospin ), norm( norm )
 {
     A= nucleus->getA();
-    double hbaromega = nu1 * pow(A, -1./3.) - nu2 * pow( A, -2./3.); //MeV
+    double hbaromega = a * pow(A, -1./3.) - b * pow( A, -2./3.); //MeV
     nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
 }
 
@@ -45,15 +45,15 @@ IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs_direct( void* params )
     return normalised( sum_direct( params, false ), false );
 }
 
-double operator_virtual_iso_ob::get_me_part( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link, bool corr )
+double operator_virtual_iso_ob::get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link, bool corr )
 {
     if( !corr ) {
-        return get_me( pc1, pc2, params, link );
+        return get_me( pcA, pcB, params, link );
     }
     // is left == right? Sometimes, accounted for in those functions (one of them gets put to 0, the other *2)
-    const double left = get_me_corr_left( pc1, pc2, params, link );
-    const double both = get_me_corr_both( pc1, pc2, params, link );
-    const double right = get_me_corr_right( pc1, pc2, params, link );
+    const double left = get_me_corr_left( pcA, pcB, params, link );
+    const double both = get_me_corr_both( pcA, pcB, params, link );
+    const double right = get_me_corr_right( pcA, pcB, params, link );
     return left+both+right;
 }
 
@@ -68,21 +68,21 @@ IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
     double pp_res=0.,nn_res=0.,np_p_res=0.,np_n_res=0.;
     #pragma omp parallel for schedule( dynamic, 10 ) reduction(+:pp_res, nn_res, np_p_res, np_n_res) num_threads(omp_get_max_threads())
     for( size_t i= 0; i < loop_array.size(); i++ ) {
-        const IsoPaircoef* pc1= loop_array[i];
+        const IsoPaircoef* pcA= loop_array[i];
         //normalisation of partially filled shells taken into account in the linkstrength val
-        const double diagonal= get_me_part( *pc1, *pc1, params, pc1->get_linkvalue(), corr );
-        pp_res+=pc1->get_ppvalue()*diagonal; //first factor is linkstrength for the loop in the diagram
-        nn_res+=pc1->get_nnvalue()*diagonal;
-        np_p_res+=0.5*pc1->get_npvalue()*diagonal; //factor 0.5 from isospin projection, see the manual, section "Isospin projection part"
-        np_n_res+=0.5*pc1->get_npvalue()*diagonal;
+        const double diagonal= get_me_part( *pcA, *pcA, params, pcA->get_linkvalue(), corr );
+        pp_res+=pcA->get_ppvalue()*diagonal; //first factor is linkstrength for the loop in the diagram
+        nn_res+=pcA->get_nnvalue()*diagonal;
+        np_p_res+=0.5*pcA->get_npvalue()*diagonal; //factor 0.5 from isospin projection, see the manual, section "Isospin projection part"
+        np_n_res+=0.5*pcA->get_npvalue()*diagonal;
 
-        for( const auto& link : pc1->getLinksmap() ) {
-            const IsoPaircoef* pc2= link.first; //linked paircoef
-            const double me= get_me_part( *pc1, *pc2, params, link.second, corr )+get_me_part( *pc2, *pc1, params, link.second, corr );
-            pp_res+=link.second.pplink*me; //first factor is linkstrength to pc2
+        for( const auto& link : pcA->getLinksmap() ) {
+            const IsoPaircoef* pcB= link.first; //linked paircoef
+            const double me= get_me_part( *pcA, *pcB, params, link.second, corr )+get_me_part( *pcB, *pcA, params, link.second, corr );
+            pp_res+=link.second.pplink*me; //first factor is linkstrength to pcB
             nn_res+=link.second.nnlink*me;
             np_p_res+=0.5*link.second.nplink*me;
-            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*link.second.nplink*me; //first two factors from isospin projection rules, see the manual, section "Isospin projection part"
+            np_n_res+=0.5*((pcA->getT() == pcB->getT())?1.:-1.)*link.second.nplink*me; //first two factors from isospin projection rules, see the manual, section "Isospin projection part"
         }
         if( !(i%1000) ) {
             lca::logger::debug() << "[operator_virtual_iso_ob::sum_direct] " << i << " of the " << loop_array.size() << " done" << endl;
@@ -126,12 +126,12 @@ IsoMatrixElement operator_virtual_iso_ob::sum_projected( void* params, bool corr
         if( std::max( std::max( std::fabs( weight.pp_res ), std::fabs( weight.nn_res ) ), std::max( std::fabs( weight.np_p_res ), std::fabs( weight.np_n_res ) ) ) < 1e-14 ) {
             continue; // the strengths cancel, only rounding noise left
         }
-        const IsoPaircoef pc1( a.n, a.l, a.S, a.j, m.mjA, a.N, a.L, m.MLA, a.T );
-        const IsoPaircoef pc2( b.n, b.l, b.S, b.j, m.mjB, b.N, b.L, m.MLB, b.T );
+        const IsoPaircoef pcA( a.n, a.l, a.S, a.j, m.mjA, a.N, a.L, m.MLA, a.T );
+        const IsoPaircoef pcB( b.n, b.l, b.S, b.j, m.mjB, b.N, b.L, m.MLB, b.T );
         const Isolinkstrength unused = { 0., 0., 0. };
-        double me= get_me_part( pc1, pc2, params, unused, corr );
+        double me= get_me_part( pcA, pcB, params, unused, corr );
         if( link.a != link.b ) {
-            me+= get_me_part( pc2, pc1, params, unused, corr );
+            me+= get_me_part( pcB, pcA, params, unused, corr );
         }
         results[i]= weight*me;
     }

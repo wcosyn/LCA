@@ -206,15 +206,15 @@ void wigner_iso_ob_integrand3::evaluate( const std::vector<Radial>& list, double
     }
 }
 
-IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
+IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doicB, density_ob_integrand_cf& doicA)
 {
     merge();
     const double r_dimless= r*sqrt(nu);
     static thread_local std::vector<double> left_values, right_values; // scratch buffers, reused between the calls
     std::vector<double>& left= left_values; // (a thread_local name is looked up at every use, a reference is not)
     std::vector<double>& right= right_values;
-    evaluate( lefts, r_dimless, doic1, left );
-    evaluate( rights, r_dimless, doic2, right );
+    evaluate( lefts, r_dimless, doicB, left );
+    evaluate( rights, r_dimless, doicA, right );
     double sum[4]= { 0., 0., 0., 0. };
     for( size_t i= 0; i < lefts.size(); i++ ) {
         double row[4]= { 0., 0., 0., 0. };

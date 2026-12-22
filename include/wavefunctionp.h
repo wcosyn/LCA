@@ -262,14 +262,14 @@ public:
         return pstep;
     };
     /**
-     * @brief set nucleus number A and the HO parameter nu = 938 hbar_omega / 197.327^2, hbar_omega = nu1 A^(-1/3) - nu2 A^(-2/3)
+     * @brief set nucleus number A and the HO parameter nu = 938 hbar_omega / 197.327^2, hbar_omega = a A^(-1/3) - b A^(-2/3)
      *
      * A call that changes A or nu discards the cached grids (their values depend on nu). Serial use only.
      * @param A mass number
-     * @param nu1 [MeV] coefficient of A^(-1/3), e.g. 45
-     * @param nu2 [MeV] coefficient of A^(-2/3), e.g. 25
+     * @param a [MeV] coefficient of A^(-1/3), e.g. 45
+     * @param b [MeV] coefficient of A^(-2/3), e.g. 25
      */
-    void setA( int A, double nu1, double nu2 );
+    void setA( int A, double a, double b );
     /**
      * @brief getter for HO parameter nu [fm^-2] nucleus dependent
      */

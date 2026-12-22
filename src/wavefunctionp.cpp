@@ -381,7 +381,7 @@ double WavefunctionP::wf_p3( int n, int l, int k, double p )
 WavefunctionP* MapWavefunctionP::get( int n, int l)
 {
     if( A <= 0 ) {
-        throw lca::Error("MapWavefunctionP::get: setA(A, nu1, nu2) must be called before the momentum-space wave functions are used");
+        throw lca::Error("MapWavefunctionP::get: setA(A, a, b) must be called before the momentum-space wave functions are used");
     }
     WavefunctionP* result = nullptr;
     // the pointer is taken inside the critical section: another thread growing the (nested) vectors would invalidate
@@ -466,12 +466,12 @@ int MapWavefunctionP::setpstep( double pstep )
     return 1;
 }
 
-void MapWavefunctionP::setA( int A, double nu1, double nu2 )
+void MapWavefunctionP::setA( int A, double a, double b )
 {
     if( A <= 0 ) {
         throw lca::Error("MapWavefunctionP::setA: A must be positive");
     }
-    double hbaromega =nu1*pow(A, -1./3.) - nu2 * pow( A, -2./3.); //MeV
+    double hbaromega =a*pow(A, -1./3.) - b * pow( A, -2./3.); //MeV
     const double newnu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
     if( A != this->A || newnu != nu ) {
         // the cached values depend on nu (and the WavefunctionP objects hold A)

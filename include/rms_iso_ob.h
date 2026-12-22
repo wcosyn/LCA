@@ -20,10 +20,10 @@ public:
      * @param isospin enable isospin correlation or not
      * @param hard [1] hard central corr f, [0] soft (VMC) central corr f
      * @param norm denominator of matrix elements, see norm_iso_ob for calculations
-     * @param nu1 coefficient A^(-1/3) of hbaromega calculation for nu
-     * @param nu2 coefficient A^(-2/3) of hbaromega calculation for nu
+     * @param a coefficient A^(-1/3) of hbaromega calculation for nu
+     * @param b coefficient A^(-2/3) of hbaromega calculation for nu
      */
-    rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central= true, bool tensor=true, bool isospin=true);
+    rms_iso_ob(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=true);
     /**
      * \brief Constructor from a Settings object: a, b, the central type and the correlation switches (and qmax where the class has it) are taken from it
      * \param nucleus nucleus the operator is evaluated for
@@ -40,10 +40,10 @@ public:
     virtual ~rms_iso_ob() {};
     
     //commented in base class
-    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
-    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) override;
     
     
     struct rms_ob_params {

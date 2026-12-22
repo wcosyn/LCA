@@ -121,7 +121,7 @@ std::map< unsigned long long, std::vector<IsoMatrixElement> > density_iso_ob_int
     return result;
 }
 
-IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
+IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB)
 {
 
     IsoMatrixElement sum(0.,0.,0.,0.);
@@ -138,7 +138,7 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
 //        cerr << "val == 0 " << endl;
                 continue;
             }
-            double result= calculate( integral.nA, integral.lA, integral.la, integral.nB, integral.lB, integral.lb, integral.k, i, doic1, doic2); //[fm^3]
+            double result= calculate( integral.nA, integral.lA, integral.la, integral.nB, integral.lB, integral.lb, integral.k, i, doicA, doicB); //[fm^3]
             sum+= val*result; //[fm^3]
         }
     }
@@ -154,8 +154,8 @@ namespace {
 /**
  * @brief Per-thread cache of the Gauss-Legendre coefficients of the momentum-distribution radial integral.
  *
- * In a cell [P_i, P_{i+1}] of the P grid chi1 = (1-t) y_i + t y_{i+1}, chi2 = (1-t) z_i + t z_{i+1}, so
- * int dX X^{index+2} e^{-X^2} chi1 chi2 = sum_i A0_i y_i z_i + A1_i (y_i z_{i+1} + y_{i+1} z_i) + A2_i y_{i+1} z_{i+1}
+ * In a cell [P_i, P_{i+1}] of the P grid chiA = (1-t) y_i + t y_{i+1}, chiB = (1-t) z_i + t z_{i+1}, so
+ * int dX X^{index+2} e^{-X^2} chiA chiB = sum_i A0_i y_i z_i + A1_i (y_i z_{i+1} + y_{i+1} z_i) + A2_i y_{i+1} z_{i+1}
  * with A0 = sum w f (1-t)^2, A1 = sum w f t (1-t), A2 = sum w f t^2 over the nodes of the cell, f = X^{index+2} e^{-X^2}.
  * Keyed by (nu, pstep, index, rule); dropped when the rule changes.
  */
@@ -200,11 +200,11 @@ thread_local ObmdCoefficients obmd_coefficients;
 }
 
 double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,
-                                    density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
+                                    density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB )
 {
-    const std::vector<double>& y = doic1.get_grid( k, la, nA, lA );
-    const std::vector<double>& z = doic2.get_grid( k, lb, nB, lB );
-    const std::vector<double>& c = obmd_coefficients.get( nu, doic1.get_pstep(), doic1.grid_size(), index );
+    const std::vector<double>& y = doicA.get_grid( k, la, nA, lA );
+    const std::vector<double>& z = doicB.get_grid( k, lb, nB, lB );
+    const std::vector<double>& c = obmd_coefficients.get( nu, doicA.get_pstep(), doicA.grid_size(), index );
     const size_t ncell = c.size()/3;
     double result = 0;
     for( size_t i= 0; i < ncell; i++ ) {
@@ -214,13 +214,13 @@ double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int
 }
 
 double density_iso_ob_integrand3::calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,
-                                    density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
+                                    density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB )
 {
 
     gsl_integration_workspace* w = gsl_integration_workspace_alloc( integration::obmd_radial.limit );
     gsl_function F ;
     // std::cout << "density_iso_ob_integrand3::" << nu << endl;
-    struct params_int2 params= { nA, lA, la, nB, lB, lb, k, index, sqrt(nu), &doic1, &doic2 };
+    struct params_int2 params= { nA, lA, la, nB, lB, lb, k, index, sqrt(nu), &doicA, &doicB };
     F.function = &integrand;
     F.params = &params;
     double abserr, result; //[fm^3]
@@ -248,10 +248,10 @@ double density_iso_ob_integrand3::integrand( double X, void* params )
         return 0;
     }
 
-    double res1= p->doic1->get_value( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
-    double res2= p->doic2->get_value( p->k, p->lb, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
+    double resA= p->doicA->get_value( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
+    double resB= p->doicB->get_value( p->k, p->lb, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
 
-    return gsl_pow_uint(X, p->index+2) *res1*res2* exp; //[fm^3]
+    return gsl_pow_uint(X, p->index+2) *resA*resB* exp; //[fm^3]
 }
 
 
