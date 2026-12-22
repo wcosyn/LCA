@@ -18,7 +18,7 @@ The concrete ones are in Table~\ref{tab:operators}.
 \begin{table}
 \centering
 \begin{tabular}{l | l | l}
-quantity & old (pair based) & iso version \\ \hline
+quantity & pair based (one-body: removed) & iso version \\ \hline
 norm & \texttt{norm\_ob} & \texttt{norm\_iso\_ob} \\
 momentum distribution & \texttt{density\_ob3} & \texttt{density\_iso\_ob3} \\
 Wigner distribution & --- & \texttt{wigner\_iso\_ob3} \\
@@ -27,15 +27,15 @@ kinetic energy & \texttt{kinenergy\_ob} & \texttt{kinenergy\_iso\_ob} \\
 two-body norm & \texttt{norm\_tb} & --- \\
 two-body distributions & \texttt{density\_rel}, \texttt{density\_td} & --- \\
 \end{tabular}
-\caption{Operators. The drivers \texttt{obmd}, \texttt{obwd}, \texttt{normob\_iso}, \texttt{rms\_iso}, \texttt{pairs}, \texttt{tbmd\_rel} use these classes, see the README for the arguments.}
+\caption{Operators. The pair-based one-body classes (first five rows) are no longer in the code, the last version that has them is the git tag \texttt{legacy-final}; other sections of this manual still refer to them. The drivers \texttt{obmd}, \texttt{obwd}, \texttt{normob\_iso}, \texttt{rms\_iso}, \texttt{pairs}, \texttt{tbmd\_rel} use these classes, see the README for the arguments.}
 \label{tab:operators}
 \end{table}
 
 \subsection{The iso version}
-The classes with \texttt{iso} in the name are Wims version. The old code makes one run per isospin selection (all, p, n, pp, nn, np).
+The classes with \texttt{iso} in the name are Wims version. The old code made one run per isospin selection (all, p, n, pp, nn, np).
 In the iso version a matrix element is an \texttt{IsoMatrixElement}, four numbers for pp, nn, np and pn, and one pass over the pairs gives all channels.
 The correlated part is \emph{not} diagonal in $T$ (the spin-isospin and tensor operators change $T$), so one cannot assume $T=T'$. The $pp$ and $nn$ channels are symmetric, so the keys of the \texttt{IsoPaircoef} use $|M_T|$.
-The output is normalised per isospin channel (the norm of the same correlation set is used; \texttt{norm\_ob(nuc, c, t, s)}).
+The output is normalised per isospin channel (the norm of the same correlation set is used; \texttt{norm\_iso\_ob}).
 The factor $1/(A-1)$ at the end of the \texttt{sum\_me\_*} functions comes from computing $\hat{O}(1)+\hat{O}(2)$ (the norm uses an explicit 2).
 For nuclei with $Z=1$ or $N=1$ there are no pp or nn pairs, the norm of that channel is a placeholder (mean field 1, correlated 0).
 

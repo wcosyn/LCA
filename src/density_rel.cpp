@@ -81,9 +81,9 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      * calculating the integrals, the prefactor and other
      * information is stored in the density_rel_integrand2* objects.
      * The way this works, the sum_me_.. function of operator_virtual
-     * doesn't return the result, as is done in CLASS norm_ob, norm_tb.
+     * doesn't return the result, as is done in CLASS norm_iso_ob, norm_tb.
      * But stores something in the void* params they receive.
-     * works similar as density_ob3
+     * works similar as density_iso_ob3
      */
 
     lca::logger::debug() << "[density rel] start initialization" << endl;

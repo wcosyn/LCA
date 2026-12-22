@@ -1,6 +1,5 @@
 set( SRC
 	correlation_functions.cpp
-	density_ob3.cpp
 	driver.cpp
 	driver_steps.cpp
 	density_iso_ob3.cpp
@@ -8,10 +7,8 @@ set( SRC
 	options.cpp
 	lca_error.cpp
 	output_layout.cpp
-	density_ob_integrand3.cpp
 	density_iso_ob_integrand3.cpp
 	density_ob_integrand_cf.cpp
-	density_ob_integrand_pow.cpp
 	density_rel.cpp
 	density_rel_integrand2.cpp
 	density_td.cpp
@@ -19,10 +16,8 @@ set( SRC
 	isopaircoef.cpp
 	projected_links.cpp
 	isomatrixelement.cpp
-	kinenergy_ob.cpp
 	kinenergy_iso_ob.cpp
 	newcoef.cpp
-	norm_ob.cpp
 	norm_iso_ob.cpp
 	norm_tb.cpp
 	nucleusall.cpp
@@ -32,14 +27,12 @@ set( SRC
 	nucleuspp.cpp
 	nucleus_iso.cpp
 	operator_virtual.cpp
-	operator_virtual_ob.cpp
 	operator_virtual_iso_ob.cpp
 	paircoef.cpp
 	pair.cpp
 	log.cpp
 	paths.cpp
 	recmosh.cpp
-	rms_ob.cpp
 	rms_iso_ob.cpp
 	shell.cpp
 	speedy.cpp
@@ -63,11 +56,6 @@ target_compile_options(mainwswf PUBLIC "$<$<CONFIG:DEBUG>:${DEBUG_FLAGS}>")
 target_compile_options(mainwswf PUBLIC "$<$<CONFIG:RELEASE>:${RELEASE_FLAGS}>")
 target_compile_options(mainwswf PUBLIC "$<$<CONFIG:PROFILE>:${PROFILE_FLAGS}>")
 
-add_executable(mainop mainop.cpp)
-target_link_libraries(mainop ${LIBS} nmd)
-target_compile_options(mainop PUBLIC "$<$<CONFIG:DEBUG>:${DEBUG_FLAGS}>")
-target_compile_options(mainop PUBLIC "$<$<CONFIG:RELEASE>:${RELEASE_FLAGS}>")
-target_compile_options(mainop PUBLIC "$<$<CONFIG:PROFILE>:${PROFILE_FLAGS}>")
 
 # git version / dirty flag of the compiled sources, refreshed on every build (see cmake/GitVersion.cmake)
 find_package(Git QUIET)
@@ -94,7 +82,7 @@ set_target_properties(nmd
         SUFFIX    ".so"
 )
 
-install(TARGETS mainwswf mainop nmd
+install(TARGETS mainwswf nmd
 RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin
 LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/lib)
 
@@ -118,13 +106,8 @@ if(STATIC_BUILD)
 		target_compile_options(mainwswfST PUBLIC "$<$<CONFIG:RELEASE>:${RELEASE_FLAGS}>")
 		target_compile_options(mainwswfST PUBLIC "$<$<CONFIG:PROFILE>:${PROFILE_FLAGS}>")
 		
-		add_executable(mainopST mainop.cpp)
-		target_link_libraries(mainopST PUBLIC "-static" nmdST -Wl,-no-whole-archive)
-		target_compile_options(mainopST PUBLIC "$<$<CONFIG:DEBUG>:${DEBUG_FLAGS}>")
-		target_compile_options(mainopST PUBLIC "$<$<CONFIG:RELEASE>:${RELEASE_FLAGS}>")
-		target_compile_options(mainopST PUBLIC "$<$<CONFIG:PROFILE>:${PROFILE_FLAGS}>")
 
-		install(TARGETS mainwswfST mainopST DESTINATION ${CMAKE_SOURCE_DIR}/bin)
+		install(TARGETS mainwswfST DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 endif(STATIC_BUILD)
 	  

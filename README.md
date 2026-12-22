@@ -48,7 +48,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name p\|n\|all pp\|nn\|np\|pn\|all\|iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*` for `iso` |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all\|central,tensor,spinisospin] [layout=legacy\|tree]` | 7 files `dens_iso_ob5.*`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
 | `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=10] [correlations=...] [layout=legacy\|tree]` | 7 files `wigner_iso_ob2.*` in the cwd |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: legacy `<outputdir>/kinenergy_iso.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/kinenergy.dat`) with the `# provenance:` header, plus `kinenergy.<name>.<tag>.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
@@ -61,8 +61,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
-Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual); the legacy
-pair-based `rms`, `normob` and `fitcode` validate their arguments too.)
+Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual).)
 
 Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agree with the norms to 1% (d, 3He, 4He), the shape has not been checked independently. The correlation functions are fixed (hard core, tensor and spin-isospin, a = 45, b = 25) and the distributions are not divided by the norm. In the three-body part `pairs=` selects the triplets (`pp`: ppp, `nn`: nnn, `np`: ppn and pnn), not the type of the measured pair: `pairs=pp` misses the pp pairs correlated with a neutron (its three-body part is zero for 4He).
 

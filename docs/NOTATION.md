@@ -98,4 +98,4 @@ Rename in this order, each step a pull request with unchanged output (`ctest`, `
 2. **done (#115)** code: `1`, `2` -> `A`, `B` for bra and ket in the iso classes (8): `pcA`, `pcB`, `nA`, `lA`, `NA`, `mecA`, `doicA`, ...; `nu1`, `nu2` -> `a`, `b` (27). `1`, `2` stay for the two nucleons (`nucleus_iso`) and for plain numbering (`threej1`, `me1`, `rpow1`). Argument order A, B in `get()` of both integrand classes (#117; the Wigner one had B first);
 3. manual: sections 1 to 4 of this list, together with the rewrite. The derivation keeps its steps, only the names change; the comparison with thesis Eq. D.37 needs one line with the names of the thesis.
 
-The legacy classes (`density_ob3`, `density_rel`, `density_td`, `norm_tb`, `mainop.cpp`) keep their names: whether they stay at all is still open.
+The two-body classes (`density_rel`, `density_td`, `norm_tb`) keep their names for now. The pair-based one-body classes and `mainop.cpp` were removed (git tag `legacy-final`).

@@ -12,14 +12,14 @@
 #include "sharded_key_map.h"
 
 /**
- * \brief Collection of integrals used for the calculations in density_ob3.
+ * \brief Collection of integrals used for the calculations in density_iso_ob3.
  *
- * Class that calculates integral over cm momentum P_12 or P for density_ob3 using
+ * Class that calculates integral over cm momentum P_12 or P for density_iso_ob3 using
  * the density_ob_integrand_cf objects which contains 1D integrals
  * over the correlation functions.
  * The density_ob_integrand_cf are functions of one-nucleon momentum k and cm momentum P.
  * k [fm^-1] is the argument of the density_ob momentum: n1(k).
- * A different object of density_ob_integrand3 is needed for every correlation function combination
+ * A different object of density_iso_ob_integrand3 is needed for every correlation function combination
  * e.g. central-central, central-tensor, nothing-central, ...
  * See the manual, section "C.M. momentum integral" (ssec:cm_mom_integral)
  */
@@ -38,7 +38,7 @@ public:
      * \brief Add an new integral or extra strength to existing integral.  
      * 
      * Integrals itself are not calculated yet, happens later.  
-     * Method is called in all the density_ob3::get_me_xxx methods.
+     * Method is called in all the density_iso_ob3::get_me_xxx methods.
      * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the
      * first get(). Do not call add() concurrently with get().
      *
@@ -114,7 +114,7 @@ private:
      * @brief The integrand of the integral over cm momentum P.
      * 
      * @param x [] dimensionless integration variable x=P/sqrt(nu), with P com momentum
-     * @param params has to be of density_ob_integrand3::params_int2 type, contains all the parameters needed to compute integral
+     * @param params has to be of density_iso_ob_integrand3::params_int2 type, contains all the parameters needed to compute integral
      * @return //[fm^{3}] double 
      */
     static double integrand( double X, void* params );
@@ -124,7 +124,7 @@ private:
      * \brief 
      */
     /**
-     * @brief Parameters for the integral in calculate(), passed to the void* argument of density_ob_integrand3::integrand
+     * @brief Parameters for the integral in calculate(), passed to the void* argument of density_iso_ob_integrand3::integrand
      * 
      */
     struct params_int2 {

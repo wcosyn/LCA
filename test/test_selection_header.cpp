@@ -2,10 +2,8 @@
 // (nBlB used to print nA and lA; without a selection both are -1-1). 4He, output goes to a temporary directory.
 #include "check.h"
 #include "nucleus_iso.h"
-#include "nucleusall.h"
 #include "density_iso_ob3.h"
 #include "wigner_iso_ob3.h"
-#include "density_ob3.h"
 #include "options.h"
 #include <filesystem>
 #include <fstream>
@@ -51,11 +49,6 @@ int main() {
         check_headers(dir, 7);
         wigner_iso_ob3(&nucleus, norm, settings).write(dir, "He4", intmf, intcorr, 0, 0, 1, 2);
         check_headers(dir, 7);
-    }
-    {
-        Nucleusall nucleus(DATA_MOSH_DIR, dir, 4, 2);
-        density_ob3(&nucleus, true, true, true, 1., 10).write(dir.c_str(), "He4", 0, 0, 1, 2, 0, &intmf, &intcorr);
-        check_headers(dir, 1);
     }
     fs::remove_all(dir);
     return test_report();

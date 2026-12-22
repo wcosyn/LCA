@@ -21,7 +21,7 @@
  * over the correlation functions.
  * The density_ob_integrand_cf are functions of one-nucleon momentum k and cm momentum P.
  * k [fm^-1] is the argument of the density_ob momentum: n1(k).
- * A different object of density_ob_integrand3 is needed for every correlation function combination
+ * A different object of wigner_iso_ob_integrand3 is needed for every correlation function combination
  * e.g. central-central, central-tensor, nothing-central, ...
  * See the manual, section on the Wigner distribution.
  */
@@ -125,7 +125,7 @@ private:
      * @brief The integrand of the integral over cm momentum P.
      * 
      * @param x [] dimensionless integration variable x=P/sqrt(nu), with P com momentum
-     * @param params has to be of density_ob_integrand3::params_int2 type, contains all the parameters needed to compute integral
+     * @param params has to be of wigner_iso_ob_integrand3::params_int2 type, contains all the parameters needed to compute integral
      * @return //[fm^{3}] double 
      */
     static double integrand( double X, void* params );
@@ -135,7 +135,7 @@ private:
      * \brief 
      */
     /**
-     * @brief Parameters for the integral in calculate(), passed to the void* argument of density_ob_integrand3::integrand
+     * @brief Parameters for the integral in calculate(), passed to the void* argument of wigner_iso_ob_integrand3::integrand
      * 
      */
     struct params_int2 {

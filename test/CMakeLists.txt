@@ -1,45 +1,3 @@
-
-
-add_executable(threej_test threej_test.cpp)
-target_link_libraries(threej_test ${LIBS} nmd)
-
-add_executable(nucleus_test nucleus_test.cpp)
-target_link_libraries(nucleus_test ${LIBS} nmd)
-
-add_executable(ho_test hotest.cpp)
-target_link_libraries(ho_test ${LIBS} nmd)
-
-add_executable(newcoef_test newcoef_test.cpp)
-target_link_libraries(newcoef_test ${LIBS} nmd)
-
-add_executable(hoft_test hoft_test.cpp)
-target_link_libraries(hoft_test ${LIBS} nmd)
-
-install(TARGETS threej_test nucleus_test ho_test newcoef_test hoft_test
-	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
-
-if(STATIC_BUILD)
-	add_executable(threej_testST threej_test.cpp)
-	target_link_libraries(threej_testST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
-
-	add_executable(nucleus_testST nucleus_test.cpp)
-	target_link_libraries(nucleus_testST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
-
-	add_executable(ho_testST hotest.cpp)
-	target_link_libraries(ho_testST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
-
-	add_executable(newcoef_testST newcoef_test.cpp)
-	target_link_libraries(newcoef_testST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
-
-	add_executable(hoft_testST hoft_test.cpp)
-	target_link_libraries(hoft_testST PUBLIC "-static" ${LIBS} nmdST -Wl,-no-whole-archive)
-
-	install(TARGETS threej_testST nucleus_testST ho_testST newcoef_testST hoft_testST
-	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
-
-endif(STATIC_BUILD)
-
-
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
 foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map test_radial_memo test_selection_header test_legacy_reference)
@@ -89,15 +47,6 @@ add_test(NAME test_obmd_C12 COMMAND test_obmd C12)
 add_test(NAME test_obmd_Li7 COMMAND test_obmd Li7)
 set_tests_properties(test_obmd_He4 test_obmd_C12 test_obmd_Li7 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
-# legacy pair-based obmd (density_ob3, p/n and pp/nn/np modes of the driver)
-add_executable(test_obmd_legacy test_obmd_legacy.cpp)
-target_link_libraries(test_obmd_legacy ${LIBS} nmd)
-target_compile_definitions(test_obmd_legacy PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
-add_test(NAME test_obmd_legacy_He3 COMMAND test_obmd_legacy He3)
-add_test(NAME test_obmd_legacy_He4 COMMAND test_obmd_legacy He4)
-add_test(NAME test_obmd_legacy_Li7 COMMAND test_obmd_legacy Li7)
-set_tests_properties(test_obmd_legacy_He3 test_obmd_legacy_He4 test_obmd_legacy_Li7 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
-
 # obwd (Wigner distribution): He4 against the 2018 wigner_iso_ob2 reference (~15 s with 8 threads)
 add_executable(test_obwd test_obwd.cpp)
 target_link_libraries(test_obwd ${LIBS} nmd)
@@ -111,7 +60,7 @@ add_test(NAME test_obwd_corr_Li7 COMMAND test_obwd_corr Li7)
 add_test(NAME test_obwd_corr_C12 COMMAND test_obwd_corr C12)
 set_tests_properties(test_obwd_corr_Li7 test_obwd_corr_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
-# norm_tb vs norm_ob and its three-body part, per combination of correlation operators
+# norm_tb vs norm_iso_ob and its three-body part, per combination of correlation operators
 add_executable(test_norm_tb test_norm_tb.cpp)
 target_link_libraries(test_norm_tb ${LIBS} nmd)
 target_compile_definitions(test_norm_tb PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
@@ -166,7 +115,8 @@ cli_bad_arg_test(obmd_bad_name obmd 4 2 ../He4 all iso 1 /tmp)
 cli_bad_arg_test(obmd_unknown_option obmd 4 2 He4 all iso hardcore /tmp foo=1)
 cli_bad_arg_test(obmd_tensor_without_central obmd 4 2 He4 all iso hardcore /tmp correlations=tensor)
 cli_bad_arg_test(obmd_bad_qmax obmd 4 2 He4 all iso hardcore /tmp qmax=0)
-cli_bad_arg_test(obmd_corr_legacy_mode obmd 4 2 He4 all all hardcore /tmp correlations=central)
+cli_bad_arg_test(obmd_removed_mode obmd 4 2 He4 p np hardcore /tmp)
+set_tests_properties(cli_obmd_removed_mode PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\].*legacy-final")
 cli_bad_arg_test(obwd_bad_correlations obwd 4 2 He4 vmc correlations=foo)
 cli_bad_arg_test(kinenergy_noargs kinenergy)
 cli_bad_arg_test(radius_noargs radius)
@@ -196,11 +146,6 @@ cli_bad_arg_test(rms_calc_bad_limit rms_calc 0)
 cli_bad_arg_test(rms_calc_not_int rms_calc many)
 cli_bad_arg_test(rms_calc_bad_variants rms_calc 1 variants=lca2)
 cli_bad_arg_test(rms_calc_bad_option rms_calc 1 foo=bar)
-cli_bad_arg_test(rms_noargs rms)
-cli_bad_arg_test(rms_bad_limit rms 12)
-cli_bad_arg_test(normob_noargs normob)
-cli_bad_arg_test(normob_bad_flag normob 2 1 3)
-cli_bad_arg_test(normob_bad_n normob 1 1 13)
 cli_bad_arg_test(tbmd_rel_noargs tbmd_rel)
 cli_bad_arg_test(tbmd_rel_Z_gt_A tbmd_rel 4 9 He4)
 cli_bad_arg_test(tbmd_rel_bad_spin tbmd_rel 4 2 He4 S=2)
@@ -269,9 +214,9 @@ if(EXISTS /proc/self)
     set_tests_properties(driver_unwritable_output PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\] cannot open 'rms4.txt' for writing")
 endif()
 # the drivers that only print to stdout start with the provenance block (so the output can be piped to a file)
-set(rms_args 1)
-set(normob_args 1 1 1)
-foreach(drv rms normob)
+set(rms_iso_args 1)
+set(normtb_args 4 2)
+foreach(drv rms_iso normtb)
     add_test(NAME stdout_provenance_${drv}
              COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
                      LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results

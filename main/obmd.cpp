@@ -1,167 +1,50 @@
-#include "density_ob3.h"
-#include "log.h"
-#include "paths.h"
-#include "integration_params.h"
-#include "density_iso_ob3.h"
-#include "nucleusall.h"
-#include "nucleusnp.h"
-#include "nucleuspp.h"
-#include "nucleusnn.h"
-#include "nucleus_iso.h"
-#include "norm_ob.h"
-#include "norm_iso_ob.h"
-#include <string>
-#include <cstdlib>
-#include <cassert>
-#include <sstream>
-#include "threej.h"
+/**
+ * @file obmd.cpp
+ * @brief One-body momentum distribution n1(p) of a nucleus for all isospin channels (density_iso_ob3).
+ */
 #include "cliargs.h"
-#include "provenance.h"
-#include "output_layout.h"
 #include "driver.h"
 #include "driver_steps.h"
+#include "integration_params.h"
+#include "nucleus_iso.h"
+#include "paths.h"
+#include "provenance.h"
+#include <string>
 
-
-
-
-void ob(int A,int Z,std::string name, int isospin, Nucleus *nuc){
-
-
-    //NucleusPP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-    // NucleusNP  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-    // NucleusNN  nuc(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-
-    Nucleusall nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
-    norm_ob no(&nucall);
-    norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0}; // nA,lA,nB,lB,t
-    double norm_mf  = no.sum_me_pairs( &nob );
-    double norm_corr= no.sum_me_corr( &nob );
-    double norm_all = norm_mf+norm_corr;
-
-    density_ob3 dob3(nuc,true,true,true,norm_all,10); // nuc, central,tensor,nucl,norm,qmax (default=7)
-    /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
-     * note that this equation is incorrect/incomplete, see manual
-     */
-    double mf,corr;
-    dob3.write(".",name.c_str(),-1,-1,-1,-1, isospin,&mf,&corr); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
-}
-
-int main(int argc,char* argv[]){
+int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "obmd A Z name p|n|all pp|nn|np|pn|all|iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
-        "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
-        "        run from a directory such that ../data/mosh resolves; p|n|all only matters for the legacy pair-based modes;\n"
-        "        correlations other than all and layout=tree are only implemented for the iso mode;\n"
+    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=all|central,tensor,spinisospin] [layout=legacy|tree]\n"
+        "       (all isospin channels are computed in one run; the arguments `p|n|all iso` have no effect and are kept so that existing scripts work;\n"
+        "        hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
+        "        two numbers `a b` are accepted instead of the key=value options; run from a directory such that ../data/mosh resolves;\n"
         "        layout=tree writes <outputdir>/<name>/<settings>/obmd.<channel>.dat, see include/output_layout.h)";
-    int A, Z, nucl; cli::RunOptions run; options::Central central;
+    cli::RunOptions run;
     driver::NucleusSpec spec;
-    std::string isospin, pairs, nucl_name, outputdir;
+    std::string nucleon, pairs, outputdir;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 7, 11);
         spec = driver::parse_nucleus(argv, 1);
-        A = spec.A; Z = spec.Z; nucl_name = spec.name;
-        isospin = argv[4];
-        nucl = cli::parse_choice(isospin, "nucleon type (4th argument)", {"n", "all", "p"}) - 1; // p=1, all=0, n=-1
+        nucleon = argv[4];
+        cli::parse_choice(nucleon, "nucleon type (4th argument)", {"n", "all", "p"});
         pairs = argv[5];
-        cli::parse_choice(pairs, "pair type (5th argument)", {"pp", "nn", "np", "pn", "all", "iso"});
-        central = cli::parse_central(argv[6]);
+        for (const char* removed : {"pp", "nn", "np", "pn", "all"})
+            if (pairs == removed) throw cli::Error("the pair type '" + pairs + "' (5th argument) was removed, use iso: it writes a file for every isospin channel (the old modes are in the git tag legacy-final)");
+        cli::parse_choice(pairs, "pair type (5th argument)", {"iso"});
+        const options::Central central = cli::parse_central(argv[6]);
         outputdir = argv[7];
-        run = cli::parse_run_options(argv, 8, argc); run.central = central;
-        if (pairs != "iso" && !(run.corr.central && run.corr.tensor && run.corr.spinisospin)) throw cli::Error("correlations= is only implemented for the iso mode");
-        if (pairs != "iso" && run.layout == options::Layout::Tree) throw cli::Error("layout=tree is only implemented for the iso mode");
+        run = cli::parse_run_options(argv, 8, argc);
+        run.central = central;
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();
     });
     driver::begin_run(argc, argv, spec, run);
-    provenance::set("nucleon type", isospin); provenance::set("pair type", pairs);
+    provenance::set("nucleon type", nucleon);
+    provenance::set("pair type", pairs);
     provenance::set("radial integral", integration::describe(integration::obmd_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
     provenance::set("output directory", outputdir);
 
-    if(!pairs.compare("all")&&!isospin.compare("all")){
-        NucleusPP  nucpp(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-        NucleusNP  nucnp(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-        NucleusNN  nucnn(paths::cache_dir(),paths::cache_dir(),A,Z); // idem
-
-        Nucleusall nucall(paths::cache_dir(),paths::cache_dir(),A,Z);
-
-        norm_ob no(&nucall);
-        norm_ob::norm_ob_params nob= {-1, -1, -1, -1, 0}; // nA,lA,nB,lB,t
-        double norm_mf  = no.sum_me_pairs( &nob );
-        double norm_corr= no.sum_me_corr( &nob );
-        std::cout << "all all " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=-1;
-        norm_mf  = no.sum_me_pairs( &nob );
-        norm_corr= no.sum_me_corr( &nob );
-        std::cout << "all n " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=1;
-        norm_mf  = no.sum_me_pairs( &nob );
-        norm_corr= no.sum_me_corr( &nob );
-        std::cout << "all p " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        
-        norm_ob nopp(&nucpp);
-        nob.t=0;
-        norm_mf  = nopp.sum_me_pairs( &nob );
-        norm_corr= nopp.sum_me_corr( &nob );
-        std::cout << "pp all " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=-1;
-        norm_mf  = nopp.sum_me_pairs( &nob );
-        norm_corr= nopp.sum_me_corr( &nob );
-        std::cout << "pp n " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=1;
-        norm_mf  = nopp.sum_me_pairs( &nob );
-        norm_corr= nopp.sum_me_corr( &nob );
-        std::cout << "pp p " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-
-        norm_ob nonn(&nucnn);
-        nob.t=0;
-        norm_mf  = nonn.sum_me_pairs( &nob );
-        norm_corr= nonn.sum_me_corr( &nob );
-        std::cout << "nn all " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=-1;
-        norm_mf  = nonn.sum_me_pairs( &nob );
-        norm_corr= nonn.sum_me_corr( &nob );
-        std::cout << "nn n " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=1;
-        norm_mf  = nonn.sum_me_pairs( &nob );
-        norm_corr= nonn.sum_me_corr( &nob );
-        std::cout << "nn p " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-
-        norm_ob nonp(&nucnp);
-        nob.t=0;
-        norm_mf  = nonp.sum_me_pairs( &nob );
-        norm_corr= nonp.sum_me_corr( &nob );
-        std::cout << "np all " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=-1;
-        norm_mf  = nonp.sum_me_pairs( &nob );
-        norm_corr= nonp.sum_me_corr( &nob );
-        std::cout << "np n " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-        nob.t=1;
-        norm_mf  = nonp.sum_me_pairs( &nob );
-        norm_corr= nonp.sum_me_corr( &nob );
-        std::cout << "np p " << norm_mf << " " << norm_corr << " " << norm_mf+norm_corr <<std::endl;
-    }
-
-    // the inputdir and resultdir are only used for storage of the moshinskybrackets, always, everywhere
-    if(!pairs.compare("all")){
-        Nucleusall nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob( A, Z, nucl_name,nucl, &nuc);
-    }
-    else if(!pairs.compare("pp")){
-        NucleusPP nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob( A, Z, nucl_name,nucl, &nuc);
-    }
-    else if(!pairs.compare("nn")){
-        NucleusNN nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob( A, Z, nucl_name,nucl, &nuc);
-    }
-    else if(!pairs.compare("np")||!pairs.compare("pn")){
-        NucleusNP nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        ob( A, Z, nucl_name,nucl, &nuc);
-    }
-    else if(!pairs.compare("iso")){
-        NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A,Z);   // inputdir,resultdir,A,Z
-        driver::write_obmd(nuc, spec, run, driver::compute_norms(nuc, run), outputdir);
-    }
+    NucleusIso nuc(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z);
+    driver::write_obmd(nuc, spec, run, driver::compute_norms(nuc, run), outputdir);
 }

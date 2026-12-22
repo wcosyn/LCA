@@ -414,7 +414,7 @@ void Nucleus::makepaircoefs()
                 
                 //add to off-diagonal link strength for coupled states, with the endpoint of the link also included
                 //we do not store 2 times the value (bidirectional) since matrix elements are in general not symmetric for coupled states
-                //see operator_virtual_ob::sum_me_corr function for use
+                //see operator_virtual_iso_ob::sum_me_corr function for use
                 iti->second.add( &itj->second, vali*valj*pair->getfnorm() ); 
             }
         }
