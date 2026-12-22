@@ -40,7 +40,7 @@ private:
     static double radialwf( int n_HO, int l_HO, double x, double nu );
 
 public:
-    WSexpansion(WSWF* wf, int A, double nu1, double nu2, char* outputPath);
+    WSexpansion(WSWF* wf, int A, double a, double b, char* outputPath);
     ~WSexpansion();
     std::vector<double> getCoeff();
     void writeToFile(const char* fileName);

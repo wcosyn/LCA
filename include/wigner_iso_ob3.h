@@ -29,8 +29,8 @@ public:
      * @param isospin turn on/off the spin-isospin correlations .
      * @param norm the renormalization factor needed to renormalize .
      * @param qmax max q for summation .
-     * @param nu1 hbaromega parameter1
-     * @param nu2 hbaromega parameter2
+     * @param a hbaromega parameter a
+     * @param b hbaromega parameter b
      */
     wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central= true, bool tensor=true, bool isospin=false, int qmax= 7);
     /**
@@ -86,10 +86,10 @@ public:
         }
 
     //commented in base class operator_virtual_iso_ob
-    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links) override;
-    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links) override;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links) override;
 
     /**
      * @brief returns the maximum value used for q (multipoles) in the summation of Eq. D.37 PhD Vanhalst (see LCA manual too for comments on that formula)

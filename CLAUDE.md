@@ -96,7 +96,7 @@ Normalisation: results are normalised so that the (all-isospin) MF + correlated 
 
 ## Reference material (outside the repo)
 
-- `docs/NOTATION.md`: names of the same quantity in manual, code and papers, with the proposed common name (agreed; renaming in steps, see its section 7: step 1 = multipoles `la`, `lb`, `k`, `q`, orbital momenta after the correlation operator `lpA`, `lpB`, one-body momentum `p` is done, the manual still has the old names). Use these names in new code; refer to the manual by label (`eq:ob_master` = master formula), not by equation number.
+- `docs/NOTATION.md`: names of the same quantity in manual, code and papers, with the proposed common name (agreed; renaming in steps, see its section 7: step 1 = multipoles `la`, `lb`, `k`, `q`, orbital momenta after the correlation operator `lpA`, `lpB`, one-body momentum `p`, and step 2 = `A`, `B` for bra and ket (`pcA`, `pcB`, `nA`, ...), `a`, `b` for the constants of hbar omega are done; the manual still has the old names; `1`, `2` only for the two nucleons). Use these names in new code; refer to the manual by label (`eq:ob_master` = master formula), not by equation number.
 - `docs/LITERATURE.md`: papers, thesis, notes and their mapping to manual and code (the core LCA reference is arXiv:1405.3814).
 
 - `~/Calculations/Momdistr/results/`: reference output, files `dens_iso_ob{4,5}.<T-selection>.<...>.<Nucleus>...`, `wigner_iso_ob2*`, plus `norms*`, `rms*`. `ob5` = correct per-isospin normalisation (also `_Hard`, `_VMC` variants and `hard0.nu...` fits). `scripts/` has Lua batch + `sort.py`. `ForWimSep2022/` is a snapshot sent to collaborators.

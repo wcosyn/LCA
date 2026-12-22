@@ -75,11 +75,11 @@ public:
      * radial integral is computed once per r (also shared between the integrand objects, density_ob_integrand_cf::radial_memo()).
      *
      * \param r [fm] coordinate argument Wigner function
-     * \param doic1 object of density_ob_integrand_cf for left pair
-     * \param doic2 object of density_ob_integrand_cf for right pair
+     * \param doicB object of density_ob_integrand_cf for B (the ket); note the order, density_iso_ob_integrand3::get() takes A first
+     * \param doicA object of density_ob_integrand_cf for A (the bra; the correlated state in the terms with one correlation operator)
      * \return [] double sum of all the integrals
      */
-    IsoMatrixElement get( const double r, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    IsoMatrixElement get( const double r, density_ob_integrand_cf& doicB, density_ob_integrand_cf& doicA );
 
 
 

@@ -259,7 +259,7 @@ void density_iso_ob3::fill_projected( dens_ob_params& dop )
 }
 
 
-double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
@@ -269,17 +269,17 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
     int lBs= dop->lB;
     density_iso_ob_integrand3* integrand = dop->i0;
 
-    assert( (pc1.getl()+pc1.getS()+pc1.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc2.getl()+pc2.getS()+pc2.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc1.getl()+pc1.getL())%2 == (pc2.getl()+pc2.getL())%2 ); // parity conservation
+    assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcA.getl()+pcA.getL())%2 == (pcB.getl()+pcB.getL())%2 ); // parity conservation
 
     // ob-momentum operator nor correlation operators change total spin
     // only applicable when obmd is summed over spin particle
-    if( pc1.getS() != pc2.getS() ) return 0; 
-    int nA= pc1.getn();
-    int nB= pc2.getn();
-    int lA= pc1.getl();
-    int lB= pc2.getl();
+    if( pcA.getS() != pcB.getS() ) return 0; 
+    int nA= pcA.getn();
+    int nB= pcB.getn();
+    int lA= pcA.getl();
+    int lB= pcB.getl();
     if( nAs > -1 && nA != nAs ) return 0;
     if( nBs > -1 && nB != nBs ) return 0;
     if( lAs > -1 && lA != lAs ) return 0;
@@ -287,20 +287,20 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
     double preifactor=1.;
 
 
-    int NA= pc1.getN();
-    int NB= pc2.getN();
-    int LA= pc1.getL();
-    int LB= pc2.getL();
-    int MLA= pc1.getML();
-    int MLB= pc2.getML();
-    int jA= pc1.getj();
-    int jB= pc2.getj();
+    int NA= pcA.getN();
+    int NB= pcB.getN();
+    int LA= pcA.getL();
+    int LB= pcB.getL();
+    int MLA= pcA.getML();
+    int MLB= pcB.getML();
+    int jA= pcA.getj();
+    int jB= pcB.getj();
     const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
-    int mjA= pc1.getmj();
-    int mjB= pc2.getmj();
-    int S= pc1.getS();
+    int mjA= pcA.getmj();
+    int mjB= pcB.getmj();
+    int S= pcA.getS();
 
-    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
+    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pcA.getT() == pcB.getT())?1.:-1.)));
     /*
      * In general, projected mf needs a higher qmax than correlated part,
      * So or we calculate them both separate for different qmax,
@@ -309,7 +309,7 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
 
     /* this function is called for paircoefficients that originate from
      * the same pair |\alpha_1,\alpha_2 >.
-     * This means that there will exist certain relations between pc1 and pc2
+     * This means that there will exist certain relations between pcA and pcB
      * for example,. they have the same parity
      * (l_{\alpha_1} + l_{\alpha_2})%2 = (l + L)%2 = (l' + L')%2 => l-l'+L-L' is even
      * if S==S' and T==T' => l-l' is even => L-L' is even
@@ -395,7 +395,7 @@ double density_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, 
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
@@ -413,34 +413,34 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
     density_iso_ob_integrand3* integrand_t = dop->it;
     density_iso_ob_integrand3* integrand_s = dop->is;
 
-    assert( (pc1.getl()+pc1.getS()+pc1.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc2.getl()+pc2.getS()+pc2.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc1.getl()+pc1.getL())%2 == (pc2.getl()+pc2.getL())%2 ); // parity conservation
-    if( pc1.getS() != pc2.getS() ) return 0; //only correct when the obmd is summed over spin
-    int nA= pc1.getn();
-    int nB= pc2.getn();
-    int lA= pc1.getl();
-    int lB= pc2.getl();
+    assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcA.getl()+pcA.getL())%2 == (pcB.getl()+pcB.getL())%2 ); // parity conservation
+    if( pcA.getS() != pcB.getS() ) return 0; //only correct when the obmd is summed over spin
+    int nA= pcA.getn();
+    int nB= pcB.getn();
+    int lA= pcA.getl();
+    int lB= pcB.getl();
     if( nAs > -1 && nA != nAs ) return 0;
     if( nBs > -1 && nB != nBs ) return 0;
     if( lAs > -1 && lA != lAs ) return 0;
     if( lBs > -1 && lB != lBs ) return 0;
-    int NA= pc1.getN();
-    int NB= pc2.getN();
-    int LA= pc1.getL();
-    int LB= pc2.getL();
-    int MLA= pc1.getML();
-    int MLB= pc2.getML();
-    int jA= pc1.getj();
-    int jB= pc2.getj();
+    int NA= pcA.getN();
+    int NB= pcB.getN();
+    int LA= pcA.getL();
+    int LB= pcB.getL();
+    int MLA= pcA.getML();
+    int MLB= pcB.getML();
+    int jA= pcA.getj();
+    int jB= pcB.getj();
     const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
-    int mjA= pc1.getmj();
-    int mjB= pc2.getmj();
-    int S= pc1.getS();
+    int mjA= pcA.getmj();
+    int mjB= pcB.getmj();
+    int S= pcA.getS();
     double preifactor=1.;
-    int TB= pc2.getT();
+    int TB= pcB.getT();
 
-    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
+    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pcA.getT() == pcB.getT())?1.:-1.)));
 
     std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
 
@@ -471,10 +471,10 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                     if( lpB < 0 ) continue;
                     int lpA= lA;
 
-                    double mec1, met1, mes1;
-                    int mec1_check=get_central_me( lpB, lB, mec1 );
-                    int met1_check=get_tensor_me( lpB, lB, S, jB, TB, met1 );
-                    int mes1_check=get_spinisospin_me( lpB, lB, S, TB, mes1 );
+                    double mecB, metB, mesB;
+                    int mecB_check=get_central_me( lpB, lB, mecB );
+                    int metB_check=get_tensor_me( lpB, lB, S, jB, TB, metB );
+                    int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
                     //k: l1 in the master formula
                     int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
@@ -524,14 +524,14 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
                         }
 
                                                 {
-                            if( bcentral && mec1_check ) {
-                                integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(mec1*sum*ifactor));
+                            if( bcentral && mecB_check ) {
+                                integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(mecB*sum*ifactor));
                             }
-                            if( tensor && met1_check ) {
-                                integrand_t->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(met1*sum*ifactor));
+                            if( tensor && metB_check ) {
+                                integrand_t->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(metB*sum*ifactor));
                             }
-                            if( spinisospin && mes1_check ) {
-                                integrand_s->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(mes1*sum*ifactor));
+                            if( spinisospin && mesB_check ) {
+                                integrand_s->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, val*(mesB*sum*ifactor));
                             }
                         }
 
@@ -544,7 +544,7 @@ double density_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPair
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links)
+double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links)
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
@@ -563,35 +563,35 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
     density_iso_ob_integrand3* integrand_t = dop->it;
     density_iso_ob_integrand3* integrand_s = dop->is;
 
-    assert( (pc1.getl()+pc1.getS()+pc1.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc2.getl()+pc2.getS()+pc2.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc1.getl()+pc1.getL())%2 == (pc2.getl()+pc2.getL())%2 ); // parity conservation
-    if( pc1.getS() != pc2.getS() ) return 0; //only correct when the obmd is summed over spin
-//      if( pc1.getT() != pc2.getT() ) return 0; // projection isospin operator not diagonal in T!!!
-    int nA= pc1.getn();
-    int nB= pc2.getn();
-    int lA= pc1.getl();
-    int lB= pc2.getl();
+    assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcA.getl()+pcA.getL())%2 == (pcB.getl()+pcB.getL())%2 ); // parity conservation
+    if( pcA.getS() != pcB.getS() ) return 0; //only correct when the obmd is summed over spin
+//      if( pcA.getT() != pcB.getT() ) return 0; // projection isospin operator not diagonal in T!!!
+    int nA= pcA.getn();
+    int nB= pcB.getn();
+    int lA= pcA.getl();
+    int lB= pcB.getl();
     if( nAs > -1 && nA != nAs ) return 0;
     if( nBs > -1 && nB != nBs ) return 0;
     if( lAs > -1 && lA != lAs ) return 0;
     if( lBs > -1 && lB != lBs ) return 0;
-    int NA= pc1.getN();
-    int NB= pc2.getN();
-    int LA= pc1.getL();
-    int LB= pc2.getL();
-    int MLA= pc1.getML();
-    int MLB= pc2.getML();
-    int jA= pc1.getj();
-    int jB= pc2.getj();
+    int NA= pcA.getN();
+    int NB= pcB.getN();
+    int LA= pcA.getL();
+    int LB= pcB.getL();
+    int MLA= pcA.getML();
+    int MLB= pcB.getML();
+    int jA= pcA.getj();
+    int jB= pcB.getj();
     const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
-    int mjA= pc1.getmj();
-    int mjB= pc2.getmj();
-    int S= pc1.getS();
-    int TA= pc1.getT();
+    int mjA= pcA.getmj();
+    int mjB= pcB.getmj();
+    int S= pcA.getS();
+    int TA= pcA.getT();
     double preifactor=1.;
 
-    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
+    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pcA.getT() == pcB.getT())?1.:-1.)));
 
 
     std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
@@ -622,10 +622,10 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                     if( lpA < 0 ) continue;
                     int lpB= lB; //lpB=lB due to no correlation functions acting on the ket! [first summations on line 1 in master formula]
 
-                    double mec1, met1, mes1;
-                    int mec1_check=get_central_me( lpA, lA, mec1 );
-                    int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
-                    int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
+                    double mecA, metA, mesA;
+                    int mecA_check=get_central_me( lpA, lA, mecA );
+                    int metA_check=get_tensor_me( lpA, lA, S, jA, TA, metA );
+                    int mesA_check=get_spinisospin_me( lpA, lA, S, TA, mesA );
 
                     //k: l1 in the master formula
                     int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
@@ -675,14 +675,14 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
                         }
 
                                                 {
-                            if( bcentral && mec1_check ) {
-                                integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mec1*sum*ifactor*factor_right) );
+                            if( bcentral && mecA_check ) {
+                                integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mecA*sum*ifactor*factor_right) );
                             }
-                            if( tensor && met1_check ) {
-                                integrand_t->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(met1*sum*ifactor*factor_right) );
+                            if( tensor && metA_check ) {
+                                integrand_t->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(metA*sum*ifactor*factor_right) );
                             }
-                            if( spinisospin && mes1_check ) {
-                                integrand_s->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mes1*sum*ifactor*factor_right) );
+                            if( spinisospin && mesA_check ) {
+                                integrand_s->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mesA*sum*ifactor*factor_right) );
                             }
                         }
 
@@ -696,7 +696,7 @@ double density_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairc
     return 0;
 }
 
-double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& links )
+double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& links )
 {
     threej::Table& t3 = threej::local(); // per-thread 3j table, fetched once (hot loops below)
     struct dens_ob_params* dop = (struct dens_ob_params*) params;
@@ -712,40 +712,40 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
     density_iso_ob_integrand3* integrand_cs = dop->ics;
     density_iso_ob_integrand3* integrand_st = dop->ist;
 
-    assert( (pc1.getl()+pc1.getS()+pc1.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc2.getl()+pc2.getS()+pc2.getT()) % 2 == 1 ); // antisymmetry requirement
-    assert( (pc1.getl()+pc1.getL())%2 == (pc2.getl()+pc2.getL())%2 ); // parity conservation
-    if( pc1.getS() != pc2.getS() ) return 0; //only correct when the obmd is summed over spin
-//      if( pc1.getT() != pc2.getT() ) return 0;// projection isospin operator not diagonal in T!!!    if( pc1.getMT() != pc2.getMT() ) return 0;
-    int nA= pc1.getn();
-    int nB= pc2.getn();
-    int lA= pc1.getl();
-    int lB= pc2.getl();
+    assert( (pcA.getl()+pcA.getS()+pcA.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcB.getl()+pcB.getS()+pcB.getT()) % 2 == 1 ); // antisymmetry requirement
+    assert( (pcA.getl()+pcA.getL())%2 == (pcB.getl()+pcB.getL())%2 ); // parity conservation
+    if( pcA.getS() != pcB.getS() ) return 0; //only correct when the obmd is summed over spin
+//      if( pcA.getT() != pcB.getT() ) return 0;// projection isospin operator not diagonal in T!!!    if( pcA.getMT() != pcB.getMT() ) return 0;
+    int nA= pcA.getn();
+    int nB= pcB.getn();
+    int lA= pcA.getl();
+    int lB= pcB.getl();
 
     if( nAs > -1 && nA != nAs ) return 0;
     if( nBs > -1 && nB != nBs ) return 0;
     if( lAs > -1 && lA != lAs ) return 0;
     if( lBs > -1 && lB != lBs ) return 0;
-    int TA= pc1.getT();
-    int TB= pc2.getT();
+    int TA= pcA.getT();
+    int TB= pcB.getT();
     double preifactor=1.;
 
 
-    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
+    IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pcA.getT() == pcB.getT())?1.:-1.)));
 
 
-    int NA= pc1.getN();
-    int NB= pc2.getN();
-    int LA= pc1.getL();
-    int LB= pc2.getL();
-    int MLA= pc1.getML();
-    int MLB= pc2.getML();
-    int jA= pc1.getj();
-    int jB= pc2.getj();
+    int NA= pcA.getN();
+    int NB= pcB.getN();
+    int LA= pcA.getL();
+    int LB= pcB.getL();
+    int MLA= pcA.getML();
+    int MLB= pcB.getML();
+    int jA= pcA.getj();
+    int jB= pcB.getj();
     const double sqrt_jAjB= sqrt(2*jA+1)*sqrt(2*jB+1); // does not depend on the loop variables
-    int mjA= pc1.getmj();
-    int mjB= pc2.getmj();
-    int S= pc1.getS();
+    int mjA= pcA.getmj();
+    int mjB= pcB.getmj();
+    int S= pcA.getS();
 
 
     // w_q[mq+q] = 3j(LA lb q; 0 0 0) 3j(LB la q; 0 0 0) 3j(LA lb q; -MLA -mlb -mq) 3j(LB la q; MLB mla mq): the part of the m_q sum that does not depend on lpA, lpB, k, MS
@@ -780,13 +780,13 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
                         if( lpB < 0 ) continue;
                         if( ((lpB+lb)^(lpA+la)) & 1 ) continue; // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0) need lpB+lb+k and lpA+la+k even
 
-                        double mec1, mec2, met1, met2, mes1, mes2;
-                        int mec1_check=get_central_me( lpA, lA, mec1 );
-                        int mec2_check=get_central_me( lpB, lB, mec2 );
-                        int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
-                        int met2_check=get_tensor_me( lpB, lB, S, jB, TB, met2 );
-                        int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
-                        int mes2_check=get_spinisospin_me( lpB, lB, S, TB, mes2 );
+                        double mecA, mecB, metA, metB, mesA, mesB;
+                        int mecA_check=get_central_me( lpA, lA, mecA );
+                        int mecB_check=get_central_me( lpB, lB, mecB );
+                        int metA_check=get_tensor_me( lpA, lA, S, jA, TA, metA );
+                        int metB_check=get_tensor_me( lpB, lB, S, jB, TB, metB );
+                        int mesA_check=get_spinisospin_me( lpA, lA, S, TA, mesA );
+                        int mesB_check=get_spinisospin_me( lpB, lB, S, TB, mesB );
 
                         //k: l1 in the master formula
                         int kmin= max( abs(lpB-lb), abs(lpA-la) );
@@ -835,32 +835,32 @@ double density_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairc
                             }
 
                                                         {
-                                if( bcentral && mec1_check && mec2_check) {
-                                    integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k,  val*(mec1*mec2*sum*ifactor) );
+                                if( bcentral && mecA_check && mecB_check) {
+                                    integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k,  val*(mecA*mecB*sum*ifactor) );
                                 }
-                                if( tensor && met1_check && met2_check) {
-                                    integrand_tt->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(met1*met2*sum*ifactor) );
+                                if( tensor && metA_check && metB_check) {
+                                    integrand_tt->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(metA*metB*sum*ifactor) );
                                 }
-                                if( spinisospin && mes1_check && mes2_check) {
-                                    integrand_ss->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mes1*mes2*sum*ifactor) );
+                                if( spinisospin && mesA_check && mesB_check) {
+                                    integrand_ss->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mesA*mesB*sum*ifactor) );
                                 }
                                 if( tensor && bcentral) {
-                                    if( mec1_check && met2_check )
-                                        integrand_ct->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mec1*met2*sum*ifactor) );
-                                    if( met1_check && mec2_check )
-                                        integrand_ct->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k , val*(met1*mec2*sum*ifactor) );
+                                    if( mecA_check && metB_check )
+                                        integrand_ct->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mecA*metB*sum*ifactor) );
+                                    if( metA_check && mecB_check )
+                                        integrand_ct->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k , val*(metA*mecB*sum*ifactor) );
                                 }
                                 if( spinisospin && bcentral ) {
-                                    if( mec1_check && mes2_check )
-                                        integrand_cs->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mec1*mes2*sum*ifactor) );
-                                    if( mes1_check && mec2_check )
-                                        integrand_cs->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k ,val*(mes1*mec2*sum*ifactor) );
+                                    if( mecA_check && mesB_check )
+                                        integrand_cs->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mecA*mesB*sum*ifactor) );
+                                    if( mesA_check && mecB_check )
+                                        integrand_cs->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k ,val*(mesA*mecB*sum*ifactor) );
                                 }
                                 if( tensor && spinisospin) {
-                                    if( mes1_check && met2_check )
-                                        integrand_st->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mes1*met2*sum*ifactor) );
-                                    if( met1_check && mes2_check )
-                                        integrand_st->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k ,val*(met1*mes2*sum*ifactor) );
+                                    if( mesA_check && metB_check )
+                                        integrand_st->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, val*(mesA*metB*sum*ifactor) );
+                                    if( metA_check && mesB_check )
+                                        integrand_st->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k ,val*(metA*mesB*sum*ifactor) );
                                 }
                             }
                         }//k

@@ -17,13 +17,13 @@ using std::ofstream;
 #include <vector>
 using std::vector;
 
-WSexpansion::WSexpansion( WSWF* wf, int A, double nu1, double nu2, char* outputPath)
+WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
     : wf( wf),
       coeff(),
       A(A),
       outputPath( outputPath)
 {
-    double hbaromega = nu1 * pow(A, -1./3.) - nu2 * pow( A, -2./3.); //MeV
+    double hbaromega = a * pow(A, -1./3.) - b * pow( A, -2./3.); //MeV
     nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
 
     

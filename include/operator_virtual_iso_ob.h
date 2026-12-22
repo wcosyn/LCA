@@ -24,10 +24,10 @@ public:
      * @param tensor turn on/off the tensor correlations.
      * @param isospin turn on/off the spin-isospin correlations.
      * @param norm normalisation factor: denominator which is not 1 due to correlations generally
-     * @param nu1 coefficient A^(-1/3) of hbaromega calculation for nu
-     * @param nu2 coefficient A^(-2/3) of hbaromega calculation for nu
+     * @param a coefficient A^(-1/3) of hbaromega calculation for nu
+     * @param b coefficient A^(-2/3) of hbaromega calculation for nu
      */
-    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, double nu1, double nu2, bool hard, bool central=true, bool tensor=true, bool isospin=false);
+    operator_virtual_iso_ob( NucleusIso* nucleus, const IsoMatrixElement &norm, double a, double b, bool hard, bool central=true, bool tensor=true, bool isospin=false);
 
     /**
      * \brief Constructor from a Settings object (same as the constructor above with a, b, hard and the correlation switches taken from it)
@@ -82,13 +82,13 @@ public:
      * does not care about isospin MT, that is taken care of higher up.
      *
      * Called by the sum_me_* function, where also all the isospin specific stuff happens
-     * @param pc1 The left paircoef
-     * @param pc2 The right paircoef
+     * @param pcA The left paircoef
+     * @param pcB The right paircoef
      * @param params Parameter specific to the child class
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination (not necessarily diagonal!!)
      * with correlation operator working to the left.
@@ -97,13 +97,13 @@ public:
      * \left(\widehat{\Omega}(1)+ \widehat{\Omega}(2)\right)  \left| B \right>\f$.
      * Function is used by the corresponding sum_me_* function, where also all the isospin specific stuff happens
      *
-     * @param pc1 The left paircoef
-     * @param pc2 The right paircoef
+     * @param pcA The left paircoef
+     * @param pcB The right paircoef
      * @param params Parameter specific to the child class
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_left( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination
      * with a correlation operator working to the left and a correlation
@@ -113,13 +113,13 @@ public:
      * \left(\widehat{\Omega}(1)+ \widehat{\Omega}(2)\right)  \hat{l}(1,2)\left| B \right>\f$.
      * Function is used by the corresponding sum_me_* function, where also all the isospin specific stuff happens
      *
-     * @param pc1 The left paircoef
-     * @param pc2 The right paircoef
+     * @param pcA The left paircoef
+     * @param pcB The right paircoef
      * @param params Parameter specific to the child class
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
     /**
      * \brief Calculates the correlated EV of a paircoefs combination
      * with a correlation operator working to the right.
@@ -128,13 +128,13 @@ public:
      * \left(\widehat{\Omega}(1)+ \widehat{\Omega}(2)\right)  \hat{l}(1,2)\left| B \right>\f$.
      * Function is used by the corresponding sum_me_* function, where also all the isospin specific stuff happens
      *
-     * @param pc1 The left paircoef
-     * @param pc2 The right paircoef
+     * @param pcA The left paircoef
+     * @param pcB The right paircoef
      * @param params Parameter specific to the child class
      * @param link Isolinkstrength object that contains the link strength between the two paircoefs split according to originating pairs (pp,nn,np)
      * @return value of the matrix element, dimension depends on operator.
      */
-    virtual double get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link) =0;
+    virtual double get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link) =0;
 
  
 
@@ -204,8 +204,8 @@ protected:
     int get_spinisospin_me( int lp, int l, int S, int T, double& result );
 
 private:
-    /// <pc1|O|pc2>: the mean-field matrix element, or (corr) the sum of the three correlated ones
-    double get_me_part( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link, bool corr );
+    /// <pcA|O|pcB>: the mean-field matrix element, or (corr) the sum of the three correlated ones
+    double get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, void* params, const Isolinkstrength& link, bool corr );
     /// sum over all linked pair states, not normalised
     IsoMatrixElement sum_direct( void* params, bool corr );
     /// the same sum with one matrix element per pair of states without projections, see projects_on_J()
