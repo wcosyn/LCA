@@ -86,17 +86,16 @@ Fixed (comments and text only):
 
 - Equation numbers in the code comments were those of the old `manual.tex` (its Eq. 56 is Eq. 49 of `manual_reorg.tex`). They are now labels of `manual/parts/`: `eq:ob_master`
   (the master formula, new), `eq:chi`, `eq:cm_mom_integral`, `ssec:cm_mom_integral`; sections by title.
+- The header line `# nBlB` of `obmd` and `obwd` files printed nA, lA (fixed in #117). Without a selection both are -1-1, so no existing file of the drivers is wrong.
 
 Open:
 - `matrixelements_bis_code.tex` writes R_{n l_p} in the "alternative approach" and lists l_p, l_q' as parameters of the integrand: should be l, l' (l_A, l_B in the names of this list).
-- The header line `# nBlB` of `obmd` and `obwd` files prints nA, lA (`density_iso_ob3`, `wigner_iso_ob3`, legacy `density_ob3`). Without a selection both are -1-1, so
-  no existing file of the drivers is wrong.
 
 ## 7. Work
 
 Rename in this order, each step a pull request with unchanged output (`ctest`, `test_projected_links`, printed digits of `obmd` / `obwd`):
 1. **done (#114)** code: `l` -> `lb` in `density_iso_ob3`, `wigner_iso_ob3`, their integrand classes and `projected_links`; `q` -> `p`, `l` -> `la` or `lb` in the callers of `density_ob_integrand_cf`; `kA`, `kB` -> `lpA`, `lpB`, and `k` -> `lp` in the T-diagonal terms of norm, rms and kinetic energy (5); labels instead of equation numbers. `density_ob_integrand_cf` keeps `l` for the order of its Bessel function in P, because it is used for both sides (`la` or `lb`). `manual/checks/*.py` follow with the manual (step 3);
-2. **done (#115)** code: `1`, `2` -> `A`, `B` for bra and ket in the iso classes (8): `pcA`, `pcB`, `nA`, `lA`, `NA`, `mecA`, `doicA`, ...; `nu1`, `nu2` -> `a`, `b` (27). `1`, `2` stay for the two nucleons (`nucleus_iso`) and for plain numbering (`threej1`, `me1`, `rpow1`). Argument order: `density_iso_ob_integrand3::get( doicA, doicB )`, but `wigner_iso_ob_integrand3::get( r, doicB, doicA )`;
+2. **done (#115)** code: `1`, `2` -> `A`, `B` for bra and ket in the iso classes (8): `pcA`, `pcB`, `nA`, `lA`, `NA`, `mecA`, `doicA`, ...; `nu1`, `nu2` -> `a`, `b` (27). `1`, `2` stay for the two nucleons (`nucleus_iso`) and for plain numbering (`threej1`, `me1`, `rpow1`). Argument order A, B in `get()` of both integrand classes (#117; the Wigner one had B first);
 3. manual: sections 1 to 4 of this list, together with the rewrite. The derivation keeps its steps, only the names change; the comparison with thesis Eq. D.37 needs one line with the names of the thesis.
 
 The legacy classes (`density_ob3`, `density_rel`, `density_td`, `norm_tb`, `mainop.cpp`) keep their names: whether they stay at all is still open.

@@ -9,7 +9,7 @@
 //   - r^2 moment of the tensor/spin-isospin interference column on its own against the interference part of rms_iso_ob (it had
 //     the wrong sign in rms_iso_ob and rms_ob, 1e-4 fm in the radius: invisible in the comparison of the totals above).
 // The interference columns are the sensitive part: with the arguments of the radial correlation functions of the c-t, c-s and
-// s-t terms in the wrong order (the convention of wigner_iso_ob_integrand3::get is the opposite of density_iso_ob_integrand3::get)
+// s-t terms in the wrong order (first argument A, second B, as in density_iso_ob_integrand3::get)
 // the central/spin-isospin column of 7Li had the proton and neutron channels interchanged (4.5% of that column).
 // For N != Z the pp, nn and all-nucleon r^2 (every correlation set) is also compared with the legacy pair-based rms_ob to 1e-9;
 // the legacy np proton / neutron values lack the R.r cross term and are only printed.

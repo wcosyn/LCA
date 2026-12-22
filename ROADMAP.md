@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #115 (#116 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #116 (#117 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -20,8 +20,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
 **B. Correctness checks (small, could change results)**
-- Header line `# nBlB` of the `obmd` / `obwd` files prints nA, lA (`density_iso_ob3::write_files`, `wigner_iso_ob3::write_files`, legacy `density_ob3`). Harmless without a selection (both -1-1, all files of the drivers); one-line fix in each.
-- `wigner_iso_ob_integrand3::get( r, B, A )` takes the correlation functions in the opposite order of `density_iso_ob_integrand3::get( A, B )`. The callers are right (`test_obwd_corr`), but the difference caused the np bug of #66: use A, B in both. No change of results.
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 - `density_td`: no parallelisation, no 3-body part, open sqrt(2) comment, no driver (`test_tbmd_td` covers the integrals).
 
@@ -148,6 +146,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #114 | Names of `docs/NOTATION.md`, step 1 (code): `l` -> `lb`, `kA`/`kB` -> `lpA`/`lpB`, `q` -> `p` (one-body momentum in `density_ob_integrand_cf`), `k` -> `lp` in norm / rms / kinetic energy; comments refer to labels of the manual instead of equation numbers. Output unchanged |
 | #115 | Names of `docs/NOTATION.md`, step 2 (code): bra and ket are `A`, `B` instead of `1`, `2` in the iso classes, `nu1`, `nu2` -> `a`, `b`; comment on the argument order of `wigner_iso_ob_integrand3::get` corrected (B first). Machine code unchanged |
 | #116 | to-do list brought up to date: finished items removed, open points of the renaming added |
+| #117 | `# nBlB` header line of the `obmd` / `obwd` files prints nB, lB (it printed nA, lA; `test_selection_header`); `wigner_iso_ob_integrand3::get( r, A, B )` takes the correlation functions in the same order as `density_iso_ob_integrand3::get( A, B )`; results unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -48,7 +48,7 @@ The effective operator of Eq.~(8)--(12) of arXiv:1405.3814 has the parts $\hat{\
 \texttt{get\_me\_corr\_both} & quadratic term, $\hat{\Omega}^{[1],q}$ \\
 \end{tabular}
 \end{center}
-Careful with the argument order: the linear terms in \texttt{density\_iso\_ob3} are assembled as \texttt{get(cf\_corr, cf0)} (correlated set first), \texttt{wigner\_iso\_ob3} has the opposite convention, \texttt{get(r, cf0, cf\_corr)}.
+The first argument of \texttt{get} belongs to $A$, the second to $B$: the linear terms are assembled as \texttt{get(cf\_corr, cf0)} (correlated set first) in \texttt{density\_iso\_ob3} and as \texttt{get(r, cf\_corr, cf0)} in \texttt{wigner\_iso\_ob3}.
 
 \subsection{Integrals and speed}
 The correlation functions are Hankel transformed in \texttt{density\_ob\_integrand\_cf} with a fixed composite Gauss-Legendre rule (\texttt{integration::cf\_fixed}). The old adaptive version is \texttt{calculate\_adaptive} and is only kept as a reference, it is noisy where the exact value is very small (see Sec.~\ref{ssec:heavy} and the figures there).

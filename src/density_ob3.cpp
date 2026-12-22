@@ -61,7 +61,7 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
     file << "# omp_get_max_threads = " << omp_get_max_threads() << endl;
     file << "# qmax = " << qmax << endl;
     file << "# nAlA = " << nA << lA << endl;
-    file << "# nBlB = " << nA << lA << endl;
+    file << "# nBlB = " << nB << lB << endl;
     file << "# A = " << nucleus->getA();
     file << "  Z = " << nucleus->getZ();
     file << "    T1 = " << t1;
