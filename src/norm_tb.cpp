@@ -431,7 +431,7 @@ double norm_tb::get_me_corr_both( Pair* pair, void* params)
 
                                     alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
                                     alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
-                                    prefactor_sum-= iso1* met2* alambdaa* alambdab* power;
+                                    prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                                 }
                                 result+= 0.5*norm* val1*val2*anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
                             }
@@ -814,7 +814,7 @@ double norm_tb::get_me_3b_corr_both( Triplet* triplet, void* params)
 
                                     alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
                                     alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
-                                    prefactor_sum-= iso1* met2* alambdaa* alambdab* power;
+                                    prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                                 }
                                 sum+= anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
                             }
@@ -1146,7 +1146,7 @@ double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* p
 
                             alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
                             alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
-                            prefactor_sum-= iso1* met2* alambdaa* alambdab* power;
+                            prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                         }
                         sum+= anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l12A+ l12B+ lambdaa+ lambdab )* prefactor;
                     }
@@ -1476,7 +1476,7 @@ double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, void* params, do
 
                             alambdaa= get_spinisospin_pow( lambdaa )/ pow( sqrt(nu), lambdaa );
                             alambdab= get_tensor_pow( lambdab )/ pow( sqrt(nu), lambdab );
-                            prefactor_sum-= iso1* met2* alambdaa* alambdab* power;
+                            prefactor_sum+= iso1* met2* alambdaa* alambdab* power;
                         }
                         result+= 0.5*norm* val*anli* anlj* prefactor_sum* hiGamma( 3+ 2*i+ 2*j+ l1+ l2+ lambdaa+ lambdab );
                     }
