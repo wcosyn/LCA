@@ -3,7 +3,10 @@
 
 /** \file correlation_functions.h
  * \brief Collection of GLOBAL function concerning correlation function  and HO wave functions.
- * Be careful with factor sqrt(2) in the def of distance r!
+ * Be careful with the factor sqrt(2) in the definition of the distance r: the fits of the correlation functions (`*_fit`, `get_*_pow`,
+ * `get_*_exp`) are functions of the relative oscillator coordinate r = |r1 - r2| / sqrt(2), not of the distance |r1 - r2|. The hard-core
+ * function 1 - g_c, for example, has its maximum 1.12 at r = 0.88 fm, which is a distance of 1.24 fm between the nucleons, as in the
+ * parametrisation of the Gearhart-Dickhoff function in terms of the distance.
  */
 
 
@@ -139,22 +142,22 @@ double nothing( double r );
 /**
  * @brief returns the hard central correlation function using Eq. C.2 PhD Vanhalst
  * 
- * @param r [fm]
- * @return [] double central correlation function at r
+ * @param r [fm] relative oscillator coordinate |r1 - r2| / sqrt(2), not the distance between the nucleons (see the remark at the top of this file)
+ * @return [] double value of the correlation function
  */
 double min_central_fit_Hard( double r );
 /**
  * @brief returns the soft (VMC) central correlation function using Eq. C.2 PhD Vanhalst
  * 
- * @param r [fm]
- * @return [] double central correlation function at r
+ * @param r [fm] relative oscillator coordinate |r1 - r2| / sqrt(2), not the distance between the nucleons (see the remark at the top of this file)
+ * @return [] double value of the correlation function
  */
 double min_central_fit_VMC( double r );
 /**
  * @brief returns the tensor correlation function using Eq. C.2 PhD Vanhalst
  * 
- * @param r [fm]
- * @return [] double central correlation function at r
+ * @param r [fm] relative oscillator coordinate |r1 - r2| / sqrt(2), not the distance between the nucleons (see the remark at the top of this file)
+ * @return [] double value of the correlation function
  */
 double tensor_fit( double r );
 /**

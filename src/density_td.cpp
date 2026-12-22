@@ -37,7 +37,7 @@ void density_td::write( const char* outputdir, const char* name )
 
     file << provenance::header();
     file << "# " <<  buf << endl;
-    file << "# P= k1+k1, k = (k1-k2)/2 " << endl;
+    file << "# P= k1+k2, k = (k1-k2)/2 " << endl;
     file << "# A= " << nucleus->getA();
     file << "\t T1= " << t1;
     file << "\t T2= " << t2;
@@ -65,7 +65,8 @@ void density_td::write( const char* outputdir, const char* name )
             double corr= sum_me_corr( &params );
 //      #pragma omp critical(write)
             {
-                // Geen correcties voor sqrt(2)??
+                // No factor for the change of variables to p = sqrt(2) k, Q = P / sqrt(2): p^2 dp Q^2 dQ = k^2 dk P^2 dP
+                // (n2(k) in density_rel does need a factor sqrt(8)); checked in test_tbmd_shape
                 file << P;
                 file << "\t" << k;
                 file << "\t" << mf;

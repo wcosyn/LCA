@@ -82,6 +82,14 @@ add_test(NAME test_tbmd_td_d COMMAND test_tbmd_td d)
 add_test(NAME test_tbmd_td_He4 COMMAND test_tbmd_td He4)
 set_tests_properties(test_tbmd_td_d test_tbmd_td_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
+# shape of n2(k) and n2(k,P) vs an independent calculation for closed LS shells
+add_executable(test_tbmd_shape test_tbmd_shape.cpp)
+target_link_libraries(test_tbmd_shape ${LIBS} nmd)
+target_compile_definitions(test_tbmd_shape PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_tbmd_shape_He4 COMMAND test_tbmd_shape He4)
+add_test(NAME test_tbmd_shape_O16 COMMAND test_tbmd_shape O16)
+set_tests_properties(test_tbmd_shape_He4 test_tbmd_shape_O16 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
+
 # Woods-Saxon side branch (WSWF, WSexpansion) for 16O proton shells
 add_executable(test_ws test_ws.cpp)
 target_link_libraries(test_ws ${LIBS} nmd)
