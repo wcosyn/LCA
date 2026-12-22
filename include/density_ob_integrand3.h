@@ -38,11 +38,11 @@ public:
      * Method is called in all the density_ob3::get_me_xxx methods.
      *
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, lp in master formula (56) of LCA manual
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
      * @param NA parameter of the integral, N in master formula (56) of LCA manual
      * @param LA parameter of the integral, L in master formula (56) of LCA manual
      * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l'q in master formula (56) of LCA manual
+     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
      * @param NB parameter of the integral, N' in master formula (56) of LCA manual
      * @param LB parameter of the integral, L' in master formula (56) of LCA manual
      * @param l parameter of the integral, k' in master formula (56) of LCA manual
@@ -77,10 +77,10 @@ private:
      * @brief Calculate one integral over cm momentum P.
      * 
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, lp in master formula (56) of LCA manual
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
      * @param la parameter of the integral, k in master formula (56) of LCA manual
      * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l'q in master formula (56) of LCA manual
+     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
      * @param l parameter of the integral, k' in master formula (56) of LCA manual
      * @param k parameter of the integral, l1 in master formula (56) of LCA manual
      * @param index power of com momentum P (Laguerre polynomials were expanded!): L+L'+2i+2j
@@ -109,10 +109,10 @@ private:
      */
     struct params_int2 {
         int nA; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int lA; ///< parameter of the integral, lp in master formula (56) of LCA manual
+        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
         int la; ///< parameter of the integral, k in master formula (56) of LCA manual
         int nB; ///< parameter of the integral, n' in master formula (56) of LCA manual
-        int lB; ///< parameter of the integral, l'q in master formula (56) of LCA manual
+        int lB; ///< parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
         int l; ///< parameter of the integral, k' in master formula (56) of LCA manual
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
         uint index; ///< power of com momentum P (Laguerre polynomials were expanded!)
@@ -127,10 +127,10 @@ private:
      */
     struct doi3_struct {
         int n1; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int l1; ///< parameter of the integral, lp in master formula (56) of LCA manual
+        int l1; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
         int k1; ///< parameter of the integral, k in master formula (56) of LCA manual
         int n2; ///< parameter of the integral, n' in master formula (56) of LCA manual
-        int l2; ///< parameter of the integral, l'q in master formula (56) of LCA manual
+        int l2; ///< parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
         int k2; ///< parameter of the integral, k' in master formula (56) of LCA manual
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
         std::vector< double >* pow_values; ///< integral values for different powers of P

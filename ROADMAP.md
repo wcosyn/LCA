@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #111 (#112 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #112 (#113 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -46,7 +46,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **G. Documentation**
 - Manual: split the remaining mixed theory/code sections, iso-version derivation, `angular_checks.py`: the angular sums (also those of the correlated `get_me_corr_*`, which are the mean-field sum with k in place of l) and the tensor matrix elements `get_tensor_me` are verified (#92); the radial parts of the correlated terms are written up (`parts/new_radial.tex`, checked by `checks/radial_checks.py`, #97: chi / Laguerre expansion, quadrature, P grid); still open: the central/spin-isospin factors (trivial: 1 and (4S-3)(4T-3)).
-- **Same variable names in the manual and the code** (owner's request): they differ now. Example: the multipoles of the master formula are $k'$, $k$, $l_1$ in the manual and `l`, `la`, `k` in `wigner_iso_ob3` / `density_iso_ob3` (the header comments carry the translation). First make a table of the differences, then choose one name for each (per quantity, change the manual or the code), then rename, with unchanged output.
+- **Same variable names in the manual and the code** (owner's request): they differ now. Example: the multipoles of the master formula are $k'$, $k$, $l_1$ in the manual and `l`, `la`, `k` in `wigner_iso_ob3` / `density_iso_ob3` (the header comments carry the translation). The table of the differences with a proposal per quantity is `docs/NOTATION.md` (#113), the names have to be agreed on; then rename in the steps given there, with unchanged output. It also lists wrong or outdated comments that are still open (equation numbers of the old manual, `# nBlB` header line).
 - **Rewrite of the manual at the end** (owner's request; wait until the other items are done): after all the refactoring some sections describe code that no longer exists or is only a reference (term by term sums, adaptive integrals, pair setup with projections, old cost notes). Go through every section and keep, shorten, move to an appendix or drop it; describe the current code, with the names of the item above. Do the names first or together with this, not after it.
 - Keep README (drivers, arguments, output columns), CLAUDE.md and this file in sync in every PR.
 
@@ -143,6 +143,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #110 | `obwd` with the sums over the projections done first (`lca::project_strengths`, shared with `obmd`, one angular table per multipole q) and the (k, r) grid evaluated as a sparse bilinear form of the different radial integrals: 40Ca 5 -> 1.3 s, 48Ca 83 -> 5 s, 108Ag 43 s (4 threads); `test_projected_links` covers the ten Wigner tables; manual subsection "Wigner distribution" |
 | #111 | memory of `obwd` for heavy nuclei: only the strengths that occur are stored (power indices in the key, no dense power tables), angular tables per (LA, LB) group: 108Ag 2.2 -> 0.5 GB, 208Pb 4.0 GB and 5 min; `regenerate.py` makes Wigner distributions for all nuclei (`--wigner`), watchdog every second |
 | #112 | `norm_tb`: the two orderings of the tensor/spin-isospin interference are added, not subtracted from each other (two- and three-body part, 2e-4 relative, zero for d and 4He); `test_norm_tb` compares with `norm_ob` for every correlation set; `density_rel` already added both |
+| #113 | `docs/NOTATION.md`: table of the names that differ between manual, code and papers, with a proposal per quantity; wrong comments corrected (sign in the phase factor, `lA`/`lB` of the integrand classes, sides of the multipoles) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

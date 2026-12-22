@@ -45,11 +45,11 @@ public:
      * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the sparse matrix by the first get().
      * Do not call add() concurrently with get().
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, lp in master formula (56) of LCA manual
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
      * @param NA parameter of the integral, N in master formula (56) of LCA manual
      * @param LA parameter of the integral, L in master formula (56) of LCA manual
      * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l'q in master formula (56) of LCA manual
+     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
      * @param NB parameter of the integral, N' in master formula (56) of LCA manual
      * @param LB parameter of the integral, L' in master formula (56) of LCA manual
      * @param l parameter of the integral, k' in master formula (56) of LCA manual
@@ -140,7 +140,7 @@ private:
      */
     struct params_int2 {
         int nA; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int lA; ///< parameter of the integral, lp in master formula (56) of LCA manual
+        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
         int la; ///< parameter of the integral, k in master formula (56) of LCA manual
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
         int q; ///< parameter of the integral, q in master formula (56) of LCA manual

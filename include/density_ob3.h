@@ -70,7 +70,7 @@ public:
     double get_me_proj( Pair* pair, void* params);
     /**
      * @brief returns the factor arising from a one-body operator acting on a coupled state
-     * @param a the power in \f$ i^{a}[ 1 - (-1)^{a} ] \f$
+     * @param a the power in \f$ i^{a}[ 1 + (-1)^{a} ] \f$
      * @return returns 0 if power is odd, -2 if power is multiple of 2 (but not of 4), and 2 if multiple of 4
      */
     int get_me12_factor(int a){ 
