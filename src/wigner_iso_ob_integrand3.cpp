@@ -46,6 +46,7 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
     // are expanded in powers of P.
     assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 && q < 64 );
+    assert( LA+2*NA < 64 && LB+2*NB < 64 );
     const Key key = (((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k)*64+q);
 
     if( merged.load( std::memory_order_relaxed ) ) {
@@ -58,34 +59,45 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
     const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
 
-    // (LA+2NA)*(LB+2NB) is the maximum power in P
-    const size_t sizeA = LA+2*NA+1;
-    const size_t sizeB = LB+2*NB+1;
-    lca::ShardedKeyMap< doi3_struct >::Shard& shard = shards.shard_of( key );
+    // the powers of P go into the key: only the strengths that occur are stored (a table of all powers per key is mostly zero). The shard
+    // is that of the key without the powers, so one lock is enough
+    lca::ShardedKeyMap< IsoMatrixElement >::Shard& shard = shards.shard_of( key );
     std::lock_guard<std::mutex> lock( shard.mutex ); // only the threads that add to a key of this shard wait for each other
-    doi3_struct* entry = shard.map.find( key );
-    if( !entry ) {
-        // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ) };
-        entry= &shard.map.insert( key, std::move( key_struct ) );
-    } else {
-        // resize the integral values if they are not big enough (other pair coefficients of the same key can have larger N, L)
-        std::vector< std::vector<IsoMatrixElement> >& pv = entry->pow_values;
-        if( pv.size() < sizeA ) {
-            pv.resize( sizeA );
-        }
-        for( size_t i= 0; i < pv.size(); i++ ) {
-            if( pv[i].size() < sizeB ) {
-                pv[i].resize( sizeB, IsoMatrixElement(0.,0.,0.,0.) );
+    for (int i=0; i<=NA;i++){
+        for (int j=0; j<=NB;j++){
+            const Key power_key = (key*64+(LA+2*i))*64+(LB+2*j);
+            const IsoMatrixElement strength = val*(phase*cA[i]*cB[j]); //[dimensionless]
+            IsoMatrixElement* entry = shard.map.find( power_key );
+            if( entry ) {
+                *entry += strength;
+            } else {
+                shard.map.insert( power_key, strength );
             }
         }
     }
-    std::vector< std::vector<IsoMatrixElement> >& key_vector = entry->pow_values;
-    for (int i=0; i<=NA;i++){
-        for (int j=0; j<=NB;j++){
-            key_vector[LA+2*i][LB+2*j] += val*(phase*cA[i]*cB[j]); //[dimensionless]
+}
+
+namespace {
+/// Key of one radial integral in the memo: n, l (wave function), la (correlation order k of the grid), k, q, index (power), 8 bits each
+inline uint64_t memo_key( int n, int l, int la, int k, int q, size_t index ) {
+    return ((((( (uint64_t)n*256 + (uint64_t)l )*256 + (uint64_t)la )*256 + (uint64_t)k )*256 + (uint64_t)q )*65536 + (uint64_t)index);
+}
+}
+
+std::vector<wigner_iso_ob_integrand3::StrengthMap::Entry> wigner_iso_ob_integrand3::keyed_strengths() const
+{
+    std::vector<StrengthMap::Entry> list;
+    list.reserve( entries.size() );
+    for( size_t left= 0; left < lefts.size(); left++ ) {
+        const Radial& b = lefts[left];
+        for( size_t e= row_start[left]; e < row_start[left+1]; e++ ) {
+            const Radial& a = rights[entries[e].right];
+            const Key key = (((((((((Key(a.n)*64+a.l)*64+a.la)*64+b.n)*64+b.l)*64+b.la)*64+b.k)*64+b.q)*64+b.index)*64+a.index);
+            const double* v = entries[e].v;
+            list.push_back( { key, IsoMatrixElement( v[0], v[1], v[2], v[3] ) } );
         }
     }
+    return list;
 }
 
 void wigner_iso_ob_integrand3::merge()
@@ -97,68 +109,58 @@ void wigner_iso_ob_integrand3::merge()
     if( merged ) {
         return;
     }
-    // every key lives in exactly one shard (a key of an earlier merge may already be in mapintegrals: its values are then added);
-    // the entries are moved and every shard is released as soon as it is done (clear() would keep the memory)
+    // all strengths in one list, every shard is released as soon as it is done; those of an earlier merge are added again
+    std::vector<StrengthMap::Entry> list = keyed_strengths();
+    size_t total = list.size();
     for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
-        IntegralMap& part = shards.shard( sh ).map;
-        if( mapintegrals.empty() && part.size() > 0 ) {
-            mapintegrals.swap( part );
-            continue;
-        }
-        for( IntegralMap::iterator it = part.begin(); it != part.end(); ++it ) {
-            doi3_struct* target = mapintegrals.find( it->key );
-            if( !target ) {
-                mapintegrals.insert( it->key, std::move( it->value ) );
-            } else {
-                std::vector< std::vector<IsoMatrixElement> >& dst = target->pow_values;
-                const std::vector< std::vector<IsoMatrixElement> >& src = it->value.pow_values;
-                if( dst.size() < src.size() ) {
-                    dst.resize( src.size() );
-                }
-                for( size_t i= 0; i < src.size(); i++ ) {
-                    if( dst[i].size() < src[i].size() ) {
-                        dst[i].resize( src[i].size(), IsoMatrixElement(0.,0.,0.,0.) );
-                    }
-                    for( size_t j= 0; j < src[i].size(); j++ ) {
-                        dst[i][j]+= src[i][j];
-                    }
-                }
+        total+= shards.shard( sh ).map.size();
+    }
+    list.reserve( total );
+    for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
+        StrengthMap& part = shards.shard( sh ).map;
+        for( const StrengthMap::Entry& item : part ) {
+            if( !item.value.is_zero() ) {
+                list.push_back( item );
             }
         }
-        IntegralMap().swap( part );
+        StrengthMap().swap( part );
     }
-    mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
-    // the non-zero strengths as a sparse matrix between the different radial integrals of the two sides
+    // in key order, so that the summation order in get() does not depend on the threads; equal keys can only come from an earlier merge,
+    // they simply become two entries
+    std::sort( list.begin(), list.end(), []( const StrengthMap::Entry& a, const StrengthMap::Entry& b ) { return a.key < b.key; } );
+
+    // the sparse matrix between the different radial integrals of the two sides, ordered by left integral
     lefts.clear();
     rights.clear();
+    std::vector<Entry>().swap( entries );
     std::map<uint64_t, size_t> left_positions, right_positions;
-    std::vector< std::vector<Entry> > matrix;
-    for( const IntegralMap::Entry& item : mapintegrals ) {
-        const doi3_struct& integral= item.value;
-        for( size_t i= 0; i < integral.pow_values.size(); i++ ) {
-            const std::vector<IsoMatrixElement>& row= integral.pow_values[i];
-            for( size_t j= 0; j < row.size(); j++ ) {
-                if( row[j].is_zero() ) {
-                    continue;
-                }
-                const size_t left= radial_position( lefts, left_positions, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i );
-                const size_t right= radial_position( rights, right_positions, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j );
-                if( matrix.size() <= left ) {
-                    matrix.resize( left+1 );
-                }
-                matrix[left].push_back( { { row[j].pp_res, row[j].nn_res, row[j].np_p_res, row[j].np_n_res }, right } );
-            }
+    std::vector<uint32_t> left_of( list.size() ), right_of( list.size() );
+    std::vector<size_t> count;
+    for( size_t e= 0; e < list.size(); e++ ) {
+        int field[10]; // nA, lA, la, nB, lB, l, k, q, power A side, power B side
+        Key rest = list[e].key;
+        for( int f= 9; f >= 0; f-- ) {
+            field[f]= rest%64;
+            rest/= 64;
         }
+        left_of[e]= radial_position( lefts, left_positions, field[3], field[4], field[5], field[6], field[7], field[8] );
+        right_of[e]= radial_position( rights, right_positions, field[0], field[1], field[2], field[6], field[7], field[9] );
+        count.resize( lefts.size(), 0 );
+        count[left_of[e]]++;
     }
-    entries.clear();
     row_start.assign( 1, 0 );
-    for( std::vector<Entry>& row : matrix ) {
-        entries.insert( entries.end(), row.begin(), row.end() );
-        row_start.push_back( entries.size() );
-        std::vector<Entry>().swap( row );
+    for( size_t n : count ) {
+        row_start.push_back( row_start.back()+n );
     }
-    lca::logger::debug() << "[Wigner_ob] " << mapintegrals.size() << " integrals, " << lefts.size() << " x " << rights.size() << " radial integrals, " << entries.size() << " strengths" << endl;
-    lca::release_free_memory(); // the buckets' memory goes back to the system
+    entries.resize( list.size() );
+    std::vector<size_t> next( row_start.begin(), row_start.end()-1 );
+    for( size_t e= 0; e < list.size(); e++ ) {
+        const IsoMatrixElement& x = list[e].value;
+        entries[next[left_of[e]]++]= { { x.pp_res, x.nn_res, x.np_p_res, x.np_n_res }, right_of[e] };
+    }
+    lca::logger::debug() << "[Wigner_ob] " << lefts.size() << " x " << rights.size() << " radial integrals, " << entries.size() << " strengths" << endl;
+    std::vector<StrengthMap::Entry>().swap( list );
+    lca::release_free_memory(); // the memory of the shards goes back to the system
     merged= true;
 }
 
@@ -166,23 +168,16 @@ std::map< unsigned long long, std::vector<IsoMatrixElement> > wigner_iso_ob_inte
 {
     merge();
     std::map< unsigned long long, std::vector<IsoMatrixElement> > result;
-    for( const IntegralMap::Entry& entry : mapintegrals ) {
-        std::vector<IsoMatrixElement>& values = result[entry.key];
-        const std::vector< std::vector<IsoMatrixElement> >& powers = entry.value.pow_values;
-        values.resize( 32*powers.size() );
-        for( size_t i= 0; i < powers.size(); i++ ) {
-            assert( powers[i].size() <= 32 );
-            std::copy( powers[i].begin(), powers[i].end(), values.begin()+32*i );
+    for( const StrengthMap::Entry& item : keyed_strengths() ) {
+        const size_t i = item.key/64%64, j = item.key%64;
+        assert( j < 32 );
+        std::vector<IsoMatrixElement>& values = result[item.key/4096];
+        if( values.size() <= 32*i+j ) {
+            values.resize( 32*i+j+1 );
         }
+        values[32*i+j]+= item.value;
     }
     return result;
-}
-
-namespace {
-/// Key of one radial integral in the memo: n, l (wave function), la (correlation order k of the grid), k, q, index (power), 8 bits each
-inline uint64_t memo_key( int n, int l, int la, int k, int q, size_t index ) {
-    return ((((( (uint64_t)n*256 + (uint64_t)l )*256 + (uint64_t)la )*256 + (uint64_t)k )*256 + (uint64_t)q )*65536 + (uint64_t)index);
-}
 }
 
 size_t wigner_iso_ob_integrand3::radial_position( std::vector<Radial>& list, std::map<uint64_t, size_t>& positions, int n, int l, int la, int k, int q, size_t index )

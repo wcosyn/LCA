@@ -105,7 +105,7 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 
 ### Batch runs: `tools/regenerate/regenerate.py`
 
-`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--no-wigner] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, `qmax`, in the tree layout. Every nucleus is one `lca_all` process (`steps=radius,kinenergy,obmd`, plus `obwd` for 12C, 40Ca and 48Ca in the same process), in ascending A. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). Output never goes into the repository. Needs `make install`.
+`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, `qmax`, in the tree layout. Every nucleus is one `lca_all` process (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), in ascending A. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). Output never goes into the repository. Needs `make install`.
 
 ## 3. Layout
 
@@ -197,8 +197,8 @@ Results written before these fixes are slightly off. The code version of an outp
 | #66, `f2d9919`: `wigner_iso_ob3` passed the radial functions of the interference terms (central-tensor, central-spin-isospin, spin-isospin-tensor) in the wrong order | `obwd` output (`wigner_iso_ob2.*`), all nuclei | for N != Z the np.p / np.n split of the central-spin-isospin column was interchanged (that column is about 1% of the np channels at k = 0, so the np.p and np.n files change by up to 1%); the other cross columns and N = Z change by about 1e-3 of the column |
 | #67, `b207337`: `rms_iso_ob::get_me_corr_left` lacked a factor 2 in the np cross term of the central correlation | `rms_calc`, `rms_iso` (and the rms moment of the Wigner check) for N != Z | proton and neutron radii by up to 3e-3 fm (48Ca; 9Be 1e-3 fm); the all-nucleon radii not at the printed digits; N = Z unchanged |
 | #21-#23 | `density_iso_ob3` (`obmd`): the linear correlation terms were assembled with the arguments in the wrong order (np_p / np_n split) | `obmd` / `dens_iso_ob5*` files of N != Z nuclei: the np.p, np.n and the all-nucleon proton / neutron files (not pp, nn, np, all) | the correlated column changes by 3-20% of its maximum (total column 1-6%, up to 4% for 48Ca, 11Be); N = Z unchanged (compared on the 2026-12 regeneration, see below) |
-| #106 | `rms_iso_ob` and the legacy `rms_ob` subtracted the tensor/spin-isospin interference of the correlated part instead of adding it | every rms radius (`radius`, `rms_calc`, `rms_iso`, `rms`, `fitcode`) of nuclei with partially filled LS shells, including the `radius.dat` files of the 2026-12 regeneration | at most 1.6e-4 fm in the default parameter sets checked (9Be, 11B, 12C, 27Al, 48Ca, 56Fe), zero for 4He, 16O, 40Ca; norms, kinetic energy, `obmd` and `obwd` were right |
-| #107 | `rms_iso_ob::get_me`: wrong Laguerre coefficients (`lB` for `lA`) in the R.r term between T = 0 and T = 1 np pairs of the mean field | proton and neutron radii (`radius`, `rms_calc`, `rms_iso`, `fitcode`), mean field and LCA, of N != Z nuclei, including the `radius.dat` files of the 2026-12 regeneration; all-nucleon radii and N = Z are unchanged | mean field: 18O p -0.0011, n +0.0009 fm; 48Ca p -0.0047, n +0.0031 fm; 56Fe p +0.0035, n -0.0029 fm (old minus exact); 48Ca neutron skin 0.008 fm too large (LCA 0.005 fm) |
+| #106 | `rms_iso_ob` and the legacy `rms_ob` subtracted the tensor/spin-isospin interference of the correlated part instead of adding it | every rms radius (`radius`, `rms_calc`, `rms_iso`, `rms`, `fitcode`) of nuclei with partially filled LS shells, including the `radius.dat` files of the first regeneration (2026-12-21) | at most 1.6e-4 fm in the default parameter sets checked (9Be, 11B, 12C, 27Al, 48Ca, 56Fe), zero for 4He, 16O, 40Ca; norms, kinetic energy, `obmd` and `obwd` were right |
+| #107 | `rms_iso_ob::get_me`: wrong Laguerre coefficients (`lB` for `lA`) in the R.r term between T = 0 and T = 1 np pairs of the mean field | proton and neutron radii (`radius`, `rms_calc`, `rms_iso`, `fitcode`), mean field and LCA, of N != Z nuclei, including the `radius.dat` files of the first regeneration (2026-12-21); all-nucleon radii and N = Z are unchanged | mean field: 18O p -0.0011, n +0.0009 fm; 48Ca p -0.0047, n +0.0031 fm; 56Fe p +0.0035, n -0.0029 fm (old minus exact); largest in the 35 nuclei: 124Xe p 0.011 fm; 48Ca neutron skin 0.008 fm too large (LCA 0.005 fm) |
 | #109 | the pair setup dropped coefficients below 0.007 (and links below 1e-5) | norms, radii, kinetic energy and `obmd` of heavy nuclei | norm: < 1e-4 up to 56Fe, 1.4e-4 for 108Ag, 8e-4 for 208Pb (1.7402 -> 1.7409); 208Pb radius +0.0004 fm; `obmd` 1e-3 of the column maximum |
 | #110 | `obwd` uses the pair setup of #109 | `obwd` of heavier nuclei | 12C: none at the printed digits; 40Ca 6e-5, 48Ca 5e-4 of the maximum of W. Columns of interference terms that vanish for closed LS shells held noise of 1e-9 of the maximum, now 1e-19 |
 | #37-#50 (fixed quadrature rules) | radial P and Hankel integrals of `obmd` / `obwd` (adaptive qag replaced by fixed Gauss-Legendre rules) | every `obmd` / `obwd` file | up to 4e-3 of the column maximum (the old qag error), typically 1e-4 |
@@ -207,7 +207,62 @@ Results written before these fixes are slightly off. The code version of an outp
 Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
 
-### Regeneration of 2026-12 (all nuclei, hard-core correlations, a = 45, b = 25)
+### Regeneration of 2026-12-22 (35 nuclei, hard-core and VMC central correlation, a = 45, b = 25)
+
+`tools/regenerate/regenerate.py` recomputed norms, radii, kinetic energy, `obmd` and `obwd` of 35 nuclei (4He to 208Pb) with all correlations, for both central
+correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository.
+
+Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values to 5e-10 fm for every nucleus; the r integral of the Wigner distribution (all
+nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the files of the night before
+(code from before #106, for some nuclei before #104): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (mostly the
+cutoffs that #109 removed, for the radii also #106); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
+
+Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak memory of the process:
+
+| nucleus | radius | kin. energy | `obmd` | `obwd` | total hard core | total VMC | peak MB |
+|---|---|---|---|---|---|---|---|
+| 4He | 0.0 | 0.0 | 0.1 | 0.1 | 0.2 | 0.3 | 51 |
+| 12C | 0.0 | 0.0 | 0.3 | 0.4 | 0.7 | 1.0 | 67 |
+| 16O | 0.0 | 0.0 | 0.2 | 0.3 | 0.6 | 1.0 | 67 |
+| 27Al | 0.0 | 0.0 | 0.9 | 1.8 | 2.8 | 3.6 | 94 |
+| 40Ca | 0.0 | 0.0 | 0.8 | 1.7 | 2.5 | 3.3 | 92 |
+| 48Ca | 0.0 | 0.1 | 2.4 | 6.0 | 8.5 | 10.9 | 146 |
+| 56Fe | 0.0 | 0.1 | 3.1 | 9.7 | 13.0 | 16.0 | 185 |
+| 84Kr | 0.1 | 0.3 | 10.6 | 30.2 | 41.3 | 38.6 | 375 |
+| 108Ag | 0.1 | 0.5 | 10.9 | 38.5 | 50.2 | 55.5 | 497 |
+| 124Xe | 0.1 | 0.6 | 12.2 | 41.0 | 54.1 | 56.8 | 477 |
+| 132Xe | 0.3 | 1.3 | 31.2 | 104.5 | 137.4 | 129.2 | 1275 |
+| 184W | 0.6 | 2.2 | 40.2 | 143.0 | 186.1 | 182.2 | 1668 |
+| 196Pt | 1.1 | 3.8 | 79.0 | 307.4 | 391.5 | 391.4 | 4389 |
+| 208Pb | 1.1 | 3.9 | 77.9 | 305.5 | 388.7 | 463.2 | 4385 |
+
+196Pt, 197Au, 200Hg and 202Hg take as long as 208Pb. A complete set of 35 nuclei took 46 min 42 s (hard core) and 48 min 14 s (VMC), three quarters of it `obwd`; the
+first run took 3 hours for a single nucleus around A = 200, without `obwd`.
+
+### Kinetic energies: comparison with the Wigner paper
+
+Table 2 of Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, lists kinetic energies per nucleon and point radii of 12C, 40Ca and 48Ca. The paper integrates
+the Wigner files over k. The same integration of the regenerated `obwd` files gives the table back; the last column is the operator (`kinenergy`), T in MeV, a = 45, b = 25:
+
+| model | nucleus | paper | new `obwd` files | `kinenergy` |
+|---|---|---|---|---|
+| no correlations | 12C | 16.1 | 16.12 | 16.12 |
+| | 40Ca | 16.5 | 16.53 | 16.53 |
+| | 48Ca p / n | 15.7 / 18.0 | 15.73 / 17.97 | 15.73 / 17.98 |
+| hard core | 12C | 29.7 | 29.71 | 31.51 |
+| | 40Ca | 31.9 | 31.91 | 33.92 |
+| | 48Ca p / n | 32.5 / 31.6 | 32.51 / 31.61 | 34.58 / 33.49 |
+| VMC | 12C | 26.8 | 26.77 | 27.18 |
+| | 40Ca | 28.9 | 28.93 | 29.35 |
+| | 48Ca p / n | 29.5 / 28.7 | 29.49 / 28.77 | 29.95 / 29.13 |
+
+- The three models of the table with fitted oscillator parameters agree as well (12 values, <= 0.1 MeV; 40Ca with VMC 28.0 instead of 27.8, the old files also give 28.0).
+- **Cutoff:** the k grid of `obmd` / `obwd` ends at 4.9 fm^-1. The tail beyond it carries about 6% (hard core) or 1.5% (VMC) of the kinetic energy, so the correlated values
+  of the paper are values up to about 5 fm^-1. For the full T use `kinenergy`, which integrates analytically.
+- The radii of the table are reproduced too (48Ca neutron skin 0.216 fm for the hard core). They come from the Wigner files, so the error fixed in #107 did not affect them.
+- The integral in the footer of the `obmd` files is that of k^2 n(k) (the number of nucleons), a check of the normalisation, not the kinetic energy.
+
+### First regeneration (2026-12-21, superseded) and comparison with the old reference files
 
 `tools/regenerate/regenerate.py` (4 threads) recomputed norms, radii, kinetic energy and `obmd` of 35 nuclei (4He to 208Pb) and `obwd` of 12C, 40Ca, 48Ca with the
 tree layout; the output lives outside the repository. Comparison with the old reference files (`~/Calculations/Momdistr/results`, those whose header norms
@@ -222,5 +277,5 @@ show the same parameters):
 
 Wall times (4 threads, setup + radius + kinetic energy + obmd): up to 20Ne about 1 s, 40Ca 6 s (+ Wigner), 48Ca 1 min, 84Kr 3.6 min, 108Ag-124Xe 8 min, 132Xe / 142Nd 30 min, 184W 1 h,
 196Pt / 197Au / 200Hg 3.0-3.2 h with a peak of 8.1-8.2 GB (the thread-local 3j tables grow with the run). 202Hg was killed by the memory watchdog a few minutes before the end (available memory below 1.5 GB), 208Pb was stopped by hand after 37 minutes of obmd; both are to be rerun. The rows of these files are in thread-completion order (the ordered writers came with #101).
-These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step. #108 does the same for the radii and the kinetic energy (84Kr: 11.7 s to 0.4 s together) and #109 for the pair setup (208Pb: 7 min to 0.03 s). #110 does it for `obwd` (48Ca: 83 s to 5 s; 108Ag 43 s with 2.2 GB). `obwd` of the heaviest nuclei needs a lot of memory: 208Pb was killed at 9.4 GB before it finished, on a machine with 15 GB. Limit the memory (`ulimit -v <kB>`) when trying such a nucleus.
-The new 200Hg `obmd` files agree with those of the regeneration at the printed digits, apart from the last digit of some numbers and a few entries of the tensor cross-term columns where these nearly vanish (1e-5 of the column maximum).
+These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step. #108 does the same for the radii and the kinetic energy (84Kr: 11.7 s to 0.4 s together) and #109 for the pair setup (208Pb: 7 min to 0.03 s). #110 does it for `obwd` (48Ca: 83 s to 5 s; 108Ag 43 s with 2.2 GB). #111 reduces the memory of `obwd` (108Ag 0.5 GB, 208Pb 4.0 GB and 5 min).
+The 200Hg `obmd` files of #104 agree with those of this first regeneration at the printed digits, apart from the last digit of some numbers and a few entries of the tensor cross-term columns where these nearly vanish (1e-5 of the column maximum).

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate the LCA results for many nuclei in the tree layout, timing and logging every calculation.
 
-Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution), and for the nuclei
-in WIGNER (12C, 40Ca, 48Ca) also `obwd` (Wigner distribution) right after them. Every nucleus is one `lca_all` process: the nucleus (pair data,
+Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution) and `obwd` (Wigner
+distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner). Every nucleus is one `lca_all` process: the nucleus (pair data,
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25, qmax = 10 (the driver defaults), `layout=tree`:
     <out>/<name>/<central>_all_a45_b25_q10/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
@@ -21,7 +21,7 @@ Safety: the drivers run in their own process group; SIGINT/SIGTERM of this scrip
 would take the desktop with it). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--no-wigner] [--bindir DIR] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--bindir DIR] [--force] [--dry-run]
 """
 import argparse
 import os
@@ -43,7 +43,6 @@ NUCLEI = [
     ("Xe124", 124, 54), ("Xe132", 132, 54), ("Nd142", 142, 60), ("W184", 184, 74), ("Pt196", 196, 78), ("Au197", 197, 79),
     ("Hg200", 200, 80), ("Hg202", 202, 80), ("Pb208", 208, 82),
 ]
-WIGNER = ["C12", "Ca40", "Ca48"]
 
 
 def mem_available_mb():
@@ -90,7 +89,7 @@ class Runner:
                 pass
 
     def steps_for(self, name):
-        return ["radius", "kinenergy", "obmd"] + (["obwd"] if name in WIGNER and not self.a.no_wigner else [])
+        return ["radius", "kinenergy", "obmd"] + (["obwd"] if not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(",")) else [])
 
     def run_job(self, name, A, Z):
         """One lca_all process for the steps of the nucleus that are not done yet."""
@@ -131,7 +130,7 @@ class Runner:
             def watchdog():
                 pos = 0
                 with open(logfile) as rf:
-                    while not done.wait(5.0):
+                    while not done.wait(1.0):
                         pos = scan(pos, rf)
                         if mem_available_mb() < self.a.min_free_mb:
                             lowmem.set()
@@ -173,6 +172,8 @@ class Runner:
         known = {n for n, _, _ in NUCLEI}
         if sel and not sel <= known:
             sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
+        if self.a.wigner != "all" and not set(self.a.wigner.split(",")) <= known:
+            sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(self.a.wigner.split(",")) - known)))
         nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
         return nuclei
 
@@ -222,7 +223,8 @@ def main():
     ap.add_argument("--out", default=os.path.expanduser("~/Calculations/Momdistr/regen_tree"), help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
-    ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distribution of %s" % ",".join(WIGNER))
+    ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
+    ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
     ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")

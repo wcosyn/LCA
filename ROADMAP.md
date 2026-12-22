@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #109 (#110 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #110 (#111 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -11,9 +11,9 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- Regeneration runs of 2026-12-21/22 (`tools/regenerate/regenerate.py`, 35 nuclei, all correlations, a = 45, b = 25, 4 threads, tree layout in `~/Calculations/Momdistr/regen_tree/`; comparison with the old reference files in README section 8): complete for the hard-core and the VMC central correlation, `obwd` only for 12C, 40Ca, 48Ca. **Full rerun of both sets with the current code requested by the owner on 2026-12-22, now with `obwd` for all nuclei** (see E for the memory of the heavy ones); it replaces these files, its timings go into README section 8. Afterwards the owner decides which regenerated files replace the old reference files.
+- Regenerated results: 35 nuclei, hard-core and VMC, all quantities including `obwd` for every nucleus, complete with commit `abb9179` (2026-12-22, `~/Calculations/Momdistr/regen_tree/`; timings, checks and comparison in README section 8). **The owner decides which regenerated files replace the old reference files.**
 - Output from before the fixes (README section 8) is off in the cases listed there; the regeneration above covers 9Be, 27Al, 48Ca, 56Fe, so the old N != Z files can be replaced by those.
-- The `fitcode` fits use the proton radius and are affected by #106 and #107 (proton / neutron radii of N != Z nuclei change by up to ~0.005 fm): part of the refit below. The `radius.dat` files are covered by the rerun above.
+- The `fitcode` fits use the proton radius and are affected by #106 and #107 (proton / neutron radii of N != Z nuclei change by up to 0.005 fm for A < 90, 0.011 fm for 124Xe): part of the refit below.
 - Refit of the correlation/HO parameters with `fitcode` (integer vs floating-point N/Z, see B): the owner will schedule it; it needs a long run (hours, ~1.3 GB per run, run with enough free memory: the scratch runs were probably OOM-killed) and regenerates the stored sets in `rms_calc` and the rms references.
 - Make `layout=tree` the default once existing results are migrated.
 - Retire the legacy code (`mainop.cpp`, `mainwswf.cpp`, non-iso operator classes, `density_ob3`, `rms_ob`, `kinenergy_ob`) and the Woods-Saxon side branch: ask first; some tests still use the legacy classes as cross-checks.
@@ -38,7 +38,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
-- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Open: the memory of the heaviest nuclei (208Pb over 9.4 GB, not finished; not yet profiled, first suspects are the dense power tables that `wigner_iso_ob_integrand3` keeps next to the sparse matrix, and the per-thread radial caches). Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
+- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
 
 - Memory of the heavy `obmd` runs (8.1-8.2 GB for A > 190, 4 threads): the peak is the integrand tables built in the initialisation phase. #103: one sharded container instead of one per thread (-40% on 48Ca, 3.4x fewer entries at 4 threads) and moves in the merge. Further ideas, not done: store the `pow_values` sparse / in float for the many tiny entries; free the `get_grid` tables of the `cf` objects earlier (the k loop adds ~100 MB per thread for 84Kr); fewer threads (4 instead of 8) already costs less memory. #104: no longer pressing, 200Hg peaks at 3.6 GB.
 
@@ -138,10 +138,11 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #104 | `obmd`: sums over the projections of the pair states done first (`include/projected_links.h`, `density_iso_ob3::fill_projected`; the old term by term sum is `fill_direct`, reference in `test_projected_links`); same tables to 1e-15, 4 threads: 48Ca 19.9 -> 2.7 s, 84Kr 202 -> 6.7 s, 200Hg 11000 -> 85 s and peak memory 8.2 -> 3.6 GB; manual section "Sums over the projections" + `manual/checks/msum_checks.py` |
 | #105 | `regenerate.py --central hardcore\|vmc`: batch runs with the softer (VMC) central correlation, separate markers, logs and timing table |
 | #106 | Sign of the tensor/spin-isospin interference in `rms_iso_ob` and `rms_ob` (radii change by <= 1.6e-4 fm); `test_obwd_corr` checks this term on its own against the Wigner r^2 moment |
-| #107 | Mean-field R.r term of `rms_iso_ob` used the Laguerre coefficients of the wrong l: proton / neutron radii of N != Z nuclei off by up to 0.005 fm (48Ca); `test_rms` checks 18O, 27Al, 48Ca against the closed form |
+| #107 | Mean-field R.r term of `rms_iso_ob` used the Laguerre coefficients of the wrong l: proton / neutron radii of N != Z nuclei off by up to 0.005 fm (48Ca; 0.011 fm for 124Xe); `test_rms` checks 18O, 27Al, 48Ca against the closed form |
 | #108 | Norm, radii and kinetic energy with the sums over the projections done first (`sum_projected`): 84Kr radii 1.8 -> 0.07 s, kinetic energy 9.9 -> 0.3 s; `test_projected_operators` |
 | #109 | Pair setup from the shell pairs (coupled two-nucleon states, `lca::shell_pairs`): 208Pb 7 min -> 0.03 s, no dropped coefficients, strengths can be split by shell pair; `results/norms*.dat` updated for A >= 63 (<= 1e-3); `test_shell_pair_setup`; no test is labelled `slow` any more |
 | #110 | `obwd` with the sums over the projections done first (`lca::project_strengths`, shared with `obmd`, one angular table per multipole q) and the (k, r) grid evaluated as a sparse bilinear form of the different radial integrals: 40Ca 5 -> 1.3 s, 48Ca 83 -> 5 s, 108Ag 43 s (4 threads); `test_projected_links` covers the ten Wigner tables; manual subsection "Wigner distribution" |
+| #111 | memory of `obwd` for heavy nuclei: only the strengths that occur are stored (power indices in the key, no dense power tables), angular tables per (LA, LB) group: 108Ag 2.2 -> 0.5 GB, 208Pb 4.0 GB and 5 min; `regenerate.py` makes Wigner distributions for all nuclei (`--wigner`), watchdog every second |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

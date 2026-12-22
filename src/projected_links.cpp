@@ -474,9 +474,10 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
     const auto selected = [&]( const State& a, const State& b ) {
         return (selection.nA < 0 || a.n == selection.nA) && (selection.lA < 0 || a.l == selection.lA) && (selection.nB < 0 || b.n == selection.nB) && (selection.lB < 0 || b.l == selection.lB);
     };
-    std::vector<const ProjectedLinks::Link*> todo;
-    typedef std::array<int,4> OrbitalKey; // kA, LA, kB, LB
-    std::map< OrbitalKey, std::unique_ptr<OrbitalTable> > tables;
+    // grouped by (LA, LB): the angular tables are only shared within a group, so they can be released after it (all tables of 208Pb at once
+    // take several GB when q is kept)
+    std::map< std::pair<int,int>, std::vector<const ProjectedLinks::Link*> > groups;
+    size_t number= 0;
     for( const ProjectedLinks::Link& link : links ) {
         const State& a = states[link.a];
         const State& b = states[link.b];
@@ -487,118 +488,127 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
         if( largest < 1e-13 || !( selected( a, b ) || selected( b, a ) ) ) {
             continue; // (the strengths of many links cancel in the sum over the projections, e.g. for a != b in closed shells)
         }
-        todo.push_back( &link );
-        for( const Orbital& oa : orbitals[link.a] ) {
-            for( const Orbital& ob : orbitals[link.b] ) {
-                tables[ {{ oa.k, a.L, ob.k, b.L }} ];
+        groups[ std::make_pair( a.L, b.L ) ].push_back( &link );
+        number++;
+    }
+    logger::debug() << "[project_strengths] " << number << " pairs with a projected strength in " << groups.size() << " groups (LA, LB)" << std::endl;
+
+    typedef std::array<int,4> OrbitalKey; // kA, LA, kB, LB
+    for( const auto& group : groups ) {
+        const std::vector<const ProjectedLinks::Link*>& todo = group.second;
+        std::map< OrbitalKey, std::unique_ptr<OrbitalTable> > tables;
+        for( const ProjectedLinks::Link* link : todo ) {
+            for( const Orbital& oa : orbitals[link->a] ) {
+                for( const Orbital& ob : orbitals[link->b] ) {
+                    tables[ {{ oa.k, group.first.first, ob.k, group.first.second }} ];
+                }
             }
         }
-    }
-    std::vector< std::pair<const OrbitalKey, std::unique_ptr<OrbitalTable>>* > table_list;
-    for( auto& entry : tables ) {
-        table_list.push_back( &entry );
-    }
-    logger::debug() << "[project_strengths] " << table_list.size() << " orbital tables, " << todo.size() << " pairs with a projected strength" << std::endl;
-    #pragma omp parallel for schedule( dynamic, 1 )
-    for( size_t i= 0; i < table_list.size(); i++ ) {
-        const OrbitalKey& key = table_list[i]->first;
-        table_list[i]->second.reset( new OrbitalTable( key[0], key[1], key[2], key[3], qmax, resolve_q ) );
-    }
+        std::vector< std::pair<const OrbitalKey, std::unique_ptr<OrbitalTable>>* > table_list;
+        for( auto& entry : tables ) {
+            table_list.push_back( &entry );
+        }
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t i= 0; i < table_list.size(); i++ ) {
+            const OrbitalKey& key = table_list[i]->first;
+            table_list[i]->second.reset( new OrbitalTable( key[0], key[1], key[2], key[3], qmax, resolve_q ) );
+        }
 
-    #pragma omp parallel
-    {
-        // W(l, la, k) of a pair of states: without tensor operator, tensor operator on a, on b and on both
-        enum { PLAIN, TENSOR_A, TENSOR_B, TENSOR_AB, PARTS };
-        std::vector<IsoMatrixElement> w[PARTS];
-        #pragma omp for schedule( dynamic, 4 )
-        for( size_t ip= 0; ip < todo.size(); ip++ ) {
-            const ProjectedLinks::Link& link = *todo[ip];
-            const State& a = states[link.a];
-            const State& b = states[link.b];
-            const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, qmax, resolve_q );
-            const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+l (the tensor operator keeps the parity of lB)
-            for( int part= 0; part < PARTS; part++ ) {
-                w[part].assign( multipoles.size()*nk, IsoMatrixElement() );
-            }
-            for( const Orbital& oa : orbitals[link.a] ) {
-                for( const Orbital& ob : orbitals[link.b] ) {
-                    const OrbitalTable& table = *tables.find( {{ oa.k, a.L, ob.k, b.L }} )->second;
-                    const bool plain_a = oa.k == a.l, plain_b = ob.k == b.l;
-                    const double factor[PARTS] = { plain_a && plain_b? 1. : 0., plain_b? oa.met : 0., plain_a? ob.met : 0., oa.met*ob.met };
-                    for( int Lambda= table.lambda_min(); Lambda <= table.lambda_max(); Lambda++ ) {
-                        IsoMatrixElement strength; // sum over J
-                        for( size_t i= 0; i < link.s.size(); i++ ) {
-                            const int J = link.Jmin+(int)i;
-                            const double c = recoupling( oa.k, a.S, a.j, a.L, Lambda, J )*recoupling( ob.k, b.S, b.j, b.L, Lambda, J );
-                            strength+= link.s[i]*c;
-                        }
-                        if( strength.is_zero() ) {
-                            continue;
-                        }
-                        const double* g = table.values( Lambda );
-                        for( int part= 0; part < PARTS; part++ ) {
-                            if( factor[part] == 0. || (part != PLAIN && !on.tensor) ) {
+        #pragma omp parallel
+        {
+            // W(l, la, k) of a pair of states: without tensor operator, tensor operator on a, on b and on both
+            enum { PLAIN, TENSOR_A, TENSOR_B, TENSOR_AB, PARTS };
+            std::vector<IsoMatrixElement> w[PARTS];
+            #pragma omp for schedule( dynamic, 4 )
+            for( size_t ip= 0; ip < todo.size(); ip++ ) {
+                const ProjectedLinks::Link& link = *todo[ip];
+                const State& a = states[link.a];
+                const State& b = states[link.b];
+                const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, qmax, resolve_q );
+                const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+l (the tensor operator keeps the parity of lB)
+                for( int part= 0; part < PARTS; part++ ) {
+                    w[part].assign( multipoles.size()*nk, IsoMatrixElement() );
+                }
+                for( const Orbital& oa : orbitals[link.a] ) {
+                    for( const Orbital& ob : orbitals[link.b] ) {
+                        const OrbitalTable& table = *tables.find( {{ oa.k, a.L, ob.k, b.L }} )->second;
+                        const bool plain_a = oa.k == a.l, plain_b = ob.k == b.l;
+                        const double factor[PARTS] = { plain_a && plain_b? 1. : 0., plain_b? oa.met : 0., plain_a? ob.met : 0., oa.met*ob.met };
+                        for( int Lambda= table.lambda_min(); Lambda <= table.lambda_max(); Lambda++ ) {
+                            IsoMatrixElement strength; // sum over J
+                            for( size_t i= 0; i < link.s.size(); i++ ) {
+                                const int J = link.Jmin+(int)i;
+                                const double c = recoupling( oa.k, a.S, a.j, a.L, Lambda, J )*recoupling( ob.k, b.S, b.j, b.L, Lambda, J );
+                                strength+= link.s[i]*c;
+                            }
+                            if( strength.is_zero() ) {
                                 continue;
                             }
-                            const double v[4] = { factor[part]*strength.pp_res, factor[part]*strength.nn_res, factor[part]*strength.np_p_res, factor[part]*strength.np_n_res };
-                            for( const OrbitalTable::Block& block : table.blocks() ) {
-                                IsoMatrixElement* target = &w[part][ block.index*nk + block.kmin/2 ];
-                                const double* source = g+block.offset;
-                                for( int i= 0; i < block.nk; i++ ) {
-                                    target[i].pp_res+= v[0]*source[i];
-                                    target[i].nn_res+= v[1]*source[i];
-                                    target[i].np_p_res+= v[2]*source[i];
-                                    target[i].np_n_res+= v[3]*source[i];
+                            const double* g = table.values( Lambda );
+                            for( int part= 0; part < PARTS; part++ ) {
+                                if( factor[part] == 0. || (part != PLAIN && !on.tensor) ) {
+                                    continue;
+                                }
+                                const double v[4] = { factor[part]*strength.pp_res, factor[part]*strength.nn_res, factor[part]*strength.np_p_res, factor[part]*strength.np_n_res };
+                                for( const OrbitalTable::Block& block : table.blocks() ) {
+                                    IsoMatrixElement* target = &w[part][ block.index*nk + block.kmin/2 ];
+                                    const double* source = g+block.offset;
+                                    for( int i= 0; i < block.nk; i++ ) {
+                                        target[i].pp_res+= v[0]*source[i];
+                                        target[i].nn_res+= v[1]*source[i];
+                                        target[i].np_p_res+= v[2]*source[i];
+                                        target[i].np_n_res+= v[3]*source[i];
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            const double ab = selected( a, b )? 1. : 0., ba = selected( b, a )? 1. : 0.;
-            const double mesA = mes[link.a], mesB = mes[link.b];
-            const auto negligible = []( const IsoMatrixElement& x ) { // rounding noise of terms that cancel
-                return std::max( std::max( std::fabs( x.pp_res ), std::fabs( x.nn_res ) ), std::max( std::fabs( x.np_p_res ), std::fabs( x.np_n_res ) ) ) < 1e-12;
-            };
-            for( size_t im= 0; im < multipoles.size(); im++ ) {
-                const int l = multipoles[im].l, la = multipoles[im].la, q = multipoles[im].q;
-                for( int i= 0; i < nk; i++ ) {
-                    const int k = 2*i+((b.l+l) & 1);
-                    const size_t position = im*nk+i;
-                    // The operator is symmetric: W(b,a; la,l,k) = W(a,b; l,la,k), with the operators on a and b interchanged. In the terms with
-                    // two different sets (also: correlated and none) the first state of add() belongs to the first one; they come from both orders.
-                    const auto store = [&]( Term table, const IsoMatrixElement& on_ab, double weight_ab, const IsoMatrixElement& on_ba, double weight_ba ) {
-                        if( weight_ab != 0. && !negligible( on_ab ) ) {
-                            sink( table, a, b, l, la, k, q, on_ab*weight_ab );
-                        }
-                        if( link.a != link.b && weight_ba != 0. && !negligible( on_ba ) ) {
-                            sink( table, b, a, la, l, k, q, on_ba*weight_ba );
-                        }
-                    };
-                    const IsoMatrixElement& plain = w[PLAIN][position];
-                    store( Term::MF, plain, ab, plain, ba );
-                    if( on.central ) {
-                        store( Term::C, plain, ab+ba, plain, ab+ba );
-                        store( Term::CC, plain, ab, plain, ba );
-                    }
-                    if( on.spinisospin ) {
-                        store( Term::S, plain, (ab+ba)*mesA, plain, (ab+ba)*mesB );
-                        store( Term::SS, plain, ab*mesA*mesB, plain, ba*mesA*mesB );
-                    }
-                    if( on.central && on.spinisospin ) {
-                        store( Term::CS, plain, (ab+ba)*mesB, plain, (ab+ba)*mesA );
-                    }
-                    if( on.tensor ) {
-                        const IsoMatrixElement& onA = w[TENSOR_A][position];
-                        const IsoMatrixElement& onB = w[TENSOR_B][position];
-                        store( Term::T, onA, ab+ba, onB, ab+ba );
-                        store( Term::TT, w[TENSOR_AB][position], ab, w[TENSOR_AB][position], ba );
+                const double ab = selected( a, b )? 1. : 0., ba = selected( b, a )? 1. : 0.;
+                const double mesA = mes[link.a], mesB = mes[link.b];
+                const auto negligible = []( const IsoMatrixElement& x ) { // rounding noise of terms that cancel
+                    return std::max( std::max( std::fabs( x.pp_res ), std::fabs( x.nn_res ) ), std::max( std::fabs( x.np_p_res ), std::fabs( x.np_n_res ) ) ) < 1e-12;
+                };
+                for( size_t im= 0; im < multipoles.size(); im++ ) {
+                    const int l = multipoles[im].l, la = multipoles[im].la, q = multipoles[im].q;
+                    for( int i= 0; i < nk; i++ ) {
+                        const int k = 2*i+((b.l+l) & 1);
+                        const size_t position = im*nk+i;
+                        // The operator is symmetric: W(b,a; la,l,k) = W(a,b; l,la,k), with the operators on a and b interchanged. In the terms with
+                        // two different sets (also: correlated and none) the first state of add() belongs to the first one; they come from both orders.
+                        const auto store = [&]( Term table, const IsoMatrixElement& on_ab, double weight_ab, const IsoMatrixElement& on_ba, double weight_ba ) {
+                            if( weight_ab != 0. && !negligible( on_ab ) ) {
+                                sink( table, a, b, l, la, k, q, on_ab*weight_ab );
+                            }
+                            if( link.a != link.b && weight_ba != 0. && !negligible( on_ba ) ) {
+                                sink( table, b, a, la, l, k, q, on_ba*weight_ba );
+                            }
+                        };
+                        const IsoMatrixElement& plain = w[PLAIN][position];
+                        store( Term::MF, plain, ab, plain, ba );
                         if( on.central ) {
-                            store( Term::CT, onB, ab+ba, onA, ab+ba );
+                            store( Term::C, plain, ab+ba, plain, ab+ba );
+                            store( Term::CC, plain, ab, plain, ba );
                         }
                         if( on.spinisospin ) {
-                            store( Term::ST, onB, (ab+ba)*mesA, onA, (ab+ba)*mesB );
+                            store( Term::S, plain, (ab+ba)*mesA, plain, (ab+ba)*mesB );
+                            store( Term::SS, plain, ab*mesA*mesB, plain, ba*mesA*mesB );
+                        }
+                        if( on.central && on.spinisospin ) {
+                            store( Term::CS, plain, (ab+ba)*mesB, plain, (ab+ba)*mesA );
+                        }
+                        if( on.tensor ) {
+                            const IsoMatrixElement& onA = w[TENSOR_A][position];
+                            const IsoMatrixElement& onB = w[TENSOR_B][position];
+                            store( Term::T, onA, ab+ba, onB, ab+ba );
+                            store( Term::TT, w[TENSOR_AB][position], ab, w[TENSOR_AB][position], ba );
+                            if( on.central ) {
+                                store( Term::CT, onB, ab+ba, onA, ab+ba );
+                            }
+                            if( on.spinisospin ) {
+                                store( Term::ST, onB, (ab+ba)*mesA, onA, (ab+ba)*mesB );
+                            }
                         }
                     }
                 }
