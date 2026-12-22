@@ -85,7 +85,7 @@ int main(int argc, char* argv[]) {
         for (const std::string& s : steps) list += (list.empty() ? "" : ",") + s;
         provenance::set("steps", list);
     }
-    provenance::set("radial integral", integration::describe(integration::obmd_fixed));
+    provenance::set("radial integral", integration::describe(integration::com_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 
     const auto t0 = std::chrono::steady_clock::now();

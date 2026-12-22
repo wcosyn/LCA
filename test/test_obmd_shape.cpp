@@ -10,9 +10,8 @@
 //    kappa. The coefficients w(kappa) contain Fourier-Bessel transforms of correlation function x oscillator function (class Pairs).
 // The transforms are done numerically in this file; only the fitted correlation functions are taken from the library.
 //
-// Compared are (1) the integrand tables of density_iso_ob3 evaluated with a fine grid in P (0.02 fm^-1 instead of 0.1), which tests the matrix
-// elements without the error of the linear interpolation in P, and (2) the files that write() makes, with the grid of the drivers. The norms (pp and
-// np channel) are those of norm_iso_ob; they are compared with the integral of the independent distribution.
+// Compared are (1) the integrand tables of density_iso_ob3 evaluated here with full precision (agreement 1e-7 or better), and (2) the files that
+// write() makes, which have four printed digits. The norms (pp and np channel) are those of norm_iso_ob; they are compared with the integral of the independent distribution.
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
@@ -23,7 +22,6 @@
 #include "options.h"
 #include "output_layout.h"
 #include "provenance.h"
-#include "speedy.h"
 #include "sphbessel.h"
 #include <algorithm>
 #include <array>
@@ -230,19 +228,19 @@ struct Deviations {
     }
 };
 
-/// density_iso_ob3 with its integrand tables evaluated on a finer grid in P than write() uses (same combination of the tables)
-class Fine : public density_iso_ob3 {
+/// density_iso_ob3 with its integrand tables evaluated at any p and with full precision (same combination of the tables as in write())
+class Tables : public density_iso_ob3 {
 public:
-    Fine(NucleusIso* nucleus, const options::Settings& s) : density_iso_ob3(nucleus, IsoMatrixElement(1., 1., 1., 1.), s), settings(s) {
+    Tables(NucleusIso* nucleus, const options::Settings& s) : density_iso_ob3(nucleus, IsoMatrixElement(1., 1., 1., 1.), s), settings(s) {
         for (auto& t : tables) t.reset(new density_iso_ob_integrand3(nu));
         dens_ob_params dop = {0., -1, -1, -1, -1, tables[0].get(), tables[1].get(), tables[2].get(), tables[3].get(), tables[4].get(), tables[5].get(), tables[6].get(), tables[7].get(), tables[8].get(), tables[9].get()};
         fill_projected(dop);
     }
     /// pp ([0]) and np ([1], protons + neutrons) distribution, not divided by the norm
     std::array<std::array<double, COLUMNS>, 2> rows(double p) {
-        const double step = 0.02, unit = 2. / M_PI * std::sqrt(8.);
-        density_ob_integrand_cf cf0(A, p, nothing, nu, step), cft(A, p, speedy::tensor_fit2, nu, step), cfs(A, p, speedy::spinisospin_fit2, nu, step);
-        density_ob_integrand_cf cfc(A, p, settings.hard() ? speedy::min_central_fit2_Hard : speedy::min_central_fit2_VMC, nu, step);
+        const double unit = 2. / M_PI * std::sqrt(8.);
+        density_ob_integrand_cf cf0(A, p, nothing, nu), cft(A, p, tensor_fit, nu), cfs(A, p, spinisospin_fit, nu);
+        density_ob_integrand_cf cfc(A, p, settings.hard() ? min_central_fit_Hard : min_central_fit_VMC, nu);
         enum { I0, IC, IT, IS, ICC, ICT, ITT, ISS, ICS, IST };
         std::array<IsoMatrixElement, COLUMNS> m;
         m[MF] = tables[I0]->get(cf0, cf0) * (1. / (A - 1));
@@ -288,16 +286,16 @@ int main(int argc, char** argv) {
     { // mean field, closed form
         options::Settings uncorrelated = settings;
         uncorrelated.corr = options::Correlations(false, false, false);
-        Fine fine(&nucleus, uncorrelated);
+        Tables direct(&nucleus, uncorrelated);
         double worst = 0., worst_pairs = 0.;
         const Pairs even = scalar(A, true, [](double) { return 1.; }), odd = scalar(A, false, [](double) { return 1.; });
         for (double p : {0., 0.3, 0.6, 1., 1.5, 2., 3.}) {
-            const auto r = fine.rows(p);
+            const auto r = direct.rows(p);
             worst = std::max(worst, std::fabs(2. * r[0][MF] + r[1][MF] - closed_form(A, p)) / closed_form(A, 0.5));
             if (A < 40) worst_pairs = std::max(worst_pairs, std::fabs((6. * even.distribution(p) + 10. * odd.distribution(p)) / (A - 1) - closed_form(A, p)) / closed_form(A, 0.5));
         }
         std::cout << "mean field, closed form: deviation " << worst << ", from the pair states: " << worst_pairs << std::endl;
-        CHECK(worst < 1e-3);       // interpolation in P
+        CHECK(worst < 5e-5);       // cut of the multipole sum at qmax = 10 (40Ca 2.4e-5, 16O 6e-7; it vanishes with a larger qmax)
         CHECK(worst_pairs < 1e-7);
     }
     if (A < 40)
@@ -309,16 +307,16 @@ int main(int argc, char** argv) {
             const double norms[2] = {reference.norm(0, A), reference.norm(1, A)};
             CHECK_NEAR(norms[0], norm.getValue(0), 1e-4); // the integral over kappa ends at 14 fm^-1 (hard core: 5e-5 beyond)
             CHECK_NEAR(norms[1], norm.getValue(2), 1e-4);
-            // 1. fine grid in P
-            Fine fine(&nucleus, settings);
+            // 1. the integrand tables
+            Tables direct(&nucleus, settings);
             Deviations pp, np;
             for (double p : {0., 0.2, 0.4, 0.7, 1., 1.4, 1.9, 2.5, 3.3, 4.5}) {
-                const auto r = fine.rows(p);
+                const auto r = direct.rows(p);
                 pp.add(r[0], reference.row(0, A, p));
                 np.add(r[1], reference.row(1, A, p));
             }
-            pp.check(label + "pp fine", 1e-3);
-            np.check(label + "np fine", 1e-3);
+            pp.check(label + "pp table", 2e-6);
+            np.check(label + "np table", 2e-6);
             // 2. the files of the drivers: all nucleons, each channel divided by its norm
             double mf, corr;
             const std::vector<std::string> files = layout::tree_files("obmd", dir, which, settings);
@@ -339,7 +337,7 @@ int main(int argc, char** argv) {
                 all.add(row, expected);
             }
             CHECK(all.points == 50);
-            all.check(label + "all file", 1e-2);
+            all.check(label + "all file", 1e-3);
         }
     std::filesystem::remove_all(dir);
     return test_report();

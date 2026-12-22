@@ -41,7 +41,7 @@ int main(int argc, char* argv[]) {
     driver::begin_run(argc, argv, spec, run);
     provenance::set("nucleon type", nucleon);
     provenance::set("pair type", pairs);
-    provenance::set("radial integral", integration::describe(integration::obmd_fixed));
+    provenance::set("radial integral", integration::describe(integration::com_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
     provenance::set("output directory", outputdir);
 

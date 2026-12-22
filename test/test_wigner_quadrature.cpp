@@ -1,13 +1,12 @@
-// Unit test / convergence study: fixed rule of wigner_iso_ob_integrand3::radial_fixed() (Gauss-Legendre per cell of the P grid)
-// against a much higher order of the same rule and against the adaptive qag reference radial_adaptive().
+// Unit test / convergence study: fixed rule of wigner_iso_ob_integrand3::radial_fixed() (integration::com_fixed)
+// against a much finer rule and against the adaptive qag reference radial_adaptive().
 //
-// Usage: test_wigner_quadrature            checks the rule integration::wigner_fixed
+// Usage: test_wigner_quadrature            checks the rule integration::com_fixed
 //        test_wigner_quadrature study      prints the errors of several rules (not a test)
 #include "check.h"
 #include "wigner_iso_ob_integrand3.h"
 #include "density_ob_integrand_cf.h"
 #include "integration_params.h"
-#include "speedy.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -24,9 +23,9 @@ typedef double (*Fn)(double);
  * @param adaptive compare with radial_adaptive() instead
  * @return max |I - I_ref| / max over the scan of |I_ref| of the same (f, q, index)
  */
-double scan(const integration::GridRule& rule, const integration::GridRule& ref, bool adaptive) {
+double scan(const integration::FixedGL& rule, const integration::FixedGL& ref, bool adaptive) {
     const double nu = 0.358596; // 12C
-    Fn fs[] = {nothing, speedy::min_central_fit2_Hard, speedy::tensor_fit2, speedy::spinisospin_fit2};
+    Fn fs[] = {nothing, min_central_fit_Hard, tensor_fit, spinisospin_fit};
     const double ks[] = {0.2, 3.7};
     const double rs[] = {0.0, 0.9, 5.0}; // fm
     const int nl[][2] = {{0, 0}, {0, 1}, {1, 1}, {2, 0}}; // (n, l)
@@ -37,19 +36,20 @@ double scan(const integration::GridRule& rule, const integration::GridRule& ref,
             for (unsigned idx = 0; idx <= 8; idx += 2) {
                 double maxref = 0, maxerr = 0;
                 for (size_t ik = 0; ik < sizeof(ks) / sizeof(ks[0]); ik++) {
+                    integration::com_fixed = rule;
                     density_ob_integrand_cf cf(12, ks[ik], fs[f], nu);
+                    integration::com_fixed = ref;
+                    density_ob_integrand_cf cr(12, ks[ik], fs[f], nu);
                     for (size_t ir = 0; ir < sizeof(rs) / sizeof(rs[0]); ir++) {
                         for (size_t inl = 0; inl < sizeof(nl) / sizeof(nl[0]); inl++) {
                             for (int la = 0; la <= 2; la++) {
                                 const int k = (la + q) % 3;
-                                integration::wigner_fixed = rule;
                                 const double a = w.radial_fixed(rs[ir] * std::sqrt(nu), nl[inl][0], nl[inl][1], la, k, q, idx, cf);
                                 double b;
                                 if (adaptive) {
                                     b = w.radial_adaptive(rs[ir] * std::sqrt(nu), nl[inl][0], nl[inl][1], la, k, q, idx, cf);
                                 } else {
-                                    integration::wigner_fixed = ref;
-                                    b = w.radial_fixed(rs[ir] * std::sqrt(nu), nl[inl][0], nl[inl][1], la, k, q, idx, cf);
+                                    b = w.radial_fixed(rs[ir] * std::sqrt(nu), nl[inl][0], nl[inl][1], la, k, q, idx, cr);
                                 }
                                 maxref = std::max(maxref, std::fabs(b));
                                 maxerr = std::max(maxerr, std::fabs(a - b));
@@ -69,19 +69,19 @@ double scan(const integration::GridRule& rule, const integration::GridRule& ref,
 } // namespace
 
 int main(int argc, char** argv) {
-    const integration::GridRule fine = {9.9, 24};
+    const integration::FixedGL fine = {11., 0.5, 16};
     if (argc > 1 && std::strcmp(argv[1], "study") == 0) {
-        const integration::GridRule rules[] = {{9.9, 3}, {9.9, 4}, {9.9, 6}, {8.0, 4}, {7.0, 4}, {6.0, 4}, {5.0, 4}};
+        const integration::FixedGL rules[] = {{7., 1., 10}, {8., 1., 10}, {9., 1., 8}, {9., 1., 10}, {9., 1., 12}, {9., 1.5, 12}, {10., 1., 10}};
         for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
-            std::printf("pmax %.1f order %d: vs order 24 %.2e   vs qag %.2e\n", rules[i].pmax, rules[i].order, scan(rules[i], fine, false), scan(rules[i], fine, true));
+            std::printf("upper %.1f panel %.1f order %d: vs fine %.2e   vs qag %.2e\n", rules[i].upper, rules[i].panel, rules[i].order, scan(rules[i], fine, false), scan(rules[i], fine, true));
         }
         return 0;
     }
-    const integration::GridRule rule = integration::wigner_fixed;
+    const integration::FixedGL rule = integration::com_fixed;
     const double e_fine = scan(rule, fine, false);
     const double e_qag = scan(rule, fine, true);
-    std::printf("rule %s: vs order 24 %.2e, vs qag %.2e\n", integration::describe(rule).c_str(), e_fine, e_qag);
-    CHECK(e_fine < 1e-8);
-    CHECK(e_qag < 4e-3); // the qag (epsrel 1e-3, GSL_EROUND warnings) is the less accurate one
+    std::printf("rule %s: vs fine %.2e, vs qag %.2e\n", integration::describe(rule).c_str(), e_fine, e_qag);
+    CHECK(e_fine < 1e-10);
+    CHECK(e_qag < 1e-8);
     return test_report();
 }

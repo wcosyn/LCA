@@ -146,54 +146,33 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doicA,
 }
 
 
-namespace integration {
-GridRule obmd_fixed = { 8.0, 4 };
-}
-
 namespace {
 /**
- * @brief Per-thread cache of the Gauss-Legendre coefficients of the momentum-distribution radial integral.
+ * @brief Per-thread cache of the coefficients w_m X_m^{index+2} exp(-X_m^2) of the integral over the c.m. momentum, per power index.
  *
- * In a cell [P_i, P_{i+1}] of the P grid chiA = (1-t) y_i + t y_{i+1}, chiB = (1-t) z_i + t z_{i+1}, so
- * int dX X^{index+2} e^{-X^2} chiA chiB = sum_i A0_i y_i z_i + A1_i (y_i z_{i+1} + y_{i+1} z_i) + A2_i y_{i+1} z_{i+1}
- * with A0 = sum w f (1-t)^2, A1 = sum w f t (1-t), A2 = sum w f t^2 over the nodes of the cell, f = X^{index+2} e^{-X^2}.
- * Keyed by (nu, pstep, index, rule); dropped when the rule changes.
+ * Dropped when the rule changes (only in the tests).
  */
 struct ObmdCoefficients {
-    integration::GridRule rule = { 0., 0 };
-    std::map< std::vector<double>, std::vector<double> > cache; ///< key {nu, pstep, index} -> 3 coefficients per cell
-    const std::vector<double>& get( double nu, double pstep, int ngrid, uint index ) {
-        if( rule.pmax != integration::obmd_fixed.pmax || rule.order != integration::obmd_fixed.order ) {
-            cache.clear();
-            rule= integration::obmd_fixed;
+    integration::FixedGL rule = { 0., 0., 0 };
+    std::vector< std::vector<double> > table; ///< per index; empty = not computed yet
+    const std::vector<double>& get( const density_ob_integrand_cf& doic, uint index ) {
+        const integration::FixedGL& wanted = doic.com_rule();
+        if( rule.upper != wanted.upper || rule.panel != wanted.panel || rule.order != wanted.order ) {
+            table.clear();
+            rule= wanted;
         }
-        std::vector<double> key( 3 );
-        key[0]= nu; key[1]= pstep; key[2]= index;
-        std::map< std::vector<double>, std::vector<double> >::iterator it = cache.find( key );
-        if( it != cache.end() ) {
-            return it->second;
+        if( table.size() <= index ) {
+            table.resize( index+1 );
         }
-        const double sqrtnu = sqrt( nu );
-        int ncell = (int)floor( rule.pmax/pstep + 1e-9 );
-        if( ncell > ngrid-1 ) {
-            ncell= ngrid-1; // the grid values end at ngrid-1
-        }
-        std::vector<double> c( 3*ncell, 0. );
-        gsl_integration_glfixed_table* gl = gsl_integration_glfixed_table_alloc( rule.order );
-        for( int i= 0; i < ncell; i++ ) {
-            const double X0 = i*pstep/sqrtnu, X1 = (i+1)*pstep/sqrtnu;
-            for( int g= 0; g < rule.order; g++ ) {
-                double X, w;
-                gsl_integration_glfixed_point( X0, X1, g, &X, &w, gl );
-                const double t = (X-X0)/(X1-X0);
-                const double f = w*gsl_pow_uint( X, index+2 )*std::exp( -X*X );
-                c[3*i]+= (1.-t)*(1.-t)*f;
-                c[3*i+1]+= t*(1.-t)*f;
-                c[3*i+2]+= t*t*f;
+        std::vector<double>& c = table[index];
+        if( c.empty() ) {
+            const std::vector<double>& x = doic.com_nodes();
+            const std::vector<double>& w = doic.com_weights();
+            for( size_t m= 0; m < x.size(); m++ ) {
+                c.push_back( w[m]*gsl_pow_uint( x[m], index+2 )*std::exp( -x[m]*x[m] ) );
             }
         }
-        gsl_integration_glfixed_table_free( gl );
-        return cache.insert( std::make_pair( key, c ) ).first->second;
+        return c;
     }
 };
 thread_local ObmdCoefficients obmd_coefficients;
@@ -202,13 +181,13 @@ thread_local ObmdCoefficients obmd_coefficients;
 double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,
                                     density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB )
 {
-    const std::vector<double>& y = doicA.get_grid( k, la, nA, lA );
-    const std::vector<double>& z = doicB.get_grid( k, lb, nB, lB );
-    const std::vector<double>& c = obmd_coefficients.get( nu, doicA.get_pstep(), doicA.grid_size(), index );
-    const size_t ncell = c.size()/3;
+    const std::vector<double>& y = doicA.get_com_values( k, la, nA, lA );
+    const std::vector<double>& z = doicB.get_com_values( k, lb, nB, lB );
+    const std::vector<double>& c = obmd_coefficients.get( doicA, index );
+    assert( y.size() == c.size() && z.size() == c.size() );
     double result = 0;
-    for( size_t i= 0; i < ncell; i++ ) {
-        result+= c[3*i]*y[i]*z[i] + c[3*i+1]*(y[i]*z[i+1] + y[i+1]*z[i]) + c[3*i+2]*y[i+1]*z[i+1];
+    for( size_t m= 0; m < c.size(); m++ ) {
+        result+= c[m]*y[m]*z[m];
     }
     return result; //[fm^3]
 }
@@ -242,14 +221,14 @@ double density_iso_ob_integrand3::integrand( double X, void* params )
 {
     struct params_int2* p= (struct params_int2*) params;
  
-    double exp= speedy::speedies.get_neg_exp( X*X );
+    double exp= std::exp( -X*X );
 
     if( exp== 0) {
         return 0;
     }
 
-    double resA= p->doicA->get_value( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
-    double resB= p->doicB->get_value( p->k, p->lb, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
+    double resA= p->doicA->evaluate( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
+    double resB= p->doicB->evaluate( p->k, p->lb, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
 
     return gsl_pow_uint(X, p->index+2) *resA*resB* exp; //[fm^3]
 }

@@ -33,7 +33,7 @@ int main(int argc,char* argv[]){
         cli::check_data_dir();
     });
     driver::begin_run(argc, argv, spec, run);
-    provenance::set("radial integral", integration::describe(integration::wigner_fixed));
+    provenance::set("radial integral", integration::describe(integration::com_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 
     std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);

@@ -89,10 +89,10 @@ public:
      */
     double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB );
     /**
-     * @brief Same integral as calculate_adaptive(), with a Gauss-Legendre rule per cell of the P grid (integration::obmd_fixed).
+     * @brief Same integral as calculate_adaptive(), with the fixed rule integration::com_fixed.
      *
-     * Both chi(P) are linear in a cell, so the integral is a quadratic form in the grid values of the two chi tables
-     * (density_ob_integrand_cf::get_grid()) whose coefficients only depend on the power (cached per thread).
+     * Sum over the nodes of a coefficient (depends on the power only, cached per thread) times the two chi there
+     * (density_ob_integrand_cf::get_com_values()).
      * Parameters as in calculate_adaptive().
      */
     double calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB );
