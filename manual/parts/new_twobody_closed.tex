@@ -1,0 +1,106 @@
+\section{Two-body momentum distributions of closed-shell nuclei}
+\label{sec:twobody_closed}
+For nuclei in which every filled $l$ shell is complete (both $j=l\pm\frac12$, for protons and neutrons: $^4$He, $^{16}$O, $^{40}$Ca) the two-body momentum distributions of \texttt{density\_rel} and \texttt{density\_td} can be written down without coupled pair states, Moshinsky brackets or $3j$ symbols. In short:
+\begin{itemize}
+\item mean field: a polynomial times a Gaussian;
+\item correlated two-body part (the correlated pair is the measured one): a finite sum of Kummer functions ${}_1F_1$, because the fitted correlation functions are polynomials times a Gaussian;
+\item correlated three-body part (the correlated pair shares one nucleon with the measured one): one numerical integral for $^4$He; no comparably simple form for $p$ shells and higher.
+\end{itemize}
+$^{12}$C ($0p_{1/2}$ empty) and $^{48}$Ca ($0f_{5/2}$ empty) are closed-shell nuclei in $jj$ coupling only: spin and orbital motion do not separate and the formulas below do not apply.
+
+\subsection{Definition}
+With $\vec{k}=(\vec{p}_1-\vec{p}_2)/2$ and $\vec{P}=\vec{p}_1+\vec{p}_2$, $n_2(k,P)$ is the number of pairs per $k^2\mathrm{d}k\,P^2\mathrm{d}P$, integrated over the directions of $\vec{k}$ and $\vec{P}$ and summed over spin and isospin, and
+\begin{align}
+n_2(k)=\int_0^\infty\mathrm{d}P\,P^2\,n_2(k,P)\, ,\qquad \int\mathrm{d}k\,k^2\,n_2^{\mathrm{mf}}(k)=\frac{A(A-1)}{2}\, .
+\end{align}
+It is not yet divided by the norm of the correlated state. The oscillator coordinates of a pair are $\vec{r}_{12}=(\vec{r}_1-\vec{r}_2)/\sqrt2$ and $\vec{R}_{12}=(\vec{r}_1+\vec{r}_2)/\sqrt2$, both with the parameter $\nu$ of the single-particle states. The conjugate momenta are $\sqrt2\,k$ and $P/\sqrt2$; the volume element does not change, $(\sqrt2k)^2\mathrm{d}(\sqrt2k)\,(P/\sqrt2)^2\mathrm{d}(P/\sqrt2)=k^2\mathrm{d}k\,P^2\mathrm{d}P$. Dimensionless variables:
+\begin{align}
+y=\frac{2k^2}{\nu}\, ,\qquad Y=\frac{P^2}{2\nu}\, ,\qquad \frac{p_1^2+p_2^2}{\nu}=y+Y\, ,\qquad \frac{\vec{p}_1\cdot\vec{p}_2}{\nu}=\frac{Y-y}{2}\, .
+\end{align}
+
+\subsection{Mean field}
+For one spin and isospin state the spatial density matrix of the filled shells is $(\pi\nu)^{-3/2}e^{-(p_1^2+p_2^2)/2\nu}F(\vec{p}_1,\vec{p}_2)$ with
+\begin{align}
+F=1\ (^4\mathrm{He})\, ,\qquad F=1+2c\ (^{16}\mathrm{O})\, ,\qquad F=\tfrac52+2c-(y_1+y_2)+2c^2\ (^{40}\mathrm{Ca})\, ,\qquad c=\frac{\vec{p}_1\cdot\vec{p}_2}{\nu}\, ,\; y_i=\frac{p_i^2}{\nu}\, .
+\end{align}
+For a Slater determinant with four nucleons in every orbital, $n_2=\frac12\big[n(\vec{p}_1)n(\vec{p}_2)-\frac14|\rho(\vec{p}_1,\vec{p}_2)|^2\big]$, so
+\begin{align}\label{eq:tbc_mf}
+n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[8\,\big\langle F(\vec{p}_1,\vec{p}_1)F(\vec{p}_2,\vec{p}_2)\big\rangle-2\,F(\vec{p}_1,\vec{p}_2)^2\Big]\, ,
+\end{align}
+where $\langle\dots\rangle$ is the average over the angle between $\vec{k}$ and $\vec{P}$. $F(\vec{p}_1,\vec{p}_2)$ depends on $y$ and $Y$ only and needs no average. The bracket is $4\langle FF\rangle$ for the np pairs and $2\langle FF\rangle-F^2$ for the pp and for the nn pairs. The average uses $y_{1,2}=\frac{y+Y}2\pm\sqrt{yY}\cos\theta$. The results are
+\begin{align}
+^4\mathrm{He}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\;6\, ,\label{eq:tbc_he4}\\
+^{16}\mathrm{O}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\Big[6+20y+12Y+6y^2+6Y^2+\tfrac{28}{3}yY\Big]\, ,\label{eq:tbc_o16}\\
+^{40}\mathrm{Ca}:\quad&n_2^{\mathrm{mf}}(k,P)=\frac{16}{\pi\nu^3}e^{-y-Y}\Big[8\Big(\tfrac{25}4+10s^2+\tfrac{10}3d+4s^4-\tfrac83s^2d+\tfrac45d^2\Big)-2\Big(\tfrac52-2y+\tfrac12(Y-y)^2\Big)^2\Big]\, ,\nonumber\\
+&s=\tfrac12(y+Y)\, ,\quad d=yY\, .
+\end{align}
+Integrated over $P$ ($\int P^2\mathrm{d}P=(2\nu)^{3/2}\int Y^{1/2}\mathrm{d}Y/2$):
+\begin{align}
+^4\mathrm{He}:\ n_2^{\mathrm{mf}}(k)=\frac{8\sqrt2}{\sqrt\pi\,\nu^{3/2}}\,6\,e^{-y}\, ,\qquad
+^{16}\mathrm{O}:\ n_2^{\mathrm{mf}}(k)=\frac{8\sqrt2}{\sqrt\pi\,\nu^{3/2}}\Big[\tfrac{93}2+34y+6y^2\Big]e^{-y}\, .
+\end{align}
+
+\subsection{Mean field, by relative state}
+The correlation operators act on the relative motion, so the same result is needed as a sum over relative ($nl$) and c.m.\ ($NL$) states. Pauli: $l+S+T$ odd, with $(2S+1)(2T+1)$ spin-isospin states. That is 6 states for even $l$ and 10 for odd $l$. The spatial states, summed over all magnetic quantum numbers, occur with the weights $w$:
+\begin{center}
+\begin{tabular}{llll}
+shells & relative; c.m. & $w$ & nucleus\\ \hline
+$0s0s$ & $0s;0s$ & 1 & $^4$He, $^{16}$O\\
+$0s0p$ & $0s;0p$ and $0p;0s$ & 3 each & $^{16}$O\\
+$0p0p$ & $0p;0p$ & 3 & $^{16}$O\\
+$0p0p$ & $0s;0d$ and $0d;0s$ & $\frac52$ each & $^{16}$O\\
+$0p0p$ & $\frac1{\sqrt2}\big[(0s;1s)-(1s;0s)\big]$ & 1 & $^{16}$O
+\end{tabular}
+\end{center}
+They follow from $\vec{a}_1=(\vec{A}+\vec{a})/\sqrt2$, $\vec{a}_2=(\vec{A}-\vec{a})/\sqrt2$ for the creation operators of nucleon 1 and 2 in terms of those of the c.m.\ ($\vec{A}$) and relative ($\vec{a}$) motion, $a_{1i}a_{2j}=\frac12(A_iA_j-a_ia_j+a_iA_j-A_ia_j)$. The last line is one state with two components: their interference is visible at fixed $P$ and drops out of $n_2(k)$, since $0s$ and $1s$ of the c.m.\ motion are orthogonal. With $\Pi_{nl}$ the radial functions in momentum space,
+\begin{align}\label{eq:tbc_states}
+n_2^{\mathrm{mf}}(k,P)=\sum_{\mathrm{states}}w\sum_{ST}(2S+1)(2T+1)\Big|\sum_ic_i\,\Pi_{n_il}(\sqrt2k)\,\Pi_{N_iL}(P/\sqrt2)\Big|^2\, ,
+\end{align}
+which is again Eq.~\eqref{eq:tbc_o16}.
+
+\subsection{Correlated two-body part}
+The correlation operator $1-g_c+f_{t\tau}\,S_{12}\,\vec\tau_1\cdot\vec\tau_2+f_{\sigma\tau}\,\vec\sigma_1\cdot\vec\sigma_2\,\vec\tau_1\cdot\vec\tau_2$ acts on the relative function and leaves the c.m.\ motion alone. $\vec\sigma_1\cdot\vec\sigma_2=4S-3$ and $\vec\tau_1\cdot\vec\tau_2=4T-3$ are numbers. Define
+\begin{align}\label{eq:tbc_chi}
+\chi^{x}_{nl,l'}(\kappa)=\sqrt{\frac2\pi}\int_0^\infty\mathrm{d}r\,r^2\,f_x(r)\,R_{nl}(r)\,j_{l'}(\kappa r)\, ,\qquad f_x=1\,,\ g_c\,,\ f_{t\tau}\,,\ f_{\sigma\tau}\, .
+\end{align}
+The correlated distribution is Eq.~\eqref{eq:tbc_states} with the replacement
+\begin{align}\label{eq:tbc_corr}
+\big|\Pi_{nl}\big|^2\;\to\;\big|\chi^1_{nl,l}-\chi^c_{nl,l}+(4S-3)(4T-3)\,\chi^{\sigma\tau}_{nl,l}\big|^2+\delta_{S1}(4T-3)^2\sum_{l'}s_{ll'}\big|\chi^{t\tau}_{nl,l'}\big|^2
+\end{align}
+(for the state with two components the amplitudes, each with its c.m.\ function, are added before squaring, in every term). The two-body part of the code is this minus the mean field. The tensor operator contributes only through
+\begin{align}
+s_{ll'}=\sum_j\frac{2j+1}{3(2l+1)}\big|\braket{l'1j|S_{12}|l1j}\big|^2=8\,(2l'+1)\begin{pmatrix}l&2&l'\\0&0&0\end{pmatrix}^2\, ,\qquad\sum_{l'}s_{ll'}=8\, ,
+\end{align}
+i.e.\ $s_{02}=8$; $s_{11}=\frac{16}5$, $s_{13}=\frac{24}5$; $s_{20}=\frac85$, $s_{22}=\frac{16}7$, $s_{24}=\frac{144}{35}$. There is no interference of the tensor with the other two operators: all spin and orbital projections are summed and the trace of $S_{12}$ vanishes. (In a nucleus with open shells it does not vanish in general.)
+
+For $^4$He only $l=0$ occurs, $(4S-3)(4T-3)=-3$ for all six states, and the tensor term has the weight $3\cdot9\cdot8=216$:
+\begin{align}\label{eq:tbc_he4corr}
+n_2^{\mathrm{mf+2b}}(k,P)=\Pi_{00}^2(P/\sqrt2)\Big\{6\big[\chi^1_{00,0}-\chi^c_{00,0}-3\chi^{\sigma\tau}_{00,0}\big]^2+216\big[\chi^{t\tau}_{00,2}\big]^2\Big\}_{\kappa=\sqrt2k}\, .
+\end{align}
+The dependence on $P$ is still the mean-field one and factorises. This is no longer so in $^{16}$O, where every relative state comes with its own c.m.\ function.
+
+\subsubsection*{The integrals $\chi$}
+The fits are $f_x(r)=\sum_\lambda a^x_\lambda r^\lambda e^{-b_xr^2}$, and $R_{nl}$ is a polynomial times $e^{-\nu r^2/2}$, so each $\chi$ is a finite sum of
+\begin{align}\label{eq:tbc_kummer}
+\int_0^\infty\mathrm{d}r\,r^{m+2}e^{-\beta r^2}j_{l'}(\kappa r)=\frac{\sqrt\pi}{2^{l'+2}}\,\frac{\Gamma(\frac{m+l'+3}2)}{\Gamma(l'+\frac32)}\,\frac{\kappa^{l'}}{\beta^{(m+l'+3)/2}}\;{}_1F_1\Big(\frac{m+l'+3}2;\,l'+\frac32;\,-\frac{\kappa^2}{4\beta}\Big)
+\end{align}
+with $\beta=\frac\nu2+b_x$ and $m=l+2i+\lambda$. For even $m-l'\geq0$ this is a polynomial times $e^{-\kappa^2/4\beta}$. The odd powers $\lambda$ give functions that fall off with a power of $\kappa$; these powers come from the fits (odd powers of $r$ are not smooth at $r=0$).
+
+\subsection{Correlated three-body part}
+Now 12 is the measured pair and 23 the correlated one. For $^4$He all nucleons are in $0s$. With $\vec{\kappa}_{23}=(\vec{p}_2-\vec{p}_3)/\sqrt2$ and $\vec{K}_{23}=(\vec{p}_2+\vec{p}_3)/\sqrt2$, the relative momentum of 12 is
+\begin{align}
+\sqrt2\,\vec{k}=\frac{\vec{p}_1-\vec{p}_2}{\sqrt2}=\frac{\vec{p}_1}{\sqrt2}-\frac{\vec{K}_{23}}2-\frac{\vec{\kappa}_{23}}2\, .
+\end{align}
+$\vec{p}_1$ and $\vec{K}_{23}$ are not touched by the correlation and are Gaussian with variance $\nu/2$ per component, so the sum of the first two terms is Gaussian with variance $\sigma^2=\frac\nu4+\frac\nu8=\frac{3\nu}8$. The distribution of 12 is therefore the correlated distribution of the relative momentum of 23, folded with this Gaussian and centred at half its momentum. For each of the 6 correlated pairs there are 4 measured pairs that share one nucleon with it:
+\begin{align}\label{eq:tbc_3b}
+n_2^{\mathrm{3b}}(k)=2\sqrt2\cdot4\int_0^\infty\mathrm{d}\kappa\,\kappa^2\,\Delta(\kappa)\,\frac{4\pi}{(2\pi\sigma^2)^{3/2}}\,e^{-(2k^2+\kappa^2/4)/2\sigma^2}\,\frac{\sinh z}{z}\, ,\qquad z=\frac{\sqrt2k\,\kappa}{2\sigma^2}\, ,
+\end{align}
+with $\Delta(\kappa)$ the braces of Eq.~\eqref{eq:tbc_he4corr} minus $6\,\Pi_{00}^2(\kappa)$. ($2\sqrt2$ is the Jacobian from $\sqrt2k$ to $k$.) The kernel is normalised, so the integral of the three-body part is 4 times that of the two-body part, the relation $2(A-2)$ of the norms. The pair that shares no nucleon with the correlated one is not part of the expansion used in the code.
+
+In $^{16}$O nucleon 1 and the c.m.\ of 23 are in $p$ states too, exchange terms link their orbital motion with the correlated pair, and the folding with one Gaussian is lost.
+
+\subsection{What is checked}
+\begin{itemize}
+\item \texttt{checks/twobody\_checks.py}: Eq.~\eqref{eq:tbc_mf} against Eq.~\eqref{eq:tbc_states}, the polynomials and their normalisation (6, 120 and 780 pairs), the density matrix $F$ from the orbitals, $s_{ll'}$, Eq.~\eqref{eq:tbc_kummer} against numerical integration, the kernel of Eq.~\eqref{eq:tbc_3b} against a random sample.
+\item \texttt{test\_tbmd\_shape}: Eqs.~\eqref{eq:tbc_states}, \eqref{eq:tbc_corr} and \eqref{eq:tbc_3b}, with $\chi$ integrated numerically, against \texttt{density\_rel} and \texttt{density\_td}: $^4$He (all parts, every correlation function alone) and $^{16}$O (mean field and two-body part, per $S$ and $T$). The polynomials of $^{16}$O and $^{40}$Ca are compared with \texttt{density\_td} as well (largest relative deviation $3\cdot10^{-8}$).
+\end{itemize}

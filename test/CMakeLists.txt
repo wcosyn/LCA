@@ -88,7 +88,8 @@ target_link_libraries(test_tbmd_shape ${LIBS} nmd)
 target_compile_definitions(test_tbmd_shape PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
 add_test(NAME test_tbmd_shape_He4 COMMAND test_tbmd_shape He4)
 add_test(NAME test_tbmd_shape_O16 COMMAND test_tbmd_shape O16)
-set_tests_properties(test_tbmd_shape_He4 test_tbmd_shape_O16 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
+add_test(NAME test_tbmd_shape_Ca40 COMMAND test_tbmd_shape Ca40)
+set_tests_properties(test_tbmd_shape_He4 test_tbmd_shape_O16 test_tbmd_shape_Ca40 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
 
 # Woods-Saxon side branch (WSWF, WSexpansion) for 16O proton shells
 add_executable(test_ws test_ws.cpp)
