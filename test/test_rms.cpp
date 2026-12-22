@@ -2,7 +2,8 @@
 //  - mean-field (IPM) rms for protons, neutrons and all nucleons against the closed-form harmonic
 //    oscillator result <r^2> = sum_occupied (2n+l+3/2)/nu, computed here independently of the code,
 //  - all columns of test/reference/rms4_light.txt (rows of ~/Calculations/Momdistr/results/rms4.txt:
-//    hard, soft and fitted central-correlation / oscillator parameters, A = 4, 9, 12, 16),
+//    hard, soft and fitted central-correlation / oscillator parameters, A = 4, 9, 12, 16; the 9Be and 12C rows were recomputed
+//    after the sign fix of the tensor/spin-isospin interference, changes <= 2e-4 fm),
 //  - physics: correlations shrink the rms, hard core more than VMC; p = n for N = Z; n > p for 9Be.
 // Reproduces main/rms_calc.cpp (same parameter sets, operators built from Settings).
 #include "check.h"
