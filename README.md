@@ -6,7 +6,7 @@ spin-isospin correlation operators, expanded to low order. Per isospin channel (
 
 - one-body **momentum distributions** n(k) (`obmd`) and **Wigner distributions** W(k, r) (`obwd`),
 - **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
-- two-body relative / centre-of-mass momentum distributions (`tbmd_rel`, legacy).
+- two-body relative / centre-of-mass momentum distributions (`tbmd_rel`, `tbmd_td`; work in progress).
 
 The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and restyled and extended by Wim Cosyn. The `_iso_`
 classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
@@ -54,12 +54,17 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: legacy `<outputdir>/kinenergy_iso.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/kinenergy.dat`) with the `# provenance:` header, plus `kinenergy.<name>.<tag>.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=legacy\|tree]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): legacy `<outputdir>/radius.<name>.<tag>.dat` (tree: `<outputdir>/<name>/<tag>/radius.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
 | `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=10] [correlations=...] [layout=...] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
+| `tbmd_rel` | `tbmd_rel A Z name [pairs=all\|pp\|nn\|np] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | relative two-nucleon momentum distribution, `dens_rel.*` in the cwd: mean-field, two-body and three-body part; prints the norm and the integral of each part, which should agree. `nA` ... `lB` select the correlated pairs, `S`, `T` the pairs whose momentum is measured |
+| `tbmd_td` | `tbmd_td A Z name [pairs=all\|pp\|nn\|np]` | the same as a function of the relative momentum k and the pair momentum P, `dens_td.*` in the cwd; mean-field and two-body part only |
+| `normtb` | `normtb [A Z]` | norms of the two-body operator (mean field, two-body, three-body) and the one-body norm, on stdout; default 12C |
 | `rms_iso` | `rms_iso [number of nuclei 1-11]` | check against stored radii, printed |
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual); the legacy
-pair-based `rms`, `normob`, `normtb`, `fitcode` and `tbmd_rel` validate their arguments too. `tbmd_rel A Z name` writes `dens_rel.*` and prints the norms and integrals of the mean-field, two-body and three-body parts, which should agree; 4He takes ~40 s.)
+pair-based `rms`, `normob` and `fitcode` validate their arguments too.)
+
+Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agree with the norms to 1% (d, 3He, 4He), the shape has not been checked independently. The correlation functions are fixed (hard core, tensor and spin-isospin, a = 45, b = 25) and the distributions are not divided by the norm. In the three-body part `pairs=` selects the triplets (`pp`: ppp, `nn`: nnn, `np`: ppn and pnn), not the type of the measured pair: `pairs=pp` misses the pp pairs correlated with a neutron (its three-body part is zero for 4He).
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));

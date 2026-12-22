@@ -1,12 +1,13 @@
-// Test: one-body kinetic energy operator (kinenergy_ob, pair-based, legacy non-isospin classes).
-// Units: sum_me_*_pairs return the total kinetic energy of all A nucleons in units of hbar^2/(2m)
+// Test: one-body kinetic energy operator (kinenergy_iso_ob), sums over the isospin channels: all = pp + nn + np_p + np_n,
+// protons = pp + np_p, neutrons = nn + np_n.
+// Units: the operator returns the total kinetic energy of all A nucleons in units of hbar^2/(2m)
 // (fm^-2), so T [MeV] = 20.7498 * result (hbar^2/2m for the nucleon mass used in the code, 938 MeV).
 //
 // Checks
 //  1. mean field = closed-form harmonic oscillator value nu * sum_occupied (2n+l+3/2), for all /
-//     protons / neutrons (E = -3 / -1 / -2);
+//     protons / neutrons;
 //  2. protons + neutrons = all, and p = n for N = Z, for mean field and correlated part;
-//  3. regression pins of the correlated part (central + tensor, and central + tensor + spin-isospin);
+//  3. regression pins of the correlated part, computed with the former pair-based operator kinenergy_ob (central + tensor, and central + tensor + spin-isospin);
 //  3b. spin-isospin: the operator with all three correlations; mean field unchanged, p + n = all,
 //     p = n for N = Z, correlated part larger than without spin-isospin;
 //  4. consistency with the momentum distribution: T from the stored 4He n(k) (hard core, central +
@@ -18,9 +19,9 @@
 //     the separate terms of the same distribution), against the operator normalised with the norm of the
 //     same set. They agree to 0.3% (the remaining difference is the n(k) beyond 14.9 fm^-1).
 #include "check.h"
-#include "nucleusall.h"
-#include "kinenergy_ob.h"
-#include "norm_ob.h"
+#include "kinenergy_iso_ob.h"
+#include "norm_iso_ob.h"
+#include "nucleus_iso.h"
 #include "shell.h"
 #include <cmath>
 #include <fstream>
@@ -51,11 +52,40 @@ static double sum_K(int nuc) {
     return sum;
 }
 
+/// Mean-field and correlated kinetic energy of all nucleons, the protons and the neutrons
+struct Kinetic { double mf, mfp, mfn, corr, corrp, corrn; };
+
+/// all, proton and neutron sums of the channels; a nucleus with one proton (neutron) has no pp (nn) pairs, the operator sets a placeholder there
+static void sums(const IsoMatrixElement& x, int Z, int N, double& all, double& p, double& n) {
+    p = (Z > 1 ? x.getValue(0) : 0.) + x.getValue(2);
+    n = (N > 1 ? x.getValue(1) : 0.) + x.getValue(3);
+    all = p + n;
+}
+
+static Kinetic kinetic(NucleusIso& nuc, bool central, bool tensor, bool spinisospin) {
+    kinenergy_iso_ob kin(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
+    kinenergy_iso_ob::kin_ob_params p = {-1, -1, -1, -1};
+    Kinetic k;
+    sums(kin.sum_me_coefs(&p), nuc.getZ(), nuc.getN(), k.mf, k.mfp, k.mfn);
+    sums(kin.sum_me_corr(&p), nuc.getZ(), nuc.getN(), k.corr, k.corrp, k.corrn);
+    return k;
+}
+
+/// mean field + correlated norm of all channels
+static double total_norm(NucleusIso& nuc, bool central, bool tensor, bool spinisospin) {
+    norm_iso_ob no(&nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, central, tensor, spinisospin);
+    norm_iso_ob::norm_ob_params q = {-1, -1, -1, -1};
+    double mf, corr, p, n;
+    sums(no.sum_me_coefs(&q), nuc.getZ(), nuc.getN(), mf, p, n);
+    sums(no.sum_me_corr(&q), nuc.getZ(), nuc.getN(), corr, p, n);
+    return mf + corr;
+}
+
 int main() {
-    // regression values of sum_me_corr_pairs(E=-3), norm = 1 (see header comment, point 3)
+    // regression values of the correlated part, central + tensor (see header comment, point 3)
     const struct { int A, Z; double corr_all; } pins[] = {
         {2, 1, 0.784586}, {4, 2, 3.47842}, {9, 4, 9.3411}, {12, 6, 14.1092}, {16, 8, 21.6637}};
-    // regression values of sum_me_corr_pairs(E=-3) with central + tensor + spin-isospin
+    // regression values of the correlated part with central + tensor + spin-isospin
     const double corr_iso_pins[] = {0.972612, 4.4644, 11.4548, 17.2342, 26.4013};
     int ipin = 0;
     double T4He_op = 0.;
@@ -63,20 +93,19 @@ int main() {
     for (auto& pin : pins) {
         const int A = pin.A, Z = pin.Z, N = A - Z;
         std::cout << "[test] A=" << A << " Z=" << Z << std::endl;
-        Nucleusall nuc(DATA_MOSH_DIR, "/tmp", A, Z);
+        NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
         const double hw = 45. * std::pow(A, -1. / 3) - 25. * std::pow(A, -2. / 3);
         const double nu = 938. * hw / 197.327 / 197.327;
-        kinenergy_ob kin(&nuc, true, true, false, 1.);
-        int E_all = -3, E_p = -1, E_n = -2;
+        const Kinetic kin = kinetic(nuc, true, true, false);
 
         // 1. mean field, closed form
-        const double mf = kin.sum_me_pairs(&E_all), mfp = kin.sum_me_pairs(&E_p), mfn = kin.sum_me_pairs(&E_n);
+        const double mf = kin.mf, mfp = kin.mfp, mfn = kin.mfn;
         CHECK_NEAR(mf, nu * (sum_K(Z) + sum_K(N)), 1e-5 * nu * (sum_K(Z) + sum_K(N))); // shells are per nucleon species
         CHECK_NEAR(mfp, nu * sum_K(Z), 1e-5 * nu * sum_K(Z));
         CHECK_NEAR(mfn, nu * sum_K(N), 1e-5 * nu * sum_K(N));
 
         // 2. partition in protons and neutrons
-        const double co = kin.sum_me_corr_pairs(&E_all), cop = kin.sum_me_corr_pairs(&E_p), con = kin.sum_me_corr_pairs(&E_n);
+        const double co = kin.corr, cop = kin.corrp, con = kin.corrn;
         CHECK_NEAR(mfp + mfn, mf, 1e-9);
         CHECK_NEAR(cop + con, co, 1e-6 * co);
         if (N == Z) { CHECK_NEAR(mfp, mfn, 1e-9); CHECK_NEAR(cop, con, 1e-6 * co); }
@@ -87,9 +116,9 @@ int main() {
 
         // 3b. spin-isospin correlations
         {
-            kinenergy_ob kiniso(&nuc, true, true, true, 1.);
-            const double ci = kiniso.sum_me_corr_pairs(&E_all), cip = kiniso.sum_me_corr_pairs(&E_p), cin = kiniso.sum_me_corr_pairs(&E_n);
-            CHECK_NEAR(kiniso.sum_me_pairs(&E_all), mf, 1e-12); // the mean field does not depend on the correlations
+            const Kinetic kiniso = kinetic(nuc, true, true, true);
+            const double ci = kiniso.corr, cip = kiniso.corrp, cin = kiniso.corrn;
+            CHECK_NEAR(kiniso.mf, mf, 1e-12); // the mean field does not depend on the correlations
             CHECK_NEAR(cip + cin, ci, 1e-6 * ci);
             if (N == Z) CHECK_NEAR(cip, cin, 1e-6 * ci);
             CHECK(ci > co);
@@ -98,9 +127,7 @@ int main() {
         }
 
         if (A == 4) { // 4. cross-check with n(k)
-            norm_ob no(&nuc);
-            norm_ob::norm_ob_params nob = {-1, -1, -1, -1, 0};
-            const double norm = no.sum_me_pairs(&nob) + no.sum_me_corr(&nob);
+            const double norm = total_norm(nuc, true, true, true);
             CHECK_NEAR(norm, 1.3268, 5e-4); // same total norm as results/norms.dat (isospin code)
             T4He_op = (mf + co) / norm * HBAR2_2M / A; // MeV per nucleon
         }
@@ -158,8 +185,7 @@ int main() {
             {true, false, false, {1, 4}}, {true, true, false, {1, 4, 5, 7}},
             {true, false, true, {1, 4, 6, 8}}, {true, true, true, {1, 4, 5, 6, 7, 8, 9}}};
         const int A = 4, Z = 2;
-        Nucleusall nuc(DATA_MOSH_DIR, "/tmp", A, Z);
-        int E_all = -3;
+        NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
         for (auto& set : sets) {
             double num = 0., den = 0.;
             for (size_t i = 0; i + 1 < rows.size(); i++) {
@@ -170,11 +196,8 @@ int main() {
                 den += 4 * M_PI * 0.5 * dk * (std::pow(rows[i][0], 2) * f0 + std::pow(rows[i + 1][0], 2) * f1);
             }
             const double Ttable = num / den * HBAR2_2M;
-            kinenergy_ob kin(&nuc, set.c, set.t, set.s, 1.);
-            norm_ob no(&nuc, set.c, set.t, set.s);
-            norm_ob::norm_ob_params nob = {-1, -1, -1, -1, 0};
-            const double norm = no.sum_me_pairs(&nob) + no.sum_me_corr(&nob);
-            const double Top = (kin.sum_me_pairs(&E_all) + kin.sum_me_corr_pairs(&E_all)) / norm * HBAR2_2M / A;
+            const Kinetic kin = kinetic(nuc, set.c, set.t, set.s);
+            const double Top = (kin.mf + kin.corr) / total_norm(nuc, set.c, set.t, set.s) * HBAR2_2M / A;
             std::cout << "[test] 4He T/A with correlations c=" << set.c << " t=" << set.t << " s=" << set.s << ": operator " << Top
                       << " MeV, n(k) table (k<=14.9) " << Ttable << " MeV" << std::endl;
             CHECK_NEAR(Top, Ttable, 5e-3 * Ttable);

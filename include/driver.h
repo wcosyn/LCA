@@ -10,6 +10,7 @@
  */
 #include "cliargs.h"
 #include "isomatrixelement.h"
+#include "nucleus.h"
 #include "nucleus_iso.h"
 #include "options.h"
 #include <memory>
@@ -102,6 +103,52 @@ void record_run(const NucleusSpec& spec, const options::Settings& s);
  * @param s the settings
  */
 void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Settings& s);
+
+/** @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all. */
+struct PairSelection {
+    std::string pairs = "all"; ///< pp, nn, np or all
+    int nA = -1; ///< relative n of the bra of the correlated pair
+    int lA = -1; ///< relative l of the bra of the correlated pair
+    int nB = -1; ///< relative n of the ket of the correlated pair
+    int lB = -1; ///< relative l of the ket of the correlated pair
+    int S = -1;  ///< total spin of the tagged pair (the one the operator acts on)
+    int T = -1;  ///< total isospin of the tagged pair
+};
+
+/**
+ * @brief Parse the options of the two-body drivers: `pairs=all|pp|nn|np` and, if `quantum_numbers`, `nA= lA= nB= lB= S= T=`.
+ * @param argv argument vector
+ * @param first index of the first option
+ * @param argc argument count
+ * @param quantum_numbers accept the selection of quantum numbers
+ * @return the selection
+ * @throws cli::Error for an unknown key or a bad value
+ */
+PairSelection parse_pair_selection(char** argv, int first, int argc, bool quantum_numbers);
+
+/**
+ * @brief Build the nucleus with the selected pair type for the pair-based (two-body) operators.
+ * @param spec A and Z
+ * @param pairs pp, nn, np or all
+ * @return the nucleus (pairs are made lazily)
+ * @throws lca::Error for another pair type
+ */
+std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::string& pairs);
+
+/**
+ * @brief Set up the tables of momentum-space wave functions that the two-body distributions use (a = 45, b = 25, step 0.05 fm^-1).
+ * @param A mass number
+ */
+void setup_wavefunctions(int A);
+
+/**
+ * @brief As begin_run(), for the two-body drivers: these use fixed parameters (hard core, all correlations, a = 45, b = 25).
+ * @param argc argument count (as left by start())
+ * @param argv argument vector
+ * @param spec the nucleus
+ * @param sel the selection of pairs
+ */
+void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairSelection& sel);
 
 } // namespace driver
 

@@ -26,6 +26,9 @@ target_link_libraries(normtb ${LIBS} nmd)
 add_executable(tbmd_rel tbmd_rel.cpp)
 target_link_libraries(tbmd_rel ${LIBS} nmd)
 
+add_executable(tbmd_td tbmd_td.cpp)
+target_link_libraries(tbmd_td ${LIBS} nmd)
+
 add_executable(fitcode fitcode.cpp)
 target_link_libraries(fitcode ${LIBS} nmd)
 
@@ -41,11 +44,11 @@ target_link_libraries(radius ${LIBS} nmd)
 add_executable(lca_all lca_all.cpp)
 target_link_libraries(lca_all ${LIBS} nmd)
 
-install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs kinenergy radius lca_all)
+install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel tbmd_td fitcode pairs kinenergy radius lca_all)
 
 
 
-install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel fitcode pairs kinenergy radius lca_all
+install(TARGETS obwd rms rms_iso rms_calc normob normob_iso obmd normtb tbmd_rel tbmd_td fitcode pairs kinenergy radius lca_all
 	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 	if(STATIC_BUILD)

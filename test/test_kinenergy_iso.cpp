@@ -1,9 +1,7 @@
-// Test: isospin-resolved one-body kinetic energy (kinenergy_iso_ob) against the pair-based operator (kinenergy_ob).
-// With norm = (1,1,1,1) the four channels pp, nn, np_p, np_n add up to the quantities of kinenergy_ob (E = -3), in units
-// of hbar^2/2m.  Checks, for 4He, 9Be (N != Z), 12C, hard-core and VMC central correlation and several correlation sets:
+// Test: isospin-resolved one-body kinetic energy (kinenergy_iso_ob). With norm = (1,1,1,1) the four channels pp, nn, np_p, np_n add up to the
+// kinetic energy of all nucleons, in units of hbar^2/2m. Checks, for 4He, 9Be (N != Z), 12C, hard-core and VMC central correlation and several
+// correlation sets (the sums per pair type are compared with an independent implementation in test_legacy_reference):
 //  1. mean field total = nu * sum (2n+l+3/2) over all nucleons (also fixes the ladder-term sign of ho_kinetic);
-//  2. correlated total = kinenergy_ob::sum_me_corr_pairs;
-//  3. the pp, nn and np (np_p + np_n) channels equal the pair-based operator on NucleusPP / NucleusNN / NucleusNP;
 //  4. N = Z: np_p = np_n and pp = nn;
 //  5. regression pins of the channels;
 //  6. proton / neutron split of the np channel (the T = 0 <-> 1 term P.p, cross_me): exact mean-field result
@@ -16,11 +14,6 @@
 //     distributions (extended-grid run of density_iso_ob3, see the table in the code).
 #include "check.h"
 #include "nucleus_iso.h"
-#include "nucleusall.h"
-#include "nucleuspp.h"
-#include "nucleusnn.h"
-#include "nucleusnp.h"
-#include "kinenergy_ob.h"
 #include "kinenergy_iso_ob.h"
 #include "norm_iso_ob.h"
 #include "shell.h"
@@ -77,12 +70,7 @@ int main() {
         const int A = nz[0], Z = nz[1], N = A - Z;
         std::cout << "[test] A=" << A << " Z=" << Z << std::endl;
         NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
-        Nucleusall nucall(DATA_MOSH_DIR, "/tmp", A, Z);
-        NucleusPP nucpp(DATA_MOSH_DIR, "/tmp", A, Z);
-        NucleusNN nucnn(DATA_MOSH_DIR, "/tmp", A, Z);
-        NucleusNP nucnp(DATA_MOSH_DIR, "/tmp", A, Z);
         const double nu = 938. * (45. * std::pow(A, -1. / 3) - 25. * std::pow(A, -2. / 3)) / 197.327 / 197.327;
-        int E_all = -3;
         const bool sets[][3] = {{true, false, false}, {true, true, false}, {true, true, true}};
         double soft_c = 0., hard_c = 0.;
         for (int hard = 1; hard >= 0; hard--) {
@@ -95,18 +83,7 @@ int main() {
                 // 1. mean field closed form
                 CHECK_NEAR(mft, nu * (sum_K(Z) + sum_K(N)), 1e-6 * mft);
                 CHECK(co.getValue(0) > 0. && co.getValue(2) > 0.);
-                if (hard) { // the pair-based operator only has the hard-core central function
-                    kinenergy_ob kold(&nucall, s[0], s[1], s[2], 1.);
-                    const double old = kold.sum_me_corr_pairs(&E_all);
-                    CHECK_NEAR(cot, old, 1e-6 * old);
-                    CHECK_NEAR(mft, kold.sum_me_pairs(&E_all), 1e-6 * mft);
-                    // 3. channels: pp, nn, and np (= proton + neutron of np pairs) against the pair based operators
-                    kinenergy_ob kpp(&nucpp, s[0], s[1], s[2], 1.), knn(&nucnn, s[0], s[1], s[2], 1.), knp(&nucnp, s[0], s[1], s[2], 1.);
-                    if (Z > 1) CHECK_NEAR(co.getValue(0), kpp.sum_me_corr_pairs(&E_all), 1e-6 * old);
-                    if (N > 1) CHECK_NEAR(co.getValue(1), knn.sum_me_corr_pairs(&E_all), 1e-6 * old);
-                    CHECK_NEAR(co.getValue(2) + co.getValue(3), knp.sum_me_corr_pairs(&E_all), 1e-6 * old);
-                    if (s[0] && !s[1] && !s[2]) hard_c = cot;
-                } else if (s[0] && !s[1] && !s[2]) soft_c = cot;
+                if (s[0] && !s[1] && !s[2]) (hard ? hard_c : soft_c) = cot;
                 // 4. N = Z symmetry
                 if (N == Z) {
                     CHECK_NEAR(co.getValue(0), co.getValue(1), 1e-9 * cot);
