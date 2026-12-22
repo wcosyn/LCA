@@ -122,6 +122,15 @@ One matrix element, at the projections where $|G|$ is largest, fixes $R(a,b)$. I
 \end{itemize}
 $^{84}$Kr with 4 threads: radii 1.8 $\to$ 0.07 s, kinetic energy 9.9 $\to$ 0.3 s.
 
+\subsection{Wigner distribution}
+$W(r,p)$ is integrated over the directions of $\vec{r}$ and $\vec{p}$. Its strengths are those of $n(p)$ without the sum over $q$, because $q$ is also the order of the two Bessel functions of $r$. The operator of every single $q$ is a rotational scalar, so Eq.~\eqref{eq:msum_new} holds for each $q$ separately, with the same projected strengths and an angular table that keeps $q$ (\texttt{OrbitalTable} with \texttt{resolve\_q}). \texttt{project\_strengths()} computes the strengths for both distributions.
+
+For every $(p,r)$ the radial integral of a term is a product of one integral with the quantum numbers of $B$ and one with those of $A$, so
+\begin{equation}
+W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=(n_B,l_B,l_a,k,q,i),\quad \beta=(n_A,l_A,l,k,q,j),
+\end{equation}
+with $i,j$ the powers of the c.m.\ momentum. The sparse matrix $V$ does not depend on $p$ and $r$ and is built once (\texttt{wigner\_iso\_ob\_integrand3::merge()}); every different $L_\alpha$, $R_\beta$ is computed once per $(p,r)$.
+
 \subsection{What is checked}
 \texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:
 \begin{itemize}
@@ -129,4 +138,4 @@ $^{84}$Kr with 4 threads: radii 1.8 $\to$ 0.07 s, kinetic energy 9.9 $\to$ 0.3 s
 \item Eq.~\eqref{eq:msum_now} against Eq.~\eqref{eq:msum_new} for random $V_{AB}$ (no symmetry assumed);
 \item the first 3j symbol with the opposite signs, as written in \texttt{get\_me} (mean field), gives the same $\mathcal{F}$ for all allowed terms.
 \end{itemize}
-The code is checked by \texttt{test\_projected\_links}: all entries of the ten tables (mean field, linear, quadratic and mixed terms) of \texttt{fill\_projected()} agree with \texttt{fill\_direct()} to $10^{-13}$ of the largest one, for closed and open shells with $N=Z$ and $N\neq Z$, single correlations, and selections of $n,l$. The output files of $^{40}$Ca and $^{48}$Ca are identical in all printed digits. The norm, $r^2$ and kinetic energy sums agree with the direct ones to $10^{-15}$ (\texttt{test\_projected\_operators}). The Wigner distribution has an additional angular dependence and still uses the term by term sum.
+The code is checked by \texttt{test\_projected\_links}: all entries of the ten tables (mean field, linear, quadratic and mixed terms) of \texttt{fill\_projected()}, for $n(p)$ and for the Wigner distribution, agree with \texttt{fill\_direct()} to $10^{-13}$ of the largest one, for closed and open shells with $N=Z$ and $N\neq Z$, single correlations, and selections of $n,l$. The output files of $^{40}$Ca and $^{48}$Ca are identical in all printed digits. The norm, $r^2$ and kinetic energy sums agree with the direct ones to $10^{-15}$ (\texttt{test\_projected\_operators}).

@@ -3,6 +3,7 @@
 #include "provenance.h"
 #include "options.h"
 #include "wigner_iso_ob3.h"
+#include "projected_links.h"
 
 #include "threej.h"
 #include <omp.h>
@@ -127,14 +128,10 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
 
 
     /*
-     * The initialization phase sums over all pairs.
-     * For every pairs all the OBMD is calculated, but instead of
-     * calculating the integrals, the prefactor and other
-     * information is stored in the density_ob_integrand* objects.
-     * The way this works, the sum_me_.. function of operator_virtual_ob
-     * doesn't return the result, as is done in CLASS norm_ob.
-     * But stores something in the void* params they receive.
-     * Works similar as density_rel
+     * The initialization phase sums over all pairs. The integrals are not calculated here: their quantum numbers and prefactors are
+     * stored in the wigner_iso_ob_integrand3 objects.
+     * The sums over the angular momentum projections of the pairs are done first (fill_projected()); fill_direct() is the term by term
+     * sum with the sum_me_.. functions of operator_virtual_iso_ob.
      */
     lca::logger::debug() << "[Wigner_ob] start initialization" << endl;
     wigner_iso_ob_integrand3 icc( A, nu);
@@ -149,10 +146,7 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
     wigner_iso_ob_integrand3 is( A, nu);
     wigner_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
-    lca::logger::debug() << "[Wigner_ob] : initializing MF " << endl; lca::logger::debug().flush();
-    sum_me_coefs( &dop );
-    lca::logger::debug() << "[Wigner_ob] : initialize corr " << endl; lca::logger::debug().flush();
-    sum_me_corr( &dop );
+    fill_projected( dop );
     lca::logger::debug() << "[Wigner_ob] initialization done ... " << endl; lca::logger::debug().flush();
 
     /*
@@ -255,6 +249,24 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
     }
     intmf= integral_mf_vec[6];
     intcorr= integral_vec[6];
+}
+
+
+void wigner_iso_ob3::fill_direct( wigner_ob_params& dop )
+{
+    sum_me_coefs( &dop );
+    sum_me_corr( &dop );
+}
+
+void wigner_iso_ob3::fill_projected( wigner_ob_params& dop )
+{
+    // in the order of lca::Term
+    wigner_iso_ob_integrand3* const tables[] = { dop.i0, dop.ic, dop.it, dop.is, dop.icc, dop.ict, dop.itt, dop.iss, dop.ics, dop.ist };
+    typedef lca::ProjectedLinks::State State;
+    lca::project_strengths( nucleus->projected_links(), qmax, true, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
+        [&]( lca::Term term, const State& a, const State& b, int l, int la, int k, int q, const IsoMatrixElement& val ) {
+            tables[(int)term]->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, l, la, k, q, val );
+        } );
 }
 
 

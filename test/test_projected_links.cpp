@@ -1,4 +1,4 @@
-// Unit test: density_iso_ob3::fill_projected() (sums over the projections done first, scalar operator) gives the same integrand tables
+// Unit test: fill_projected() of density_iso_ob3 and wigner_iso_ob3 (sums over the projections done first) gives the same integrand tables
 // as fill_direct() (term by term over all linked pair states), entry by entry for each of the ten tables, for closed and open shells, N = Z
 // and N != Z, all correlations, a subset of them and a selection of the relative quantum numbers.
 #include "check.h"
@@ -6,6 +6,7 @@
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
 #include "projected_links.h"
+#include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -19,22 +20,37 @@ namespace {
 typedef std::map<unsigned long long, std::vector<IsoMatrixElement>> Table;
 const char* const names[10] = {"mf", "c", "t", "s", "cc", "ct", "tt", "ss", "cs", "st"};
 
-/// gives access to the two fill functions
-class Density : public density_iso_ob3 {
+/// new integrand table of the momentum / Wigner distribution
+void make(std::unique_ptr<density_iso_ob_integrand3>& p, int, double nu) { p.reset(new density_iso_ob_integrand3(nu)); }
+void make(std::unique_ptr<wigner_iso_ob_integrand3>& p, int A, double nu) { p.reset(new wigner_iso_ob_integrand3(A, nu)); }
+
+/// gives access to the two fill functions of Operator = density_iso_ob3 or wigner_iso_ob3
+template <class Operator, class Integrand, class Params>
+class Access : public Operator {
 public:
-    Density(NucleusIso* nuc, bool c, bool t, bool s, int qmax) : density_iso_ob3(nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, c, t, s, qmax) {}
-    /// the ten tables, in the order of dens_ob_params
+    Access(NucleusIso* nuc, bool c, bool t, bool s, int qmax) : Operator(nuc, IsoMatrixElement(1., 1., 1., 1.), 45., 25., true, c, t, s, qmax) {}
+    /// the ten tables, in the order of the parameter struct
     std::vector<Table> tables(bool projected, const int (&sel)[4]) {
-        std::vector<std::unique_ptr<density_iso_ob_integrand3>> d;
-        for (int i = 0; i < 10; i++) d.emplace_back(new density_iso_ob_integrand3(nu));
-        dens_ob_params dop = {0., sel[0], sel[1], sel[2], sel[3], d[0].get(), d[1].get(), d[2].get(), d[3].get(), d[4].get(), d[5].get(), d[6].get(), d[7].get(), d[8].get(), d[9].get()};
-        if (projected) fill_projected(dop);
-        else fill_direct(dop);
+        std::vector<std::unique_ptr<Integrand>> d(10);
+        for (auto& p : d) make(p, this->A, this->nu);
+        Params dop = {0., sel[0], sel[1], sel[2], sel[3], d[0].get(), d[1].get(), d[2].get(), d[3].get(), d[4].get(), d[5].get(), d[6].get(), d[7].get(), d[8].get(), d[9].get()};
+        if (projected) this->fill_projected(dop);
+        else this->fill_direct(dop);
         std::vector<Table> result;
         for (auto& p : d) result.push_back(p->strengths());
         return result;
     }
 };
+
+/// the parameter structs are protected members of the operators
+struct DensityParams : density_iso_ob3 {
+    typedef dens_ob_params type;
+};
+struct WignerParams : wigner_iso_ob3 {
+    typedef wigner_ob_params type;
+};
+typedef Access<density_iso_ob3, density_iso_ob_integrand3, DensityParams::type> Density;
+typedef Access<wigner_iso_ob3, wigner_iso_ob_integrand3, WignerParams::type> Wigner;
 
 /// strength number i of key k, 0 if the table does not have it
 IsoMatrixElement at(const Table& t, unsigned long long k, size_t i) {
@@ -42,9 +58,10 @@ IsoMatrixElement at(const Table& t, unsigned long long k, size_t i) {
     return it == t.end() || i >= it->second.size() ? IsoMatrixElement() : it->second[i];
 }
 
+template <class Distribution>
 void compare(const std::string& what, int A, int Z, const std::string& cache, bool c, bool t, bool s, int qmax, const int (&sel)[4], bool pure_s = false) {
     NucleusIso nuc(DATA_MOSH_DIR, cache, A, Z);
-    Density d(&nuc, c, t, s, qmax);
+    Distribution d(&nuc, c, t, s, qmax);
     const std::vector<Table> ref = d.tables(false, sel), res = d.tables(true, sel);
     const bool mixed = t && !pure_s; // one tensor operator between relative s waves gives 0
     const bool expected[10] = {true, c, mixed, s, c, c && mixed, t, s, c && s, mixed && s};
@@ -78,16 +95,27 @@ int main() {
     char tmpl[] = "/tmp/test_projected_XXXXXX";
     const std::string cache = mkdtemp(tmpl);
     const int all[4] = {-1, -1, -1, -1}, same[4] = {0, 1, 0, 1}, bra[4] = {0, 0, -1, -1}, different[4] = {0, 0, 1, 0};
-    compare("He4", 4, 2, cache, true, true, true, 10, all, true);
-    compare("Li7", 7, 3, cache, true, true, true, 10, all);
-    compare("Be9", 9, 4, cache, true, true, true, 10, all);
-    compare("C12", 12, 6, cache, true, true, true, 10, all);
-    compare("Al27", 27, 13, cache, true, true, true, 4, all);
-    compare("Be9 central", 9, 4, cache, true, false, false, 7, all);
-    compare("Be9 tensor", 9, 4, cache, false, true, false, 7, all);
-    compare("Be9 spin-isospin", 9, 4, cache, false, false, true, 7, all);
-    compare("Be9 select 0p-0p", 9, 4, cache, true, true, true, 7, same);
-    compare("Be9 select 0s-all", 9, 4, cache, true, true, true, 7, bra);
-    compare("O17 select 0s-1s", 17, 8, cache, true, true, true, 7, different, true);
+    compare<Density>("He4", 4, 2, cache, true, true, true, 10, all, true);
+    compare<Density>("Li7", 7, 3, cache, true, true, true, 10, all);
+    compare<Density>("Be9", 9, 4, cache, true, true, true, 10, all);
+    compare<Density>("C12", 12, 6, cache, true, true, true, 10, all);
+    compare<Density>("Al27", 27, 13, cache, true, true, true, 4, all);
+    compare<Density>("Be9 central", 9, 4, cache, true, false, false, 7, all);
+    compare<Density>("Be9 tensor", 9, 4, cache, false, true, false, 7, all);
+    compare<Density>("Be9 spin-isospin", 9, 4, cache, false, false, true, 7, all);
+    compare<Density>("Be9 select 0p-0p", 9, 4, cache, true, true, true, 7, same);
+    compare<Density>("Be9 select 0s-all", 9, 4, cache, true, true, true, 7, bra);
+    compare<Density>("O17 select 0s-1s", 17, 8, cache, true, true, true, 7, different, true);
+    compare<Wigner>("W He4", 4, 2, cache, true, true, true, 10, all, true);
+    compare<Wigner>("W Li7", 7, 3, cache, true, true, true, 10, all);
+    compare<Wigner>("W Be9", 9, 4, cache, true, true, true, 10, all);
+    compare<Wigner>("W C12", 12, 6, cache, true, true, true, 10, all);
+    compare<Wigner>("W Al27", 27, 13, cache, true, true, true, 4, all);
+    compare<Wigner>("W Be9 central", 9, 4, cache, true, false, false, 7, all);
+    compare<Wigner>("W Be9 tensor", 9, 4, cache, false, true, false, 7, all);
+    compare<Wigner>("W Be9 spin-isospin", 9, 4, cache, false, false, true, 7, all);
+    compare<Wigner>("W Be9 select 0p-0p", 9, 4, cache, true, true, true, 7, same);
+    compare<Wigner>("W Be9 select 0s-all", 9, 4, cache, true, true, true, 7, bra);
+    compare<Wigner>("W O17 select 0s-1s", 17, 8, cache, true, true, true, 7, different, true);
     return test_report();
 }

@@ -5,6 +5,7 @@
 #include "sharded_key_map.h"
 #include "wavefunctionp.h"
 #include "density_ob_integrand_cf.h"
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -69,6 +70,10 @@ public:
      * Remember: the density_ob_integrand_cf are functions of one-nucleon
      * momentum k [fm^-1] and cm momentum P [fm^-1].
      * 
+     * The integral of every strength is the product of two radial integrals, one per side, so the sum is a bilinear form
+     * \f$ \sum_{ij} L_i V_{ij} R_j \f$ with a sparse matrix V that does not depend on k and r (built once by merge()). Every different
+     * radial integral is computed once per r (also shared between the integrand objects, density_ob_integrand_cf::radial_memo()).
+     *
      * \param r [fm] coordinate argument Wigner function
      * \param doic1 object of density_ob_integrand_cf for left pair
      * \param doic2 object of density_ob_integrand_cf for right pair
@@ -102,6 +107,12 @@ public:
      * Parameters as in radial_adaptive().
      */
     double radial_fixed( double r_dimless, int n, int l, int la, int k, int q, uint index, density_ob_integrand_cf& doic );
+
+    /**
+     * @brief Copy of the accumulated strengths (to compare tables, used by the tests).
+     * @return key (nA, lA, la, nB, lB, l, k, q packed in 6 bits each, q lowest) -> strengths, the one of powers i and j of P at position 32*i+j
+     */
+    std::map< unsigned long long, std::vector<IsoMatrixElement> > strengths();
 
 private:
     /// Mass number
@@ -143,13 +154,6 @@ private:
      * @struct doi3_struct
      * \brief Structure which contains all information of an integral.
      */
-    /// One non-zero entry pow_values[i][j] (get() only loops over these, the table is mostly zero)
-    struct Nonzero {
-        unsigned i; ///< power of P on the bra side
-        unsigned j; ///< power of P on the ket side
-        IsoMatrixElement val; ///< value
-    };
-
     struct doi3_struct {
         int n1; ///< parameter of the integral, n in master formula (56) of LCA manual
         int l1; ///< parameter of the integral, lp in master formula (56) of LCA manual
@@ -160,8 +164,6 @@ private:
         int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
         int q; ///< parameter of the integral, q in master formula (56) of LCA manual
         std::vector< std::vector<IsoMatrixElement> > pow_values; ///< integral values for different powers of P/sqrt(nu)
-        std::vector<Nonzero> nonzero; ///< the non-zero entries of pow_values in (i, j) order, filled by merge() for get()
-        size_t nj; ///< largest row length of pow_values, filled by merge()
     };
 
     /// Key of an integral: nA, lA, la, nB, lB, l, k, q (each < 64) packed in 6 bits each
@@ -169,7 +171,32 @@ private:
     /// Containers of the integrals
     typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
 
-    /// Move the shards into mapintegrals (idempotent, thread safe)
+    /// One radial integral (see radial_fixed()); several integrals of the map share it
+    struct Radial {
+        int n; ///< radial quantum number of the chi integral
+        int l; ///< angular momentum of the chi integral
+        int la; ///< order of the Bessel function with the com momentum
+        int k; ///< order of the Bessel function with the one-body momentum
+        int q; ///< order of the Bessel function with r
+        unsigned index; ///< power of the com momentum
+        uint64_t key; ///< the six numbers packed, key of lca::RadialMemo
+    };
+    /// Strength between a radial integral of the B side (the row) and one of the A side
+    struct Entry {
+        double v[4]; ///< pp, nn, np_p, np_n
+        size_t right; ///< position in rights
+    };
+    /// Position of a radial integral in the list, which is extended if it is new
+    static size_t radial_position( std::vector<Radial>& list, std::map<uint64_t, size_t>& positions, int n, int l, int la, int k, int q, size_t index );
+    /// Values of the radial integrals of the list, from the memo of the correlation-function object where it has them
+    void evaluate( const std::vector<Radial>& list, double r_dimless, density_ob_integrand_cf& doic, std::vector<double>& values );
+
+    std::vector<Radial> lefts; ///< the different radial integrals of the B side (filled by merge())
+    std::vector<Radial> rights; ///< the different radial integrals of the A side (filled by merge())
+    std::vector<Entry> entries; ///< all non-zero strengths, ordered by left integral (filled by merge())
+    std::vector<size_t> row_start; ///< the strengths of left integral i are entries[row_start[i]] ... entries[row_start[i+1]-1]
+
+    /// Move the shards into mapintegrals and build the lists for get() (idempotent, thread safe)
     void merge();
 
     ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k.q

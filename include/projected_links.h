@@ -11,6 +11,7 @@
 #define PROJECTED_LINKS_H
 
 #include <cstddef>
+#include <functional>
 #include <string>
 #include <vector>
 #include "isomatrixelement.h"
@@ -143,21 +144,35 @@ private:
 /**
  * @brief Orbital part of the angular factor of the momentum distribution (Eq. 56 of the manual) for one (kA, LA, kB, LB).
  *
- * Holds g_Lambda(l, la, k), summed over the multipole q <= qmax, for all (l, la, k) allowed by the selection rules. The angular factor
+ * Holds g_Lambda(l, la, k), summed over the multipole q <= qmax or for every q, for all (l, la, k) allowed by the selection rules. The angular factor
  * of density_iso_ob3::get_me_corr_both, including the i^a[1-(-1)^a] factor, projected on J is
  * sum_Lambda recoupling(kA,S,jA,LA,Lambda,J) recoupling(kB,S,jB,LB,Lambda,J) g_Lambda(l,la,k).
  */
 class OrbitalTable
 {
 public:
-    /// All k = kmin, kmin+2, ... for one (l, la)
-    struct Block {
+    /// The multipoles of one term: l couples with LA to q, la with LB to q
+    struct Multipole {
         int l; ///< multipole on the side of A (k' in the master formula)
         int la; ///< multipole on the side of B (k in the master formula)
+        int q; ///< q, or -1 if the term is summed over q
+    };
+    /// All k = kmin, kmin+2, ... for one multipole
+    struct Block {
+        int index; ///< position of the multipole in multipoles()
         int kmin; ///< first k (l1 in the master formula)
         int nk; ///< number of k values (step 2)
         size_t offset; ///< position of kmin in values()
     };
+    /**
+     * @brief The multipoles allowed by LA, LB and qmax.
+     * @param LA c.m. orbital angular momentum of the bra
+     * @param LB c.m. orbital angular momentum of the ket
+     * @param qmax largest q
+     * @param resolve_q false: one entry per (l, la), summed over q (momentum distribution); true: one per (l, la, q) (Wigner distribution)
+     * @return the list, sorted in l, la, q
+     */
+    static std::vector<Multipole> multipoles( int LA, int LB, int qmax, bool resolve_q );
     /**
      * @brief Computes the table.
      * @param kA relative orbital angular momentum of the bra after the correlation operator
@@ -165,24 +180,55 @@ public:
      * @param kB as kA, for the ket
      * @param LB as LA, for the ket
      * @param qmax largest multipole q
+     * @param resolve_q see multipoles()
      */
-    OrbitalTable( int kA, int LA, int kB, int LB, int qmax );
+    OrbitalTable( int kA, int LA, int kB, int LB, int qmax, bool resolve_q= false );
 
     /// @return smallest Lambda
     int lambda_min() const { return Lmin; }
     /// @return largest Lambda (smaller than lambda_min() if there is none)
     int lambda_max() const { return Lmax; }
-    /// @return the (l, la) blocks
+    /// @return the blocks of the multipoles that have a k
     const std::vector<Block>& blocks() const { return block_list; }
     /// @return the values g_Lambda, indexed by Block::offset + (k-kmin)/2
     const double* values( int Lambda ) const { return g.data() + (Lambda-Lmin)*entries; }
 
 private:
     int Lmin, Lmax;
-    size_t entries; ///< number of (l, la, k)
+    size_t entries; ///< number of (multipole, k)
     std::vector<Block> block_list;
     std::vector<double> g; ///< values, the entries of one Lambda contiguous
 };
+
+/// The ten integrand tables of the momentum and Wigner distributions: mean field, one correlation operator, two, and the interference terms
+enum class Term { MF, C, T, S, CC, CT, TT, SS, CS, ST };
+
+/// Selection of the relative quantum numbers of bra (A) and ket (B), -1: all
+struct Selection {
+    int nA, lA, nB, lB;
+};
+
+/// The correlation operators that are included
+struct Correlators {
+    bool central, tensor, spinisospin;
+};
+
+/// Receives a strength: table, first and second state, l, la, k, q (-1 if summed over q) and the value. Called from several threads at once.
+typedef std::function<void( Term, const ProjectedLinks::State&, const ProjectedLinks::State&, int, int, int, int, const IsoMatrixElement& )> StrengthSink;
+
+/**
+ * @brief Computes the strengths of the radial integrals of the momentum or Wigner distribution, with the sums over the projections done first.
+ *
+ * The result equals the sum of the matrix elements get_me and get_me_corr_* of density_iso_ob3 / wigner_iso_ob3 over all linked pair states. In
+ * the tables with one or two different correlation operators (C, T, S, CT, CS, ST) the first operator of the name acts on the first state.
+ * @param links projected link strengths of the nucleus
+ * @param qmax largest multipole q
+ * @param resolve_q true to keep the terms of different q apart (Wigner distribution)
+ * @param on the correlation operators
+ * @param selection selection of the relative states
+ * @param sink receives the strengths
+ */
+void project_strengths( const ProjectedLinks& links, int qmax, bool resolve_q, const Correlators& on, const Selection& selection, const StrengthSink& sink );
 
 } // namespace lca
 

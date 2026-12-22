@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #108 (#109 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #109 (#110 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -38,8 +38,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - `clang-tidy` (advisory, `.clang-tidy`): the `modernize-use-nullptr`, `misc-unused-using-decls` and `modernize-make-unique` findings are fixed (#88). Left: `modernize-loop-convert` (15), `modernize-use-emplace`, `performance-noexcept-swap`, `bugprone-throwing-static-initialization` (the static maps/`speedy::speedies`), `bugprone-branch-clone` (intentional, in `density_rel`/`norm_tb`/`wavefunctionp`), float loop counters in the Woods-Saxon files. Format new code with `git clang-format`.
 
 **E. Performance (only if needed)**
-- Next candidate after #109: `obwd`, the only step that still uses the pair states with projections (`NucleusIso::getIsoPaircoefs()`, minutes for A ~ 200) and the term by term sum (38 of 83 s for 48Ca). Its angular factor is that of `obmd` without the sum over q, so the projection should carry over with a table per q.
-- The `obwd` hot loop was cut by 38% in #91 (radial-integral memo); what is left in the 40Ca `obwd` profile (1 thread): `wigner_iso_ob_integrand3::get` 23%, `get_grid` 11%, `get_me_corr_both` 10%, `dot` 10%. Ideas not done: the same memo idea for `obmd` (`density_iso_ob_integrand3::get` is one integral per k over both grids, no factorisation, small share of the `obmd` time), a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking), hoisting in the legacy classes (they are to be retired), thread scaling of the k loop (50 points, dynamic,1).
+- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking); retiring the term by term sums of the legacy classes together with these classes.
 
 - Memory of the heavy `obmd` runs (8.1-8.2 GB for A > 190, 4 threads): the peak is the integrand tables built in the initialisation phase. #103: one sharded container instead of one per thread (-40% on 48Ca, 3.4x fewer entries at 4 threads) and moves in the merge. Further ideas, not done: store the `pow_values` sparse / in float for the many tiny entries; free the `get_grid` tables of the `cf` objects earlier (the k loop adds ~100 MB per thread for 84Kr); fewer threads (4 instead of 8) already costs less memory. #104: no longer pressing, 200Hg peaks at 3.6 GB.
 
@@ -140,6 +139,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #107 | Mean-field R.r term of `rms_iso_ob` used the Laguerre coefficients of the wrong l: proton / neutron radii of N != Z nuclei off by up to 0.005 fm (48Ca); `test_rms` checks 18O, 27Al, 48Ca against the closed form |
 | #108 | Norm, radii and kinetic energy with the sums over the projections done first (`sum_projected`): 84Kr radii 1.8 -> 0.07 s, kinetic energy 9.9 -> 0.3 s; `test_projected_operators` |
 | #109 | Pair setup from the shell pairs (coupled two-nucleon states, `lca::shell_pairs`): 208Pb 7 min -> 0.03 s, no dropped coefficients, strengths can be split by shell pair; `results/norms*.dat` updated for A >= 63 (<= 1e-3); `test_shell_pair_setup`; no test is labelled `slow` any more |
+| #110 | `obwd` with the sums over the projections done first (`lca::project_strengths`, shared with `obmd`, one angular table per multipole q) and the (k, r) grid evaluated as a sparse bilinear form of the different radial integrals: 40Ca 5 -> 1.3 s, 48Ca 83 -> 5 s, 108Ag 43 s (4 threads); `test_projected_links` covers the ten Wigner tables; manual subsection "Wigner distribution" |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
