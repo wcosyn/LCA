@@ -24,24 +24,6 @@ NucleusIso::NucleusIso( const std::string & iinputdir, const std::string & iresu
     : inputdir(iinputdir), resultdir(iresultdir), Z(Z), A(A)
 {
     N = A-Z;
-
-    /*
-     * Initialize Shells
-     */
-    // Shell::initializeShells();
-
-    /*
-     * Create empty containers
-     */
-    isopaircoefs= map<string, IsoPaircoef>();
-
-    isopaircoefsMade= false;
-
-    number_of_isopaircoefs= 0;
-
-    //make all paircoefs
-    makeisopaircoefs();
-
 }
 
 NucleusIso::~NucleusIso()
@@ -52,14 +34,19 @@ NucleusIso::~NucleusIso()
 const lca::ProjectedLinks& NucleusIso::projected_links() const
 {
     if( !projected ) {
-        projected = std::make_shared<const lca::ProjectedLinks>( *this );
+        projected = std::make_shared<const lca::ProjectedLinks>( lca::shell_pairs( A, Z ), inputdir );
     }
     return *projected;
 }
 
-void NucleusIso::makeisopaircoefs()
+const std::map<std::string, IsoPaircoef>& NucleusIso::getIsoPaircoefs() const
 {
-    if( isopaircoefsMade== true) return;
+    std::call_once( isopaircoefs_flag, [this] { makeisopaircoefs(); } );
+    return isopaircoefs;
+}
+
+void NucleusIso::makeisopaircoefs() const
+{
     int t1=99, t2=-99; //random value
 
     //PP part
@@ -463,8 +450,6 @@ void NucleusIso::makeisopaircoefs()
         }//shell2
     }//shell1
     lca::logger::debug() << "pair coefs " << isopaircoefs.size() << endl;
-    number_of_isopaircoefs= isopaircoefs.size();
-    isopaircoefsMade= true;
 
 
 }

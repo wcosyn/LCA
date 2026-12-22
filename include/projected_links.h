@@ -11,6 +11,7 @@
 #define PROJECTED_LINKS_H
 
 #include <cstddef>
+#include <string>
 #include <vector>
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
@@ -62,6 +63,29 @@ private:
 };
 
 /**
+ * @brief A pair of shells with its occupation weights in a nucleus.
+ *
+ * The weight is the probability that both states of a pair are occupied when the nucleons of a partially filled shell are distributed
+ * evenly over its substates (1 for full shells, n/q for one open shell, n(n-1)/(q(q-1)) for two like nucleons in the same open shell), and it
+ * includes a factor 1/2 for like nucleons in the same shell (every pair counted once). It does not depend on the projections.
+ */
+struct ShellPair {
+    int i1; ///< index in Shell::shells of the first nucleon (the neutron of an np pair)
+    int i2; ///< index in Shell::shells of the second nucleon (the proton of an np pair)
+    double pp; ///< weight of the pp pairs
+    double nn; ///< weight of the nn pairs
+    double np; ///< weight of the np pairs
+};
+
+/**
+ * @brief All pairs of shells of a nucleus.
+ * @param A mass number
+ * @param Z number of protons
+ * @return the pairs with a non-zero weight; i1 <= i2 for like nucleons, all combinations for np
+ */
+std::vector<ShellPair> shell_pairs( int A, int Z );
+
+/**
  * @brief The link strengths of a nucleus projected on the total angular momentum J of the pair states.
  *
  * s_J(a,b) = sum over mjA, MLA, mjB, MLB of V_AB <jA mjA LA MLA|J M><jB mjB LB MLB|J M>, with V_AB the (pp, nn, np_p, np_n) strengths
@@ -90,7 +114,20 @@ public:
         std::vector<IsoMatrixElement> s; ///< s_J for J = Jmin, Jmin+1, ...
     };
 
-    /// @param nucleus the nucleus, its pair states and links are read
+    /**
+     * @brief The strengths of a set of shell pairs, computed from the coupled two-nucleon states (without the projections of the single nucleons).
+     *
+     * With R_J(a; alpha1 alpha2) the overlap of the pair state (a; J M) with the antisymmetrised two-nucleon state |alpha1 alpha2; J M>,
+     * s_J(a,b) = (2J+1) sum over the shell pairs of weight*R_J(a)*R_J(b) (manual, section "Sums over the projections"). The strengths are additive
+     * in the shell pairs: a subset gives the part of the strength that comes from these shells. No small coefficients are dropped.
+     * @param pairs shell_pairs() of a nucleus or a part of them
+     * @param mosh_path directory of the Moshinsky brackets
+     */
+    ProjectedLinks( const std::vector<ShellPair>& pairs, const std::string& mosh_path );
+    /**
+     * @brief The same strengths from the pair states with projections and their links (slow for heavy nuclei; reference for the tests).
+     * @param nucleus the nucleus, its pair states and links are read (they are made without coefficients below 0.007)
+     */
     explicit ProjectedLinks( const NucleusIso& nucleus );
 
     /// @return the states without projections
