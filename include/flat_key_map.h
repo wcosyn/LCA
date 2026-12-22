@@ -35,6 +35,8 @@ public:
     };
     /// Entries in insertion order (or key order after sort_by_key())
     typedef typename std::vector<Entry>::const_iterator const_iterator;
+    /// Same, to move the values out of a map that is emptied afterwards (the keys must not be changed)
+    typedef typename std::vector<Entry>::iterator iterator;
 
     /// Empty map
     FlatKeyMap() : slots( 16, emptyslot() ), mask( 15 ) {}
@@ -47,6 +49,10 @@ public:
     const_iterator begin() const { return entries.begin(); }
     /// @return iterator past the last entry
     const_iterator end() const { return entries.end(); }
+    /// @return iterator to the first entry (the values may be modified or moved from, not the keys)
+    iterator begin() { return entries.begin(); }
+    /// @return iterator past the last entry
+    iterator end() { return entries.end(); }
 
     /**
      * @brief Look up a key.
@@ -72,17 +78,12 @@ public:
      * @return reference to the stored value
      */
     V& insert( Key key, const V& value ) {
-        if( 2*(entries.size()+1) > slots.size() ) {
-            rebuild( 2*slots.size() );
-        }
-        size_t i = hash( key ) & mask;
-        while( slots[i] != emptyslot() ) {
-            i = (i+1) & mask;
-        }
-        slots[i] = (uint32_t)entries.size();
-        Entry e = { key, value };
-        entries.push_back( e );
-        return entries.back().value;
+        return place_new( key, Entry{ key, value } );
+    }
+
+    /// Insert a key that is not yet present, moving the value into the map (see the copying overload)
+    V& insert( Key key, V&& value ) {
+        return place_new( key, Entry{ key, std::move( value ) } );
     }
 
     /// Sort the entries by key (the order of a std::map) and rebuild the table
@@ -106,6 +107,19 @@ public:
     }
 
 private:
+    /// append the entry and enter it in the table (the table grows first so that its load stays <= 1/2)
+    V& place_new( Key key, Entry&& e ) {
+        if( 2*(entries.size()+1) > slots.size() ) {
+            rebuild( 2*slots.size() );
+        }
+        size_t i = hash( key ) & mask;
+        while( slots[i] != emptyslot() ) {
+            i = (i+1) & mask;
+        }
+        slots[i] = (uint32_t)entries.size();
+        entries.push_back( std::move( e ) );
+        return entries.back().value;
+    }
     static uint32_t emptyslot() { return 0xFFFFFFFFu; } ///< marker of a free slot (function: no out-of-class definition needed in C++11)
     std::vector<Entry> entries;
     std::vector<uint32_t> slots; ///< index into entries, emptyslot() if free

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #100 (#101 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #101 (#103 in progress; #102 is the docs PR of the regeneration run). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -37,6 +37,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **E. Performance (only if needed)**
 - 208Pb still takes minutes (pair setup alone ~140 s with an empty Moshinsky cache). The `obwd` hot loop was cut by 38% in #91 (radial-integral memo); what is left in the 40Ca `obwd` profile (1 thread): `wigner_iso_ob_integrand3::get` 23%, `get_grid` 11%, `get_me_corr_both` 10%, `dot` 10%. Ideas not done: the same memo idea for `obmd` (`density_iso_ob_integrand3::get` is one integral per k over both grids, no factorisation, small share of the `obmd` time), a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking), hoisting in the legacy classes (they are to be retired), thread scaling of the k loop (50 points, dynamic,1).
+
+- Memory of the heavy `obmd` runs (8.1-8.2 GB for A > 190, 4 threads): the peak is the integrand tables built in the initialisation phase. #103: one sharded container instead of one per thread (-40% on 48Ca, 3.4x fewer entries at 4 threads) and moves in the merge. Further ideas, not done: store the `pow_values` sparse / in float for the many tiny entries; free the `get_grid` tables of the `cf` objects earlier (the k loop adds ~100 MB per thread for 84Kr); fewer threads (4 instead of 8) already costs less memory.
 
 **F. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image, Python in the image once bindings exist.
@@ -127,6 +129,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #99 | ROADMAP: results of the scratch `fitcode` runs (integer-division vs floating-point N/Z): integer form reproduces the stored `hardfitcorr`, floating-point form shifts a by -0.09 and b by -0.15; refit decision pending |
 | #100 | batch regeneration: `radius` driver (norms + rms radii of any nucleus, `test_radius_driver`), `lca_all` (nucleus and norm built once, then radius / kinenergy / obmd / obwd, `[timing]` lines; calculations moved to `driver_steps`, single drivers unchanged: output identical), `tools/regenerate/regenerate.py` (35 nuclei, tree layout, timing log, resumable, memory watchdog), `test_lca_all` |
 | #101 | ordered output: `obmd` / `obwd` writers (`density_iso_ob3`, `wigner_iso_ob3`, legacy `density_ob3`) buffer the row of every k (k, r) and write them in order after the OpenMP loop (no `*_sorted` post-processing script needed); the integrals in the footer are summed in the same order (independent of the thread schedule); numbers and row text unchanged; `test_lca_all` checks the order (mutation-checked against the old library) |
+| #103 | memory of `obmd` / `obwd`: the integrand tables (`add`) in one sharded container (`include/sharded_key_map.h`, mutex per shard) instead of one per thread (3.4x the entries at 4 threads), the merge moves entries and frees the shards (`include/memory_util.h`, `malloc_trim`); `FlatKeyMap` gets move insertion; 48Ca peak 205 -> 124 MB, about +7% time; output identical (rel. 1e-20 at the printed digits); tests: `test_integrand_add` (add after get), `test_flat_key_map` (move) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

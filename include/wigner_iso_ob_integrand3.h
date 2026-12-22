@@ -2,6 +2,7 @@
 #define WIGNER_ISO_OB_INT3_H
 
 #include "flat_key_map.h"
+#include "sharded_key_map.h"
 #include "wavefunctionp.h"
 #include "density_ob_integrand_cf.h"
 #include <map>
@@ -40,7 +41,7 @@ public:
      * 
      * Integrals itself are not calculated yet, happens later.  
      * Method is called in all the wigner_iso_ob3::get_me_xxx methods.
-     * Thread safe without locking: every OpenMP thread accumulates in its own container, merged by the first get().
+     * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the first get().
      * Do not call add() concurrently with get().
      * @param nA parameter of the integral, n in master formula (56) of LCA manual
      * @param lA parameter of the integral, lp in master formula (56) of LCA manual
@@ -168,18 +169,14 @@ private:
     /// Containers of the integrals
     typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
 
-    /// Move the per-thread containers into mapintegrals (idempotent, thread safe)
+    /// Move the shards into mapintegrals (idempotent, thread safe)
     void merge();
 
     ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k.q
     IntegralMap mapintegrals;
-    /// One container per OpenMP thread (as many as at construction) that add() writes to; emptied by merge()
-    std::vector< IntegralMap > buckets;
-    /// Container of the threads numbered beyond the buckets (more threads than at construction); only used under overflow_mutex
-    IntegralMap overflow;
-    /// protects overflow
-    std::mutex overflow_mutex;
-    /// false while the containers hold data not yet merged
+    /// The integrals that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
+    lca::ShardedKeyMap< doi3_struct > shards;
+    /// false while the shards hold data not yet merged
     std::atomic<bool> merged;
     /// protects merge()
     std::mutex merge_mutex;

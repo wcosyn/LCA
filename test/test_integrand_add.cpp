@@ -51,5 +51,23 @@ int main() {
         const IsoMatrixElement again = par.get(cf0, cf0);
         CHECK_NEAR(again.getValue(0), res.getValue(0), 0.);
     }
+
+    // entries added after a get(): merged again into the existing result (the first merge moves a bucket into the result,
+    // the second takes the path with a non-empty result)
+    {
+        density_iso_ob_integrand3 two_steps(nu);
+        for (int n = 0; n < entries / 2; n++) {
+            add_entry(two_steps, n);
+        }
+        (void)two_steps.get(cf0, cf0);
+#pragma omp parallel for schedule(dynamic, 7)
+        for (int n = entries / 2; n < entries; n++) {
+            add_entry(two_steps, n);
+        }
+        const IsoMatrixElement res = two_steps.get(cf0, cf0);
+        for (int i = 0; i < 4; i++) {
+            CHECK_NEAR(res.getValue(i), ref.getValue(i), 1e-10 * std::fabs(ref.getValue(i)));
+        }
+    }
     return test_report();
 }

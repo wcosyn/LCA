@@ -1,4 +1,5 @@
 #include "wigner_iso_ob_integrand3.h"
+#include "memory_util.h"
 #include "integration_params.h"
 #include "sphbessel.h"
 #include "norm_laguerre.h"
@@ -27,7 +28,7 @@ using std::endl;
 #include <cmath>
 
 wigner_iso_ob_integrand3::wigner_iso_ob_integrand3( const int A, double nu)
-    : A(A),nu(nu), buckets( std::max( 1, omp_get_max_threads() ) ), merged(true)
+    : A(A),nu(nu), merged(true)
 {
 }
 
@@ -46,23 +47,26 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 && q < 64 );
     const Key key = (((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k)*64+q);
 
-    const size_t tid = omp_get_thread_num();
-    const bool own = tid < buckets.size();
-    std::unique_lock<std::mutex> lock( overflow_mutex, std::defer_lock );
-    if( !own ) {
-        lock.lock(); // thread number beyond the allocated buckets (more threads than at construction): shared container, always locked
+    if( merged.load( std::memory_order_relaxed ) ) {
+        merged= false; // (written only when it changes: a store on every call would bounce the cache line between the threads)
     }
-    IntegralMap& mapint = own ? buckets[tid] : overflow;
-    merged= false;
+
+    //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
+    std::vector<double> scratchA, scratchB;
+    const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
+    const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
+    const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
 
     // (LA+2NA)*(LB+2NB) is the maximum power in P
     const size_t sizeA = LA+2*NA+1;
     const size_t sizeB = LB+2*NB+1;
-    doi3_struct* entry = mapint.find( key );
+    lca::ShardedKeyMap< doi3_struct >::Shard& shard = shards.shard_of( key );
+    std::lock_guard<std::mutex> lock( shard.mutex ); // only the threads that add to a key of this shard wait for each other
+    doi3_struct* entry = shard.map.find( key );
     if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
         doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ), std::vector<Nonzero>(), 0 };
-        entry= &mapint.insert( key, key_struct );
+        entry= &shard.map.insert( key, std::move( key_struct ) );
     } else {
         // resize the integral values if they are not big enough (other pair coefficients of the same key can have larger N, L)
         std::vector< std::vector<IsoMatrixElement> >& pv = entry->pow_values;
@@ -76,12 +80,6 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
         }
     }
     std::vector< std::vector<IsoMatrixElement> >& key_vector = entry->pow_values;
-
-    //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
-    std::vector<double> scratchA, scratchB;
-    const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
-    const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
-    const double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even
     for (int i=0; i<=NA;i++){
         for (int j=0; j<=NB;j++){
             key_vector[LA+2*i][LB+2*j] += val*(phase*cA[i]*cB[j]); //[dimensionless]
@@ -98,13 +96,18 @@ void wigner_iso_ob_integrand3::merge()
     if( merged ) {
         return;
     }
-    buckets.push_back( IntegralMap() ); // swap in the overflow container as a last bucket
-    buckets.back().swap( overflow );
-    for( size_t b= 0; b < buckets.size(); b++ ) {
-        for( IntegralMap::const_iterator it = buckets[b].begin(); it != buckets[b].end(); ++it ) {
+    // every key lives in exactly one shard (a key of an earlier merge may already be in mapintegrals: its values are then added);
+    // the entries are moved and every shard is released as soon as it is done (clear() would keep the memory)
+    for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
+        IntegralMap& part = shards.shard( sh ).map;
+        if( mapintegrals.empty() && part.size() > 0 ) {
+            mapintegrals.swap( part );
+            continue;
+        }
+        for( IntegralMap::iterator it = part.begin(); it != part.end(); ++it ) {
             doi3_struct* target = mapintegrals.find( it->key );
             if( !target ) {
-                mapintegrals.insert( it->key, it->value );
+                mapintegrals.insert( it->key, std::move( it->value ) );
             } else {
                 std::vector< std::vector<IsoMatrixElement> >& dst = target->pow_values;
                 const std::vector< std::vector<IsoMatrixElement> >& src = it->value.pow_values;
@@ -121,9 +124,8 @@ void wigner_iso_ob_integrand3::merge()
                 }
             }
         }
-        buckets[b].clear();
+        IntegralMap().swap( part );
     }
-    buckets.pop_back();
     mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
     // list of the non-zero (i, j) entries for get(): same order as the full loop, so the sums are unchanged
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); ++it ) {
@@ -141,6 +143,7 @@ void wigner_iso_ob_integrand3::merge()
             }
         }
     }
+    lca::release_free_memory(); // the buckets' memory goes back to the system
     merged= true;
 }
 
