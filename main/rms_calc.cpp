@@ -119,17 +119,20 @@ int main(int argc,char* argv[]){
 
     for(int i=0;i<limit;i++){
         NucleusIso nuc( paths::cache_dir(),paths::cache_dir() , A[i], Z[i] );
-        // label, central correlation, a, b (hbar omega = a A^-1/3 - b A^-2/3 [MeV]); the fitted sets are described in the manual
+        // label, central correlation, a, b (hbar omega = a A^-1/3 - b A^-2/3 [MeV]). The fitted sets are the output of fitcode (#122): proton
+        // radius fitted to the charge radii, *corr: with the corrections for the size of the nucleons; MF*: use the mean-field (IPM) columns.
+        // Sets before #122, as published in PLB 820, 136526 (Table 1: MFfitcorr, hardfitcorr, softfitcorr): MFfit 41.3478, 15.6617;
+        // MFfitcorr 40.0221, 2.7847; hardfit 37.7716, 14.8646; hardfitcorr 36.6787, 4.1070; softfit 37.7306, 11.8701; softfitcorr 36.4603, 0.0113
         struct Run { const char* label; options::Central central; double a, b; };
         const Run runs[] = {
             {"hard",        options::Central::HardCore, 45.,     25.},
             {"soft",        options::Central::VMC,      45.,     25.},
-            {"MFfit",       options::Central::VMC,      41.3478, 15.6617}, // proton charge radius direct (older fit to the matter radius: 46.19588, 26.90295)
-            {"MFfitcorr",   options::Central::VMC,      40.0221, 2.7847},  // proton charge radius with correlations
-            {"hardfit",     options::Central::HardCore, 37.7716, 14.8646},
-            {"hardfitcorr", options::Central::HardCore, 36.6787, 4.1070},
-            {"softfit",     options::Central::VMC,      37.7306, 11.8701},
-            {"softfitcorr", options::Central::VMC,      36.4603, 0.0113}};
+            {"MFfit",        options::Central::VMC,      41.5063, 15.8653},
+            {"MFfitcorr",    options::Central::VMC,      40.0461, 2.6625},
+            {"hardfit",      options::Central::HardCore, 37.9150, 15.0630},
+            {"hardfitcorr",  options::Central::HardCore, 36.7124, 4.0470},
+            {"softfit",      options::Central::VMC,      37.8482, 11.9910},
+            {"softfitcorr",  options::Central::VMC,      36.4215, -0.3632}};
         for(const Run& r : runs){
             options::Settings s;
             s.central = r.central; s.a = r.a; s.b = r.b;

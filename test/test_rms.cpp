@@ -3,7 +3,7 @@
 //    oscillator result <r^2> = sum_occupied (2n+l+3/2)/nu, computed here independently of the code,
 //  - all columns of test/reference/rms4_light.txt (rows of ~/Calculations/Momdistr/results/rms4.txt:
 //    hard, soft and fitted central-correlation / oscillator parameters, A = 4, 9, 12, 16; the 9Be and 12C rows were recomputed
-//    after the sign fix of the tensor/spin-isospin interference, changes <= 2e-4 fm),
+//    after the sign fix of the tensor/spin-isospin interference, changes <= 2e-4 fm; the *fit* rows after the refit of a, b in #122),
 //  - mean-field p and n radii of 18O, 27Al, 48Ca against the closed form (R.r term of the np pairs),
 //  - physics: correlations shrink the rms, hard core more than VMC; p = n for N = Z; n > p for 9Be.
 // Reproduces main/rms_calc.cpp (same parameter sets, operators built from Settings).
@@ -46,9 +46,9 @@ int main() {
     // label -> configuration, in the order used by main/rms_calc.cpp (hardness carries over)
     const std::vector<std::pair<std::string, Config> > configs = {
         {"hard", {true, 45., 25.}}, {"soft", {false, 45., 25.}},
-        {"MFfit", {false, 41.3478, 15.6617}}, {"MFfitcorr", {false, 40.0221, 2.7847}},
-        {"hardfit", {true, 37.7716, 14.8646}}, {"hardfitcorr", {true, 36.6787, 4.1070}},
-        {"softfit", {false, 37.7306, 11.8701}}, {"softfitcorr", {false, 36.4603, 0.0113}}};
+        {"MFfit", {false, 41.5063, 15.8653}}, {"MFfitcorr", {false, 40.0461, 2.6625}},
+        {"hardfit", {true, 37.9150, 15.0630}}, {"hardfitcorr", {true, 36.7124, 4.0470}},
+        {"softfit", {false, 37.8482, 11.9910}}, {"softfitcorr", {false, 36.4215, -0.3632}}};
 
     // reference rows: (label, A) -> 17 numbers after Z
     std::map<std::pair<std::string, int>, std::vector<double> > ref;

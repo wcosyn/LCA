@@ -61,6 +61,8 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
+`fitcode [set=all|MFfit|MFfitcorr|hardfit|hardfitcorr|softfit|softfitcorr]` fits the oscillator parameters a, b to charge radii (about a minute per LCA set, seconds for the mean field; results in section 8).
+
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual).)
 
 Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agree with the norms to 1% (d, 3He, 4He, 16O). The shape agrees with an independent calculation for closed LS shells (`test_tbmd_shape`): mean-field and two-body part for 4He and 16O, three-body part for 4He only. 16O takes 1-2 minutes with `tbmd_rel` and longer with `tbmd_td`. The correlation functions are fixed (hard core, tensor and spin-isospin, a = 45, b = 25) and the distributions are not divided by the norm. In the three-body part `pairs=` selects the triplets (`pp`: ppp, `nn`: nnn, `np`: ppn and pnn), not the type of the measured pair: `pairs=pp` misses the pp pairs correlated with a neutron (its three-body part is zero for 4He).
@@ -204,10 +206,24 @@ Results written before these fixes are slightly off. The code version of an outp
 | #106 | `rms_iso_ob` and the legacy `rms_ob` subtracted the tensor/spin-isospin interference of the correlated part instead of adding it | every rms radius (`radius`, `rms_calc`, `rms_iso`, `rms`, `fitcode`) of nuclei with partially filled LS shells, including the `radius.dat` files of the first regeneration (2026-12-21) | at most 1.6e-4 fm in the default parameter sets checked (9Be, 11B, 12C, 27Al, 48Ca, 56Fe), zero for 4He, 16O, 40Ca; norms, kinetic energy, `obmd` and `obwd` were right |
 | #107 | `rms_iso_ob::get_me`: wrong Laguerre coefficients (`lB` for `lA`) in the R.r term between T = 0 and T = 1 np pairs of the mean field | proton and neutron radii (`radius`, `rms_calc`, `rms_iso`, `fitcode`), mean field and LCA, of N != Z nuclei, including the `radius.dat` files of the first regeneration (2026-12-21); all-nucleon radii and N = Z are unchanged | mean field: 18O p -0.0011, n +0.0009 fm; 48Ca p -0.0047, n +0.0031 fm; 56Fe p +0.0035, n -0.0029 fm (old minus exact); largest in the 35 nuclei: 124Xe p 0.011 fm; 48Ca neutron skin 0.008 fm too large (LCA 0.005 fm) |
 | #112 | `norm_tb`: the two orderings of the tensor/spin-isospin interference had opposite signs and cancelled | correlated two- and three-body norms printed by `normtb` and `tbmd_rel` for nuclei beyond 4He; the distributions written by `tbmd_rel` were right | two-body part: 6Li, 7Li, 9Be, 18O at most 9e-6 absolute (2e-4 relative); the three-body part has the same relative error; zero for d and 4He |
+| #122 | `fitcode`: charge radius of 108Ag entered as 4.6538 instead of 4.5638 fm (digits interchanged), N/Z in the neutron correction truncated to an integer; also refitted with the radii of #106, #107 | the fitted oscillator parameters and the `*fit*` rows of `rms_calc` | hbar omega +0.1 to +0.5%, proton radii up to -0.009 fm, see below. The default a = 45, b = 25 is not affected |
 | #109 | the pair setup dropped coefficients below 0.007 (and links below 1e-5) | norms, radii, kinetic energy and `obmd` of heavy nuclei | norm: < 1e-4 up to 56Fe, 1.4e-4 for 108Ag, 8e-4 for 208Pb (1.7402 -> 1.7409); 208Pb radius +0.0004 fm; `obmd` 1e-3 of the column maximum |
 | #110 | `obwd` uses the pair setup of #109 | `obwd` of heavier nuclei | 12C: none at the printed digits; 40Ca 6e-5, 48Ca 5e-4 of the maximum of W. Columns of interference terms that vanish for closed LS shells held noise of 1e-9 of the maximum, now 1e-19 |
 | #37-#50 (fixed quadrature rules) | radial P and Hankel integrals of `obmd` / `obwd` (adaptive qag replaced by fixed Gauss-Legendre rules) | every `obmd` / `obwd` file | up to 4e-3 of the column maximum (the old qag error), typically 1e-4 |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
+
+Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
+
+| set | radius | a | b | before #122 |
+|---|---|---|---|---|
+| `MFfit` | mean field | 41.5 +- 0.8 | 15.9 +- 3.3 | 41.3, 15.7 |
+| `MFfitcorr` | mean field | 40.0 +- 1.0 | 2.7 +- 4.4 | 40.0, 2.8 |
+| `hardfit` | LCA, hard core | 37.9 +- 0.8 | 15.1 +- 3.2 | 37.8, 14.9 |
+| `hardfitcorr` | LCA, hard core | 36.7 +- 1.0 | 4.0 +- 4.3 | 36.7, 4.1 |
+| `softfit` | LCA, VMC | 37.8 +- 0.8 | 12.0 +- 3.3 | 37.7, 11.9 |
+| `softfitcorr` | LCA, VMC | 36.4 +- 1.0 | -0.4 +- 4.6 | 36.5, 0.0 |
+
+The errors are scaled with sqrt(chi^2/dof) (chi^2/dof ~ 500-800: two parameters do not describe the radii within the experimental errors; largest deviations 9Be -0.25 fm, 4He +0.15 fm). a and b are strongly correlated. The published errors of `softfitcorr` (0.4 and 1.0) were too small: the numerical derivative with respect to b failed at b ~ 0.
 
 Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
