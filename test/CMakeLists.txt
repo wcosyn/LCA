@@ -162,6 +162,7 @@ cli_bad_arg_test(tbmd_td_noargs tbmd_td)
 cli_bad_arg_test(tbmd_td_no_selection tbmd_td 4 2 He4 S=1)
 cli_bad_arg_test(normtb_extra_arg normtb 12)
 cli_bad_arg_test(fitcode_extra_arg fitcode 1)
+cli_bad_arg_test(fitcode_bad_set fitcode set=foo)
 cli_bad_arg_test(normob_iso_noargs normob_iso)
 cli_bad_arg_test(normob_iso_bad_n normob_iso 20 1)
 cli_bad_arg_test(normob_iso_bad_hard normob_iso 3 7)
@@ -232,6 +233,12 @@ foreach(drv rms_iso normtb)
              WORKING_DIRECTORY /tmp)
     set_tests_properties(stdout_provenance_${drv} PROPERTIES PASS_REGULAR_EXPRESSION "# provenance: command = [^\n]*${drv}")
 endforeach()
+# fit of the oscillator parameters for the mean field (2 s; the LCA sets take a minute each)
+add_test(NAME fitcode_mean_field
+         COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache
+                 LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results $<TARGET_FILE:fitcode> set=MFfitcorr
+         WORKING_DIRECTORY /tmp)
+set_tests_properties(fitcode_mean_field PROPERTIES PASS_REGULAR_EXPRESSION "MFfitcorr a = 40.046[0-9] .* b = 2.66[0-9][0-9] ")
 # without -v the library is silent
 add_test(NAME driver_quiet
          COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
