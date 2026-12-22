@@ -91,6 +91,25 @@ $^{84}$Kr & 1\,074\,091 & 22\,111 & 48.6
 \end{center}
 The first column is the number of times the loops over $(q,l,l_a,k_A,k_B,k)$ are run term by term, the second the number of $(a,b)$ in both orders. \texttt{obmd} with 4 threads, pair setup included: $^{40}$Ca 1.6 $\to$ 0.9 s, $^{48}$Ca 19.9 $\to$ 2.7 s. What remains is mostly the loop over $p$.
 
+\subsection{The strengths from pairs of shells}
+\label{sec:msum_shells}
+The $s_{\mathcal{J}}^{ab}$ of Eq.~\eqref{eq:msum_s} do not need the $V_{AB}$. Couple the two nucleons to $J$: with the transformation coefficients of a pair
+\begin{equation}
+C_A(m_1m_2)=\sum_{J}\braket{j_1m_1\,j_2m_2|JM}\braket{j_Am_A\,L_AM_A|JM}\,R_J^{a}(\alpha_1\alpha_2)\, ,
+\end{equation}
+\begin{multline}
+R_J^{a}(\alpha_1\alpha_2)=\sqrt{2}\,\braket{\tfrac12t_1\tfrac12t_2|TM_T}\sum_\Lambda(-1)^{j+\Lambda+S+L}\,\hat{\jmath}_1\hat{\jmath}_2\hat{S}\hat{\Lambda}
+\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\\
+\hat{\Lambda}\hat{\jmath}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, ,\qquad l+S+T\ \text{odd}\, ,
+\end{multline}
+(sign of $M_T=\pm1$ as in \texttt{Newcoef}, it drops out). The weight $w$ of a pair, the probability that both states are occupied, does not depend on $m_1,m_2$: 1 for full shells, $n/q$ for a shell with $n$ of the $q=2j+1$ states filled, $n(n-1)/(q(q-1))$ for two like nucleons in the same open shell. The sums over $m_1,m_2$ and all other projections are then orthogonality relations, and
+\begin{equation}\label{eq:msum_shells}
+\boxed{\;s_J^{ab}=(2J+1)\sum_{\alpha_1\alpha_2}w(\alpha_1\alpha_2)\,R_J^{a}(\alpha_1\alpha_2)\,R_J^{b}(\alpha_1\alpha_2)\;}
+\end{equation}
+with a factor $\frac12$ in $w$ for like nucleons in the same shell. $R_J$ does not depend on the nucleus, nor on $\nu$ or the correlations; the nucleus enters in $w$ only. The strengths are additive in the pairs of shells, so the part of any observable that comes from given shells follows from a part of the sum (\texttt{shell\_pairs()}, \texttt{NucleusIso::set\_projected\_links()}). It does depend on $w$ being independent of the projections: for valence nucleons coupled to a definite $J$, Eq.~\eqref{eq:msum_shells} has to be changed.
+
+The setup with projections drops coefficients $|C_A|<0.007$ and links below $10^{-5}$; Eq.~\eqref{eq:msum_shells} does not. The mean-field norm and radii are now exact to $10^{-14}$ ($^{208}$Pb: norm 0.9995 before). The norm with hard-core correlations changes from 1.7402 to 1.7409 for $^{208}$Pb, for $A\le56$ by less than $10^{-4}$. Setup time for $^{208}$Pb: 7 min $\to$ 0.03 s.
+
 \subsection{Norm, radii and kinetic energy}
 The same projected strengths $s_{\mathcal{J}}(a,b)$ give the norm, $r^2$ and the kinetic energy (\texttt{operator\_virtual\_iso\_ob::sum\_projected}). No angular tables are needed:
 \begin{itemize}

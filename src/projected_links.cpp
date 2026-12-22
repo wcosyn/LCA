@@ -1,11 +1,15 @@
 #include "projected_links.h"
 #include "flat_key_map.h"
+#include "recmosh.h"
+#include "shell.h"
 #include "threej.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
+#include <gsl/gsl_sf_coupling.h>
 #include <map>
 #include <unordered_map>
 
@@ -69,6 +73,190 @@ double VectorCoupling::ratio( int J ) const
         }
     }
     return sum/largest;
+}
+
+std::vector<ShellPair> shell_pairs( int A, int Z )
+{
+    // occupation of the shells of one species: number of nucleons in shell i
+    const auto occupation = []( int nucleons ) {
+        int last, capacity;
+        Shell::get_shell_max( nucleons, last, capacity );
+        std::vector<int> n;
+        for( int i= 0; i <= last; i++ ) {
+            n.push_back( Shell::shells[i].getTwo_j()+1 );
+        }
+        n[last]-= capacity-nucleons;
+        return n;
+    };
+    const std::vector<int> protons = occupation( Z ), neutrons = occupation( A-Z );
+    const auto fraction = []( const std::vector<int>& n, int i ) {
+        return double( n[i] )/( Shell::shells[i].getTwo_j()+1 );
+    };
+    const auto like = [&]( const std::vector<int>& n, int i1, int i2 ) {
+        if( i1 > i2 || i2 >= (int)n.size() ) {
+            return 0.;
+        }
+        if( i1 == i2 ) { // the 1/2 counts every pair once
+            const double q = Shell::shells[i1].getTwo_j()+1;
+            return 0.5*n[i1]*(n[i1]-1.)/( q*(q-1.) );
+        }
+        return fraction( n, i1 )*fraction( n, i2 );
+    };
+    std::vector<ShellPair> pairs;
+    const int most = std::max( protons.size(), neutrons.size() );
+    for( int i1= 0; i1 < most; i1++ ) {
+        for( int i2= 0; i2 < most; i2++ ) {
+            const bool np = i1 < (int)neutrons.size() && i2 < (int)protons.size();
+            const ShellPair pair = { i1, i2, like( protons, i1, i2 ), like( neutrons, i1, i2 ), np? fraction( neutrons, i1 )*fraction( protons, i2 ) : 0. };
+            if( pair.pp > 0. || pair.nn > 0. || pair.np > 0. ) {
+                pairs.push_back( pair );
+            }
+        }
+    }
+    return pairs;
+}
+
+namespace {
+
+/// Isospin factor <1/2 t1 1/2 t2|T MT> of an antisymmetrised pair, phase convention of Newcoef (2 t1, 2 t2: -1 neutron, 1 proton)
+double isospin_factor( int two_t1, int two_t2, int T )
+{
+    const double cg = std::sqrt( 2.*T+1. )*threej::local().get( 1, 1, 2*T, two_t1, two_t2, -(two_t1+two_t2) );
+    return two_t1+two_t2 != 0? -cg : cg;
+}
+
+/// The pair states without projections of energy E = 2n+l+2N+L, with the position of their first J in a flat array over (state, J)
+struct EnergyShell {
+    std::vector<ProjectedLinks::State> states;
+    std::vector<size_t> offset;
+    size_t size;
+
+    explicit EnergyShell( int E ) : size( 0 )
+    {
+        for( int S= 0; S <= 1; S++ ) {
+            for( int n= 0; 2*n <= E; n++ ) {
+                for( int l= 0; 2*n+l <= E; l++ ) {
+                    const int T = (l+S+1)%2; // antisymmetry: l+S+T odd
+                    for( int N= 0; 2*n+l+2*N <= E; N++ ) {
+                        const int L = E-2*n-l-2*N;
+                        for( int j= std::abs( l-S ); j <= l+S; j++ ) {
+                            states.push_back( { n, l, S, j, T, N, L } );
+                            offset.push_back( size );
+                            size+= 2*std::min( j, L )+1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+};
+
+/// Overlaps R_J(state) of the pair states with the coupled, antisymmetrised state |shell1 shell2; J M>, without the isospin factor
+std::vector<double> overlaps( const EnergyShell& energy, const Shell& s1, const Shell& s2, const std::string& path )
+{
+    const int l1 = s1.getL(), l2 = s2.getL(), two_j1 = s1.getTwo_j(), two_j2 = s2.getTwo_j();
+    const int Jlow = std::abs( two_j1-two_j2 )/2, Jhigh = (two_j1+two_j2)/2;
+    const int Lambda_low = std::abs( l1-l2 ), Lambda_high = l1+l2;
+    const int nJ = Jhigh-Jlow+1, nLambda = Lambda_high-Lambda_low+1;
+    RecMosh& mosh = RecMosh::createRecMosh( s1.getN(), l1, s2.getN(), l2, path );
+
+    // jj -> LS recoupling of the two nucleons
+    std::vector<double> ninej( 2*nJ*nLambda );
+    for( int S= 0; S <= 1; S++ ) {
+        for( int Lambda= Lambda_low; Lambda <= Lambda_high; Lambda++ ) {
+            for( int J= std::max( Jlow, std::abs( Lambda-S ) ); J <= std::min( Jhigh, Lambda+S ); J++ ) {
+                ninej[ (S*nLambda+Lambda-Lambda_low)*nJ+J-Jlow ] = std::sqrt( (two_j1+1.)*(two_j2+1.)*(2.*S+1.)*(2.*Lambda+1.) )
+                    * gsl_sf_coupling_9j( 2*l1, 1, two_j1, 2*l2, 1, two_j2, 2*Lambda, 2*S, 2*J );
+            }
+        }
+    }
+
+    std::vector<double> R( energy.size, 0. );
+    std::vector<double> brackets( nLambda );
+    for( size_t i= 0; i < energy.states.size(); i++ ) {
+        const ProjectedLinks::State& st = energy.states[i];
+        const int low = std::max( Lambda_low, std::abs( st.l-st.L ) ), high = std::min( Lambda_high, st.l+st.L );
+        if( i == 0 || st.n != energy.states[i-1].n || st.l != energy.states[i-1].l || st.N != energy.states[i-1].N ) { // independent of S, j
+            for( int Lambda= low; Lambda <= high; Lambda++ ) {
+                brackets[Lambda-Lambda_low] = mosh.getCoefficient( st.n, st.l, st.N, st.L, Lambda );
+            }
+        }
+        const int Jmin = std::abs( st.j-st.L );
+        for( int J= std::max( Jmin, Jlow ); J <= std::min( st.j+st.L, Jhigh ); J++ ) {
+            double sum= 0.;
+            for( int Lambda= std::max( low, std::abs( J-st.S ) ); Lambda <= std::min( high, J+st.S ); Lambda++ ) {
+                const double sixj = std::sqrt( (2.*Lambda+1.)*(2.*st.j+1.) )*gsl_sf_coupling_6j( 2*st.j, 2*st.L, 2*J, 2*Lambda, 2*st.S, 2*st.l );
+                sum+= ((st.j+Lambda+st.S+st.L) & 1? -1. : 1.)*sixj*ninej[ (st.S*nLambda+Lambda-Lambda_low)*nJ+J-Jlow ]*brackets[Lambda-Lambda_low];
+            }
+            R[ energy.offset[i]+J-Jmin ] = std::sqrt( 2. )*sum; // 1/sqrt(2) of the antisymmetrisation times 1-(-1)^(l+S+T) = 2
+        }
+    }
+    return R;
+}
+
+} // namespace
+
+ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::string& mosh_path )
+{
+    std::map< int, std::vector<const ShellPair*> > by_energy; // the pair states have the oscillator energy of the two nucleons
+    for( const ShellPair& p : pairs ) {
+        const Shell& s1 = Shell::shells[p.i1];
+        const Shell& s2 = Shell::shells[p.i2];
+        by_energy[ 2*s1.getN()+s1.getL()+2*s2.getN()+s2.getL() ].push_back( &p );
+    }
+    const double iso_pp = isospin_factor( 1, 1, 1 ), iso_nn = isospin_factor( -1, -1, 1 );
+    const double iso_np[2] = { isospin_factor( -1, 1, 0 ), isospin_factor( -1, 1, 1 ) };
+
+    for( const auto& entry : by_energy ) {
+        const std::vector<const ShellPair*>& shells = entry.second;
+        const EnergyShell energy( entry.first );
+        const int first = state_list.size();
+        state_list.insert( state_list.end(), energy.states.begin(), energy.states.end() );
+
+        std::vector< std::vector<double> > R( shells.size() );
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t k= 0; k < shells.size(); k++ ) {
+            R[k] = overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
+        }
+
+        std::vector< std::vector<Link> > rows( energy.states.size() ); // per first state, to keep the order independent of the threads
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t a= 0; a < energy.states.size(); a++ ) {
+            const State& sa = energy.states[a];
+            const int Ja = std::abs( sa.j-sa.L );
+            for( size_t b= a; b < energy.states.size(); b++ ) {
+                const State& sb = energy.states[b];
+                const int Jb = std::abs( sb.j-sb.L );
+                const int Jmin = std::max( Ja, Jb ), Jmax = std::min( sa.j+sa.L, sb.j+sb.L );
+                if( sa.S != sb.S || Jmin > Jmax ) {
+                    continue; // no contribution to a scalar operator summed over spin
+                }
+                Link link = { first+(int)a, first+(int)b, Jmin, std::vector<IsoMatrixElement>( Jmax-Jmin+1 ) };
+                const bool like = sa.T == 1 && sb.T == 1;
+                const double np_p = 0.5*iso_np[sa.T]*iso_np[sb.T]; // isospin projection of the np pairs: 1/2, and a sign for the neutron if T differs
+                const double np_n = sa.T == sb.T? np_p : -np_p;
+                double largest= 0.;
+                for( int J= Jmin; J <= Jmax; J++ ) {
+                    double pp= 0., nn= 0., np= 0.;
+                    for( size_t k= 0; k < shells.size(); k++ ) {
+                        const double product = R[k][ energy.offset[a]+J-Ja ]*R[k][ energy.offset[b]+J-Jb ];
+                        pp+= shells[k]->pp*product;
+                        nn+= shells[k]->nn*product;
+                        np+= shells[k]->np*product;
+                    }
+                    const double degeneracy = 2.*J+1.;
+                    link.s[J-Jmin] = IsoMatrixElement( like? degeneracy*iso_pp*iso_pp*pp : 0., like? degeneracy*iso_nn*iso_nn*nn : 0., degeneracy*np_p*np, degeneracy*np_n*np );
+                    largest = std::max( largest, degeneracy*std::max( std::fabs( np ), std::max( std::fabs( pp ), std::fabs( nn ) ) ) );
+                }
+                if( largest > 1e-14 ) { // many strengths cancel, e.g. for a != b in closed shells
+                    rows[a].push_back( std::move( link ) );
+                }
+            }
+        }
+        for( std::vector<Link>& row : rows ) {
+            std::move( row.begin(), row.end(), std::back_inserter( link_list ) );
+        }
+    }
 }
 
 ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )

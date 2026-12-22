@@ -4,9 +4,8 @@
 //  - all columns of results/norms.dat (standard correlations, hard=1) and results/norms_VMC.dat
 //    (VMC central correlation, hard=0) are reproduced for A <= 18,
 //  - the hard-core results agree with the table in J. Phys. G 42 (2015) 055104 / Vanhalst's thesis.
-//  - `test_norms heavy` repeats the table check for the rows with 19 <= A <= 90 (sd/pf shells, partially filled shells
-//    such as 27Al, 63Cu, 84Kr), ~10 s with 8 threads. The tracked table goes up to 208Pb (6 min for 208Pb, 28 s for 124Xe;
-//    both were reproduced by hand, not part of the suite).
+//  - `test_norms heavy` repeats the table check for the rows with A >= 19 (sd/pf shells, partially filled shells
+//    such as 27Al, 63Cu, 84Kr, up to 208Pb), < 1 s.
 // Same setup as main/normob_iso.cpp (HO parameter hbar*omega = 45 A^-1/3 - 25 A^-2/3).
 #include "check.h"
 #include "nucleus_iso.h"
@@ -81,14 +80,14 @@ static Table read_table(const std::string& file) {
 }
 
 int main(int argc, char** argv) {
-    // `test_norms heavy`: the table rows with 19 <= A <= 90 (about 10 s); default: the light nuclei and the A <= 3 special cases
+    // `test_norms heavy`: the table rows with A >= 19, up to 208Pb; default: the light nuclei and the A <= 3 special cases
     const bool heavy = argc > 1 && std::string(argv[1]) == "heavy";
     std::vector<std::pair<int, int> > nuclei;
     const Table standard = read_table(std::string(RESULTS_DIR) + "/norms.dat");
     const Table vmc = read_table(std::string(RESULTS_DIR) + "/norms_VMC.dat");
     if (heavy) {
-        for (const auto& row : standard) if (row.first.first >= 19 && row.first.first <= 90) nuclei.push_back(row.first);
-        CHECK(nuclei.size() >= 6);
+        for (const auto& row : standard) if (row.first.first >= 19) nuclei.push_back(row.first);
+        CHECK(nuclei.size() >= 12);
     } else {
         const int light[][2] = {{2, 1}, {4, 2}, {9, 4}, {12, 6}, {16, 8}, {18, 8}};
         for (auto& nz : light) nuclei.push_back(std::make_pair(nz[0], nz[1]));
@@ -112,9 +111,8 @@ int main(int argc, char** argv) {
         std::cout << "[test] A=" << A << " Z=" << Z << std::endl;
         Norm h = compute(A, Z, true), v = compute(A, Z, false);
 
-        // mean field: weighted pair counts, total 1 (precision limited by the 7-digit Moshinsky files, whose
-        // rounding errors accumulate with the number of terms: ~4e-5 for A = 84)
-        const double mftol = heavy ? 1e-4 : 1e-6;
+        // mean field: weighted pair counts, total 1 (exact, no small coefficients are dropped)
+        const double mftol = 1e-12;
         for (const Norm* r : {&h, &v}) {
             const IsoMatrixElement mfw = r->mf * r->prenorm;
             const double d = double(A) * (A - 1);
