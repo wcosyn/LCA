@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #121 (#122 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #122 (#123 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -152,6 +152,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #120 | to-do list brought up to date after the removal of the legacy code; two-body distributions as an item of their own |
 | #121 | shape of `density_rel` and `density_td` checked against an independent calculation for closed LS shells (4He, 16O; `test_tbmd_shape`), sqrt(2) comment in `density_td` settled; documented that the correlation-function fits are functions of abs(r1 - r2)/sqrt(2); no results change |
 | #122 | refit of the oscillator parameters (`fitcode` rewritten: any of the six sets on the command line, a minute per LCA set, errors and residuals printed, test); 108Ag charge radius corrected (4.5638 fm, digits were interchanged), N/Z no longer truncated to an integer; new fitted sets in `rms_calc` (hbar omega +0.1 to +0.5%, radii <= 0.009 fm), old ones in README section 8; the default a = 45, b = 25 and all other results unchanged |
+| #123 | manual section on the two-body momentum distributions of closed-shell nuclei: closed form of the mean field (4He, 16O, 40Ca), two-body part as a finite sum of Kummer functions, three-body part of 4He as one integral; `manual/checks/twobody_checks.py`; `test_tbmd_shape` also compares the closed forms, new case Ca40 |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -1,6 +1,6 @@
 // Test: shape of the two-body momentum distributions n2(k) (density_rel) and n2(k, P) (density_td) against an independent calculation.
 //
-//   test_tbmd_shape He4 | O16
+//   test_tbmd_shape He4 | O16 | Ca40   (Ca40: mean field only, closed form)
 //
 // For nuclei with closed LS shells the distributions can be written down without coupled pair states, Moshinsky brackets or 3j symbols:
 //  - x = (r1 - r2)/sqrt(2), X = (r1 + r2)/sqrt(2) are oscillator coordinates with the same nu as r1, r2. The spatial states of an ordered pair,
@@ -160,6 +160,18 @@ static double total(int A, double p, double Q, bool corr, Switches on) {
     return sum;
 }
 
+/// Closed form of the mean field in the oscillator momenta p, Q (manual, section "Two-body momentum distributions of closed-shell nuclei")
+static double closed_form(int A, double p, double Q) {
+    const double y = p * p / nu, Y = Q * Q / nu, s = 0.5 * (y + Y), d = y * Y;
+    double f = 6.;
+    if (A == 16) f = 6. + 20. * y + 12. * Y + 6. * y * y + 6. * Y * Y + 28. / 3. * d;
+    if (A == 40) {
+        const double exchange = 2.5 - 2. * y + 0.5 * (Y - y) * (Y - y);
+        f = 8. * (6.25 + 10. * s * s + 10. / 3. * d + 4. * s * s * s * s - 8. / 3. * s * s * d + 0.8 * d * d) - 2. * exchange * exchange;
+    }
+    return 16. / (M_PI * nu * nu * nu) * std::exp(-y - Y) * f;
+}
+
 /// Largest deviation of a column, relative to the value and to the maximum of the column
 class Deviation {
 public:
@@ -203,8 +215,8 @@ static std::vector<std::vector<double>> read(const std::string& dir, const std::
 
 int main(int argc, char** argv) {
     const std::string which = argc == 2 ? argv[1] : "";
-    if (which != "He4" && which != "O16") { std::cerr << "usage: test_tbmd_shape He4|O16" << std::endl; return 2; }
-    const int A = which == "He4" ? 4 : 16;
+    if (which != "He4" && which != "O16" && which != "Ca40") { std::cerr << "usage: test_tbmd_shape He4|O16|Ca40" << std::endl; return 2; }
+    const int A = which == "He4" ? 4 : which == "O16" ? 16 : 40;
     nu = 938. * (45. * std::pow(A, -1. / 3.) - 25. * std::pow(A, -2. / 3.)) / 197.327 / 197.327;
     provenance::init(argc, argv);
     driver::setup_wavefunctions(A);
@@ -213,7 +225,16 @@ int main(int argc, char** argv) {
     Nucleusall nucleus(DATA_MOSH_DIR, dir, A, A / 2);
     const Switches full = {true, true, true};
     // p = sqrt(2) k, Q = P / sqrt(2): the volume elements p^2 dp Q^2 dQ = k^2 dk P^2 dP are the same, n2(k) alone has the factor sqrt(8)
-    if (A == 4) {
+    if (A == 40) {
+        density_td td(&nucleus, true, true, true, 1.);
+        Deviation td_mf("n2(k,P) mean field, closed form");
+        for (double p : {0., 0.35, 0.7, 1.2, 1.9})
+            for (double Q : {0., 0.3, 0.6, 1.1, 1.6}) {
+                density_td::dens_td_params params = {p, Q};
+                td_mf.add(p, td.sum_me(&params), closed_form(A, p, Q));
+            }
+        td_mf.check(1e-6, 1e-6);
+    } else if (A == 4) {
         double mf, b2, b3;
         density_rel(&nucleus, true, true, true, 1., 10).write(dir.c_str(), "He4", -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
         const Switches c = {true, false, false}, t = {false, true, false}, s = {false, false, true}, cs = {true, false, true};
@@ -246,7 +267,7 @@ int main(int argc, char** argv) {
     } else {
         density_rel rel(&nucleus, true, true, true, 1., 10);
         density_td td(&nucleus, true, true, true, 1.);
-        Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
+        Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body"), td_closed("n2(k,P) mean field, closed form");
         for (int S = 0; S < 2; S++)
             for (int T = 0; T < 2; T++) {
                 const std::string st = " S=" + std::to_string(S) + " T=" + std::to_string(T);
@@ -262,11 +283,14 @@ int main(int argc, char** argv) {
         for (double p : {0.35, 0.7, 1.2, 2.8, 4.})
             for (double Q : {0., 0.3, 0.6, 1.1}) {
                 density_td::dens_td_params params = {p, Q};
-                td_mf.add(p, td.sum_me(&params), total(A, p, Q, false, full));
+                const double mf = td.sum_me(&params);
+                td_mf.add(p, mf, total(A, p, Q, false, full));
+                td_closed.add(p, mf, closed_form(A, p, Q));
                 td_2b.add(p, td.sum_me_corr(&params), total(A, p, Q, true, full));
             }
         td_mf.check(1e-8, 1e-8);
         td_2b.check(1e-8, 1e-8);
+        td_closed.check(1e-8, 1e-8);
     }
     std::filesystem::remove_all(dir);
     return test_report();
