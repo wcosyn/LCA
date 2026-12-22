@@ -65,7 +65,7 @@ void density_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int lB,
             key_vector->resize(LA+LB+2*NA+2*NB+1, 0);
         }
     }
-    //Calculation prefactor integral, see Eq. 63 LCA manual, second line
+    //Calculation prefactor integral, see Eq. (eq:cm_mom_integral) of the manual, second line
     double honorm = ho_norm(NA,LA)*ho_norm(NB,LB); //normalisation factors of the HO wf, dimensionless!
     double pownu = sqrt(pow(nu,LA+LB+3)); // [fm^{(LA+LB+3)}]
     double phase = ((NA+NB) & 0b01)? -1 : 1; // = (-1)^{NA+NB}, -1 if NA+NB is odd, 1 if even

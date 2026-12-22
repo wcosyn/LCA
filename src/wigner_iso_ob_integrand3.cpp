@@ -39,21 +39,21 @@ wigner_iso_ob_integrand3::~wigner_iso_ob_integrand3()
 
 void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, 
                                     int nB, int lB, int NB, int LB, 
-                                    int l, int la, int k, int q, const IsoMatrixElement& val )
+                                    int lb, int la, int k, int q, const IsoMatrixElement& val )
 {
     // The different integrals are saved in a map with a packed integer key
     // The key is independent of NA LA NB and LB.
     // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
     // are expanded in powers of P.
-    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 && q < 64 );
+    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && lb < 64 && k < 64 && q < 64 );
     assert( LA+2*NA < 64 && LB+2*NB < 64 );
-    const Key key = (((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k)*64+q);
+    const Key key = (((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+lb)*64+k)*64+q);
 
     if( merged.load( std::memory_order_relaxed ) ) {
         merged= false; // (written only when it changes: a store on every call would bounce the cache line between the threads)
     }
 
-    //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
+    //Calculation prefactor integral, see Eq. (eq:cm_mom_integral) of the manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
     const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
     const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
@@ -137,7 +137,7 @@ void wigner_iso_ob_integrand3::merge()
     std::vector<uint32_t> left_of( list.size() ), right_of( list.size() );
     std::vector<size_t> count;
     for( size_t e= 0; e < list.size(); e++ ) {
-        int field[10]; // nA, lA, la, nB, lB, l, k, q, power A side, power B side
+        int field[10]; // nA, lA, la, nB, lB, lb, k, q, power A side, power B side
         Key rest = list[e].key;
         for( int f= 9; f >= 0; f-- ) {
             field[f]= rest%64;

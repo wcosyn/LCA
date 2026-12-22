@@ -14,11 +14,11 @@
 
 /**
  * \brief Containts the result of  \f$ \chi(P) = \int dr r^{i+2} j_l(\frac{rP}{\sqrt{\nu}}) 
- *  j_k(\frac{r q\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$.  Eq. 55 LCA Manual.
+ *  j_k(\frac{r p\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$.  Eq. (eq:chi) of the manual.
  *
  * where \f$P\f$ is cm momentum [fm^-1].
- *\f$ f\f$ is the correlation function and \f$q\f$ is a fixed parameter (e.g. the ONMD momentum in [fm^-1] ).
- * So a different density_ob_integrand_cf object is needed for every \f$q\f$.
+ *\f$ f\f$ is the correlation function and \f$p\f$ is a fixed parameter (e.g. the ONMD momentum in [fm^-1] ).
+ * So a different density_ob_integrand_cf object is needed for every \f$p\f$.
  * Used by different operators.
  * See thesis appendix D3 - one nucleon momentum distribution for more
  * information about the integral
@@ -30,18 +30,18 @@ public:
      * \brief Constructor
      *
      * @param A mass number
-     * @param q [fm^-1] ONMD momentum
+     * @param p [fm^-1] ONMD momentum
      * @param f correlation function
      * @param pstep [fm^-1] stepsize for parameter P, used for interpolation grid
      * @param nu [fm^-2] Nucleus HO parameter
      */
-    density_ob_integrand_cf( int A, double q, double (*f)(double), double nu, double pstep = 0.10 );
+    density_ob_integrand_cf( int A, double p, double (*f)(double), double nu, double pstep = 0.10 );
     ~density_ob_integrand_cf();
     /**
      * @brief calculated chi(P) for certain parameter values at calculated grid points used for interpolation.
      * 
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
+     * @param k index spherical Bessel function with the one-body momentum p
+     * @param l index spherical Bessel function with com momentum (la or lb)
      * @param nA radial wave function HO quantum number n
      * @param lA radial wave function HO quantum number l
      * @param intp index of com momentum value (index*0.1 fm^-1)
@@ -56,8 +56,8 @@ public:
     /**
      * @brief calculated chi(P) for certain parameter values. Does linear interpolation of values calculated at fixed steps of \f$ P \f$.
      * 
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
+     * @param k index spherical Bessel function with the one-body momentum p
+     * @param l index spherical Bessel function with com momentum (la or lb)
      * @param nA radial wave function HO quantum number n
      * @param lA radial wave function HO quantum number l
      * @param P [fm^-1] com momentum value
@@ -73,8 +73,8 @@ public:
      * longer if a rule with a larger pmax is set later.
      *
      * get_value(P) interpolates linearly between these, so an integral over P can be done exactly per grid cell.
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
+     * @param k index spherical Bessel function with the one-body momentum p
+     * @param l index spherical Bessel function with com momentum (la or lb)
      * @param nA radial wave function HO quantum number n
      * @param lA radial wave function HO quantum number l
      * @return [fm^{3/2}] the chi integral on the P grid (reference valid for the lifetime of this object)
@@ -106,8 +106,8 @@ public:
     /**
      * @brief Reference version of calculate(): adaptive GSL qag (the former implementation), slow.
      *
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
+     * @param k index spherical Bessel function with the one-body momentum p
+     * @param l index spherical Bessel function with com momentum (la or lb)
      * @param i power of r^i in the integral
      * @param intp index of com momentum value (index*pstep fm^-1)
      * @return [] dimensionless integral, same quantity as calculate()
@@ -117,8 +117,8 @@ public:
      * @brief Fixed-rule version (integration::cf_fixed), used by get_value(): several powers at once.
      *
      * The table of j_l(r P/sqrt(nu)) is computed once and shared by all powers.
-     * @param k index spherical Bessel function with q momentum
-     * @param l index spherical Bessel function with com momentum
+     * @param k index spherical Bessel function with the one-body momentum p
+     * @param l index spherical Bessel function with com momentum (la or lb)
      * @param powers powers i of r^i in the integral
      * @param intp index of com momentum value (index*pstep fm^-1)
      * @return [] dimensionless integrals, one per power
@@ -132,8 +132,8 @@ private:
     int A;
     /// [fm^-1] stepsize for parameter P
     double pstep;
-    /// [fm^-1] fixed parameter q e.g. the ONMD momentum
-    double q;
+    /// [fm^-1] fixed parameter p, e.g. the ONMD momentum
+    double p;
     /// [fm^-1] maximum value for parameter P
     double pmax;
     /// grid size needed to accomodate value of pmax
@@ -180,13 +180,13 @@ private:
     /// cached grid tables of get_grid(), key (k, l, nA, lA) packed
     lca::FlatKeyMap<size_t> grid_index; ///< key (k, l, nA, lA) packed -> index into grid_store
     std::deque< std::vector<double> > grid_store; ///< the tables (a deque: references stay valid when more are added)
-    /// per k and power i: w_n r_n^(i+2) f exp(-r_n^2/2) j_k(q r_n ...) (the base times r_n^i)
+    /// per k and power i: w_n r_n^(i+2) f exp(-r_n^2/2) j_k(p r_n ...) (the base times r_n^i)
     std::map< int, std::vector< std::vector<double> > > base_pow;
     /// per order k and power: number of leading nodes that matter in calculate_powers (the tail of base_pow is below integration::cf_tail_cut of its maximum)
     std::map< int, std::vector<size_t> > base_cut;
 
     /**
-     * @brief The integrand \f$ r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r q\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$
+     * @brief The integrand \f$ r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r p\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}} \f$
      * 
      * @param r [] distance, dimensionless!!!!
      * @param params pointer to a struct of the form density_ob_integrand::params_doic that has all the parameters needed to compute the integral
@@ -203,7 +203,7 @@ private:
         uint i;/**< This is the power in \f$ r^i \f$ in the integral */
         double sqrtnu;/**< [fm^-1] sqrt of HO-potential parameter */
         double P; /**< [fm] Center of mass momentum */
-        double q; /**< [fm] One-body momentum */
+        double p; /**< [fm] One-body momentum */
         double(*f)(double); /**< [] Correlation function */
     };
 };

@@ -15,9 +15,9 @@ IsoMatrixElement strength(int n) {
 }
 /// add entry number n (many entries share a key, different NA, LA, ... change the power range)
 void add_entry(wigner_iso_ob_integrand3& it, int n) {
-    const int nA = n % 2, lA = n % 3, la = n % 3, nB = (n / 2) % 2, lB = (n / 3) % 3, l = (n / 4) % 3, k = n % 3, q = n % 2;
+    const int nA = n % 2, lA = n % 3, la = n % 3, nB = (n / 2) % 2, lB = (n / 3) % 3, lb = (n / 4) % 3, k = n % 3, q = n % 2;
     const int NA = n % 2, LA = n % 3, NB = (n / 5) % 2, LB = (n / 7) % 3;
-    it.add(nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, strength(n));
+    it.add(nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, strength(n));
 }
 }
 

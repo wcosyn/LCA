@@ -172,16 +172,16 @@ protected:
     /**
      * @brief Central correlation operator matrix element, relative angular-spin-isospin part
      * 
-     * @param la relative OAM initial state
+     * @param lp relative OAM initial state
      * @param l relative OAM final state
-     * @param[out] result value of the relative angular-spin-isospin part of the matrix element, basically 1 if la==l, 0 otherwise
+     * @param[out] result value of the relative angular-spin-isospin part of the matrix element, basically 1 if lp==l, 0 otherwise
      * @return int returns 0 if matrix element is zero, 1 otherwise
      */
-    int get_central_me( int la, int l, double& result );
+    int get_central_me( int lp, int l, double& result );
     /**
      * @brief tensor correlation operator matrix element, relative angular-spin-isospin part
      * 
-     * @param la relative OAM initial state
+     * @param lp relative OAM initial state
      * @param l relative OAM final state
      * @param S total spin (diagonal), has to equal 1
      * @param J total angular momentum (l+S) [diagonal]
@@ -190,18 +190,18 @@ protected:
      *  see Table D.1 PhD Vanhalst for spin-rel angular part, isospin part is 4*T-3
      * @return int returns 0 if matrix element is zero, 1 otherwise
      */
-    int get_tensor_me( int la, int l, int S, int J, int T, double& result );
+    int get_tensor_me( int lp, int l, int S, int J, int T, double& result );
     /**
      * @brief Central correlation operator matrix element, relative angular-spin-isospin part
      * 
-     * @param la relative OAM initial state
+     * @param lp relative OAM initial state
      * @param l relative OAM final state
      * @param S total spin (diagonal), not used here
      * @param T total isospin (diagonal), not used here
      * @param[out] result value of the relative-angular+spin+isospin part of the matrix element, (4T-3)*(4S-3)
      * @return int returns 0 if matrix element is zero, 1 otherwise
      */
-    int get_spinisospin_me( int la, int l, int S, int T, double& result );
+    int get_spinisospin_me( int lp, int l, int S, int T, double& result );
 
 private:
     /// <pc1|O|pc2>: the mean-field matrix element, or (corr) the sum of the three correlated ones

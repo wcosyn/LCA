@@ -23,8 +23,8 @@ FixedGL cf_fixed = { 12., 0.25, 12 };
 double cf_tail_cut = 1e-13;
 }
 
-density_ob_integrand_cf::density_ob_integrand_cf( int A, double q, double(*f)(double), double nu, double pstep)
-    : A( A ), pstep( pstep ), q(q) , nu(nu), f(f) // in the order of declaration
+density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(double), double nu, double pstep)
+    : A( A ), pstep( pstep ), p(p) , nu(nu), f(f) // in the order of declaration
 {
     //this->f=f;
     pmax= 10;
@@ -67,7 +67,7 @@ double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int int
 {
 
     if( intp >= pmax/pstep ) {
-        cerr << "p > pmax " << intp << " " << pmax/pstep << endl;
+        cerr << "P > pmax " << intp << " " << pmax/pstep << endl;
         return 0;
     }
 
@@ -175,20 +175,20 @@ const std::vector<double>& density_ob_integrand_cf::get_grid( int k, int l, int 
  * k and l are the order of the bessel functions
  * nA, lA, qn of the rel wave function
  */
-double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, double p)
+double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, double P)
 {
 //  cout << nA << lA << l << k << endl;
 
 
-    int intp= (int)(floor(p/pstep)); //index in grid
+    int intp= (int)(floor(P/pstep)); //index in grid
     //interpolate first order.
     double y0, y1;
     y0= get_value( k, l, nA, lA, intp );
     y1= get_value( k, l, nA, lA, intp+1 );
     double dy= y1-y0;
-    double dp= p- intp*pstep;
+    double dP= P- intp*pstep;
 
-    double res= y0+ dy*dp/pstep;
+    double res= y0+ dy*dP/pstep;
     return res;
 
 }
@@ -198,7 +198,7 @@ namespace {
  * @brief Per-thread cache of spherical Bessel tables on the quadrature nodes.
  *
  * j_l(r_n x) depends only on the order, the argument scale x and the nodes, not on the correlation function, so the
- * objects of one nucleus (and of all q values) share the tables. The cache is dropped when the nodes or the scale change.
+ * objects of one nucleus (and of all p values) share the tables. The cache is dropped when the nodes or the scale change.
  */
 struct BesselTables {
     std::vector<double> nodes_sig;                 ///< nodes the tables belong to (compared by size and first/last values)
@@ -248,7 +248,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     const size_t n = nodes.size();
     const double sqrtnu = sqrt( nu );
 
-    // per order k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n q sqrt2/sqrt(nu)) r_n^i for every power i (grown on demand)
+    // per order k: w_n r_n^2 f(r_n/sqrt(nu)) exp(-r_n^2/2) j_k(r_n p sqrt2/sqrt(nu)) r_n^i for every power i (grown on demand)
     std::vector< std::vector<double> >& bp = base_pow[k];
     std::vector<size_t>& cut = base_cut[k];
     uint maxpow = 0;
@@ -257,7 +257,7 @@ std::vector<double> density_ob_integrand_cf::calculate_powers( int k, int l, con
     }
     if( bp.size() <= maxpow ) {
         if( bp.empty() ) {
-            const std::vector<double>& jk = bessel_tables.get( nodes, k, q*M_SQRT2/sqrtnu );
+            const std::vector<double>& jk = bessel_tables.get( nodes, k, p*M_SQRT2/sqrtnu );
             std::vector<double> b( n );
             for( size_t j= 0; j < n; j++ ) {
                 const double r = nodes[j];
@@ -293,9 +293,9 @@ double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, int in
         w= gsl_integration_workspace_alloc( integration::cf_hankel.limit );
     }
     double result;
-    double p= pstep* intp;
+    double P= pstep* intp;
     gsl_function F ;
-    struct params_doic params = { k, l, i, sqrt(nu), p, q, f };
+    struct params_doic params = { k, l, i, sqrt(nu), P, p, f };
     F.function = &integrand;
     F.params = &params;
 //  double result, abserr;
@@ -310,7 +310,7 @@ double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, int in
         cerr << "[density_ob_integrand_cf::calculate] integration failed with code : " << succes << " = " << gsl_strerror(succes) << endl;
         cerr << "[density_ob_integrand_cf::calculate] result, abserr, relerr = " << std::scientific << std::setprecision(2) << result << ", " << abserr << ", " << abserr/result << std::endl;
         cerr << "[density_ob_integrand_cf::calculate] parameters [rpower, bessel1, bessel2, p, P] : ";
-        cerr << "[ "  << i << ", " << k << ", " << l << ", " << q << ", " << p << "]" << std::endl;
+        cerr << "[ "  << i << ", " << k << ", " << l << ", " << p << ", " << P << "]" << std::endl;
         cerr << std::endl;
     }
     return result; //dimensionless
@@ -319,12 +319,12 @@ double density_ob_integrand_cf::calculate_adaptive( int k, int l, uint i, int in
 
 double density_ob_integrand_cf::integrand( double r, void* params )
 {
-    struct params_doic* p = (struct params_doic*) params;
+    struct params_doic* par = (struct params_doic*) params;
 
-    const double bessel1b = lca::sph_bessel_jl(p->l,r*p->P/p->sqrtnu); //dimensionless
-    const double bessel2b = lca::sph_bessel_jl(p->k,r*p->q*M_SQRT2/p->sqrtnu); //dimensionless
+    const double bessel1b = lca::sph_bessel_jl(par->l,r*par->P/par->sqrtnu); //dimensionless
+    const double bessel2b = lca::sph_bessel_jl(par->k,r*par->p*M_SQRT2/par->sqrtnu); //dimensionless
 
-    return bessel1b*bessel2b*gsl_pow_uint(r,p->i+2)* p->f(r/p->sqrtnu)* std::exp(-0.5*r*r); //dimensionless!
+    return bessel1b*bessel2b*gsl_pow_uint(r,par->i+2)* par->f(r/par->sqrtnu)* std::exp(-0.5*r*r); //dimensionless!
 
 
     /*
@@ -333,7 +333,7 @@ double density_ob_integrand_cf::integrand( double r, void* params )
         return 0;
     }
     double bessel1b= speedy::speedies.get_bessel( l, r*P/sqrtnu );
-    double bessel2b= speedy::speedies.get_bessel( k, r*q*M_SQRT2/sqrtnu );
+    double bessel2b= speedy::speedies.get_bessel( k, r*p*M_SQRT2/sqrtnu );
 
 
     return  bessel1b* bessel2b* gsl_pow_uint(r, i+2)* (*f)(r/sqrtnu)* exp;*/

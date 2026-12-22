@@ -245,15 +245,15 @@ double norm_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef&
     double norm_ho= ho_norm( n1, l1)* ho_norm( n2, l2 );
 
     double sum= 0;
-    for( int k= j-1; k<= j+1; k++ ) {
-        if( k < 0 ) continue;
+    for( int lp= j-1; lp<= j+1; lp++ ) {
+        if( lp < 0 ) continue;
         double mec1, mec2, met1, met2, mes1, mes2;
-        get_central_me( k, l1, mec1 );
-        get_central_me( k, l2, mec2 );
-        get_tensor_me( k, l1, S, j, TA, met1 );
-        get_tensor_me( k, l2, S, j, TB, met2 );
-        get_spinisospin_me( k, l1, S, TA, mes1 );
-        get_spinisospin_me( k, l2, S, TB, mes2 );
+        get_central_me( lp, l1, mec1 );
+        get_central_me( lp, l2, mec2 );
+        get_tensor_me( lp, l1, S, j, TA, met1 );
+        get_tensor_me( lp, l2, S, j, TB, met2 );
+        get_spinisospin_me( lp, l1, S, TA, mes1 );
+        get_spinisospin_me( lp, l2, S, TB, mes2 );
 
         for( int i= 0; i < n1+1; i++ ) {
             double anli=  laguerre_coeff( n1, l1, i );

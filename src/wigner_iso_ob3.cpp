@@ -182,7 +182,7 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
             {
                 // factor 1/(A-1) because a one-body operator is calculated as 2-body
                 // this was taken care of in operator_virtual_ob::sum_me_coefs but that result isn't used here!!
-                //rest of the factors is the 4\sqrt{2}/\pi in the master formula (Eq. 56 LCA manual) 
+                //rest of the factors is the 4\sqrt{2}/\pi in the master formula (eq:ob_master in the manual) 
                 // + the normalisation supplied with the object (denominator matrix element)            
                 mf= i0.get( r, cf0, cf0 )/norm*(32./M_PI/M_PI/(A-1));  // we take info from the wigner_iso_ob_integrand3 objects
                 mf_unnorm=mf*norm;
@@ -264,8 +264,8 @@ void wigner_iso_ob3::fill_projected( wigner_ob_params& dop )
     wigner_iso_ob_integrand3* const tables[] = { dop.i0, dop.ic, dop.it, dop.is, dop.icc, dop.ict, dop.itt, dop.iss, dop.ics, dop.ist };
     typedef lca::ProjectedLinks::State State;
     lca::project_strengths( nucleus->projected_links(), qmax, true, { bcentral, tensor, spinisospin }, { dop.nA, dop.lA, dop.nB, dop.lB },
-        [&]( lca::Term term, const State& a, const State& b, int l, int la, int k, int q, const IsoMatrixElement& val ) {
-            tables[(int)term]->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, l, la, k, q, val );
+        [&]( lca::Term term, const State& a, const State& b, int lb, int la, int k, int q, const IsoMatrixElement& val ) {
+            tables[(int)term]->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, lb, la, k, q, val );
         } );
 }
 
@@ -325,68 +325,68 @@ double wigner_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, v
      * (l_{\alpha_1} + l_{\alpha_2})%2 = (l + L)%2 = (l' + L')%2 => l-l'+L-L' is even
      * if S==S' and T==T' => l-l' is even => L-L' is even
      */
-    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+    std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
 
     for( int q= 0; q <= qmax; q++ ) {
-        for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la->k in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-                //factor originating from the O(1)+O(2) + i factor (Eq. 56 LCA manual)
-                //see also Sec. 9 "One body operators acting on coupled states" in LCA manual                        
-                double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
+        for( int lb = fabs( LA-q); lb <= LA+q; lb++ ) { //lb: k' in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la: k in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+                //factor originating from the O(1)+O(2) + i factor (eq:ob_master in the manual)
+                //see also the manual, section "One body operators acting on coupled states"
+                double ifactor= preifactor*get_me12_factor(LA-LB+lb-la);
                 if (ifactor==0.)
                     continue;
-                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
-                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                // 3j symbols that do not depend on lpA, lpB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*lb, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
                 if( w0 == 0. )
                     continue;
                 w_q.assign( 2*q+1, 0. );
                 for( int mq= -q; mq<= q; mq++ ) {
-                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, 2*MLA, 2*(-mq-MLA) , 2*mq)
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*lb , 2*q, 2*MLA, 2*(-mq-MLA) , 2*mq)
                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
                 }
-                // SUM DUE TO CORRELATION OPERATORS kA and kB
+                // SUM DUE TO CORRELATION OPERATORS lpA and lpB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
-                int kA= lA;// kA->lp, kB->l'q  in master formula
-                int kB= lB;//lp=l, l'q=l' due to no correlation functions! [first summations on line 1 in master formula]
+                int lpA= lA;// lpA, lpB: l_p, l_q' in the master formula
+                int lpB= lB;//lpA=lA, lpB=lB due to no correlation functions! [first summations on line 1 in master formula]
 
-                //k->l1 in master formula
-                int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
-                    if( (kmin+kB+l) & 1 ) kmin++;
-                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                //k: l1 in the master formula
+                int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
+                    if( (kmin+lpB+lb) & 1 ) kmin++;
+                    const int kmax= (((lpB+lb)^(lpA+la)) & 1) ? -1 : min( lpB+lb, lpA+la );
                     for( int k= kmin; k <= kmax; k+= 2 ) {
 
                     double sum= 0;
                     for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                        int mkA= mjA-MS;
-                        int mkB= mjB-MS;
-                        //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
-                        if( MLA+ mkA != MLB+ mkB ) continue;
-                        //third line master formule (LCA manual Eq. (56))
-                        double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
-                                   * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                   * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                        int mlpA= mjA-MS;
+                        int mlpB= mjB-MS;
+                        //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                        if( MLA+ mlpA != MLB+ mlpB ) continue;
+                        //third line master formula (eq:ob_master in the manual)
+                        double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                   * t3.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                   * t3.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                         if( cg == 0 ) continue;
-                        double threej1= t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                        * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                        double threej1= t3.get( 2*lpB, 2*lb, 2*k,0, 0, 0 )
+                                        * t3.get( 2*lpA, 2*la, 2*k,0, 0, 0 );
                         if ( threej1 == 0 ) {
                             continue;
                         }
-                        const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+                        const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*lpA+1)* (2*lpB+1) )* (2*lb+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                        // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
-                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
-                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                        // restrict m_q so that all projections obey |m| <= j: mlb=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mlpB
+                        const int mqlo= max( max( -q, -lb-MLA ), max( -la-MLB, -k-MLA+mlpB ) );
+                        const int mqhi= min( min( q, lb-MLA ), min( la-MLB, k-MLA+mlpB ) );
                         // the two m-dependent 3j symbols as rows (contiguous in m_q)
-                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
-                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
+                        const double* rowB= t3.row( 2*lpB, 2*lb, 2*k, 2*mlpB );
+                        const double* rowA= t3.row( 2*lpA, 2*la, 2*k, -2*mlpA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
-                            int ml= -mq-MLA;
+                            int mlb= -mq-MLA;
                             int mla= -mq-MLB;
-                            int mk= -ml-mkB;
+                            int mk= -mlb-mlpB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                            * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
-                                            * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
+                                            * ( rowB ? rowB[lb+mlb] : t3.get( 2*lpB, 2*lb , 2*k, 2*mlpB, 2*mlb , 2*mk ) )
+                                            * ( rowA ? rowA[la-mla] : t3.get( 2*lpA, 2*la, 2*k,-2*mlpA,-2*mla,-2*mk ) );
                             if ( threej2 == 0 ) {
                                 continue;
                             }
@@ -397,11 +397,11 @@ double wigner_iso_ob3::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, v
                         continue;
                     }
                     {
-                        integrand->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(sum*ifactor) );
+                        integrand->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(sum*ifactor) );
                     }
                 } //k
             } //la
-        } //l
+        } //lb
     }//q
     return 0;
 }
@@ -453,77 +453,77 @@ double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPairc
 
     IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
 
-    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+    std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
 
     for( int q= 0; q <= qmax; q++ ) {
 
-        for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la->k in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-                //factor originating from the O(1)+O(2) + i factor (Eq. 56 LCA manual)
-                //see also Sec. 9 "One body operators acting on coupled states" in LCA manual
-                double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
+        for( int lb = fabs( LA-q); lb <= LA+q; lb++ ) { //lb: k' in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la: k in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+                //factor originating from the O(1)+O(2) + i factor (eq:ob_master in the manual)
+                //see also the manual, section "One body operators acting on coupled states"
+                double ifactor= preifactor*get_me12_factor(LA-LB+lb-la);
                 if (ifactor==0.)
                     continue;
-                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
-                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                // 3j symbols that do not depend on lpA, lpB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*lb, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
                 if( w0 == 0. )
                     continue;
                 w_q.assign( 2*q+1, 0. );
                 for( int mq= -q; mq<= q; mq++ ) {
-                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*lb , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
                 }
-                // SUM DUE TO CORRELATION OPERATORS kA and kB
+                // SUM DUE TO CORRELATION OPERATORS lpA and lpB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
-                // kA->lp, kB->l'q  in master formula
-                //lp=l due to no correlation functions acting on the bra! [first summations on line 1 in master formula]
-                for( int kB= jB-1; kB <= jB+1; kB++ ) {
-                    if( kB < 0 ) continue;
-                    int kA= lA;
+                // lpA, lpB: l_p, l_q' in the master formula
+                //lpA=lA due to no correlation functions acting on the bra! [first summations on line 1 in master formula]
+                for( int lpB= jB-1; lpB <= jB+1; lpB++ ) {
+                    if( lpB < 0 ) continue;
+                    int lpA= lA;
 
                     double mec1, met1, mes1;
-                    int mec1_check=get_central_me( kB, lB, mec1 );
-                    int met1_check=get_tensor_me( kB, lB, S, jB, TB, met1 );
-                    int mes1_check=get_spinisospin_me( kB, lB, S, TB, mes1 );
+                    int mec1_check=get_central_me( lpB, lB, mec1 );
+                    int met1_check=get_tensor_me( lpB, lB, S, jB, TB, met1 );
+                    int mes1_check=get_spinisospin_me( lpB, lB, S, TB, mes1 );
 
-                    //k->l1 in master formula
-                    int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
-                    if( (kmin+kB+l) & 1 ) kmin++;
-                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                    //k: l1 in the master formula
+                    int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
+                    if( (kmin+lpB+lb) & 1 ) kmin++;
+                    const int kmax= (((lpB+lb)^(lpA+la)) & 1) ? -1 : min( lpB+lb, lpA+la );
                     for( int k= kmin; k <= kmax; k+= 2 ) {
 
                         double sum= 0;
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                            int mkA= mjA-MS;
-                            int mkB= mjB-MS;
-                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
-                            if( MLA+ mkA != MLB+ mkB ) continue;
-                            //third line master formule (LCA manual Eq. (56))
-                            double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
-                                       * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                       * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                            int mlpA= mjA-MS;
+                            int mlpB= mjB-MS;
+                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                            if( MLA+ mlpA != MLB+ mlpB ) continue;
+                            //third line master formula (eq:ob_master in the manual)
+                            double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                       * t3.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                       * t3.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1= t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                            * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                            double threej1= t3.get( 2*lpB, 2*lb, 2*k,0, 0, 0 )
+                                            * t3.get( 2*lpA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
-                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*lpA+1)* (2*lpB+1) )* (2*lb+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                            // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
-                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
-                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                            // restrict m_q so that all projections obey |m| <= j: mlb=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mlpB
+                        const int mqlo= max( max( -q, -lb-MLA ), max( -la-MLB, -k-MLA+mlpB ) );
+                        const int mqhi= min( min( q, lb-MLA ), min( la-MLB, k-MLA+mlpB ) );
                         // the two m-dependent 3j symbols as rows (contiguous in m_q)
-                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
-                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
+                        const double* rowB= t3.row( 2*lpB, 2*lb, 2*k, 2*mlpB );
+                        const double* rowA= t3.row( 2*lpA, 2*la, 2*k, -2*mlpA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
-                            int ml= -mq-MLA;
+                            int mlb= -mq-MLA;
                             int mla= -mq-MLB;
-                            int mk= -ml-mkB;
+                            int mk= -mlb-mlpB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
-                                                * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
+                                                * ( rowB ? rowB[lb+mlb] : t3.get( 2*lpB, 2*lb , 2*k, 2*mlpB, 2*mlb , 2*mk ) )
+                                                * ( rowA ? rowA[la-mla] : t3.get( 2*lpA, 2*la, 2*k,-2*mlpA,-2*mla,-2*mk ) );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
@@ -536,20 +536,20 @@ double wigner_iso_ob3::get_me_corr_right( const IsoPaircoef& pc1, const IsoPairc
 
                         {
                             if( bcentral && mec1_check ) {
-                                integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(mec1*sum*ifactor));
+                                integrand_c->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, q, val*(mec1*sum*ifactor));
                             }
                             if( tensor && met1_check ) {
-                                integrand_t->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(met1*sum*ifactor));
+                                integrand_t->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, q, val*(met1*sum*ifactor));
                             }
                             if( spinisospin && mes1_check ) {
-                                integrand_s->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(mes1*sum*ifactor));
+                                integrand_s->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, q, val*(mes1*sum*ifactor));
                             }
                         }
 
                     }//k
-                }//kB
+                }//lpB
             }//la
-        }//l
+        }//lb
     }//q
 
     return 0;
@@ -605,76 +605,76 @@ double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairco
     IsoMatrixElement val(links.get_pplink(),links.get_nnlink(),0.5*links.get_nplink(), 0.5*links.get_nplink()*(((pc1.getT() == pc2.getT())?1.:-1.)));
 
 
-    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+    std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
 
     for( int q= 0; q <= qmax; q++ ) {
 
-        for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la->k in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-                //factor originating from the O(1)+O(2) + i factor (Eq. 56 LCA manual)
-                //see also Sec. 9 "One body operators acting on coupled states" in LCA manual
-                double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
+        for( int lb = fabs( LA-q); lb <= LA+q; lb++ ) { //lb: k' in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la: k in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+                //factor originating from the O(1)+O(2) + i factor (eq:ob_master in the manual)
+                //see also the manual, section "One body operators acting on coupled states"
+                double ifactor= preifactor*get_me12_factor(LA-LB+lb-la);
                 if (ifactor==0.)
                     continue;
-                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
-                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                // 3j symbols that do not depend on lpA, lpB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*lb, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
                 if( w0 == 0. )
                     continue;
                 w_q.assign( 2*q+1, 0. );
                 for( int mq= -q; mq<= q; mq++ ) {
-                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*lb , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
                 }
-                // SUM DUE TO CORRELATION OPERATORS kA and kB
+                // SUM DUE TO CORRELATION OPERATORS lpA and lpB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTLY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
-                // kA->lp, kB->l'q  in master formula
-                for( int kA= jA-1; kA <= jA+1; kA++ ) {
-                    if( kA < 0 ) continue;
-                    int kB= lB; //l'q=l' due to no correlation functions acting on the ket! [first summations on line 1 in master formula]
+                // lpA, lpB: l_p, l_q' in the master formula
+                for( int lpA= jA-1; lpA <= jA+1; lpA++ ) {
+                    if( lpA < 0 ) continue;
+                    int lpB= lB; //lpB=lB due to no correlation functions acting on the ket! [first summations on line 1 in master formula]
 
                     double mec1, met1, mes1;
-                    int mec1_check=get_central_me( kA, lA, mec1 );
-                    int met1_check=get_tensor_me( kA, lA, S, jA, TA, met1 );
-                    int mes1_check=get_spinisospin_me( kA, lA, S, TA, mes1 );
+                    int mec1_check=get_central_me( lpA, lA, mec1 );
+                    int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
+                    int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
 
-                    //k->l1 in master formula
-                    int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
-                    if( (kmin+kB+l) & 1 ) kmin++;
-                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                    //k: l1 in the master formula
+                    int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
+                    if( (kmin+lpB+lb) & 1 ) kmin++;
+                    const int kmax= (((lpB+lb)^(lpA+la)) & 1) ? -1 : min( lpB+lb, lpA+la );
                     for( int k= kmin; k <= kmax; k+= 2 ) {
 
                         double sum= 0;
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                            int mkA= mjA-MS;
-                            int mkB= mjB-MS;
-                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
-                            if( MLA+ mkA != MLB+ mkB ) continue;
-                            //third line master formule (LCA manual Eq. (56))
-                            double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
-                                       * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                       * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                            int mlpA= mjA-MS;
+                            int mlpB= mjB-MS;
+                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                            if( MLA+ mlpA != MLB+ mlpB ) continue;
+                            //third line master formula (eq:ob_master in the manual)
+                            double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                       * t3.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                       * t3.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                             if( cg == 0 ) continue;
-                            double threej1= t3.get( 2*kB, 2*l , 2*k,0, 0, 0 )
-                                            * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                            double threej1= t3.get( 2*lpB, 2*lb , 2*k,0, 0, 0 )
+                                            * t3.get( 2*lpA, 2*la, 2*k,0, 0, 0 );
                             if ( threej1 == 0 ) {
                                 continue;
                             }
-                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+                            const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*lpA+1)* (2*lpB+1) )* (2*lb+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                            // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
-                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
-                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                            // restrict m_q so that all projections obey |m| <= j: mlb=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mlpB
+                        const int mqlo= max( max( -q, -lb-MLA ), max( -la-MLB, -k-MLA+mlpB ) );
+                        const int mqhi= min( min( q, lb-MLA ), min( la-MLB, k-MLA+mlpB ) );
                         // the two m-dependent 3j symbols as rows (contiguous in m_q)
-                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
-                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
+                        const double* rowB= t3.row( 2*lpB, 2*lb, 2*k, 2*mlpB );
+                        const double* rowA= t3.row( 2*lpA, 2*la, 2*k, -2*mlpA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
-                            int ml= -mq-MLA;
+                            int mlb= -mq-MLA;
                             int mla= -mq-MLB;
-                            int mk= -ml-mkB;
+                            int mk= -mlb-mlpB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
-                                                * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
+                                                * ( rowB ? rowB[lb+mlb] : t3.get( 2*lpB, 2*lb , 2*k, 2*mlpB, 2*mlb , 2*mk ) )
+                                                * ( rowA ? rowA[la-mla] : t3.get( 2*lpA, 2*la, 2*k,-2*mlpA,-2*mla,-2*mk ) );
                                 if ( threej2 == 0 ) {
                                     continue;
                                 }
@@ -687,21 +687,21 @@ double wigner_iso_ob3::get_me_corr_left( const IsoPaircoef& pc1, const IsoPairco
 
                         {
                             if( bcentral && mec1_check ) {
-                                integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*sum*ifactor*factor_right) );
+                                integrand_c->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mec1*sum*ifactor*factor_right) );
                             }
                             if( tensor && met1_check ) {
-                                integrand_t->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(met1*sum*ifactor*factor_right) );
+                                integrand_t->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(met1*sum*ifactor*factor_right) );
                             }
                             if( spinisospin && mes1_check ) {
-                                integrand_s->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mes1*sum*ifactor*factor_right) );
+                                integrand_s->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mes1*sum*ifactor*factor_right) );
                             }
                         }
 
                     }//k
-                }//kA
+                }//lpA
 
             }//la
-        }//l
+        }//lb
     }//q
 
     return 0;
@@ -759,81 +759,81 @@ double wigner_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairco
     int S= pc1.getS();
 
 
-    std::vector<double> w_q; // 3j factors that depend on (q, l, la, mq) only, see below
+    std::vector<double> w_q; // 3j factors that depend on (q, lb, la, mq) only, see below
 
     for( int q= 0; q <= qmax; q++ ) {
 
-        for( int l = fabs( LA-q); l <= LA+q; l++ ) { //l->k' in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la->k in master formula (Eq. 56 LCA manual), restriction from 3j-symbol
-            //factor originating from the O(1)+O(2) + i factor (Eq. 56 LCA manual)
-            //see also Sec. 9 "One body operators acting on coupled states" in LCA manual
-            double ifactor= preifactor*get_me12_factor(LA-LB+l-la);
+        for( int lb = fabs( LA-q); lb <= LA+q; lb++ ) { //lb: k' in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+            for( int la= fabs( LB-q); la <= LB+q; la++ ) { //la: k in the master formula (eq:ob_master in the manual), restriction from 3j-symbol
+            //factor originating from the O(1)+O(2) + i factor (eq:ob_master in the manual)
+            //see also the manual, section "One body operators acting on coupled states"
+            double ifactor= preifactor*get_me12_factor(LA-LB+lb-la);
                 if (ifactor==0.)
                     continue;
-                // 3j symbols that do not depend on kA, kB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
-                const double w0= t3.get( 2*LA, 2*l, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
+                // 3j symbols that do not depend on lpA, lpB, k, MS: w_q[mq+q] (also the m = 0 ones, whose parity usually kills the term)
+                const double w0= t3.get( 2*LA, 2*lb, 2*q, 0, 0, 0) * t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 );
                 if( w0 == 0. )
                     continue;
                 w_q.assign( 2*q+1, 0. );
                 for( int mq= -q; mq<= q; mq++ ) {
-                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*l , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
+                    w_q[mq+q]= w0 * t3.get( 2*LA, 2*lb , 2*q, -2*MLA,-2*(-mq-MLA) ,-2*mq)
                                * t3.get( 2*LB, 2*la, 2*q, 2*MLB, 2*(-mq-MLB), 2*mq );
                 }
-                // SUM DUE TO CORRELATION OPERATORS kA and kB
+                // SUM DUE TO CORRELATION OPERATORS lpA and lpB
                 // NOTE THAT THE INTEGRATION IS IN NO WAY DIRECTILY AFFECTED BY CORRELATION OPERATOR
                 // BUT THE ALLOWED k RANGE CAN CHANGE
-                // kA->lp, kB->l'q  in master formula
+                // lpA, lpB: l_p, l_q' in the master formula
                 //loop ranges because tensor can change the l value (but within 1 of the j value)
-                for( int kA= jA-1; kA <= jA+1; kA++ ) {
-                    if( kA < 0 ) continue;
-                    for( int kB= jB-1; kB <= jB+1; kB++ ) {
-                        if( kB < 0 ) continue;
+                for( int lpA= jA-1; lpA <= jA+1; lpA++ ) {
+                    if( lpA < 0 ) continue;
+                    for( int lpB= jB-1; lpB <= jB+1; lpB++ ) {
+                        if( lpB < 0 ) continue;
 
                         double mec1, mec2, met1, met2, mes1, mes2;
-                        int mec1_check=get_central_me( kA, lA, mec1 );
-                        int mec2_check=get_central_me( kB, lB, mec2 );
-                        int met1_check=get_tensor_me( kA, lA, S, jA, TA, met1 );
-                        int met2_check=get_tensor_me( kB, lB, S, jB, TB, met2 );
-                        int mes1_check=get_spinisospin_me( kA, lA, S, TA, mes1 );
-                        int mes2_check=get_spinisospin_me( kB, lB, S, TB, mes2 );
+                        int mec1_check=get_central_me( lpA, lA, mec1 );
+                        int mec2_check=get_central_me( lpB, lB, mec2 );
+                        int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
+                        int met2_check=get_tensor_me( lpB, lB, S, jB, TB, met2 );
+                        int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
+                        int mes2_check=get_spinisospin_me( lpB, lB, S, TB, mes2 );
 
-                        //k->l1 in master formula
-                        int kmin= max( abs(kB-l), abs(kA-la) ); // (kB l k; 0 0 0) and (kA la k; 0 0 0): k has the parity of kB+l and of kA+la
-                    if( (kmin+kB+l) & 1 ) kmin++;
-                    const int kmax= (((kB+l)^(kA+la)) & 1) ? -1 : min( kB+l, kA+la );
+                        //k: l1 in the master formula
+                        int kmin= max( abs(lpB-lb), abs(lpA-la) ); // (lpB lb k; 0 0 0) and (lpA la k; 0 0 0): k has the parity of lpB+lb and of lpA+la
+                    if( (kmin+lpB+lb) & 1 ) kmin++;
+                    const int kmax= (((lpB+lb)^(lpA+la)) & 1) ? -1 : min( lpB+lb, lpA+la );
                     for( int k= kmin; k <= kmax; k+= 2 ) {
 
                             double sum= 0;
                             for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                                int mkA= mjA-MS;
-                                int mkB= mjB-MS;
-                                //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula LCA manual Eq. (56)) 
-                                if( MLA+ mkA != MLB+ mkB ) continue;
-                                //third line master formule (LCA manual Eq. (56))
-                                double cg= (((mjA+mjB+kA+kB) & 1) ? -1. : 1.)* sqrt_jAjB
-                                           * t3.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                           * t3.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                                int mlpA= mjA-MS;
+                                int mlpB= mjB-MS;
+                                //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                                if( MLA+ mlpA != MLB+ mlpB ) continue;
+                                //third line master formula (eq:ob_master in the manual)
+                                double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
+                                           * t3.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                           * t3.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                                 if( cg == 0 ) continue;
-                                double threej1= t3.get( 2*kB, 2*l, 2*k,0, 0, 0 )
-                                                * t3.get( 2*kA, 2*la, 2*k,0, 0, 0 );
+                                double threej1= t3.get( 2*lpB, 2*lb, 2*k,0, 0, 0 )
+                                                * t3.get( 2*lpA, 2*la, 2*k,0, 0, 0 );
                                 if ( threej1 == 0 ) {
                                     continue;
                                 }
-                                const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
+                                const double sqrts= sqrt( (2*LA+1)* (2*LB+1) * (2*lpA+1)* (2*lpB+1) )* (2*lb+1)* (2*la+1)* (2*q+1)*( 2*k+1); // independent of mq
 
-                                // restrict m_q so that all projections obey |m| <= j: ml=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mkB
-                        const int mqlo= max( max( -q, -l-MLA ), max( -la-MLB, -k-MLA+mkB ) );
-                        const int mqhi= min( min( q, l-MLA ), min( la-MLB, k-MLA+mkB ) );
+                                // restrict m_q so that all projections obey |m| <= j: mlb=-mq-MLA, mla=-mq-MLB, mk=mq+MLA-mlpB
+                        const int mqlo= max( max( -q, -lb-MLA ), max( -la-MLB, -k-MLA+mlpB ) );
+                        const int mqhi= min( min( q, lb-MLA ), min( la-MLB, k-MLA+mlpB ) );
                         // the two m-dependent 3j symbols as rows (contiguous in m_q)
-                        const double* rowB= t3.row( 2*kB, 2*l, 2*k, 2*mkB );
-                        const double* rowA= t3.row( 2*kA, 2*la, 2*k, -2*mkA );
+                        const double* rowB= t3.row( 2*lpB, 2*lb, 2*k, 2*mlpB );
+                        const double* rowA= t3.row( 2*lpA, 2*la, 2*k, -2*mlpA );
                         for( int mq= mqlo; mq<= mqhi; mq++ ) {
-                            int ml= -mq-MLA;
+                            int mlb= -mq-MLA;
                             int mla= -mq-MLB;
-                            int mk= -ml-mkB;
+                            int mk= -mlb-mlpB;
                             double threej2=   w_q[mq+q] //remaining 3j-symbols line 5&6 master formula
-                                                    * ( rowB ? rowB[l+ml] : t3.get( 2*kB, 2*l , 2*k, 2*mkB, 2*ml , 2*mk ) )
-                                                    * ( rowA ? rowA[la-mla] : t3.get( 2*kA, 2*la, 2*k,-2*mkA,-2*mla,-2*mk ) );
+                                                    * ( rowB ? rowB[lb+mlb] : t3.get( 2*lpB, 2*lb , 2*k, 2*mlpB, 2*mlb , 2*mk ) )
+                                                    * ( rowA ? rowA[la-mla] : t3.get( 2*lpA, 2*la, 2*k,-2*mlpA,-2*mla,-2*mk ) );
                                     if ( threej2 == 0 ) {
                                         continue;
                                     }
@@ -846,38 +846,38 @@ double wigner_iso_ob3::get_me_corr_both( const IsoPaircoef& pc1, const IsoPairco
 
                             {
                                 if( bcentral && mec1_check && mec2_check) {
-                                    integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*mec2*sum*ifactor) );
+                                    integrand_cc->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mec1*mec2*sum*ifactor) );
                                 }
                                 if( tensor && met1_check && met2_check) {
-                                    integrand_tt->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(met1*met2*sum*ifactor) );
+                                    integrand_tt->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(met1*met2*sum*ifactor) );
                                 }
                                 if( spinisospin && mes1_check && mes2_check) {
-                                    integrand_ss->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mes1*mes2*sum*ifactor) );
+                                    integrand_ss->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mes1*mes2*sum*ifactor) );
                                 }
                                 if( tensor && bcentral) {
                                     if( mec1_check && met2_check )
-                                        integrand_ct->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*met2*sum*ifactor) );
+                                        integrand_ct->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mec1*met2*sum*ifactor) );
                                     if( met1_check && mec2_check )
-                                        integrand_ct->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k , q, val*(met1*mec2*sum*ifactor) );
+                                        integrand_ct->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k , q, val*(met1*mec2*sum*ifactor) );
                                 }
                                 if( spinisospin && bcentral ) {
                                     if( mec1_check && mes2_check )
-                                        integrand_cs->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mec1*mes2*sum*ifactor) );
+                                        integrand_cs->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mec1*mes2*sum*ifactor) );
                                     if( mes1_check && mec2_check )
-                                        integrand_cs->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(mes1*mec2*sum*ifactor) );
+                                        integrand_cs->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, q, val*(mes1*mec2*sum*ifactor) );
                                 }
                                 if( tensor && spinisospin) {
                                     if( mes1_check && met2_check )
-                                        integrand_st->add( nA, lA, NA, LA, nB, lB, NB, LB, l, la, k, q, val*(mes1*met2*sum*ifactor) );
+                                        integrand_st->add( nA, lA, NA, LA, nB, lB, NB, LB, lb, la, k, q, val*(mes1*met2*sum*ifactor) );
                                     if( met1_check && mes2_check )
-                                        integrand_st->add( nB, lB, NB, LB, nA, lA, NA, LA, la, l, k, q, val*(met1*mes2*sum*ifactor) );
+                                        integrand_st->add( nB, lB, NB, LB, nA, lA, NA, LA, la, lb, k, q, val*(met1*mes2*sum*ifactor) );
                                 }
                             }
                         }//k
-                    }//kB
-                }//kA
+                    }//lpB
+                }//lpA
             }//la
-        }//l
+        }//lb
     }//q
     return 0;
 }

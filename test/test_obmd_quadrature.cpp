@@ -18,7 +18,7 @@ namespace {
 typedef double (*Fn)(double);
 
 /**
- * @brief Largest error of a rule relative to a reference rule or to the qag, scan over (f1, f2, q, index, n, l, la, k).
+ * @brief Largest error of a rule relative to a reference rule or to the qag, scan over (f1, f2, q, index, n, l, la, lb, k).
  * @param rule rule under test
  * @param ref reference rule (used when !adaptive)
  * @param adaptive compare with calculate_adaptive() instead
@@ -40,15 +40,15 @@ double scan(const integration::GridRule& rule, const integration::GridRule& ref,
                     for (size_t ia = 0; ia < sizeof(nl) / sizeof(nl[0]); ia++) {
                         for (size_t ib = 0; ib < sizeof(nl) / sizeof(nl[0]); ib++) {
                             for (int la = 0; la <= 2; la++) {
-                                const int l = (la + ib) % 3, k = (la + ia) % 3;
+                                const int lb = (la + ib) % 3, k = (la + ia) % 3;
                                 integration::obmd_fixed = rule;
-                                const double a = w.calculate(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], l, k, idx, c1, c2);
+                                const double a = w.calculate(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], lb, k, idx, c1, c2);
                                 double b;
                                 if (adaptive) {
-                                    b = w.calculate_adaptive(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], l, k, idx, c1, c2);
+                                    b = w.calculate_adaptive(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], lb, k, idx, c1, c2);
                                 } else {
                                     integration::obmd_fixed = ref;
-                                    b = w.calculate(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], l, k, idx, c1, c2);
+                                    b = w.calculate(nl[ia][0], nl[ia][1], la, nl[ib][0], nl[ib][1], lb, k, idx, c1, c2);
                                 }
                                 maxref = std::max(maxref, std::fabs(b));
                                 maxerr = std::max(maxerr, std::fabs(a - b));
