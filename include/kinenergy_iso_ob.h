@@ -149,7 +149,7 @@ protected:
      * \f$ 2\mathbf{R}\cdot\mathbf{r} \f$ term of rms_iso_ob. The angular algebra is that of rms_iso_ob (each gradient is a rank-1
      * tensor \f$ C^1 \f$ times a radial operator \f$ D_+ = d/dx - l/x \f$ for \f$ l\to l+1 \f$ and \f$ D_- = d/dx + (l+1)/x \f$ for
      * \f$ l\to l-1 \f$ acting on the ket, in the correlated case on \f$ f(x) R_{nl}(x) \f$ with the expansion of the correlation
-     * functions; the correlation operators act at the intermediate angular momentum k = j-1, j, j+1).
+     * functions; the correlation operators act at the intermediate angular momentum lp = j-1, j, j+1).
      * @param pc1 left pair coefficient
      * @param pc2 right pair coefficient (different T)
      * @param corr_bra a correlation operator acts on the bra (<pc1| l^dagger ...)
@@ -158,15 +158,15 @@ protected:
      */
     double cross_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, bool corr_bra, bool corr_ket );
     /**
-     * @brief Angular-spin factor of \f$ C^1_R \cdot C^1_r \f$ between two pair coefficients for intermediate relative angular momenta kA, kB
+     * @brief Angular-spin factor of \f$ C^1_R \cdot C^1_r \f$ between two pair coefficients for intermediate relative angular momenta lpA, lpB
      * (identical to the angular part of the \f$ \mathbf{R}\cdot\mathbf{r} \f$ branch of rms_iso_ob)
      * @param pc1 left pair coefficient (quantum numbers j, m_j, L, M_L, S)
      * @param pc2 right pair coefficient
-     * @param kA relative orbital angular momentum of the bra after the correlation operator
-     * @param kB relative orbital angular momentum of the ket after the correlation operator
+     * @param lpA relative orbital angular momentum of the bra after the correlation operator
+     * @param lpB relative orbital angular momentum of the ket after the correlation operator
      * @return dimensionless angular factor
      */
-    double cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int kA, int kB );
+    double cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int lpA, int lpB );
     /**
      * @brief Radial matrix element \f$ \langle N_A L_A | D | N_B L_B \rangle \f$ of the gradient between cm oscillator states
      * (dimensionless coordinate, \f$ |L_A-L_B|=1 \f$), including the HO normalisation factors

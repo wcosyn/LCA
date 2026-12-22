@@ -73,7 +73,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
         const double diagonal= get_me_part( *pc1, *pc1, params, pc1->get_linkvalue(), corr );
         pp_res+=pc1->get_ppvalue()*diagonal; //first factor is linkstrength for the loop in the diagram
         nn_res+=pc1->get_nnvalue()*diagonal;
-        np_p_res+=0.5*pc1->get_npvalue()*diagonal; //factor 0.5 from isospin projection, see LCA manual 10.3
+        np_p_res+=0.5*pc1->get_npvalue()*diagonal; //factor 0.5 from isospin projection, see the manual, section "Isospin projection part"
         np_n_res+=0.5*pc1->get_npvalue()*diagonal;
 
         for( const auto& link : pc1->getLinksmap() ) {
@@ -82,7 +82,7 @@ IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
             pp_res+=link.second.pplink*me; //first factor is linkstrength to pc2
             nn_res+=link.second.nnlink*me;
             np_p_res+=0.5*link.second.nplink*me;
-            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*link.second.nplink*me; //first two factors from isospin projection rules, see LCA manual 10.3
+            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*link.second.nplink*me; //first two factors from isospin projection rules, see the manual, section "Isospin projection part"
         }
         if( !(i%1000) ) {
             lca::logger::debug() << "[operator_virtual_iso_ob::sum_direct] " << i << " of the " << loop_array.size() << " done" << endl;
@@ -157,25 +157,25 @@ IsoMatrixElement operator_virtual_iso_ob::normalised( const IsoMatrixElement& su
     return result;
 }
 
-int operator_virtual_iso_ob::get_central_me( int la, int l, double& result )
+int operator_virtual_iso_ob::get_central_me( int lp, int l, double& result )
 {
     result= 0;
-    if( la == l ) {
+    if( lp == l ) {
         result= 1;
         return 1;
     } else
         return 0;
 }
 
-int operator_virtual_iso_ob::get_tensor_me( int la, int l, int S, int J, int T, double& result )
+int operator_virtual_iso_ob::get_tensor_me( int lp, int l, int S, int J, int T, double& result )
 {
-    return lca::tensor_me( la, l, S, J, T, result );
+    return lca::tensor_me( lp, l, S, J, T, result );
 }
 
-int operator_virtual_iso_ob::get_spinisospin_me( int la, int l, int S, int T, double& result )
+int operator_virtual_iso_ob::get_spinisospin_me( int lp, int l, int S, int T, double& result )
 {
     result= 0;
-    if( la == l ) {
+    if( lp == l ) {
         int fT= 4*T-3;
         //  if( T == 0 ) fT= -3;
         //  else if( T == 1 ) fT= 1;

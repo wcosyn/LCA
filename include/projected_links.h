@@ -23,15 +23,15 @@ namespace lca {
 double clebsch( int ja, int ma, int jb, int mb, int J, int M );
 
 /**
- * @brief Recoupling coefficient <((k S)j L)J | ((k L)Lambda S)J>, which moves the spin out of the angular sums.
- * @param k relative orbital angular momentum
+ * @brief Recoupling coefficient <((lp S)j L)J | ((lp L)Lambda S)J>, which moves the spin out of the angular sums.
+ * @param lp relative orbital angular momentum (after the correlation operator)
  * @param S total spin
- * @param j coupled from k and S
+ * @param j coupled from lp and S
  * @param L c.m. orbital angular momentum
- * @param Lambda coupled from k and L
+ * @param Lambda coupled from lp and L
  * @param J total angular momentum
  */
-double recoupling( int k, int S, int j, int L, int Lambda, int J );
+double recoupling( int lp, int S, int j, int L, int Lambda, int J );
 
 /**
  * @brief The dependence on the projections of the matrix elements of T^1(rel).T^1(cm), a scalar product of two vectors.
@@ -142,18 +142,18 @@ private:
 };
 
 /**
- * @brief Orbital part of the angular factor of the momentum distribution (Eq. 56 of the manual) for one (kA, LA, kB, LB).
+ * @brief Orbital part of the angular factor of the momentum distribution (eq:ob_master in the manual) for one (lpA, LA, lpB, LB).
  *
- * Holds g_Lambda(l, la, k), summed over the multipole q <= qmax or for every q, for all (l, la, k) allowed by the selection rules. The angular factor
+ * Holds g_Lambda(lb, la, k), summed over the multipole q <= qmax or for every q, for all (lb, la, k) allowed by the selection rules. The angular factor
  * of density_iso_ob3::get_me_corr_both, including the i^a[1+(-1)^a] factor, projected on J is
- * sum_Lambda recoupling(kA,S,jA,LA,Lambda,J) recoupling(kB,S,jB,LB,Lambda,J) g_Lambda(l,la,k).
+ * sum_Lambda recoupling(lpA,S,jA,LA,Lambda,J) recoupling(lpB,S,jB,LB,Lambda,J) g_Lambda(lb,la,k).
  */
 class OrbitalTable
 {
 public:
-    /// The multipoles of one term: l couples with LA to q, la with LB to q
+    /// The multipoles of one term: lb couples with LA to q, la with LB to q
     struct Multipole {
-        int l; ///< multipole of the c.m. momentum in the chi integral of B, couples with LA (k' in the master formula)
+        int lb; ///< multipole of the c.m. momentum in the chi integral of B, couples with LA (k' in the master formula)
         int la; ///< multipole of the c.m. momentum in the chi integral of A, couples with LB (k in the master formula)
         int q; ///< q, or -1 if the term is summed over q
     };
@@ -169,20 +169,20 @@ public:
      * @param LA c.m. orbital angular momentum of the bra
      * @param LB c.m. orbital angular momentum of the ket
      * @param qmax largest q
-     * @param resolve_q false: one entry per (l, la), summed over q (momentum distribution); true: one per (l, la, q) (Wigner distribution)
-     * @return the list, sorted in l, la, q
+     * @param resolve_q false: one entry per (lb, la), summed over q (momentum distribution); true: one per (lb, la, q) (Wigner distribution)
+     * @return the list, sorted in lb, la, q
      */
     static std::vector<Multipole> multipoles( int LA, int LB, int qmax, bool resolve_q );
     /**
      * @brief Computes the table.
-     * @param kA relative orbital angular momentum of the bra after the correlation operator
+     * @param lpA relative orbital angular momentum of the bra after the correlation operator
      * @param LA c.m. orbital angular momentum of the bra
-     * @param kB as kA, for the ket
+     * @param lpB as lpA, for the ket
      * @param LB as LA, for the ket
      * @param qmax largest multipole q
      * @param resolve_q see multipoles()
      */
-    OrbitalTable( int kA, int LA, int kB, int LB, int qmax, bool resolve_q= false );
+    OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool resolve_q= false );
 
     /// @return smallest Lambda
     int lambda_min() const { return Lmin; }
@@ -213,7 +213,7 @@ struct Correlators {
     bool central, tensor, spinisospin;
 };
 
-/// Receives a strength: table, first and second state, l, la, k, q (-1 if summed over q) and the value. Called from several threads at once.
+/// Receives a strength: table, first and second state, lb, la, k, q (-1 if summed over q) and the value. Called from several threads at once.
 typedef std::function<void( Term, const ProjectedLinks::State&, const ProjectedLinks::State&, int, int, int, int, const IsoMatrixElement& )> StrengthSink;
 
 /**

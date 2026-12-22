@@ -136,31 +136,31 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
         }
         //angular part
         double angular=0.;
-        int kA= lA;// kA->lp, kB->l'q  in master formula
-        int kB= lB;//lp=l, l'q=l' due to no correlation functions! [first summations on line 1 in master formula]
+        int lpA= lA;// lpA, lpB: l_p, l_q' in the master formula
+        int lpB= lB;//lpA=lA, lpB=lB due to no correlation functions! [first summations on line 1 in master formula]
         double  threej1=  threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0)
-                    *threej::threejs.get( 2*kB, 2, 2*kA, 0, 0, 0);
+                    *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
         if(threej1==0) return 0.;
         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-            int mkA= mjA-MS;
-            int mkB= mjB-MS;
+            int mlpA= mjA-MS;
+            int mlpB= mjB-MS;
             //This restriction follows from the 2 3j-symbols with non-zero lower indices 
-            if( MLA+ mkA != MLB+ mkB ) continue;
-            double cg= threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                   * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+            if( MLA+ mlpA != MLB+ mlpB ) continue;
+            double cg= threej::threejs.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                   * threej::threejs.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
             if( cg == 0 ) continue;
             double interm=0.;
             for( int mq= -1; mq<= 1; mq++ ) {
                 double threej2=   threej::threejs.get( 2*LB, 2,  2*LA, 2*MLB, 2*mq , -2*MLA) //remaining 3j-symbols line 5&6 master formula
-                                * threej::threejs.get( 2*kB, 2 , 2*kA, 2*mkB, -2*mq , -2*mkA );
+                                * threej::threejs.get( 2*lpB, 2 , 2*lpA, 2*mlpB, -2*mq , -2*mlpA );
                 interm+=threej2*pow(-1,mq);
             }
-            interm*=pow(-1,MLA+mkA)*cg;
+            interm*=pow(-1,MLA+mlpA)*cg;
             angular+=interm;
             
         }
-        angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*kA+1)*(2.*kB+1))
-                    *pow( -1, mjA+mjB+kA+kB)*threej1;
+        angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*lpA+1)*(2.*lpB+1))
+                    *pow( -1, mjA+mjB+lpA+lpB)*threej1;
         return 2.*me_r*me_R*angular/nu/A;  //nu for units!
     }
 
@@ -286,17 +286,17 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
 
         me_R*=0.5* nocm;
         double total=0.;
-        for( int kA= jA-1; kA <= jA+1; kA++ ) {
-            if( kA < 0 ) continue;
-            int kB= lB; //l'q=l' due to no correlation functions acting on the ket! [first summations on line 1 in master formula]
+        for( int lpA= jA-1; lpA <= jA+1; lpA++ ) {
+            if( lpA < 0 ) continue;
+            int lpB= lB; //lpB=lB due to no correlation functions acting on the ket! [first summations on line 1 in master formula]
             double  threej1=  threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0)
-                        *threej::threejs.get( 2*kB, 2, 2*kA, 0, 0, 0);
+                        *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
             if(threej1==0) continue;
 
             double mec1, met1, mes1;
-            int mec1_check=get_central_me( kA, lA, mec1 );
-            int met1_check=get_tensor_me( kA, lA, S, jA, TA, met1 );
-            int mes1_check=get_spinisospin_me( kA, lA, S, TA, mes1 );
+            int mec1_check=get_central_me( lpA, lA, mec1 );
+            int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
+            int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
 
             double me_r= 0;
             double no= ho_norm( nA, lA)* ho_norm( nB, lB );
@@ -319,26 +319,26 @@ double rms_iso_ob::get_me_corr_left( const IsoPaircoef& pc1, const IsoPaircoef& 
 
             double angular=0.;
             for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                int mkA= mjA-MS;
-                int mkB= mjB-MS;
+                int mlpA= mjA-MS;
+                int mlpB= mjB-MS;
                 //This restriction follows from the 2 3j-symbols with non-zero lower indices 
-                if( MLA+ mkA != MLB+ mkB ) continue;
-                double cg= threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                    * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                if( MLA+ mlpA != MLB+ mlpB ) continue;
+                double cg= threej::threejs.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                    * threej::threejs.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                 if( cg == 0 ) continue;
                 double interm=0.;
                 for( int mq= -1; mq<= 1; mq++ ) {
                     double threej2=   threej::threejs.get( 2*LB, 2,  2*LA, 2*MLB, 2*mq , -2*MLA) //remaining 3j-symbols line 5&6 master formula
-                                    * threej::threejs.get( 2*kB, 2 , 2*kA, 2*mkB, -2*mq , -2*mkA );
+                                    * threej::threejs.get( 2*lpB, 2 , 2*lpA, 2*mlpB, -2*mq , -2*mlpA );
                     interm+=threej2*pow(-1,mq);
                 }
-                interm*=pow(-1,MLA+mkA)*cg;
+                interm*=pow(-1,MLA+mlpA)*cg;
                 angular+=interm;
             }// MS
-            angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*kA+1)*(2.*kB+1))
-                        *pow( -1, mjA+mjB+kA+kB)*threej1*me_r;
+            angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*lpA+1)*(2.*lpB+1))
+                        *pow( -1, mjA+mjB+lpA+lpB)*threej1*me_r;
             total+=angular;
-        }// kA
+        }// lpA
         // factor_right: right (correlation on the ket) is not computed for the diagonal selection (it returns 0 there), left stands for
         // both, as in the TA == TB branch. It was missing here, so the linear central term of the np cross term was counted once.
         return factor_right*2.*total*me_R/nu/A; // nu for units
@@ -464,17 +464,17 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
 
         me_R*=0.5* nocm;
         double total=0.;
-        for( int kB= jB-1; kB <= jB+1; kB++ ) {
-            if( kB < 0 ) continue;
-            int kA= lA; 
+        for( int lpB= jB-1; lpB <= jB+1; lpB++ ) {
+            if( lpB < 0 ) continue;
+            int lpA= lA; 
             double  threej1=  threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0)
-                        *threej::threejs.get( 2*kB, 2, 2*kA, 0, 0, 0);
+                        *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
             if(threej1==0) continue;
 
             double mec1, met1, mes1;
-            int mec1_check=get_central_me( kB, lB, mec1 );
-            int met1_check=get_tensor_me( kB, lB, S, jB, TB, met1 );
-            int mes1_check=get_spinisospin_me( kB, lB, S, TB, mes1 );
+            int mec1_check=get_central_me( lpB, lB, mec1 );
+            int met1_check=get_tensor_me( lpB, lB, S, jB, TB, met1 );
+            int mes1_check=get_spinisospin_me( lpB, lB, S, TB, mes1 );
 
             double me_r= 0;
             double no= ho_norm( nA, lA)* ho_norm( nB, lB );
@@ -497,26 +497,26 @@ double rms_iso_ob::get_me_corr_right( const IsoPaircoef& pc1, const IsoPaircoef&
 
             double angular=0.;
             for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                int mkA= mjA-MS;
-                int mkB= mjB-MS;
+                int mlpA= mjA-MS;
+                int mlpB= mjB-MS;
                 //This restriction follows from the 2 3j-symbols with non-zero lower indices 
-                if( MLA+ mkA != MLB+ mkB ) continue;
-                double cg= threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                    * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                if( MLA+ mlpA != MLB+ mlpB ) continue;
+                double cg= threej::threejs.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                    * threej::threejs.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                 if( cg == 0 ) continue;
                 double interm=0.;
                 for( int mq= -1; mq<= 1; mq++ ) {
                     double threej2=   threej::threejs.get( 2*LB, 2,  2*LA, 2*MLB, 2*mq , -2*MLA) //remaining 3j-symbols line 5&6 master formula
-                                    * threej::threejs.get( 2*kB, 2 , 2*kA, 2*mkB, -2*mq , -2*mkA );
+                                    * threej::threejs.get( 2*lpB, 2 , 2*lpA, 2*mlpB, -2*mq , -2*mlpA );
                     interm+=threej2*pow(-1,mq);
                 }
-                interm*=pow(-1,MLA+mkA)*cg;
+                interm*=pow(-1,MLA+mlpA)*cg;
                 angular+=interm;
             }// MS
-            angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*kA+1)*(2.*kB+1))
-                        *pow( -1, mjA+mjB+kA+kB)*threej1*me_r;
+            angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*lpA+1)*(2.*lpB+1))
+                        *pow( -1, mjA+mjB+lpA+lpB)*threej1*me_r;
             total+=angular;
-        }// kA
+        }// lpA
         return 2.*total*me_R/nu/A; // nu for units
     }//TA!=TB
   
@@ -571,16 +571,16 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
 
         double me1= 0;
         double me2= 0;
-        for( int k= j-1; k<= j+1; k++ ) {
-            if( k < 0 ) continue;
+        for( int lp= j-1; lp<= j+1; lp++ ) {
+            if( lp < 0 ) continue;
             double mec1, mec2, met1, met2, mes1, mes2;
             
-            int mec1_check=get_central_me( k, l1, mec1 );
-            int mec2_check=get_central_me( k, l2, mec2 );
-            int met1_check=get_tensor_me( k, l1, S, j, TA, met1 );
-            int met2_check=get_tensor_me( k, l2, S, j, TB, met2 );
-            int mes1_check=get_spinisospin_me( k, l1, S, TA, mes1 );
-            int mes2_check=get_spinisospin_me( k, l2, S, TB, mes2 );
+            int mec1_check=get_central_me( lp, l1, mec1 );
+            int mec2_check=get_central_me( lp, l2, mec2 );
+            int met1_check=get_tensor_me( lp, l1, S, j, TA, met1 );
+            int met2_check=get_tensor_me( lp, l2, S, j, TB, met2 );
+            int mes1_check=get_spinisospin_me( lp, l1, S, TA, mes1 );
+            int mes2_check=get_spinisospin_me( lp, l2, S, TB, mes2 );
 
             for( int i= 0; i < n1+1; i++ ) {
                 double anli=  laguerre_coeff( n1, l1, i );
@@ -679,21 +679,21 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
         me_R*=0.5* nocm;
 
         double total=0.;
-        for( int kA= jA-1; kA <= jA+1; kA++ ) {
-            if( kA < 0 ) continue;
-            for( int kB= jB-1; kB <= jB+1; kB++ ) {
-                if( kB < 0 ) continue;
+        for( int lpA= jA-1; lpA <= jA+1; lpA++ ) {
+            if( lpA < 0 ) continue;
+            for( int lpB= jB-1; lpB <= jB+1; lpB++ ) {
+                if( lpB < 0 ) continue;
                 double  threej1=  threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0)
-                            *threej::threejs.get( 2*kB, 2, 2*kA, 0, 0, 0);
+                            *threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0);
                 if(threej1==0) continue;
 
                 double mec1, mec2, met1, met2, mes1, mes2;
-                int mec1_check=get_central_me( kA, lA, mec1 );
-                int mec2_check=get_central_me( kB, lB, mec2 );
-                int met1_check=get_tensor_me( kA, lA, S, jA, TA, met1 );
-                int met2_check=get_tensor_me( kB, lB, S, jB, TB, met2 );
-                int mes1_check=get_spinisospin_me( kA, lA, S, TA, mes1 );
-                int mes2_check=get_spinisospin_me( kB, lB, S, TB, mes2 );
+                int mec1_check=get_central_me( lpA, lA, mec1 );
+                int mec2_check=get_central_me( lpB, lB, mec2 );
+                int met1_check=get_tensor_me( lpA, lA, S, jA, TA, met1 );
+                int met2_check=get_tensor_me( lpB, lB, S, jB, TB, met2 );
+                int mes1_check=get_spinisospin_me( lpA, lA, S, TA, mes1 );
+                int mes2_check=get_spinisospin_me( lpB, lB, S, TB, mes2 );
 
                 double me_r= 0;
                 double no= ho_norm( nA, lA)* ho_norm( nB, lB);
@@ -748,27 +748,27 @@ double rms_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPaircoef& 
 
                 double angular=0.;
                 for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
-                    int mkA= mjA-MS;
-                    int mkB= mjB-MS;
+                    int mlpA= mjA-MS;
+                    int mlpB= mjB-MS;
                     //This restriction follows from the 2 3j-symbols with non-zero lower indices 
-                    if( MLA+ mkA != MLB+ mkB ) continue;
-                    double cg= threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA)
-                                        * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB);
+                    if( MLA+ mlpA != MLB+ mlpB ) continue;
+                    double cg= threej::threejs.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA)
+                                        * threej::threejs.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB);
                     if( cg == 0 ) continue;
                     double interm=0.;
                     for( int mq= -1; mq<= 1; mq++ ) {
                         double threej2=   threej::threejs.get( 2*LB, 2,  2*LA, 2*MLB, 2*mq , -2*MLA) //remaining 3j-symbols line 5&6 master formula
-                                        * threej::threejs.get( 2*kB, 2 , 2*kA, 2*mkB, -2*mq , -2*mkA );
+                                        * threej::threejs.get( 2*lpB, 2 , 2*lpA, 2*mlpB, -2*mq , -2*mlpA );
                         interm+=threej2*pow(-1,mq);
                     }
-                    interm*=pow(-1,MLA+mkA)*cg;
+                    interm*=pow(-1,MLA+mlpA)*cg;
                     angular+=interm;
                 }// MS
-                angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*kA+1)*(2.*kB+1))
-                            *pow( -1, mjA+mjB+kA+kB)*threej1*me_r;
+                angular *= sqrt((2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*lpA+1)*(2.*lpB+1))
+                            *pow( -1, mjA+mjB+lpA+lpB)*threej1*me_r;
                 total+=angular;
-            }// kA
-        }// kB
+            }// lpA
+        }// lpB
         return 2.*total*me_R/nu/A; // nu for units
     }//TA!=TB
 

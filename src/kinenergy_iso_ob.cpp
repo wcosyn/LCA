@@ -73,14 +73,14 @@ double kinenergy_iso_ob::one_sided_radial(int n1, int l1, int n2, int l2, bool e
                 sum+= 0.5* kin_cm* anli* anlj* alambda* hiGamma( 3+2*i+2*j+lambda+l1+l2 )* pow( 1.+expo, 0.5*N );
                 // Term 2, the relative kinetic energy (only for equal cm states)
                 if( equalN ) {
-                    const int k= l1;
+                    const int lp= l1;
                     const double e= 0.5+expo;
                     N= 2*j+l2+lambda;     // power of r of the correlated function times the ket
                     const double ea= 0.5;
                     const int Na= 2*i+l1; // power of r of the bra
                     const double fint=
-                        ( ea*ea*(k+k*k-N*(N+1)) + e*e*(k+k*k-Na*(Na+1))
-                          + e*ea*( 3+2*k*(1+k)+ 3*N+ 3*Na+ 2*N*Na ) )
+                        ( ea*ea*(lp+lp*lp-N*(N+1)) + e*e*(lp+lp*lp-Na*(Na+1))
+                          + e*ea*( 3+2*lp*(1+lp)+ 3*N+ 3*Na+ 2*N*Na ) )
                         * hiGamma( 1+N+Na )/ pow( sqrt(e+ea), 5+N+Na );
                     sum+= 0.5* nu* anli* anlj* alambda* fint;
                 }
@@ -161,16 +161,16 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPair
     const double sgn[3]= { -1., 1., 1. };
 
     double sum= 0.;
-    for( int k= j-1; k <= j+1; k++ ) {
-        if( k < 0 ) continue;
-        // angular-spin-isospin matrix elements of the correlation operators between the relative states of bra (l1) and ket (l2) and intermediate k
+    for( int lp= j-1; lp <= j+1; lp++ ) {
+        if( lp < 0 ) continue;
+        // angular-spin-isospin matrix elements of the correlation operators between the relative states of bra (l1) and ket (l2) and intermediate lp
         double m1[3], m2[3];
-        get_central_me( k, l1, m1[0] );
-        get_central_me( k, l2, m2[0] );
-        get_tensor_me( k, l1, S, j, T, m1[1] );
-        get_tensor_me( k, l2, S, j, T, m2[1] );
-        get_spinisospin_me( k, l1, S, T, m1[2] );
-        get_spinisospin_me( k, l2, S, T, m2[2] );
+        get_central_me( lp, l1, m1[0] );
+        get_central_me( lp, l2, m2[0] );
+        get_tensor_me( lp, l1, S, j, T, m1[1] );
+        get_tensor_me( lp, l2, S, j, T, m2[1] );
+        get_spinisospin_me( lp, l1, S, T, m1[2] );
+        get_spinisospin_me( lp, l2, S, T, m2[2] );
 
         for( int i= 0; i < n1+1; i++ ) {
             const double anli= laguerre_coeff( n1, l1, i );
@@ -193,8 +193,8 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pc1, const IsoPair
                                     const double ea= 0.5+ ex[X];
                                     const double e= 0.5+ ex[Y];
                                     const double fint=
-                                        ( ea*ea*(k+k*k-Nj*(Nj+1)) + e*e*(k+k*k-Ni*(Ni+1))
-                                          + ea*e*( 3+2*k*(1+k)+ 3*Ni+ 3*Nj+ 2*Ni*Nj ) )
+                                        ( ea*ea*(lp+lp*lp-Nj*(Nj+1)) + e*e*(lp+lp*lp-Ni*(Ni+1))
+                                          + ea*e*( 3+2*lp*(1+lp)+ 3*Ni+ 3*Nj+ 2*Ni*Nj ) )
                                         / pow( sqrt(ea+e), 5+Ni+Nj );
                                     rel_sum+= pre* fint;
                                 }
@@ -216,31 +216,31 @@ namespace {
 inline double ipow_m1( int n ) { return ( n % 2 == 0 ) ? 1. : -1.; }
 }
 
-double kinenergy_iso_ob::cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int kA, int kB )
+double kinenergy_iso_ob::cross_angular( const IsoPaircoef& pc1, const IsoPaircoef& pc2, int lpA, int lpB )
 {
     const int LA= pc1.getL(), LB= pc2.getL(), MLA= pc1.getML(), MLB= pc2.getML();
     const int jA= pc1.getj(), jB= pc2.getj(), mjA= pc1.getmj(), mjB= pc2.getmj(), S= pc1.getS();
-    const double threej1= threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0 )* threej::threejs.get( 2*kB, 2, 2*kA, 0, 0, 0 );
+    const double threej1= threej::threejs.get( 2*LB, 2, 2*LA, 0, 0, 0 )* threej::threejs.get( 2*lpB, 2, 2*lpA, 0, 0, 0 );
     if( threej1 == 0. ) return 0.;
     double angular= 0.;
     for( int MS= -S; MS <= S; MS++ ) {
-        const int mkA= mjA- MS;
-        const int mkB= mjB- MS;
+        const int mlpA= mjA- MS;
+        const int mlpB= mjB- MS;
         // follows from the 3j symbols with non-zero lower indices
-        if( MLA+ mkA != MLB+ mkB ) continue;
-        const double cg= threej::threejs.get( 2*kA, 2*S, 2*jA, 2*mkA, 2*MS, -2*mjA )
-                         * threej::threejs.get( 2*kB, 2*S, 2*jB, 2*mkB, 2*MS, -2*mjB );
+        if( MLA+ mlpA != MLB+ mlpB ) continue;
+        const double cg= threej::threejs.get( 2*lpA, 2*S, 2*jA, 2*mlpA, 2*MS, -2*mjA )
+                         * threej::threejs.get( 2*lpB, 2*S, 2*jB, 2*mlpB, 2*MS, -2*mjB );
         if( cg == 0. ) continue;
         double interm= 0.;
         for( int mq= -1; mq <= 1; mq++ ) {
             const double threej2= threej::threejs.get( 2*LB, 2, 2*LA, 2*MLB, 2*mq, -2*MLA )
-                                  * threej::threejs.get( 2*kB, 2, 2*kA, 2*mkB, -2*mq, -2*mkA );
+                                  * threej::threejs.get( 2*lpB, 2, 2*lpA, 2*mlpB, -2*mq, -2*mlpA );
             interm+= threej2* ipow_m1( mq );
         }
-        interm*= ipow_m1( MLA+ mkA )* cg;
+        interm*= ipow_m1( MLA+ mlpA )* cg;
         angular+= interm;
     }
-    angular*= sqrt( (2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*kA+1)*(2.*kB+1) )* ipow_m1( mjA+ mjB+ kA+ kB )* threej1;
+    angular*= sqrt( (2*jA+1)*(2*jB+1)*(2*LA+1)*(2.*LB+1)*(2.*lpA+1)*(2.*lpB+1) )* ipow_m1( mjA+ mjB+ lpA+ lpB )* threej1;
     return angular;
 }
 
@@ -281,25 +281,25 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pc1, const IsoPaircoef& pc
 
     const double no= ho_norm( nA, lA )* ho_norm( nB, lB );
     double total= 0.;
-    for( int kA= ( corr_bra ? jA-1 : lA ); kA <= ( corr_bra ? jA+1 : lA ); kA++ ) {
-        if( kA < 0 ) continue;
-        for( int kB= ( corr_ket ? jB-1 : lB ); kB <= ( corr_ket ? jB+1 : lB ); kB++ ) {
-            if( kB < 0 ) continue;
-            if( kA != kB+ 1 && kA != kB- 1 ) continue;
-            const double angular= cross_angular( pc1, pc2, kA, kB );
+    for( int lpA= ( corr_bra ? jA-1 : lA ); lpA <= ( corr_bra ? jA+1 : lA ); lpA++ ) {
+        if( lpA < 0 ) continue;
+        for( int lpB= ( corr_ket ? jB-1 : lB ); lpB <= ( corr_ket ? jB+1 : lB ); lpB++ ) {
+            if( lpB < 0 ) continue;
+            if( lpA != lpB+ 1 && lpA != lpB- 1 ) continue;
+            const double angular= cross_angular( pc1, pc2, lpA, lpB );
             if( angular == 0. ) continue;
 
-            // angular-spin-isospin matrix elements of the correlation operators (bra: kA <- lA, ket: kB <- lB)
+            // angular-spin-isospin matrix elements of the correlation operators (bra: lpA <- lA, ket: lpB <- lB)
             double m1[3]= {1., 0., 0.}, m2[3]= {1., 0., 0.};
             if( corr_bra ) {
-                get_central_me( kA, lA, m1[0] );
-                get_tensor_me( kA, lA, S, jA, TA, m1[1] );
-                get_spinisospin_me( kA, lA, S, TA, m1[2] );
+                get_central_me( lpA, lA, m1[0] );
+                get_tensor_me( lpA, lA, S, jA, TA, m1[1] );
+                get_spinisospin_me( lpA, lA, S, TA, m1[2] );
             }
             if( corr_ket ) {
-                get_central_me( kB, lB, m2[0] );
-                get_tensor_me( kB, lB, S, jB, TB, m2[1] );
-                get_spinisospin_me( kB, lB, S, TB, m2[2] );
+                get_central_me( lpB, lB, m2[0] );
+                get_tensor_me( lpB, lB, S, jB, TB, m2[1] );
+                get_spinisospin_me( lpB, lB, S, TB, m2[2] );
             }
             const int nXb= corr_bra ? 3 : 1, nYk= corr_ket ? 3 : 1;
 
@@ -325,7 +325,7 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pc1, const IsoPaircoef& pc
                                     const double wj= corr_ket ? pw[Y][lj] : one;
                                     const int Ni= 2*i+ lA+ li;
                                     const int Nj= 2*jj+ lB+ lj;
-                                    const double d= ( kA == kB+ 1 ) ? ( Nj- kB ) : ( Nj+ kB+ 1 );
+                                    const double d= ( lpA == lpB+ 1 ) ? ( Nj- lpB ) : ( Nj+ lpB+ 1 );
                                     const double integral= 0.5* ( d* hiGamma( 2+ Ni+ Nj )* pow( sexp, -0.5*( 2+ Ni+ Nj ) )
                                                                   - c2* hiGamma( 4+ Ni+ Nj )* pow( sexp, -0.5*( 4+ Ni+ Nj ) ) );
                                     me_r+= sg* wi* wj* anli* anlj* integral;

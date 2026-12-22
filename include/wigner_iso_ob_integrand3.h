@@ -23,7 +23,7 @@
  * k [fm^-1] is the argument of the density_ob momentum: n1(k).
  * A different object of density_ob_integrand3 is needed for every correlation function combination
  * e.g. central-central, central-tensor, nothing-central, ...
- * See Sec.
+ * See the manual, section on the Wigner distribution.
  */
 class wigner_iso_ob_integrand3
 {
@@ -44,21 +44,21 @@ public:
      * Method is called in all the wigner_iso_ob3::get_me_xxx methods.
      * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the sparse matrix by the first get().
      * Do not call add() concurrently with get().
-     * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-     * @param NA parameter of the integral, N in master formula (56) of LCA manual
-     * @param LA parameter of the integral, L in master formula (56) of LCA manual
-     * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
-     * @param NB parameter of the integral, N' in master formula (56) of LCA manual
-     * @param LB parameter of the integral, L' in master formula (56) of LCA manual
-     * @param l parameter of the integral, k' in master formula (56) of LCA manual
-     * @param la parameter of the integral, k in master formula (56) of LCA manual
-     * @param k parameter of the integral, l1 in master formula (56) of LCA manual
-     * @param q parameter of the integral, q in master formula (56) of LCA manual
-     * @param val [] strength (or prefactor) of the integral, all the prefactors before the integral in Eq (56) LCA manual, dimensionless
+     * @param nA parameter of the integral, n in the master formula
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in the master formula
+     * @param NA parameter of the integral, N in the master formula
+     * @param LA parameter of the integral, L in the master formula
+     * @param nB parameter of the integral, n' in the master formula
+     * @param lB parameter of the integral, l' (not l'q) in the master formula
+     * @param NB parameter of the integral, N' in the master formula
+     * @param LB parameter of the integral, L' in the master formula
+     * @param lb parameter of the integral, k' in the master formula
+     * @param la parameter of the integral, k in the master formula
+     * @param k parameter of the integral, l1 in the master formula
+     * @param q parameter of the integral, q in the master formula
+     * @param val [] strength (or prefactor) of the integral, all the prefactors before the integral in the master formula, dimensionless
      */
-    void add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, int q, const IsoMatrixElement& val );
+    void add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int lb, int la, int k, int q, const IsoMatrixElement& val );
 
     /**
      * \brief Calculate all the integrals.
@@ -110,7 +110,7 @@ public:
 
     /**
      * @brief Copy of the accumulated strengths (to compare tables, used by the tests).
-     * @return key (nA, lA, la, nB, lB, l, k, q packed in 6 bits each, q lowest) -> strengths, the one of powers i and j of P at position 32*i+j
+     * @return key (nA, lA, la, nB, lB, lb, k, q packed in 6 bits each, q lowest) -> strengths, the one of powers i and j of P at position 32*i+j
      */
     std::map< unsigned long long, std::vector<IsoMatrixElement> > strengths();
 
@@ -139,18 +139,18 @@ private:
      * 
      */
     struct params_int2 {
-        int nA; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-        int la; ///< parameter of the integral, k in master formula (56) of LCA manual
-        int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
-        int q; ///< parameter of the integral, q in master formula (56) of LCA manual
+        int nA; ///< parameter of the integral, n in the master formula
+        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in the master formula
+        int la; ///< parameter of the integral, k in the master formula
+        int k; ///< parameter of the integral, l1 in the master formula
+        int q; ///< parameter of the integral, q in the master formula
         uint index; ///< power of com momentum P (Laguerre polynomials were expanded!)
         double sqrtnu; ///< [fm^-1] Sqrt of HO parameter
         double r_dimless; ///< [] argument of wigner function, made dimensionless
-        density_ob_integrand_cf* doic; ///< object that holds value of a chi integral Eq(55) LCA manual
+        density_ob_integrand_cf* doic; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual
     };
 
-    /// Key of a strength: nA, lA, la, nB, lB, l, k, q, power of P on the A side, power on the B side (each < 64) packed in 6 bits each
+    /// Key of a strength: nA, lA, la, nB, lB, lb, k, q, power of P on the A side, power on the B side (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
     /// Container of the strengths while they are accumulated
     typedef lca::FlatKeyMap< IsoMatrixElement > StrengthMap;

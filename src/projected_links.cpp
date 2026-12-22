@@ -25,7 +25,7 @@ double clebsch( int ja, int ma, int jb, int mb, int J, int M )
     return phase*sqrt( 2.*J+1. )*threej::local().get( 2*ja, 2*jb, 2*J, 2*ma, 2*mb, -2*M );
 }
 
-double recoupling( int k, int S, int j, int L, int Lambda, int J )
+double recoupling( int lp, int S, int j, int L, int Lambda, int J )
 {
     double sum= 0.;
     for( int MS= -S; MS <= S; MS++ ) { // at M = J, the result does not depend on M
@@ -35,8 +35,8 @@ double recoupling( int k, int S, int j, int L, int Lambda, int J )
             continue;
         }
         for( int ML= -L; ML <= L; ML++ ) {
-            const int mk = mu-ML;
-            sum+= cg*clebsch( k, mk, L, ML, Lambda, mu )*clebsch( k, mk, S, MS, j, mk+MS )*clebsch( j, mk+MS, L, ML, J, J );
+            const int mlp = mu-ML;
+            sum+= cg*clebsch( lp, mlp, L, ML, Lambda, mu )*clebsch( lp, mlp, S, MS, j, mlp+MS )*clebsch( j, mlp+MS, L, ML, J, J );
         }
     }
     return sum;
@@ -334,33 +334,33 @@ ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
 std::vector<OrbitalTable::Multipole> OrbitalTable::multipoles( int LA, int LB, int qmax, bool resolve_q )
 {
     std::vector<Multipole> list;
-    for( int l= std::max( 0, LA-qmax ); l <= LA+qmax; l++ ) {
+    for( int lb= std::max( 0, LA-qmax ); lb <= LA+qmax; lb++ ) {
         for( int la= std::max( 0, LB-qmax ); la <= LB+qmax; la++ ) {
-            if( (LA-LB+l-la) & 1 ) {
+            if( (LA-LB+lb-la) & 1 ) {
                 continue; // i^a[1+(-1)^a] vanishes for odd a
             }
-            int qlow = std::max( std::abs( LA-l ), std::abs( LB-la ) );
-            const int qhigh = std::min( std::min( LA+l, LB+la ), qmax );
-            if( (LA+l+qlow) & 1 ) {
+            int qlow = std::max( std::abs( LA-lb ), std::abs( LB-la ) );
+            const int qhigh = std::min( std::min( LA+lb, LB+la ), qmax );
+            if( (LA+lb+qlow) & 1 ) {
                 qlow++; // the 3j symbols with zero projections vanish
             }
             if( qlow > qhigh ) {
                 continue;
             }
             if( !resolve_q ) {
-                list.push_back( { l, la, -1 } );
+                list.push_back( { lb, la, -1 } );
                 continue;
             }
             for( int q= qlow; q <= qhigh; q+= 2 ) {
-                list.push_back( { l, la, q } );
+                list.push_back( { lb, la, q } );
             }
         }
     }
     return list;
 }
 
-OrbitalTable::OrbitalTable( int kA, int LA, int kB, int LB, int qmax, bool resolve_q )
-    : Lmin( std::max( std::abs( kA-LA ), std::abs( kB-LB ) ) ), Lmax( std::min( kA+LA, kB+LB ) ), entries( 0 )
+OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, int qmax, bool resolve_q )
+    : Lmin( std::max( std::abs( lpA-LA ), std::abs( lpB-LB ) ) ), Lmax( std::min( lpA+LA, lpB+LB ) ), entries( 0 )
 {
     if( Lmin > Lmax ) {
         return;
@@ -368,15 +368,15 @@ OrbitalTable::OrbitalTable( int kA, int LA, int kB, int LB, int qmax, bool resol
     threej::Table& t3 = threej::local();
     const std::vector<Multipole> list = multipoles( LA, LB, qmax, resolve_q );
     for( size_t i= 0; i < list.size(); i++ ) {
-        const int l = list[i].l, la = list[i].la;
-        if( (kB+l+kA+la) & 1 ) {
+        const int lb = list[i].lb, la = list[i].la;
+        if( (lpB+lb+lpA+la) & 1 ) {
             continue; // the parities of k from the two sides differ
         }
-        int kmin= std::max( std::abs( kB-l ), std::abs( kA-la ) );
-        if( (kmin+kB+l) & 1 ) {
+        int kmin= std::max( std::abs( lpB-lb ), std::abs( lpA-la ) );
+        if( (kmin+lpB+lb) & 1 ) {
             kmin++;
         }
-        const int kmax = std::min( kB+l, kA+la );
+        const int kmax = std::min( lpB+lb, lpA+la );
         if( kmin > kmax ) {
             continue;
         }
@@ -386,49 +386,49 @@ OrbitalTable::OrbitalTable( int kA, int LA, int kB, int LB, int qmax, bool resol
     }
     g.assign( (Lmax-Lmin+1)*entries, 0. );
 
-    // projection at mu = Lmin, which exists for all Lambda; coefficients <kA mkA LA MLA|Lambda mu> and the same for B
+    // projection at mu = Lmin, which exists for all Lambda; coefficients <lpA mlpA LA MLA|Lambda mu> and the same for B
     const int mu = Lmin, nL = Lmax-Lmin+1;
     std::vector<double> cgA( (2*LA+1)*nL ), cgB( (2*LB+1)*nL );
     for( int i= 0; i < nL; i++ ) {
         for( int M= -LA; M <= LA; M++ ) {
-            cgA[(M+LA)*nL+i]= clebsch( kA, mu-M, LA, M, Lmin+i, mu );
+            cgA[(M+LA)*nL+i]= clebsch( lpA, mu-M, LA, M, Lmin+i, mu );
         }
         for( int M= -LB; M <= LB; M++ ) {
-            cgB[(M+LB)*nL+i]= clebsch( kB, mu-M, LB, M, Lmin+i, mu );
+            cgB[(M+LB)*nL+i]= clebsch( lpB, mu-M, LB, M, Lmin+i, mu );
         }
     }
-    const double hats = sqrt( (2.*LA+1.)*(2.*LB+1.)*(2.*kA+1.)*(2.*kB+1.) );
+    const double hats = sqrt( (2.*LA+1.)*(2.*LB+1.)*(2.*lpA+1.)*(2.*lpB+1.) );
     for( const Block& block : block_list ) {
-        const int l = list[block.index].l, la = list[block.index].la, only = list[block.index].q;
-        const int qlow = only < 0? std::max( std::abs( LA-l ), std::abs( LB-la ) ) : only;
-        const int qhigh = only < 0? std::min( std::min( LA+l, LB+la ), qmax ) : only;
-        const double phase = ((LA-LB+l-la) & 2)? -2. : 2.; // see density_iso_ob3::get_me12_factor
+        const int lb = list[block.index].lb, la = list[block.index].la, only = list[block.index].q;
+        const int qlow = only < 0? std::max( std::abs( LA-lb ), std::abs( LB-la ) ) : only;
+        const int qhigh = only < 0? std::min( std::min( LA+lb, LB+la ), qmax ) : only;
+        const double phase = ((LA-LB+lb-la) & 2)? -2. : 2.; // see density_iso_ob3::get_me12_factor
         std::vector<double> zero( block.nk );
         for( int i= 0; i < block.nk; i++ ) {
             const int k = block.kmin+2*i;
-            zero[i]= phase*hats*(2*l+1)*(2*la+1)*(2*k+1)*t3.get( 2*kB, 2*l, 2*k, 0, 0, 0 )*t3.get( 2*kA, 2*la, 2*k, 0, 0, 0 );
+            zero[i]= phase*hats*(2*lb+1)*(2*la+1)*(2*k+1)*t3.get( 2*lpB, 2*lb, 2*k, 0, 0, 0 )*t3.get( 2*lpA, 2*la, 2*k, 0, 0, 0 );
         }
-        // the sum over q does not involve k: w(MLA, MLB, ml) first (mq = -MLA-ml), then the sum over ml for every k
-        for( int MA= std::max( -LA, mu-kA ); MA <= std::min( LA, mu+kA ); MA++ ) {
-            const int mkA = mu-MA;
-            for( int MB= std::max( -LB, mu-kB ); MB <= std::min( LB, mu+kB ); MB++ ) {
-                const int mkB = mu-MB;
-                for( int ml= std::max( -l, -la-MA+MB ); ml <= std::min( l, la-MA+MB ); ml++ ) {
-                    const int mq = -ml-MA, mla = -mq-MB, mk = -ml-mkB;
+        // the sum over q does not involve k: w(MLA, MLB, mlb) first (mq = -MLA-mlb), then the sum over mlb for every k
+        for( int MA= std::max( -LA, mu-lpA ); MA <= std::min( LA, mu+lpA ); MA++ ) {
+            const int mlpA = mu-MA;
+            for( int MB= std::max( -LB, mu-lpB ); MB <= std::min( LB, mu+lpB ); MB++ ) {
+                const int mlpB = mu-MB;
+                for( int mlb= std::max( -lb, -la-MA+MB ); mlb <= std::min( lb, la-MA+MB ); mlb++ ) {
+                    const int mq = -mlb-MA, mla = -mq-MB, mk = -mlb-mlpB;
                     double w= 0.;
                     for( int q= std::max( qlow, std::abs( mq ) ); q <= qhigh; q++ ) {
-                        if( (LA+l+q) & 1 ) {
+                        if( (LA+lb+q) & 1 ) {
                             continue; // the 3j symbols with zero projections vanish
                         }
-                        w+= (2*q+1)*t3.get( 2*LA, 2*l, 2*q, 0, 0, 0 )*t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 )
-                            *t3.get( 2*LA, 2*l, 2*q, -2*MA, -2*ml, -2*mq )*t3.get( 2*LB, 2*la, 2*q, 2*MB, 2*mla, 2*mq );
+                        w+= (2*q+1)*t3.get( 2*LA, 2*lb, 2*q, 0, 0, 0 )*t3.get( 2*LB, 2*la, 2*q, 0, 0, 0 )
+                            *t3.get( 2*LA, 2*lb, 2*q, -2*MA, -2*mlb, -2*mq )*t3.get( 2*LB, 2*la, 2*q, 2*MB, 2*mla, 2*mq );
                     }
                     if( w == 0. ) {
                         continue;
                     }
                     for( int i= 0; i < block.nk; i++ ) {
                         const int k = block.kmin+2*i;
-                        const double f = w*zero[i]*t3.get( 2*kB, 2*l, 2*k, 2*mkB, 2*ml, 2*mk )*t3.get( 2*kA, 2*la, 2*k, -2*mkA, -2*mla, -2*mk );
+                        const double f = w*zero[i]*t3.get( 2*lpB, 2*lb, 2*k, 2*mlpB, 2*mlb, 2*mk )*t3.get( 2*lpA, 2*la, 2*k, -2*mlpA, -2*mla, -2*mk );
                         if( f == 0. ) {
                             continue;
                         }
@@ -451,7 +451,7 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
 
     // orbital angular momenta that a state has after no (first entry) or the tensor (all entries) correlation operator, with the tensor matrix element
     struct Orbital {
-        int k;
+        int lp;
         double met;
     };
     std::vector< std::vector<Orbital> > orbitals( states.size() );
@@ -462,9 +462,9 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
         double met;
         tensor_me( st.l, st.l, st.S, st.j, st.T, met ); // 0 if it vanishes
         orbitals[i].push_back( { st.l, met } );
-        for( int k= std::max( 0, st.j-1 ); on.tensor && k <= st.j+1; k++ ) {
-            if( k != st.l && tensor_me( k, st.l, st.S, st.j, st.T, met ) ) {
-                orbitals[i].push_back( { k, met } );
+        for( int lp= std::max( 0, st.j-1 ); on.tensor && lp <= st.j+1; lp++ ) {
+            if( lp != st.l && tensor_me( lp, st.l, st.S, st.j, st.T, met ) ) {
+                orbitals[i].push_back( { lp, met } );
             }
         }
         mes[i] = (4*st.S-3)*(4*st.T-3);
@@ -493,14 +493,14 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
     }
     logger::debug() << "[project_strengths] " << number << " pairs with a projected strength in " << groups.size() << " groups (LA, LB)" << std::endl;
 
-    typedef std::array<int,4> OrbitalKey; // kA, LA, kB, LB
+    typedef std::array<int,4> OrbitalKey; // lpA, LA, lpB, LB
     for( const auto& group : groups ) {
         const std::vector<const ProjectedLinks::Link*>& todo = group.second;
         std::map< OrbitalKey, std::unique_ptr<OrbitalTable> > tables;
         for( const ProjectedLinks::Link* link : todo ) {
             for( const Orbital& oa : orbitals[link->a] ) {
                 for( const Orbital& ob : orbitals[link->b] ) {
-                    tables[ {{ oa.k, group.first.first, ob.k, group.first.second }} ];
+                    tables[ {{ oa.lp, group.first.first, ob.lp, group.first.second }} ];
                 }
             }
         }
@@ -516,7 +516,7 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
 
         #pragma omp parallel
         {
-            // W(l, la, k) of a pair of states: without tensor operator, tensor operator on a, on b and on both
+            // W(lb, la, k) of a pair of states: without tensor operator, tensor operator on a, on b and on both
             enum { PLAIN, TENSOR_A, TENSOR_B, TENSOR_AB, PARTS };
             std::vector<IsoMatrixElement> w[PARTS];
             #pragma omp for schedule( dynamic, 4 )
@@ -525,20 +525,20 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
                 const State& a = states[link.a];
                 const State& b = states[link.b];
                 const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, qmax, resolve_q );
-                const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+l (the tensor operator keeps the parity of lB)
+                const int nk = std::min( b.l+2+a.L+qmax, a.l+2+b.L+qmax )/2+1; // index k/2: k has the parity of lB+lb (the tensor operator keeps the parity of lB)
                 for( int part= 0; part < PARTS; part++ ) {
                     w[part].assign( multipoles.size()*nk, IsoMatrixElement() );
                 }
                 for( const Orbital& oa : orbitals[link.a] ) {
                     for( const Orbital& ob : orbitals[link.b] ) {
-                        const OrbitalTable& table = *tables.find( {{ oa.k, a.L, ob.k, b.L }} )->second;
-                        const bool plain_a = oa.k == a.l, plain_b = ob.k == b.l;
+                        const OrbitalTable& table = *tables.find( {{ oa.lp, a.L, ob.lp, b.L }} )->second;
+                        const bool plain_a = oa.lp == a.l, plain_b = ob.lp == b.l;
                         const double factor[PARTS] = { plain_a && plain_b? 1. : 0., plain_b? oa.met : 0., plain_a? ob.met : 0., oa.met*ob.met };
                         for( int Lambda= table.lambda_min(); Lambda <= table.lambda_max(); Lambda++ ) {
                             IsoMatrixElement strength; // sum over J
                             for( size_t i= 0; i < link.s.size(); i++ ) {
                                 const int J = link.Jmin+(int)i;
-                                const double c = recoupling( oa.k, a.S, a.j, a.L, Lambda, J )*recoupling( ob.k, b.S, b.j, b.L, Lambda, J );
+                                const double c = recoupling( oa.lp, a.S, a.j, a.L, Lambda, J )*recoupling( ob.lp, b.S, b.j, b.L, Lambda, J );
                                 strength+= link.s[i]*c;
                             }
                             if( strength.is_zero() ) {
@@ -571,18 +571,18 @@ void project_strengths( const ProjectedLinks& projected, int qmax, bool resolve_
                     return std::max( std::max( std::fabs( x.pp_res ), std::fabs( x.nn_res ) ), std::max( std::fabs( x.np_p_res ), std::fabs( x.np_n_res ) ) ) < 1e-12;
                 };
                 for( size_t im= 0; im < multipoles.size(); im++ ) {
-                    const int l = multipoles[im].l, la = multipoles[im].la, q = multipoles[im].q;
+                    const int lb = multipoles[im].lb, la = multipoles[im].la, q = multipoles[im].q;
                     for( int i= 0; i < nk; i++ ) {
-                        const int k = 2*i+((b.l+l) & 1);
+                        const int k = 2*i+((b.l+lb) & 1);
                         const size_t position = im*nk+i;
-                        // The operator is symmetric: W(b,a; la,l,k) = W(a,b; l,la,k), with the operators on a and b interchanged. In the terms with
+                        // The operator is symmetric: W(b,a; la,lb,k) = W(a,b; lb,la,k), with the operators on a and b interchanged. In the terms with
                         // two different sets (also: correlated and none) the first state of add() belongs to the first one; they come from both orders.
                         const auto store = [&]( Term table, const IsoMatrixElement& on_ab, double weight_ab, const IsoMatrixElement& on_ba, double weight_ba ) {
                             if( weight_ab != 0. && !negligible( on_ab ) ) {
-                                sink( table, a, b, l, la, k, q, on_ab*weight_ab );
+                                sink( table, a, b, lb, la, k, q, on_ab*weight_ab );
                             }
                             if( link.a != link.b && weight_ba != 0. && !negligible( on_ba ) ) {
-                                sink( table, b, a, la, l, k, q, on_ba*weight_ba );
+                                sink( table, b, a, la, lb, k, q, on_ba*weight_ba );
                             }
                         };
                         const IsoMatrixElement& plain = w[PLAIN][position];

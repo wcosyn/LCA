@@ -33,20 +33,20 @@ density_iso_ob_integrand3::~density_iso_ob_integrand3()
 {
 }
 
-void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, const IsoMatrixElement& val )
+void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int lb, int la, int k, const IsoMatrixElement& val )
 {
     // The different integrals are saved in a map with a packed integer key
     // The key is independent of NA LA NB and LB.
     // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
     // are expanded in powers of P.
-    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 );
-    const Key key = ((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k);
+    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && lb < 64 && k < 64 );
+    const Key key = ((((((Key(nA)*64+lA)*64+la)*64+nB)*64+lB)*64+lb)*64+k);
 
     if( merged.load( std::memory_order_relaxed ) ) {
         merged= false; // (written only when it changes: a store on every call would bounce the cache line between the threads)
     }
 
-    //Calculation prefactor integral, see Eq. 66 LCA manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
+    //Calculation prefactor integral, see Eq. (eq:cm_mom_integral) of the manual, second line.  Factors nu are absorbed in dimensionless variable X=P/sqrt(nu)
     std::vector<double> scratchA, scratchB;
     const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA ); //normalisation factors of the HO wf (dimensionless) times Laguerre coefficients
     const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
@@ -59,7 +59,7 @@ void density_iso_ob_integrand3::add( int nA, int lA, int NA, int LA, int nB, int
     doi3_struct* entry = shard.map.find( key );
     if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
+        doi3_struct key_struct = { nA, lA, la, nB, lB, lb, k, std::vector<IsoMatrixElement>( size, IsoMatrixElement(0.,0.,0.,0.) ) };
         entry= &shard.map.insert( key, std::move( key_struct ) );
     } else if( entry->pow_values.size() < size ) {
         entry->pow_values.resize( size, IsoMatrixElement(0.,0.,0.,0.) );
@@ -130,13 +130,6 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
     for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
         const doi3_struct& integral= it->value;
 
-        int n1= integral.n1;
-        int l1= integral.l1;
-        int k1= integral.k1;
-        int n2= integral.n2;
-        int l2= integral.l2;
-        int k2= integral.k2;
-        int k= integral.k;
         const vector< IsoMatrixElement >* key_vector = &integral.pow_values;
 
         for( size_t i= 0;  i< key_vector->size(); i++ ) { //loop over powers of P
@@ -145,7 +138,7 @@ IsoMatrixElement density_iso_ob_integrand3::get( density_ob_integrand_cf& doic1,
 //        cerr << "val == 0 " << endl;
                 continue;
             }
-            double result= calculate( n1, l1, k1, n2, l2, k2, k, i, doic1, doic2); //[fm^3]
+            double result= calculate( integral.nA, integral.lA, integral.la, integral.nB, integral.lB, integral.lb, integral.k, i, doic1, doic2); //[fm^3]
             sum+= val*result; //[fm^3]
         }
     }
@@ -206,11 +199,11 @@ struct ObmdCoefficients {
 thread_local ObmdCoefficients obmd_coefficients;
 }
 
-double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index,
+double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,
                                     density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
 {
     const std::vector<double>& y = doic1.get_grid( k, la, nA, lA );
-    const std::vector<double>& z = doic2.get_grid( k, l, nB, lB );
+    const std::vector<double>& z = doic2.get_grid( k, lb, nB, lB );
     const std::vector<double>& c = obmd_coefficients.get( nu, doic1.get_pstep(), doic1.grid_size(), index );
     const size_t ncell = c.size()/3;
     double result = 0;
@@ -220,14 +213,14 @@ double density_iso_ob_integrand3::calculate( int nA, int lA, int la, int nB, int
     return result; //[fm^3]
 }
 
-double density_iso_ob_integrand3::calculate_adaptive( int nA, int lA, int la, int nB, int lB, int l, int k, uint index,
+double density_iso_ob_integrand3::calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index,
                                     density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 )
 {
 
     gsl_integration_workspace* w = gsl_integration_workspace_alloc( integration::obmd_radial.limit );
     gsl_function F ;
     // std::cout << "density_iso_ob_integrand3::" << nu << endl;
-    struct params_int2 params= { nA, lA, la, nB, lB, l, k, index, sqrt(nu), &doic1, &doic2 };
+    struct params_int2 params= { nA, lA, la, nB, lB, lb, k, index, sqrt(nu), &doic1, &doic2 };
     F.function = &integrand;
     F.params = &params;
     double abserr, result; //[fm^3]
@@ -238,8 +231,8 @@ double density_iso_ob_integrand3::calculate_adaptive( int nA, int lA, int la, in
 
     if( succes ) {
         cerr << "integration failed: " << succes << __FILE__ << __LINE__ << endl;
-        cerr << "nA lA la, nB lB l k    index " << endl;
-        cerr << nA << lA << la << nB << lB << l << k << " " << index << "\t" << result << "\t" << abserr << endl;
+        cerr << "nA lA la, nB lB lb k    index " << endl;
+        cerr << nA << lA << la << nB << lB << lb << k << " " << index << "\t" << result << "\t" << abserr << endl;
     }
     gsl_integration_workspace_free(w);
     return result; //[fm^3]
@@ -256,7 +249,7 @@ double density_iso_ob_integrand3::integrand( double X, void* params )
     }
 
     double res1= p->doic1->get_value( p->k, p->la, p->nA, p->lA, X*p->sqrtnu); //[fm^3/2] chi integral
-    double res2= p->doic2->get_value( p->k, p->l, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
+    double res2= p->doic2->get_value( p->k, p->lb, p->nB, p->lB, X*p->sqrtnu); //[fm^3/2] 2nd chi integral
 
     return gsl_pow_uint(X, p->index+2) *res1*res2* exp; //[fm^3]
 }

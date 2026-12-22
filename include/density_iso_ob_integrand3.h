@@ -21,7 +21,7 @@
  * k [fm^-1] is the argument of the density_ob momentum: n1(k).
  * A different object of density_ob_integrand3 is needed for every correlation function combination
  * e.g. central-central, central-tensor, nothing-central, ...
- * See Sec. 10.1 LCA manual 
+ * See the manual, section "C.M. momentum integral" (ssec:cm_mom_integral)
  */
 class density_iso_ob_integrand3
 {
@@ -42,20 +42,20 @@ public:
      * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into the final map by the
      * first get(). Do not call add() concurrently with get().
      *
-     * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-     * @param NA parameter of the integral, N in master formula (56) of LCA manual
-     * @param LA parameter of the integral, L in master formula (56) of LCA manual
-     * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
-     * @param NB parameter of the integral, N' in master formula (56) of LCA manual
-     * @param LB parameter of the integral, L' in master formula (56) of LCA manual
-     * @param l parameter of the integral, k' in master formula (56) of LCA manual
-     * @param la parameter of the integral, k in master formula (56) of LCA manual
-     * @param k parameter of the integral, l1 in master formula (56) of LCA manual
-     * @param val [] strength (or prefactor) of the integral, all the prefactors before the integral in Eq (56) LCA manual, dimensionless
+     * @param nA parameter of the integral, n in the master formula
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in the master formula
+     * @param NA parameter of the integral, N in the master formula
+     * @param LA parameter of the integral, L in the master formula
+     * @param nB parameter of the integral, n' in the master formula
+     * @param lB parameter of the integral, l' (not l'q) in the master formula
+     * @param NB parameter of the integral, N' in the master formula
+     * @param LB parameter of the integral, L' in the master formula
+     * @param lb parameter of the integral, k' in the master formula
+     * @param la parameter of the integral, k in the master formula
+     * @param k parameter of the integral, l1 in the master formula
+     * @param val [] strength (or prefactor) of the integral, all the prefactors before the integral in the master formula, dimensionless
      */
-    void add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, const IsoMatrixElement& val );
+    void add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int lb, int la, int k, const IsoMatrixElement& val );
 
     /**
      * \brief Calculate all the integrals.
@@ -75,19 +75,19 @@ public:
     /**
      * @brief Reference version of one radial integral over P (adaptive GSL qag, slow): see calculate().
      * 
-     * @param nA parameter of the integral, n in master formula (56) of LCA manual
-     * @param lA parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-     * @param la parameter of the integral, k in master formula (56) of LCA manual
-     * @param nB parameter of the integral, n' in master formula (56) of LCA manual
-     * @param lB parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
-     * @param l parameter of the integral, k' in master formula (56) of LCA manual
-     * @param k parameter of the integral, l1 in master formula (56) of LCA manual
+     * @param nA parameter of the integral, n in the master formula
+     * @param lA parameter of the integral, l (not lp: the l of R_nl) in the master formula
+     * @param la parameter of the integral, k in the master formula
+     * @param nB parameter of the integral, n' in the master formula
+     * @param lB parameter of the integral, l' (not l'q) in the master formula
+     * @param lb parameter of the integral, k' in the master formula
+     * @param k parameter of the integral, l1 in the master formula
      * @param index power of com momentum P (Laguerre polynomials were expanded!): L+L'+2i+2j
-     * @param doic1 object that holds value of a chi integral Eq(55) LCA manual (left correlation operator)
-     * @param doic2 object that holds value of a chi integral Eq(55) LCA manual (right correlation operator)
+     * @param doic1 object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
+     * @param doic2 object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
      * @return [fm^3] double result of the CM integral with power index of P
      */
-    double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    double calculate_adaptive( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
     /**
      * @brief Same integral as calculate_adaptive(), with a Gauss-Legendre rule per cell of the P grid (integration::obmd_fixed).
      *
@@ -95,11 +95,11 @@ public:
      * (density_ob_integrand_cf::get_grid()) whose coefficients only depend on the power (cached per thread).
      * Parameters as in calculate_adaptive().
      */
-    double calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
+    double calculate( int nA, int lA, int la, int nB, int lB, int lb, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
 
     /**
      * @brief Copy of the accumulated strengths (to compare tables, used by the tests).
-     * @return key (nA, lA, la, nB, lB, l, k packed in 6 bits each, k lowest) -> strength per power of P
+     * @return key (nA, lA, la, nB, lB, lb, k packed in 6 bits each, k lowest) -> strength per power of P
      */
     std::map< unsigned long long, std::vector<IsoMatrixElement> > strengths();
 
@@ -128,17 +128,17 @@ private:
      * 
      */
     struct params_int2 {
-        int nA; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-        int la; ///< parameter of the integral, k in master formula (56) of LCA manual
-        int nB; ///< parameter of the integral, n' in master formula (56) of LCA manual
-        int lB; ///< parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
-        int l; ///< parameter of the integral, k' in master formula (56) of LCA manual
-        int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
+        int nA; ///< parameter of the integral, n in the master formula
+        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in the master formula
+        int la; ///< parameter of the integral, k in the master formula
+        int nB; ///< parameter of the integral, n' in the master formula
+        int lB; ///< parameter of the integral, l' (not l'q) in the master formula
+        int lb; ///< parameter of the integral, k' in the master formula
+        int k; ///< parameter of the integral, l1 in the master formula
         uint index; ///< power of com momentum P (Laguerre polynomials were expanded!)
         double sqrtnu; ///< Sqrt of HO parameter
-        density_ob_integrand_cf* doic1; ///< object that holds value of a chi integral Eq(55) LCA manual (left correlation operator)
-        density_ob_integrand_cf* doic2; ///< object that holds value of a chi integral Eq(55) LCA manual (right correlation operator)
+        density_ob_integrand_cf* doic1; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (left correlation operator)
+        density_ob_integrand_cf* doic2; ///< object that holds value of a chi integral Eq. (eq:chi) of the manual (right correlation operator)
     };
 
     /**
@@ -146,16 +146,16 @@ private:
      * \brief Structure which contains all information of an integral.
      */
     struct doi3_struct {
-        int n1; ///< parameter of the integral, n in master formula (56) of LCA manual
-        int l1; ///< parameter of the integral, l (not lp: the l of R_nl) in master formula (56) of LCA manual
-        int k1; ///< parameter of the integral, k in master formula (56) of LCA manual
-        int n2; ///< parameter of the integral, n' in master formula (56) of LCA manual
-        int l2; ///< parameter of the integral, l' (not l'q) in master formula (56) of LCA manual
-        int k2; ///< parameter of the integral, k' in master formula (56) of LCA manual
-        int k; ///< parameter of the integral, l1 in master formula (56) of LCA manual
+        int nA; ///< parameter of the integral, n in the master formula
+        int lA; ///< parameter of the integral, l (not lp: the l of R_nl) in the master formula
+        int la; ///< parameter of the integral, k in the master formula
+        int nB; ///< parameter of the integral, n' in the master formula
+        int lB; ///< parameter of the integral, l' (not l'q) in the master formula
+        int lb; ///< parameter of the integral, k' in the master formula
+        int k; ///< parameter of the integral, l1 in the master formula
         std::vector< IsoMatrixElement > pow_values; ///< integral values for different powers of P/sqrt(nu)
     };
-    /// Key of an integral: nA, lA, la, nB, lB, l, k (each < 64) packed in 6 bits each
+    /// Key of an integral: nA, lA, la, nB, lB, lb, k (each < 64) packed in 6 bits each
     typedef unsigned long long Key;
     /// Containers of the integrals
     typedef lca::FlatKeyMap< doi3_struct > IntegralMap;
@@ -163,7 +163,7 @@ private:
     /// Move the shards into mapintegrals (idempotent, thread safe)
     void merge();
 
-    ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.l.k
+    ///Map containing the com integrals (merged result), key packed from nA.lA.la.nB.lB.lb.k
     IntegralMap mapintegrals;
     /// The integrals that add() accumulates into (one container for all threads, a mutex per shard); emptied by merge()
     lca::ShardedKeyMap< doi3_struct > shards;

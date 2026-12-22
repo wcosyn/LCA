@@ -14,7 +14,7 @@
  * \brief calculates the one-nucleon momentum distribution n_1(p), outputs all relevant isospin combinations at once
  *
  * - See appendix D3 of PhD Vanhalst for information about the formulas.  
- * - Also see LCA manual Sec. 9 for some more derivations/explanation.  Eq (56) is the master formula [the one with missing bits coloured in red]
+ * - Also see the manual, section "One body operators acting on coupled states", for some more derivations/explanation.  eq:ob_master is the master formula [the one with missing bits coloured in red]
  * - Everywhere a void* pointer appears in the virtual functions a density_ob3::dens_ob_params pointer is expected!
  */
 class density_iso_ob3 : public operator_virtual_iso_ob

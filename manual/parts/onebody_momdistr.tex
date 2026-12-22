@@ -338,7 +338,6 @@ l_q' m_{l_q'}} \braket{ k 0 K' 0 | l_q' 0} \\
     \sum_{J M_J} \frac{ \hat{L} \hat{L}' \hat{K} \hat{K}' }{\hat{J}^{2}} 
 \braket{ L M_L K M_K | J M_J} \braket{ L 0 K 0 | J 0 } \braket{L' M_{L'} K' 
 M_{K'} | J M_J } \braket{ L' 0 K' 0 | J 0 }
-    \label{eq:ob_mat_el}
 \end{multline*}
 To cross check this result with Maartens (D.37) we must go back a step and make 
 another (debatably less logical) choice for contracting the spherical harmonics 
@@ -521,6 +520,7 @@ i^{L-L'-k+k'}  \\
  (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
 L'}(P_{12}) \chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 
 k'}(p_1,P_{12})
+\label{eq:ob_master}
 \end{multline}
 In the case that Maarten has simply omitted the LS coupling but than there 
 should \textbf{not} be $(-1)^{l+l'm_j+m_{j'}}$ as this stems from the 3j LS 
@@ -1004,6 +1004,7 @@ operator_virtual::get_spinisospin_me
 \end{verbatim}
 
 \subsection{Isospin projection part}
+\label{ssec:isospin_projection}
 Let us investigate the expression,
 \begin{align*}
 	\sum_{t_2} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | T M_T} \braket{ 
