@@ -2,7 +2,7 @@
  * @file tbmd_td.cpp
  * @brief Two-dimensional two-nucleon momentum distribution n2(k12, P12) (density_td).
  *
- * Work in progress: the three-body part of the correlated distribution is not implemented, and the class runs on one thread. Hard-core
+ * Work in progress: the three-body part of the correlated distribution is not implemented. Hard-core
  * central, tensor and spin-isospin correlations. The distribution is not divided by the LCA norm; the integrals of the mean-field and the
  * two-body part are written at the end of the file and should agree with the printed norms of norm_tb up to the grid.
  */

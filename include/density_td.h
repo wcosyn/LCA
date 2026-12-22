@@ -8,7 +8,7 @@
  * \brief Calculates the two-dimensional two-nucleon momentum distribution \f$ n_2(k_{12}, P_{12}) \f$
  *
  * TODO:
- * - optimize and parallelize like density_iso_ob3
+ * - optimize: every (k, P) point is a full sum over all pairs (16O: about 0.05 s per point on one core, 10^4 points)
  * - implement 3-body terms
  */
 
@@ -61,7 +61,6 @@ public:
 //  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1);
     virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, void* params, double val= 1) override;
 
-private:
     /**
      * @struct dens_td_params
      * \brief Structure used by the density_td class
