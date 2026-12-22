@@ -17,6 +17,7 @@ set( SRC
 	density_td.cpp
 	isolinkstrength.cpp
 	isopaircoef.cpp
+	projected_links.cpp
 	isomatrixelement.cpp
 	kinenergy_ob.cpp
 	kinenergy_iso_ob.cpp

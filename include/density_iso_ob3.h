@@ -159,6 +159,21 @@ protected:
         density_iso_ob_integrand3* ist;
     };
 
+    /**
+     * @brief Fills the integrand tables with the sums over the projections (mj, ML) of the pair states done first.
+     *
+     * Uses that the momentum distribution is a scalar operator: the link strengths are projected on J (lca::ProjectedLinks) and the
+     * angular part is evaluated once per set of quantum numbers without projections (lca::OrbitalTable), manual section "Sums over the
+     * projections". The tables are those of fill_direct() up to rounding, for any occupation of the shells.
+     * @param dop the tables (all of them must be set) and the selection nA, lA, nB, lB
+     */
+    void fill_projected( dens_ob_params& dop );
+    /**
+     * @brief Reference for fill_projected(): the sum over all linked pair states with get_me(), get_me_corr_left/right/both().
+     * @param dop as in fill_projected()
+     */
+    void fill_direct( dens_ob_params& dop );
+
 };
 
 #endif // DENS_ISO_OB3

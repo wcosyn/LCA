@@ -97,6 +97,12 @@ public:
      */
     double calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2 );
 
+    /**
+     * @brief Copy of the accumulated strengths (to compare tables, used by the tests).
+     * @return key (nA, lA, la, nB, lB, l, k packed in 6 bits each, k lowest) -> strength per power of P
+     */
+    std::map< unsigned long long, std::vector<IsoMatrixElement> > strengths();
+
 private:
     /// Mass number
     //int A;

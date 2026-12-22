@@ -1,12 +1,15 @@
 #include "lca_error.h"
 #include <vector>
 #include <array>
+#include <map>
+#include <memory>
 #include "log.h"
 #include "provenance.h"
 #include "options.h"
 #include "density_iso_ob3.h"
 
 #include "threej.h"
+#include "projected_links.h"
 #include <omp.h>
 #include <algorithm>
 using std::min;
@@ -132,10 +135,9 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
      * For every pairs all the OBMD is calculated, but instead of
      * calculating the integrals, the prefactor and other
      * information is stored in the density_ob_integrand* objects.
-     * The way this works, the sum_me_.. function of operator_virtual_ob
-     * doesn't return the result, as is done in CLASS norm_ob.
-     * But stores something in the void* params they receive.
-     * Works similar as density_rel
+     * The sums over the angular momentum projections of the pairs are done first (fill_projected(), manual section "Sums over the
+     * projections"). fill_direct() is the term by term sum with the sum_me_.. functions of operator_virtual_iso_ob, which store their
+     * result in the void* params they receive; it gives the same tables and is kept as reference (test_projected_links).
      */
     lca::logger::debug() << "[Density_ob3] start initialization" << endl;
     density_iso_ob_integrand3 icc(nu);
@@ -150,10 +152,7 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
     density_iso_ob_integrand3 is(nu);
     dens_ob_params dop = { 0, nA, lA, nB, lB, &i0, &ic, &it, &is, &icc, &ict, &itt, &iss, &ics, &ist}; // first param (0) is for momentum
 
-    lca::logger::debug() << "[Density_ob3] : initializing MF " << endl; lca::logger::debug().flush();
-    sum_me_coefs( &dop );
-    lca::logger::debug() << "[Density_ob3] : initialize corr " << endl; lca::logger::debug().flush();
-    sum_me_corr( &dop );
+    fill_projected( dop );
     lca::logger::debug() << "[Density_ob3] initialization done ... " << endl; lca::logger::debug().flush();
 
     /*
@@ -239,6 +238,180 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
     }
     intmf= integral_mf_vec[6];
     intcorr= integral_vec[6];
+}
+
+
+void density_iso_ob3::fill_direct( dens_ob_params& dop )
+{
+    sum_me_coefs( &dop );
+    sum_me_corr( &dop );
+}
+
+void density_iso_ob3::fill_projected( dens_ob_params& dop )
+{
+    typedef lca::ProjectedLinks::State State;
+    const lca::ProjectedLinks projected( *nucleus );
+    const std::vector<State>& states = projected.states();
+    const std::vector<lca::ProjectedLinks::Link>& links = projected.links();
+    lca::logger::debug() << "[Density_ob3] : " << states.size() << " states without projections, " << links.size() << " linked pairs" << endl;
+
+    // orbital angular momenta that a state has after no (first entry) or the tensor (all entries) correlation operator, with the tensor matrix element
+    struct Orbital {
+        int k;
+        double met;
+    };
+    std::vector< std::vector<Orbital> > orbitals( states.size() );
+    std::vector<double> mes( states.size(), 0. ); // spin-isospin matrix element, diagonal in l
+    for( size_t i= 0; i < states.size(); i++ ) {
+        const State& st = states[i];
+        assert( (st.l+st.S+st.T) % 2 == 1 ); // antisymmetry requirement
+        double met;
+        get_tensor_me( st.l, st.l, st.S, st.j, st.T, met ); // 0 if it vanishes
+        orbitals[i].push_back( { st.l, met } );
+        for( int k= max( 0, st.j-1 ); tensor && k <= st.j+1; k++ ) {
+            if( k != st.l && get_tensor_me( k, st.l, st.S, st.j, st.T, met ) ) {
+                orbitals[i].push_back( { k, met } );
+            }
+        }
+        get_spinisospin_me( st.l, st.l, st.S, st.T, mes[i] );
+    }
+
+    // the pairs of states selected by nA, lA, nB, lB (-1: all), in both orders
+    const auto selected = [&]( const State& a, const State& b ) {
+        return (dop.nA < 0 || a.n == dop.nA) && (dop.lA < 0 || a.l == dop.lA) && (dop.nB < 0 || b.n == dop.nB) && (dop.lB < 0 || b.l == dop.lB);
+    };
+    std::vector<const lca::ProjectedLinks::Link*> todo;
+    typedef std::array<int,4> OrbitalKey; // kA, LA, kB, LB
+    std::map< OrbitalKey, std::unique_ptr<lca::OrbitalTable> > tables;
+    for( const lca::ProjectedLinks::Link& link : links ) {
+        const State& a = states[link.a];
+        const State& b = states[link.b];
+        double largest= 0.;
+        for( const IsoMatrixElement& s : link.s ) {
+            largest= max( largest, max( max( fabs( s.pp_res ), fabs( s.nn_res ) ), max( fabs( s.np_p_res ), fabs( s.np_n_res ) ) ) );
+        }
+        if( largest < 1e-13 || !( selected( a, b ) || selected( b, a ) ) ) {
+            continue; // (the strengths of many links cancel in the sum over the projections, e.g. for a != b in closed shells)
+        }
+        todo.push_back( &link );
+        for( const Orbital& oa : orbitals[link.a] ) {
+            for( const Orbital& ob : orbitals[link.b] ) {
+                tables[ {{ oa.k, a.L, ob.k, b.L }} ];
+            }
+        }
+    }
+    std::vector< std::pair<const OrbitalKey, std::unique_ptr<lca::OrbitalTable>>* > table_list;
+    for( auto& entry : tables ) {
+        table_list.push_back( &entry );
+    }
+    lca::logger::debug() << "[Density_ob3] : " << table_list.size() << " orbital tables, " << todo.size() << " pairs with a projected strength" << endl;
+    #pragma omp parallel for schedule( dynamic, 1 )
+    for( size_t i= 0; i < table_list.size(); i++ ) {
+        const OrbitalKey& key = table_list[i]->first;
+        table_list[i]->second.reset( new lca::OrbitalTable( key[0], key[1], key[2], key[3], qmax ) );
+    }
+
+    #pragma omp parallel
+    {
+        // W(l, la, k) of a pair of states: without tensor operator, tensor operator on a, on b and on both
+        enum { PLAIN, TENSOR_A, TENSOR_B, TENSOR_AB, PARTS };
+        std::vector<IsoMatrixElement> w[PARTS];
+        #pragma omp for schedule( dynamic, 4 )
+        for( size_t ip= 0; ip < todo.size(); ip++ ) {
+            const lca::ProjectedLinks::Link& link = *todo[ip];
+            const State& a = states[link.a];
+            const State& b = states[link.b];
+            const int nl = a.L+qmax+1, nla = b.L+qmax+1;
+            const int nk = min( b.l+2+nl-1, a.l+2+nla-1 )/2+1; // index k/2: k has the parity of lB+l (the tensor operator keeps the parity of lB)
+            for( int part= 0; part < PARTS; part++ ) {
+                w[part].assign( nl*nla*nk, IsoMatrixElement() );
+            }
+            for( const Orbital& oa : orbitals[link.a] ) {
+                for( const Orbital& ob : orbitals[link.b] ) {
+                    const lca::OrbitalTable& table = *tables.find( {{ oa.k, a.L, ob.k, b.L }} )->second;
+                    const bool plain_a = oa.k == a.l, plain_b = ob.k == b.l;
+                    const double factor[PARTS] = { plain_a && plain_b? 1. : 0., plain_b? oa.met : 0., plain_a? ob.met : 0., oa.met*ob.met };
+                    for( int Lambda= table.lambda_min(); Lambda <= table.lambda_max(); Lambda++ ) {
+                        IsoMatrixElement strength; // sum over J
+                        for( size_t i= 0; i < link.s.size(); i++ ) {
+                            const int J = link.Jmin+(int)i;
+                            const double c = lca::recoupling( oa.k, a.S, a.j, a.L, Lambda, J )*lca::recoupling( ob.k, b.S, b.j, b.L, Lambda, J );
+                            strength+= link.s[i]*c;
+                        }
+                        if( strength.is_zero() ) {
+                            continue;
+                        }
+                        const double* g = table.values( Lambda );
+                        for( int part= 0; part < PARTS; part++ ) {
+                            if( factor[part] == 0. || (part != PLAIN && !tensor) ) {
+                                continue;
+                            }
+                            const double v[4] = { factor[part]*strength.pp_res, factor[part]*strength.nn_res, factor[part]*strength.np_p_res, factor[part]*strength.np_n_res };
+                            for( const lca::OrbitalTable::Block& block : table.blocks() ) {
+                                IsoMatrixElement* target = &w[part][ (block.l*nla+block.la)*nk + block.kmin/2 ];
+                                const double* source = g+block.offset;
+                                for( int i= 0; i < block.nk; i++ ) {
+                                    target[i].pp_res+= v[0]*source[i];
+                                    target[i].nn_res+= v[1]*source[i];
+                                    target[i].np_p_res+= v[2]*source[i];
+                                    target[i].np_n_res+= v[3]*source[i];
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            const double ab = selected( a, b )? 1. : 0., ba = selected( b, a )? 1. : 0.;
+            const double mesA = mes[link.a], mesB = mes[link.b];
+            const auto negligible = []( const IsoMatrixElement& x ) { // rounding noise of terms that cancel
+                return max( max( fabs( x.pp_res ), fabs( x.nn_res ) ), max( fabs( x.np_p_res ), fabs( x.np_n_res ) ) ) < 1e-12;
+            };
+            for( int l= 0; l < nl; l++ ) {
+                for( int la= 0; la < nla; la++ ) {
+                    for( int i= 0; i < nk; i++ ) {
+                        const int k = 2*i+((b.l+l) & 1);
+                        const size_t position = (l*nla+la)*nk+i;
+                        // The operator is symmetric: W(b,a; la,l,k) = W(a,b; l,la,k), with the operators on a and b interchanged. In the terms with
+                        // two different sets (also: correlated and none) the first state of add() belongs to the first one; they come from both orders.
+                        const auto store = [&]( density_iso_ob_integrand3* table, const IsoMatrixElement& on_ab, double weight_ab, const IsoMatrixElement& on_ba, double weight_ba ) {
+                            if( weight_ab != 0. && !negligible( on_ab ) ) {
+                                table->add( a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, l, la, k, on_ab*weight_ab );
+                            }
+                            if( link.a != link.b && weight_ba != 0. && !negligible( on_ba ) ) {
+                                table->add( b.n, b.l, b.N, b.L, a.n, a.l, a.N, a.L, la, l, k, on_ba*weight_ba );
+                            }
+                        };
+                        const IsoMatrixElement& plain = w[PLAIN][position];
+                        store( dop.i0, plain, ab, plain, ba );
+                        if( bcentral ) {
+                            store( dop.ic, plain, ab+ba, plain, ab+ba );
+                            store( dop.icc, plain, ab, plain, ba );
+                        }
+                        if( spinisospin ) {
+                            store( dop.is, plain, (ab+ba)*mesA, plain, (ab+ba)*mesB );
+                            store( dop.iss, plain, ab*mesA*mesB, plain, ba*mesA*mesB );
+                        }
+                        if( bcentral && spinisospin ) {
+                            store( dop.ics, plain, (ab+ba)*mesB, plain, (ab+ba)*mesA );
+                        }
+                        if( tensor ) {
+                            const IsoMatrixElement& onA = w[TENSOR_A][position];
+                            const IsoMatrixElement& onB = w[TENSOR_B][position];
+                            store( dop.it, onA, ab+ba, onB, ab+ba );
+                            store( dop.itt, w[TENSOR_AB][position], ab, w[TENSOR_AB][position], ba );
+                            if( bcentral ) {
+                                store( dop.ict, onB, ab+ba, onA, ab+ba );
+                            }
+                            if( spinisospin ) {
+                                store( dop.ist, onB, (ab+ba)*mesA, onA, (ab+ba)*mesB );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 
