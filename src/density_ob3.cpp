@@ -6,6 +6,7 @@
 #include "threej.h"
 #include <omp.h>
 #include <algorithm>
+#include <array>
 using std::min;
 using std::max;
 #include <fstream>
@@ -125,6 +126,10 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
      */
 
     double kstep= 0.10; //fm^-1
+    // the row and the integral contributions of every k are kept and written / summed in the order of k after the loop
+    // (sorted file, sums independent of the thread schedule)
+    std::vector<std::string> rows(50);
+    std::vector<std::array<double,4>> sums(50);
     #pragma omp parallel for schedule( dynamic, 1 )
     for( int int_k= 0; int_k< 50; int_k++ ) {
 //    cout << int_k << endl;
@@ -164,8 +169,8 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
         corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)*2/M_PI*sqrt(8)/norm;
 
 
-        #pragma omp critical(write)
         {
+            std::ostringstream file;
             file << std::scientific << std::setprecision(3);
             file << std::setw(10) << k;
             file << "   " << std::setw(10) << mf;
@@ -178,16 +183,22 @@ void density_ob3::write( const char* outputdir, const char* name, int nA, int lA
             file << "   " << std::setw(10) << corr_cs*2/M_PI*sqrt(8)/norm;
             file << "   " << std::setw(10) << corr_st*2/M_PI*sqrt(8)/norm;
             file << endl;
-            integral_mf  += kstep*k*k*(mf);
-            integral     += kstep*k*k*(corr);
-            kinenergy_mf += kstep*k*k*k*k*(mf); //does not include mass denominator!!!
-            kinenergy_co += kstep*k*k*k*k*(corr); //does not include mass denominator!!!
+            rows[int_k] = file.str();
+            sums[int_k] = { kstep*k*k*(mf), kstep*k*k*(corr), kstep*k*k*k*k*(mf), kstep*k*k*k*k*(corr) }; //kinetic energy does not include mass denominator!!!
         }
         if ( !(int_k%10) ) {
             lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
             //      cout << k << " done" << endl;
         }
     }
+    for( int int_k= 0; int_k< 50; int_k++ ) {
+        file << rows[int_k];
+        integral_mf  += sums[int_k][0];
+        integral     += sums[int_k][1];
+        kinenergy_mf += sums[int_k][2];
+        kinenergy_co += sums[int_k][3];
+    }
+    file << std::scientific << std::setprecision(3); // the format of the rows (kept for the integrals)
     file << "# mf  integral is: " << integral_mf << endl;
     file << "# cor integral is: " << integral << endl;
     file << "# tot integral is: " << integral+ integral_mf << endl;
