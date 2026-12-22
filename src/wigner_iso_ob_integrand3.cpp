@@ -4,6 +4,7 @@
 #include "sphbessel.h"
 #include "norm_laguerre.h"
 #include "dot.h"
+#include "log.h"
 
 #include <map>
 using std::map;
@@ -65,7 +66,7 @@ void wigner_iso_ob_integrand3::add( int nA, int lA, int NA, int LA,
     doi3_struct* entry = shard.map.find( key );
     if( !entry ) {
         // Key doesnt exist yet. Create new structure and save in container
-        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ), std::vector<Nonzero>(), 0 };
+        doi3_struct key_struct = { nA, lA, la, nB, lB, l, k, q, std::vector< std::vector<IsoMatrixElement> >( sizeA, std::vector<IsoMatrixElement>( sizeB, IsoMatrixElement(0.,0.,0.,0.) ) ) };
         entry= &shard.map.insert( key, std::move( key_struct ) );
     } else {
         // resize the integral values if they are not big enough (other pair coefficients of the same key can have larger N, L)
@@ -127,24 +128,54 @@ void wigner_iso_ob_integrand3::merge()
         IntegralMap().swap( part );
     }
     mapintegrals.sort_by_key(); // deterministic summation order in get(), as with the std::map
-    // list of the non-zero (i, j) entries for get(): same order as the full loop, so the sums are unchanged
-    for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); ++it ) {
-        doi3_struct& integral= *mapintegrals.find( it->key );
-        integral.nonzero.clear();
-        integral.nj= 0;
+    // the non-zero strengths as a sparse matrix between the different radial integrals of the two sides
+    lefts.clear();
+    rights.clear();
+    std::map<uint64_t, size_t> left_positions, right_positions;
+    std::vector< std::vector<Entry> > matrix;
+    for( const IntegralMap::Entry& item : mapintegrals ) {
+        const doi3_struct& integral= item.value;
         for( size_t i= 0; i < integral.pow_values.size(); i++ ) {
             const std::vector<IsoMatrixElement>& row= integral.pow_values[i];
-            integral.nj= std::max( integral.nj, row.size() );
             for( size_t j= 0; j < row.size(); j++ ) {
-                if( !row[j].is_zero() ) {
-                    Nonzero nz = { (unsigned) i, (unsigned) j, row[j] };
-                    integral.nonzero.push_back( nz );
+                if( row[j].is_zero() ) {
+                    continue;
                 }
+                const size_t left= radial_position( lefts, left_positions, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i );
+                const size_t right= radial_position( rights, right_positions, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j );
+                if( matrix.size() <= left ) {
+                    matrix.resize( left+1 );
+                }
+                matrix[left].push_back( { { row[j].pp_res, row[j].nn_res, row[j].np_p_res, row[j].np_n_res }, right } );
             }
         }
     }
+    entries.clear();
+    row_start.assign( 1, 0 );
+    for( std::vector<Entry>& row : matrix ) {
+        entries.insert( entries.end(), row.begin(), row.end() );
+        row_start.push_back( entries.size() );
+        std::vector<Entry>().swap( row );
+    }
+    lca::logger::debug() << "[Wigner_ob] " << mapintegrals.size() << " integrals, " << lefts.size() << " x " << rights.size() << " radial integrals, " << entries.size() << " strengths" << endl;
     lca::release_free_memory(); // the buckets' memory goes back to the system
     merged= true;
+}
+
+std::map< unsigned long long, std::vector<IsoMatrixElement> > wigner_iso_ob_integrand3::strengths()
+{
+    merge();
+    std::map< unsigned long long, std::vector<IsoMatrixElement> > result;
+    for( const IntegralMap::Entry& entry : mapintegrals ) {
+        std::vector<IsoMatrixElement>& values = result[entry.key];
+        const std::vector< std::vector<IsoMatrixElement> >& powers = entry.value.pow_values;
+        values.resize( 32*powers.size() );
+        for( size_t i= 0; i < powers.size(); i++ ) {
+            assert( powers[i].size() <= 32 );
+            std::copy( powers[i].begin(), powers[i].end(), values.begin()+32*i );
+        }
+    }
+    return result;
 }
 
 namespace {
@@ -154,55 +185,56 @@ inline uint64_t memo_key( int n, int l, int la, int k, int q, size_t index ) {
 }
 }
 
-IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
+size_t wigner_iso_ob_integrand3::radial_position( std::vector<Radial>& list, std::map<uint64_t, size_t>& positions, int n, int l, int la, int k, int q, size_t index )
 {
+    const uint64_t key= memo_key( n, l, la, k, q, index );
+    const std::pair<std::map<uint64_t, size_t>::iterator, bool> position= positions.insert( std::make_pair( key, list.size() ) );
+    if( position.second ) {
+        list.push_back( { n, l, la, k, q, (unsigned) index, key } );
+    }
+    return position.first->second;
+}
 
-    double s_pp= 0., s_nn= 0., s_np_p= 0., s_np_n= 0.;
-    merge();
-    const double r_dimless= r*sqrt(nu);
-    const double nu32= pow(sqrt(nu),3.);
-    // radial integrals shared between keys (and between the integrand objects at this r) through the memo of the correlation-function object
-    lca::RadialMemo& memo1= doic1.radial_memo( r_dimless, nu, integration::wigner_fixed.pmax, integration::wigner_fixed.order );
-    lca::RadialMemo& memo2= doic2.radial_memo( r_dimless, nu, integration::wigner_fixed.pmax, integration::wigner_fixed.order );
-    for( IntegralMap::const_iterator it = mapintegrals.begin(); it != mapintegrals.end(); it++ ) {
-        const doi3_struct& integral= it->value;
-        // the integral of a pair coefficient factorises: left side (B parameters, power i) times right side (A parameters, power j);
-        // every factor is computed at most once per key, only the non-zero entries of the table are visited
-        static thread_local std::vector<double> left, right; // scratch buffers, reused between the integrals
-        static thread_local std::vector<char> left_done, right_done;
-        left.assign( integral.pow_values.size(), 0. );
-        left_done.assign( integral.pow_values.size(), 0 );
-        right.assign( integral.nj, 0. );
-        right_done.assign( integral.nj, 0 );
-        for( std::vector<Nonzero>::const_iterator nz = integral.nonzero.begin(); nz != integral.nonzero.end(); ++nz ) {
-            const size_t i= nz->i, j= nz->j;
-            if( !left_done[i] ) {
-                const uint64_t mkey= memo_key( integral.n2, integral.l2, integral.k2, integral.k, integral.q, i );
-                const double* hit= memo1.find( mkey );
-                if( hit ) {
-                    left[i]= *hit;
-                } else {
-                    left[i]= radial_fixed( r_dimless, integral.n2, integral.l2, integral.k2, integral.k, integral.q, i, doic1 );
-                    memo1.insert( mkey, left[i] );
-                }
-                left_done[i]= 1;
-            }
-            if( !right_done[j] ) {
-                const uint64_t mkey= memo_key( integral.n1, integral.l1, integral.k1, integral.k, integral.q, j );
-                const double* hit= memo2.find( mkey );
-                if( hit ) {
-                    right[j]= *hit;
-                } else {
-                    right[j]= radial_fixed( r_dimless, integral.n1, integral.l1, integral.k1, integral.k, integral.q, j, doic2 );
-                    memo2.insert( mkey, right[j] );
-                }
-                right_done[j]= 1;
-            }
-            const double w= left[i]*right[j]*nu32; //[]
-            s_pp+= nz->val.pp_res*w; s_nn+= nz->val.nn_res*w; s_np_p+= nz->val.np_p_res*w; s_np_n+= nz->val.np_n_res*w; // same sums as IsoMatrixElement::operator+=, without the temporaries
+void wigner_iso_ob_integrand3::evaluate( const std::vector<Radial>& list, double r_dimless, density_ob_integrand_cf& doic, std::vector<double>& values )
+{
+    lca::RadialMemo& memo= doic.radial_memo( r_dimless, nu, integration::wigner_fixed.pmax, integration::wigner_fixed.order );
+    values.resize( list.size() );
+    for( size_t i= 0; i < list.size(); i++ ) {
+        const Radial& x= list[i];
+        const double* hit= memo.find( x.key );
+        if( hit ) {
+            values[i]= *hit;
+        } else {
+            values[i]= radial_fixed( r_dimless, x.n, x.l, x.la, x.k, x.q, x.index, doic );
+            memo.insert( x.key, values[i] );
         }
     }
-    return IsoMatrixElement( s_pp, s_nn, s_np_p, s_np_n );//[]
+}
+
+IsoMatrixElement wigner_iso_ob_integrand3::get( const double r, density_ob_integrand_cf& doic1, density_ob_integrand_cf& doic2)
+{
+    merge();
+    const double r_dimless= r*sqrt(nu);
+    static thread_local std::vector<double> left_values, right_values; // scratch buffers, reused between the calls
+    std::vector<double>& left= left_values; // (a thread_local name is looked up at every use, a reference is not)
+    std::vector<double>& right= right_values;
+    evaluate( lefts, r_dimless, doic1, left );
+    evaluate( rights, r_dimless, doic2, right );
+    double sum[4]= { 0., 0., 0., 0. };
+    for( size_t i= 0; i < lefts.size(); i++ ) {
+        double row[4]= { 0., 0., 0., 0. };
+        for( size_t e= row_start[i]; e < row_start[i+1]; e++ ) {
+            const double w= right[entries[e].right];
+            for( int channel= 0; channel < 4; channel++ ) {
+                row[channel]+= entries[e].v[channel]*w;
+            }
+        }
+        for( int channel= 0; channel < 4; channel++ ) {
+            sum[channel]+= left[i]*row[channel];
+        }
+    }
+    const double nu32= pow(sqrt(nu),3.);
+    return IsoMatrixElement( sum[0]*nu32, sum[1]*nu32, sum[2]*nu32, sum[3]*nu32 );//[]
 }
 
 namespace integration {

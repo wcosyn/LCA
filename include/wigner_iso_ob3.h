@@ -160,6 +160,21 @@ protected:
         wigner_iso_ob_integrand3* ist;
     };
 
+    /**
+     * @brief Fills the integrand tables with the sums over the projections (mj, ML) of the pair states done first.
+     *
+     * The Wigner distribution depends on the angle between r and k, but the one averaged over the directions is a sum over the multipoles q
+     * of products of scalars, so the method of density_iso_ob3::fill_projected() holds for every q (manual section "Sums over the projections").
+     * The tables are those of fill_direct() up to rounding, for any occupation of the shells.
+     * @param dop the tables (all of them must be set) and the selection nA, lA, nB, lB
+     */
+    void fill_projected( wigner_ob_params& dop );
+    /**
+     * @brief Reference for fill_projected(): the sum over all linked pair states with get_me(), get_me_corr_left/right/both().
+     * @param dop as in fill_projected()
+     */
+    void fill_direct( wigner_ob_params& dop );
+
 };
 
 #endif // WIGNER_ISO_OB3
