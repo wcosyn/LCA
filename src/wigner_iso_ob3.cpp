@@ -7,6 +7,7 @@
 #include "threej.h"
 #include <omp.h>
 #include <algorithm>
+#include <array>
 using std::min;
 using std::max;
 #include <fstream>
@@ -164,8 +165,14 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
     double Rmax=2.5*pow(nucleus->getA(),1./3.); //[fm]
     double rstep=Rmax/50.; //[fm]
 
+    const int nk = 50, nr = 50;
+    // one text row and one set of integral contributions per (k, r, channel): written / summed in the order of (k, r) after the
+    // loop, so the files are sorted and the sums do not depend on the thread schedule
+    std::vector<std::vector<std::array<std::ostringstream,7>>> rows(nk);
+    std::vector<std::vector<std::array<std::array<double,5>,7>>> sums(nk);
+    for(int ik=0; ik<nk; ik++){ rows[ik].resize(nr); sums[ik].resize(nr); }
     #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
-    for( int int_k= 0; int_k< 50; int_k++ ) {
+    for( int int_k= 0; int_k< nk; int_k++ ) {
 //    cout << int_k << endl;
         double k= int_k* kstep;
         density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
@@ -174,7 +181,7 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         density_ob_integrand_cf cfs = density_ob_integrand_cf( A, k, speedy::spinisospin_fit2, nu );
 
         double obmd=0., obmd_corr=0.;
-        for( int int_r=0; int_r<50;int_r++){
+        for( int int_r=0; int_r<nr;int_r++){
             double r=int_r*rstep;
             IsoMatrixElement mf, corr, mf_unnorm;
 
@@ -196,27 +203,27 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
 
             corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(32./M_PI/M_PI);
 
-            #pragma omp critical(write)
-            {   
+            {
                 for(int i=0;i<7;i++){
-                    *(files[i]) << std::scientific << std::setprecision(3);
-                    *(files[i]) << std::setw(10) << k;
-                    *(files[i]) << std::setw(10) << r;
-                    *(files[i]) << "   " << std::setw(10) << mf_unnorm.getValue(i);
-                    *(files[i]) << "   " << std::setw(10) << corr.getValue(i);
-                    *(files[i]) << "   " << std::setw(10) << (mf+ corr).getValue(i);
-                    *(files[i]) << "   " << std::setw(10) << (corr_c/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << "   " << std::setw(10) << (corr_t/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << "   " << std::setw(10) << (corr_s/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << "   " << std::setw(10) << (corr_ct/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << "   " << std::setw(10) << (corr_cs/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << "   " << std::setw(10) << (corr_st/norm).getValue(i)*(32./M_PI/M_PI);
-                    *(files[i]) << endl;
-                    integral_mf_vec[i]  += kstep*k*k*rstep*r*r*(mf_unnorm.getValue(i));  //not normalized with SRC correction, so pure MF norm to A!
-                    integral_vec[i]     += kstep*k*k*rstep*r*r*(corr.getValue(i));
-                    integral_tot_vec[i] += kstep*k*k*rstep*r*r*((corr+mf).getValue(i));
-                    kinenergy_mf_vec[i] += kstep*k*k*k*k*rstep*r*r*(mf_unnorm.getValue(i)); //does not include mass denominator!!!
-                    kinenergy_co_vec[i] += kstep*k*k*k*k*rstep*r*r*(corr.getValue(i)); //does not include mass denominator!!!
+                    std::ostream& out = rows[int_k][int_r][i];
+                    out << std::scientific << std::setprecision(3);
+                    out << std::setw(10) << k;
+                    out << std::setw(10) << r;
+                    out << "   " << std::setw(10) << mf_unnorm.getValue(i);
+                    out << "   " << std::setw(10) << corr.getValue(i);
+                    out << "   " << std::setw(10) << (mf+ corr).getValue(i);
+                    out << "   " << std::setw(10) << (corr_c/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << "   " << std::setw(10) << (corr_t/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << "   " << std::setw(10) << (corr_s/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << "   " << std::setw(10) << (corr_ct/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << "   " << std::setw(10) << (corr_cs/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << "   " << std::setw(10) << (corr_st/norm).getValue(i)*(32./M_PI/M_PI);
+                    out << endl;
+                    sums[int_k][int_r][i] = { kstep*k*k*rstep*r*r*(mf_unnorm.getValue(i)), //not normalized with SRC correction, so pure MF norm to A!
+                                              kstep*k*k*rstep*r*r*(corr.getValue(i)),
+                                              kstep*k*k*rstep*r*r*((corr+mf).getValue(i)),
+                                              kstep*k*k*k*k*rstep*r*r*(mf_unnorm.getValue(i)), //does not include mass denominator!!!
+                                              kstep*k*k*k*k*rstep*r*r*(corr.getValue(i)) };
                 }
             }
             obmd+=rstep*r*r*(mf.getValue(6));
@@ -226,7 +233,20 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         lca::logger::debug() << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
         lca::logger::debug() << "obmd intermediate " << k << " " << obmd << " " << obmd_corr << " " << obmd+obmd_corr << endl;
     }
+    for(int int_k=0; int_k<nk; int_k++){
+        for(int int_r=0; int_r<nr; int_r++){
+            for(int i=0;i<7;i++){
+                *(files[i]) << rows[int_k][int_r][i].str();
+                integral_mf_vec[i]  += sums[int_k][int_r][i][0];
+                integral_vec[i]     += sums[int_k][int_r][i][1];
+                integral_tot_vec[i] += sums[int_k][int_r][i][2];
+                kinenergy_mf_vec[i] += sums[int_k][int_r][i][3];
+                kinenergy_co_vec[i] += sums[int_k][int_r][i][4];
+            }
+        }
+    }
     for(int i=0;i<7;i++){
+        *(files[i]) << std::scientific << std::setprecision(3); // the formatting of the rows (kept for the integrals)
         *(files[i]) << "# mf  integral is: " << integral_mf_vec[i] << endl;
         *(files[i]) << "# cor integral is: " << integral_vec[i] << endl;
         *(files[i]) << "# tot integral is: " << integral_tot_vec[i] << endl;

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #99 (#100 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #100 (#101 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -126,6 +126,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #98 | common driver skeleton: `driver::start` (`--version` + logger flags), `driver::parse_or_fail` (replaces the try/catch + `cli::fail` of every driver), `driver::begin_run` (provenance init, `paths::setup`, `record_run`) in all 12 drivers; outputs of `obmd` and `kinenergy` identical, quick suite unchanged |
 | #99 | ROADMAP: results of the scratch `fitcode` runs (integer-division vs floating-point N/Z): integer form reproduces the stored `hardfitcorr`, floating-point form shifts a by -0.09 and b by -0.15; refit decision pending |
 | #100 | batch regeneration: `radius` driver (norms + rms radii of any nucleus, `test_radius_driver`), `lca_all` (nucleus and norm built once, then radius / kinenergy / obmd / obwd, `[timing]` lines; calculations moved to `driver_steps`, single drivers unchanged: output identical), `tools/regenerate/regenerate.py` (35 nuclei, tree layout, timing log, resumable, memory watchdog), `test_lca_all` |
+| #101 | ordered output: `obmd` / `obwd` writers (`density_iso_ob3`, `wigner_iso_ob3`, legacy `density_ob3`) buffer the row of every k (k, r) and write them in order after the OpenMP loop (no `*_sorted` post-processing script needed); the integrals in the footer are summed in the same order (independent of the thread schedule); numbers and row text unchanged; `test_lca_all` checks the order (mutation-checked against the old library) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

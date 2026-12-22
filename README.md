@@ -91,7 +91,9 @@ type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). This is the 
 with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q10`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
 Each file starts with `#` comment lines: timestamp, **provenance** (full command line, resolved parameters, git
 commit / branch / clean-or-dirty of the compiled code, build, host, threads), the correlation operators, and the norms
-`# norm(s) = pp nn np_p np_n p n total`. Then columns:
+`# norm(s) = pp nn np_p np_n p n total`. The data rows are written in the order of `k` (for `obwd` of `k`, then `r`); the threads
+compute them in any order, the writer collects them first, so no sorting step is needed afterwards (files from before this change have the rows in
+thread-completion order). Then columns:
 
 - `obmd`: `k [fm^-1]`, mean field, correlated part, total, then the central / tensor / spin-isospin pieces and their cross terms.
   `mf` and `total` are divided by the channel norm.

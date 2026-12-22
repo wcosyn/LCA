@@ -2,7 +2,7 @@
 
 Usage: test_lca_all.py <lca_all> <radius> <kinenergy> <obmd> <obwd> <regenerate.py> <data/mosh dir>
  - lca_all with steps=radius,kinenergy,obmd,obwd for 4He and 9Be (N != Z) writes the same files as the four single drivers
-   (numbers equal up to the row order, which depends on the thread schedule, relative 1e-9), prints a `[timing]` line for the setup,
+   (numbers equal relative 1e-9; the obmd / obwd rows are in the order of k (k, r), the same for every thread schedule), prints a `[timing]` line for the setup,
    every step and the total, and honours steps=;
  - a wrong step is rejected with exit status 2;
  - the nucleus list of the script is consistent (A and Z agree with the name, no duplicates, ascending A plan, the requested nuclei are in)
@@ -39,6 +39,18 @@ def table(path):
             continue
         rows.append(line.split())
     return sorted(rows)
+
+
+def ordered(path):
+    """True if the data rows of an obmd file are in the order of k, of an obwd file in the order of (k, r) (the writers collect the rows
+    of the threads and write them sorted)"""
+    keys = []
+    for line in open(path):
+        if line.startswith("#") or not line.strip():
+            continue
+        v = line.split()
+        keys.append((float(v[0]),) if os.path.basename(path).startswith("obmd") else (float(v[0]), float(v[1])))
+    return len(keys) > 1 and keys == sorted(keys) and len(set(keys)) == len(keys)
 
 
 def same(a, b):
@@ -80,6 +92,8 @@ for (A, Z, name) in [(4, 2, "He4"), (9, 4, "Be9")]:
         check(os.path.exists(g), "missing in lca_all output: " + os.path.relpath(g, a_dir))
         if os.path.exists(g):
             check(same(table(f), table(g)), "different numbers: " + os.path.relpath(f, s_dir))
+            if os.path.basename(f).startswith(("obmd", "obwd")):
+                check(ordered(f) and ordered(g), "rows not in order of k (r): " + os.path.relpath(f, s_dir))
 
 # steps= selects what is computed
 d = os.path.join(tmp, "steps"); os.makedirs(d)

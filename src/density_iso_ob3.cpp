@@ -1,5 +1,6 @@
 #include "lca_error.h"
 #include <vector>
+#include <array>
 #include "log.h"
 #include "provenance.h"
 #include "options.h"
@@ -162,8 +163,13 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
      */
 
     double kstep= 0.10; //fm^-1
+    const int nk = 50;
+    // one text row and one set of integral contributions per (k, channel): written / summed in the order of k after the loop,
+    // so the files are sorted in k and the sums do not depend on the thread schedule
+    std::vector<std::array<std::ostringstream,7>> rows(nk);
+    std::vector<std::array<std::array<double,4>,7>> sums(nk);
     #pragma omp parallel for schedule( dynamic, 1 ) num_threads(omp_get_max_threads())
-    for( int int_k= 0; int_k< 50; int_k++ ) {
+    for( int int_k= 0; int_k< nk; int_k++ ) {
 //    cout << int_k << endl;
         double k= int_k* kstep;
         density_ob_integrand_cf cf0 = density_ob_integrand_cf( A, k, nothing, nu );
@@ -190,25 +196,23 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
 
         corr= (corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_st)/norm*(2./M_PI*sqrt(8));
 
-        #pragma omp critical(write)
-        {   
+        // the row of this k goes into a buffer, written in the order of k after the loop (the threads finish in any order)
+        {
             for(int i=0;i<7;i++){
-                *(files[i]) << std::scientific << std::setprecision(3);
-                *(files[i]) << std::setw(10) << k;
-                *(files[i]) << "   " << std::setw(10) << mf.getValue(i);
-                *(files[i]) << "   " << std::setw(10) << corr.getValue(i);
-                *(files[i]) << "   " << std::setw(10) << (mf+ corr).getValue(i);
-                *(files[i]) << "   " << std::setw(10) << (corr_c/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << "   " << std::setw(10) << (corr_t/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << "   " << std::setw(10) << (corr_s/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << "   " << std::setw(10) << (corr_ct/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << "   " << std::setw(10) << (corr_cs/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << "   " << std::setw(10) << (corr_st/norm).getValue(i)*(2./M_PI*sqrt(8));
-                *(files[i]) << endl;
-                integral_mf_vec[i]  += kstep*k*k*(mf.getValue(i));
-                integral_vec[i]     += kstep*k*k*(corr.getValue(i));
-                kinenergy_mf_vec[i] += kstep*k*k*k*k*(mf.getValue(i)); //does not include mass denominator!!!
-                kinenergy_co_vec[i] += kstep*k*k*k*k*(corr.getValue(i)); //does not include mass denominator!!!
+                std::ostream& out = rows[int_k][i];
+                out << std::scientific << std::setprecision(3);
+                out << std::setw(10) << k;
+                out << "   " << std::setw(10) << mf.getValue(i);
+                out << "   " << std::setw(10) << corr.getValue(i);
+                out << "   " << std::setw(10) << (mf+ corr).getValue(i);
+                out << "   " << std::setw(10) << (corr_c/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << "   " << std::setw(10) << (corr_t/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << "   " << std::setw(10) << (corr_s/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << "   " << std::setw(10) << (corr_ct/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << "   " << std::setw(10) << (corr_cs/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << "   " << std::setw(10) << (corr_st/norm).getValue(i)*(2./M_PI*sqrt(8));
+                out << endl;
+                sums[int_k][i] = { kstep*k*k*(mf.getValue(i)), kstep*k*k*(corr.getValue(i)), kstep*k*k*k*k*(mf.getValue(i)), kstep*k*k*k*k*(corr.getValue(i)) }; //kinetic energy does not include mass denominator!!!
             }
         }
         if ( !(int_k%10) ) {
@@ -216,7 +220,17 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
             //      cout << k << " done" << endl;
         }
     }
+    for(int int_k=0; int_k<nk; int_k++){
+        for(int i=0;i<7;i++){
+            *(files[i]) << rows[int_k][i].str();
+            integral_mf_vec[i]  += sums[int_k][i][0];
+            integral_vec[i]     += sums[int_k][i][1];
+            kinenergy_mf_vec[i] += sums[int_k][i][2];
+            kinenergy_co_vec[i] += sums[int_k][i][3];
+        }
+    }
     for(int i=0;i<7;i++){
+        *(files[i]) << std::scientific << std::setprecision(3); // the formatting of the rows (kept for the integrals)
         *(files[i]) << "# mf  integral is: " << integral_mf_vec[i] << endl;
         *(files[i]) << "# cor integral is: " << integral_vec[i] << endl;
         *(files[i]) << "# tot integral is: " << integral_vec[i]+ integral_mf_vec[i] << endl;

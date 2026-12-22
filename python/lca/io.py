@@ -6,8 +6,8 @@ All files start with ``#`` comment lines. Recognised (old and new files alike):
 * legacy lines ``# qmax = 10``, ``# A = 4  Z = 2``, ``# central = 1 tensor = 1 spinisospin = 1``
 * ``# norm = pp nn np_p np_n p n total`` (momentum distributions) / ``# norms ...`` (Wigner distributions)
 
-The rows of the raw driver output are not sorted (threads write in completion order); everything returned here
-is sorted by k (and r).
+The rows of the driver output are sorted by k (and r) since the writers collect the rows of the threads (older files have them in
+completion order); the readers sort anyway, so files of both kinds read the same.
 """
 import os
 import re
