@@ -58,6 +58,19 @@ public:
      */
     IsoMatrixElement sum_me_corr( void* params );
 
+    /**
+     * \brief As sum_me_coefs(), always with one matrix element per pair of linked states (reference for the sum over the projected links)
+     * @param params parameter specific to child class
+     * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
+     */
+    IsoMatrixElement sum_me_coefs_direct( void* params );
+    /**
+     * \brief As sum_me_corr(), always with one matrix element per pair of linked states (reference for the sum over the projected links)
+     * @param params parameter specific to child class
+     * @return IsoMatrixElement holds nn,pp,np(p),np(n) results
+     */
+    IsoMatrixElement sum_me_corr_direct( void* params );
+
 
     /*
      * THE FOLLOWING FUNCTIONS ARE VIRTUAL FUNCTIONS WHICH ARE CALLED BY
@@ -128,6 +141,15 @@ public:
 
 protected:
 
+    /**
+     * \brief Tells if sum_me_coefs() and sum_me_corr() may do the sums over the projections of the pair states first (lca::ProjectedLinks).
+     *
+     * Only for operators that return the matrix element (and do not store anything in params, nor use the link strength) and are, for equal T, the
+     * unit operator in j, m_j, L, M_L and, for different T, zero or a scalar product of a relative and a c.m. vector (R.r, P.p).
+     * @return false unless overridden
+     */
+    virtual bool projects_on_J() const { return false; }
+
     /// The considered nucleus, contains all the information on pairs and coupled states + linkstrengths
     NucleusIso* nucleus;
 
@@ -181,6 +203,15 @@ protected:
      */
     int get_spinisospin_me( int la, int l, int S, int T, double& result );
 
+private:
+    /// <pc1|O|pc2>: the mean-field matrix element, or (corr) the sum of the three correlated ones
+    double get_me_part( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link, bool corr );
+    /// sum over all linked pair states, not normalised
+    IsoMatrixElement sum_direct( void* params, bool corr );
+    /// the same sum with one matrix element per pair of states without projections, see projects_on_J()
+    IsoMatrixElement sum_projected( void* params, bool corr );
+    /// division by the norm (and A-1 for the mean field), placeholders for channels without pairs
+    IsoMatrixElement normalised( const IsoMatrixElement& sum, bool corr ) const;
 };
 
 

@@ -9,8 +9,11 @@
 #include "shell.h"
 
 #include <map>
+#include <memory>
 #include <vector>
 #include <string>
+
+namespace lca { class ProjectedLinks; }
 
 
 
@@ -78,6 +81,13 @@ public:
     const std::map<std::string, IsoPaircoef>& getIsoPaircoefs() const
     { return isopaircoefs;}
 
+    /**
+     * @brief The link strengths projected on the total angular momentum of the pair states (lca::ProjectedLinks), made at the first call and kept.
+     * The first call is not thread safe: do not make it inside a parallel region.
+     * @return the projected links of this nucleus
+     */
+    const lca::ProjectedLinks& projected_links() const;
+
 private:
 
     /**
@@ -97,6 +107,8 @@ private:
      * 
      */
     std::map< std::string, IsoPaircoef> isopaircoefs; 
+
+    mutable std::shared_ptr<const lca::ProjectedLinks> projected; ///< see projected_links()
 
     std::string inputdir;         ///< Path to input directory
     std::string resultdir;        ///< Path to result/output directory

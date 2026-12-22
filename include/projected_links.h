@@ -32,6 +32,36 @@ double clebsch( int ja, int ma, int jb, int mb, int J, int M );
 double recoupling( int k, int S, int j, int L, int Lambda, int J );
 
 /**
+ * @brief The dependence on the projections of the matrix elements of T^1(rel).T^1(cm), a scalar product of two vectors.
+ *
+ * By the Wigner-Eckart theorem <jA mjA LA MLA| T^1.T^1 |jB mjB LB MLB> = R G(mjA, MLA, mjB, MLB), with R independent of the projections and
+ * G = sum_q (-1)^q <jB mjB 1 q|jA mjA><LB MLB 1 -q|LA MLA>. R follows from the matrix element at one set of projections, the reference().
+ */
+class VectorCoupling
+{
+public:
+    /// A set of projections
+    struct Projections {
+        int mjA, MLA, mjB, MLB;
+    };
+    /// @param jA, LA relative (with spin) and c.m. angular momentum of the bra
+    /// @param jB, LB the same for the ket
+    VectorCoupling( int jA, int LA, int jB, int LB );
+    /// @return true if all matrix elements vanish
+    bool vanishes() const { return largest == 0.; }
+    /// @return the projections with the largest |G|
+    const Projections& reference() const { return ref; }
+    /// @return <(jA LA)J M| T^1.T^1 |(jB LB)J M> divided by the matrix element at the reference() projections (does not depend on M)
+    double ratio( int J ) const;
+
+private:
+    double G( const Projections& m ) const;
+    int jA, LA, jB, LB;
+    Projections ref;
+    double largest; ///< G at ref
+};
+
+/**
  * @brief The link strengths of a nucleus projected on the total angular momentum J of the pair states.
  *
  * s_J(a,b) = sum over mjA, MLA, mjB, MLB of V_AB <jA mjA LA MLA|J M><jB mjB LB MLB|J M>, with V_AB the (pp, nn, np_p, np_n) strengths

@@ -1,5 +1,6 @@
 #include "log.h"
 #include "nucleus_iso.h"
+#include "projected_links.h"
 #include <cassert>
 #include <gsl/gsl_math.h>
 #include <string>
@@ -46,6 +47,14 @@ NucleusIso::NucleusIso( const std::string & iinputdir, const std::string & iresu
 NucleusIso::~NucleusIso()
 {
     //cout << "Nucleus deleted" << endl;
+}
+
+const lca::ProjectedLinks& NucleusIso::projected_links() const
+{
+    if( !projected ) {
+        projected = std::make_shared<const lca::ProjectedLinks>( *this );
+    }
+    return *projected;
 }
 
 void NucleusIso::makeisopaircoefs()

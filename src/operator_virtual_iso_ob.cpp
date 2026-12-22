@@ -2,6 +2,9 @@
 #include <vector>
 #include "log.h"
 #include "operator_virtual_iso_ob.h"
+#include "projected_links.h"
+#include <algorithm>
+#include <cmath>
 
 //#include <gsl/gsl_sf_hyperg.h>
 //#include <gsl/gsl_sf_bessel.h>
@@ -22,135 +25,136 @@ operator_virtual_iso_ob::operator_virtual_iso_ob( NucleusIso* nucleus,  const Is
 }
 
 
-//correlated over paircoefs
 IsoMatrixElement operator_virtual_iso_ob::sum_me_corr( void* params )
 {
-    int max= nucleus->get_number_of_iso_paircoefs();
-
-    /*
-     * Sum over the paircoefs in the nucleus,
-     * and the links between the paircoefs
-     */
-    //this construction is because we cannot use iterator together with omp, so we make array with all the pointers to the values and loop over that
-    std::vector<const IsoPaircoef*> loop_array(nucleus->getIsoPaircoefs().size()); // a std::vector, not a variable length array (size 0 is undefined behaviour, large sizes overflow the stack)
-    int index=0;
-    for ( const auto& value : nucleus->getIsoPaircoefs()){
-        loop_array[index]=&value.second;
-        index++;
-    }
-
-    double pp_res=0.,nn_res=0.,np_p_res=0.,np_n_res=0.;
-    #pragma omp parallel for schedule( dynamic, 10 ) reduction(+:pp_res, nn_res, np_p_res, np_n_res) num_threads(omp_get_max_threads())
-    for( unsigned int i= 0; i < nucleus->getIsoPaircoefs().size() ; i++ ) {
-        const IsoPaircoef* pc1= loop_array[i];
-
-        // is left== right? Sometimes, accounted for in those functions (left gets put to 0, right *2)
-        double inter_me= get_me_corr_left( *pc1, *pc1, params,pc1->get_linkvalue())+get_me_corr_both( *pc1, *pc1, params,pc1->get_linkvalue())
-                     +get_me_corr_right( *pc1, *pc1, params,pc1->get_linkvalue());
-
-
-        pp_res+=pc1->get_ppvalue()*inter_me; //first factor is linkstrength for the loop in the diagram
-        nn_res+=pc1->get_nnvalue()*inter_me;
-        np_p_res+=0.5*pc1->get_npvalue()*inter_me; //factor 0.5 from isospin projection, see LCA manual 10.3
-        np_n_res+=0.5*pc1->get_npvalue()*inter_me; //factor 0.5 from isospin projection, see LCA manual 10.3
-
-
-        IsoPaircoef* pc2;
-        for( std::map< IsoPaircoef*, Isolinkstrength >::const_iterator it=pc1->getLinksmap().begin(); it!=pc1->getLinksmap().end(); ++it ) {
-            pc2=it->first; //linked paircoef
-            
-            double inter_me_links=get_me_corr_left( *pc1, *pc2, params, it->second) + get_me_corr_left( *pc2, *pc1, params, it->second) + get_me_corr_both( *pc1, *pc2, params, it->second)
-                                +get_me_corr_both( *pc2, *pc1, params, it->second)+get_me_corr_right( *pc1, *pc2, params, it->second)+get_me_corr_right( *pc2, *pc1, params, it->second);
-
-            pp_res+=it->second.pplink*inter_me_links; //first factor is linkstrength to pc2
-            nn_res+=it->second.nnlink*inter_me_links;
-            np_p_res+=0.5*it->second.nplink*inter_me_links;
-            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*it->second.nplink*inter_me_links; //first two factors from isospin projection rules, see LCA manual 10.3
-
-            
-        }
-        if( !(i%1000) ) {
-            lca::logger::debug() << "[operator_virtual_iso_ob::sum_me_corr] " << i << " of the " << max << " done " << endl;
-        }
-
-    }
-    // cout << "me_corr" << endl;
-    // cout << pp_res << " " << norm.getValue(0) << endl;
-    // cout << nn_res << " " <<  norm.getValue(1) << endl;
-    // cout << np_p_res << " " <<  norm.getValue(2) << endl;
-    // cout << np_n_res << " " <<  norm.getValue(3) << endl;
-    
-    IsoMatrixElement result= IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm;
-    // For Z=1 (N=1) nuclei there are no pp (nn) pairs: the pair weight in `norm` is 0 and this channel is 0/0.
-    // Give it a finite placeholder AFTER the division (it used to be set before, which divided 1 by 0 -> inf,
-    // and inf*0 -> NaN in e.g. (mf+corr)*prenorm for the deuteron). Convention: mean-field part 1 (see
-    // sum_me_coefs), correlated part 0, so the channel's total norm is 1 and density/norm = 0 stays finite.
-    if(nucleus->getZ()==1) result.pp_res=0.;
-    if(nucleus->getN()==1) result.nn_res=0.;
-    return result;
+    return normalised( projects_on_J()? sum_projected( params, true ) : sum_direct( params, true ), true );
 }
 
-
-//mean-field paircoefs
 IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs( void* params )
 {
-    int max= nucleus->get_number_of_iso_paircoefs();
-     //   cout << "coefs " << max <<  " " << A << " " << nucleus->getA() << " " << this << " " << nucleus  << endl;
-    /*
-     * Sum over the paircoefs in the nucleus,
-     * and the links between the paircoefs
-     */
-    //this construction is because we cannot use iterator together with omp, so we make array with all the pointers to the values and loop over that
-    std::vector<const IsoPaircoef*> loop_array(nucleus->getIsoPaircoefs().size()); // a std::vector, not a variable length array (size 0 is undefined behaviour, large sizes overflow the stack)
-    int index=0;
-    for (const auto& value : nucleus->getIsoPaircoefs()){
-        loop_array[index]=&value.second;
-        index++;
+    return normalised( projects_on_J()? sum_projected( params, false ) : sum_direct( params, false ), false );
+}
+
+IsoMatrixElement operator_virtual_iso_ob::sum_me_corr_direct( void* params )
+{
+    return normalised( sum_direct( params, true ), true );
+}
+
+IsoMatrixElement operator_virtual_iso_ob::sum_me_coefs_direct( void* params )
+{
+    return normalised( sum_direct( params, false ), false );
+}
+
+double operator_virtual_iso_ob::get_me_part( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void* params, const Isolinkstrength& link, bool corr )
+{
+    if( !corr ) {
+        return get_me( pc1, pc2, params, link );
+    }
+    // is left == right? Sometimes, accounted for in those functions (one of them gets put to 0, the other *2)
+    const double left = get_me_corr_left( pc1, pc2, params, link );
+    const double both = get_me_corr_both( pc1, pc2, params, link );
+    const double right = get_me_corr_right( pc1, pc2, params, link );
+    return left+both+right;
+}
+
+IsoMatrixElement operator_virtual_iso_ob::sum_direct( void* params, bool corr )
+{
+    // an array of pointers to the pair states: a map iterator cannot be used in an OpenMP loop
+    std::vector<const IsoPaircoef*> loop_array;
+    for( const auto& value : nucleus->getIsoPaircoefs() ) {
+        loop_array.push_back( &value.second );
     }
 
     double pp_res=0.,nn_res=0.,np_p_res=0.,np_n_res=0.;
     #pragma omp parallel for schedule( dynamic, 10 ) reduction(+:pp_res, nn_res, np_p_res, np_n_res) num_threads(omp_get_max_threads())
-    for( unsigned int i= 0; i < nucleus->getIsoPaircoefs().size() ; i++ ) {
+    for( size_t i= 0; i < loop_array.size(); i++ ) {
         const IsoPaircoef* pc1= loop_array[i];
+        //normalisation of partially filled shells taken into account in the linkstrength val
+        const double diagonal= get_me_part( *pc1, *pc1, params, pc1->get_linkvalue(), corr );
+        pp_res+=pc1->get_ppvalue()*diagonal; //first factor is linkstrength for the loop in the diagram
+        nn_res+=pc1->get_nnvalue()*diagonal;
+        np_p_res+=0.5*pc1->get_npvalue()*diagonal; //factor 0.5 from isospin projection, see LCA manual 10.3
+        np_n_res+=0.5*pc1->get_npvalue()*diagonal;
 
-        double res =  get_me( *pc1, *pc1, params, pc1->get_linkvalue()); //normalisation of partially filled shells taken into account in the linkstrength val
-        pp_res+=pc1->get_ppvalue()*res;
-        nn_res+=pc1->get_nnvalue()*res;
-        np_p_res+=0.5*pc1->get_npvalue()*res;
-        np_n_res+=0.5*pc1->get_npvalue()*res;
-        
-        // int max_links= pc1->get_number_of_links();
-//    cout << max_links << endl;
-        const IsoPaircoef* pc2;
-        for( std::map< IsoPaircoef*, Isolinkstrength >::const_iterator it=pc1->getLinksmap().begin(); it!=pc1->getLinksmap().end(); ++it ) {
-            pc2=it->first;//linked paircoef
-
-            double res_links = get_me( *pc1, *pc2, params, it->second)+ get_me( *pc2, *pc1, params, it->second);
-
-            pp_res+=it->second.pplink*res_links;
-            nn_res+=it->second.nnlink*res_links;
-            np_p_res+=0.5*it->second.nplink*res_links;
-            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*it->second.nplink*res_links; //first two factors from isospin projection rules, see LCA manual 10.3
-
+        for( const auto& link : pc1->getLinksmap() ) {
+            const IsoPaircoef* pc2= link.first; //linked paircoef
+            const double me= get_me_part( *pc1, *pc2, params, link.second, corr )+get_me_part( *pc2, *pc1, params, link.second, corr );
+            pp_res+=link.second.pplink*me; //first factor is linkstrength to pc2
+            nn_res+=link.second.nnlink*me;
+            np_p_res+=0.5*link.second.nplink*me;
+            np_n_res+=0.5*((pc1->getT() == pc2->getT())?1.:-1.)*link.second.nplink*me; //first two factors from isospin projection rules, see LCA manual 10.3
         }
         if( !(i%1000) ) {
-            lca::logger::debug() << "[operator_virtual_iso_ob::sum_me_coefs] " << i << " of the " << max << " done mf" << endl;
+            lca::logger::debug() << "[operator_virtual_iso_ob::sum_direct] " << i << " of the " << loop_array.size() << " done" << endl;
         }
-
     }
-    // cout << "me_ipm" << endl;
-    // cout << pp_res/(A-1.) << " " <<  norm.getValue(0) << endl;
-    // cout << nn_res/(A-1.) << " " <<  norm.getValue(1) << endl;
-    // cout << np_p_res/(A-1.) << " " <<  norm.getValue(2) << endl;
-    // cout << np_n_res/(A-1.) << " " <<  norm.getValue(3) << endl;
-    
-    IsoMatrixElement result= IsoMatrixElement(pp_res,nn_res,np_p_res,np_n_res)/norm/(A-1.);
-    // no pp (nn) pairs for Z=1 (N=1): placeholder norm 1 for the mean-field part, set after the division
-    // by the zero pair weight (see sum_me_corr)
-    if(nucleus->getZ()==1) result.pp_res=1.;
-    if(nucleus->getN()==1) result.nn_res=1.;
+    return IsoMatrixElement( pp_res, nn_res, np_p_res, np_n_res );
+}
+
+IsoMatrixElement operator_virtual_iso_ob::sum_projected( void* params, bool corr )
+{
+    typedef lca::ProjectedLinks::State State;
+    const std::vector<State>& states = nucleus->projected_links().states();
+    const std::vector<lca::ProjectedLinks::Link>& links = nucleus->projected_links().links();
+    std::vector<IsoMatrixElement> results( links.size() ); // summed in the order of the links afterwards: independent of the thread schedule
+
+    #pragma omp parallel for schedule( dynamic, 10 )
+    for( size_t i= 0; i < links.size(); i++ ) {
+        const lca::ProjectedLinks::Link& link = links[i];
+        const State& a = states[link.a];
+        const State& b = states[link.b];
+        // V = sum over the projections of (link strength)*(matrix element), as (weight)*(matrix element at one set of projections)
+        IsoMatrixElement weight;
+        lca::VectorCoupling::Projections m = { a.j, a.L, b.j, b.L };
+        if( a.T == b.T ) {
+            if( a.j != b.j || a.L != b.L ) {
+                continue;
+            }
+            for( const IsoMatrixElement& s : link.s ) { // the matrix element does not depend on J
+                weight+= s;
+            }
+        } else {
+            const lca::VectorCoupling coupling( a.j, a.L, b.j, b.L );
+            if( coupling.vanishes() ) {
+                continue;
+            }
+            m = coupling.reference();
+            for( size_t k= 0; k < link.s.size(); k++ ) {
+                weight+= link.s[k]*coupling.ratio( link.Jmin+(int)k );
+            }
+        }
+        if( std::max( std::max( std::fabs( weight.pp_res ), std::fabs( weight.nn_res ) ), std::max( std::fabs( weight.np_p_res ), std::fabs( weight.np_n_res ) ) ) < 1e-14 ) {
+            continue; // the strengths cancel, only rounding noise left
+        }
+        const IsoPaircoef pc1( a.n, a.l, a.S, a.j, m.mjA, a.N, a.L, m.MLA, a.T );
+        const IsoPaircoef pc2( b.n, b.l, b.S, b.j, m.mjB, b.N, b.L, m.MLB, b.T );
+        const Isolinkstrength unused = { 0., 0., 0. };
+        double me= get_me_part( pc1, pc2, params, unused, corr );
+        if( link.a != link.b ) {
+            me+= get_me_part( pc2, pc1, params, unused, corr );
+        }
+        results[i]= weight*me;
+    }
+    IsoMatrixElement sum;
+    for( const IsoMatrixElement& r : results ) {
+        sum+= r;
+    }
+    return sum;
+}
+
+IsoMatrixElement operator_virtual_iso_ob::normalised( const IsoMatrixElement& sum, bool corr ) const
+{
+    IsoMatrixElement result= sum/norm;
+    if( !corr ) {
+        result= result/(A-1.);
+    }
+    // For Z=1 (N=1) nuclei there are no pp (nn) pairs: the pair weight in `norm` is 0 and this channel is 0/0.
+    // Give it a finite placeholder AFTER the division (it used to be set before, which divided 1 by 0 -> inf,
+    // and inf*0 -> NaN in e.g. (mf+corr)*prenorm for the deuteron). Convention: mean-field part 1, correlated part 0,
+    // so the channel's total norm is 1 and density/norm = 0 stays finite.
+    if(nucleus->getZ()==1) result.pp_res= corr? 0. : 1.;
+    if(nucleus->getN()==1) result.nn_res= corr? 0. : 1.;
     return result;
- 
 }
 
 int operator_virtual_iso_ob::get_central_me( int la, int l, double& result )

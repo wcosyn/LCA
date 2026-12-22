@@ -97,8 +97,10 @@ private:
     double getExp_ct(const int i) const;
     double getExp_cs(const int i) const;
     double getExp_ts(const int i) const;
-    
 
+protected:
+    /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
+    virtual bool projects_on_J() const override { return true; }
 };
 
 

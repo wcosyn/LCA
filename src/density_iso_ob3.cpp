@@ -250,7 +250,7 @@ void density_iso_ob3::fill_direct( dens_ob_params& dop )
 void density_iso_ob3::fill_projected( dens_ob_params& dop )
 {
     typedef lca::ProjectedLinks::State State;
-    const lca::ProjectedLinks projected( *nucleus );
+    const lca::ProjectedLinks& projected = nucleus->projected_links();
     const std::vector<State>& states = projected.states();
     const std::vector<lca::ProjectedLinks::Link>& links = projected.links();
     lca::logger::debug() << "[Density_ob3] : " << states.size() << " states without projections, " << links.size() << " linked pairs" << endl;
