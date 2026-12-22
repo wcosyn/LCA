@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #105 (#106 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #106 (#107 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -13,7 +13,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Spectral function (section 4): the owner does it last and will supply papers/method.
 - Regeneration run of 2026-12-21/22 (`tools/regenerate/regenerate.py`, hard-core, all correlations, a = 45, b = 25, 4 threads, output in `~/Calculations/Momdistr/regen_tree/`, tree layout; results, timings and the comparison with the old reference files in README section 8): **33 of 35 nuclei done** (norms, radii, kinetic energy, obmd; obwd for 12C, 40Ca, 48Ca). **Still to do (owner will schedule): 202Hg (killed by the memory watchdog a few minutes before the end, after 3 h 17 min) and 208Pb (stopped by the owner after 37 min of obmd; setup, radius and kinetic energy are saved)**: `regenerate.py --only Hg202,Pb208` after a `make install` of the ordered-output code (#101); each needed about 3 h with the old code, with #104 about 10 minutes, mostly the pair setup (200Hg: 85 s of `obmd`, 3.6 GB).2 h and about 8 GB (peak RSS of 196Pt-202Hg 8.1-8.2 GB), 208Pb probably more. The files of the run are unsorted in k (thread order; sort them or rerun). The owner decides which results to keep / swap into `~/Calculations/Momdistr/results`.
 - Output from before the fixes (README section 8) is off in the cases listed there; the regeneration above covers 9Be, 27Al, 48Ca, 56Fe, so the old N != Z files can be replaced by those.
-- Radii after the sign fix #106: the `radius.dat` files of both regeneration sets (hard core and VMC) are to be rerun (`steps=radius`; the changes are <= 1.6e-4 fm in the nuclei checked).
+- Radii after #106 and #107: the `radius.dat` files of both regeneration sets (hard core and VMC) are to be rerun (`steps=radius`; proton / neutron radii of N != Z nuclei change by up to ~0.005 fm, all-nucleon radii by <= 1.6e-4 fm). The `fitcode` fits use the proton radius and are affected too (part of the refit below).
 - Refit of the correlation/HO parameters with `fitcode` (integer vs floating-point N/Z, see B): the owner will schedule it; it needs a long run (hours, ~1.3 GB per run, run with enough free memory: the scratch runs were probably OOM-killed) and regenerates the stored sets in `rms_calc` and the rms references.
 - Make `layout=tree` the default once existing results are migrated.
 - Retire the legacy code (`mainop.cpp`, `mainwswf.cpp`, non-iso operator classes, `density_ob3`, `rms_ob`, `kinenergy_ob`) and the Woods-Saxon side branch: ask first; some tests still use the legacy classes as cross-checks.
@@ -137,6 +137,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #104 | `obmd`: sums over the projections of the pair states done first (`include/projected_links.h`, `density_iso_ob3::fill_projected`; the old term by term sum is `fill_direct`, reference in `test_projected_links`); same tables to 1e-15, 4 threads: 48Ca 19.9 -> 2.7 s, 84Kr 202 -> 6.7 s, 200Hg 11000 -> 85 s and peak memory 8.2 -> 3.6 GB; manual section "Sums over the projections" + `manual/checks/msum_checks.py` |
 | #105 | `regenerate.py --central hardcore\|vmc`: batch runs with the softer (VMC) central correlation, separate markers, logs and timing table |
 | #106 | Sign of the tensor/spin-isospin interference in `rms_iso_ob` and `rms_ob` (radii change by <= 1.6e-4 fm); `test_obwd_corr` checks this term on its own against the Wigner r^2 moment |
+| #107 | Mean-field R.r term of `rms_iso_ob` used the Laguerre coefficients of the wrong l: proton / neutron radii of N != Z nuclei off by up to 0.005 fm (48Ca); `test_rms` checks 18O, 27Al, 48Ca against the closed form |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

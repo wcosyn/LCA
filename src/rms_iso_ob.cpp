@@ -119,7 +119,7 @@ double rms_iso_ob::get_me( const IsoPaircoef& pc1, const IsoPaircoef& pc2, void*
         double me_r=0.;
         double no= ho_norm( nA, lA)* ho_norm( nB, lB );
         for( int i= 0; i < nA+1; i++ ) {
-            double anli=  laguerre_coeff( nA, lB, i );
+            double anli=  laguerre_coeff( nA, lA, i );
             for( int j= 0; j < nB+1; j++ ) {
                 double anlj=  laguerre_coeff( nB, lB, j );
                     me_r+=  no* 0.5* anli* anlj* hiGamma(4+2*i+2*j+lA+lB);
