@@ -22,6 +22,8 @@ results/
 # ignore compiled python modules
 #
 *.pyc
+# compiled Python module (make install with -DNMD_PYTHON=ON)
+python/lca/_core*.so
 
 # ignore .orig files from indentation
 # using astyle

@@ -66,6 +66,13 @@ inline std::string results_dir() { return env_or("LCA_RESULTS_DIR", "../results"
  */
 void setup();
 
+/**
+ * @brief As setup(), with explicit directories instead of the environment variables (for callers that are not a driver); no results directory.
+ * @param mosh directory with the shipped Moshinsky brackets
+ * @param cache writable cache, created if missing
+ */
+void setup(const std::string& mosh, const std::string& cache);
+
 } // namespace paths
 
 #endif // LCA_PATHS_H

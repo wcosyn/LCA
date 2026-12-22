@@ -26,18 +26,44 @@ Norms compute_norms(NucleusIso& nuc, const options::Settings& s) {
     return n;
 }
 
-void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
-    const int A = spec.A, Z = spec.Z, N = A - Z;
-    const IsoMatrixElement &norm_mf = norms.mf, &norm_corr = norms.corr, &norm = norms.total;
+Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
+    const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
+    const IsoMatrixElement& norm = norms.total;
     rms_iso_ob rms(&nuc, norm, s);
     rms_iso_ob::rms_ob_params rp = {-1, -1, -1, -1};
     const IsoMatrixElement ra = rms.sum_me_coefs(&rp), rca = rms.sum_me_corr(&rp);
-    const double rIPM = std::sqrt((ra * norm).getValue(6));
-    const double rLCA = std::sqrt((ra + rca).getValue(6));
-    const double rIPMp = Z > 0 ? std::sqrt((ra * norm).getValue(4) * A / Z) : NAN;
-    const double rLCAp = Z > 0 ? std::sqrt((ra + rca).getValue(4) * A / Z) : NAN;
-    const double rIPMn = N > 0 ? std::sqrt((ra * norm).getValue(5) * A / N) : NAN;
-    const double rLCAn = N > 0 ? std::sqrt((ra + rca).getValue(5) * A / N) : NAN;
+    // nucleons: number of nucleons of the species, A for all; index: see IsoMatrixElement::getValue
+    auto radius = [&](int index, int nucleons) {
+        if (nucleons == 0) return Radii::Species{NAN, NAN};
+        const double weight = double(A) / nucleons;
+        return Radii::Species{std::sqrt((ra * norm).getValue(index) * weight), std::sqrt((ra + rca).getValue(index) * weight)};
+    };
+    return {radius(6, A), radius(4, Z), radius(5, N)};
+}
+
+std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
+    const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
+    kinenergy_iso_ob kin(&nuc, norms.total, s);
+    kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
+    const IsoMatrixElement mf = kin.sum_me_coefs(&kp), co = kin.sum_me_corr(&kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
+    const double hb2m = 20.7498; // hbar^2/2m [MeV fm^2], the value used throughout the code
+    // all_p / all_n are per proton / per neutron, the others per nucleon
+    const double per[7] = {double(A), double(A), double(A), double(A), double(Z), double(N), double(A)};
+    std::array<KineticEnergy, 7> rows;
+    for (int i = 0; i < 7; i++) {
+        if (per[i] <= 0) continue; // no such nucleons: stays nan
+        rows[i].ipm = (mf * norms.total).getValue(i) * hb2m / per[i];
+        rows[i].mf = mf.getValue(i) * hb2m / per[i];
+        rows[i].corr = co.getValue(i) * hb2m / per[i];
+        rows[i].lca = rows[i].mf + rows[i].corr;
+    }
+    return rows;
+}
+
+void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
+    const int A = spec.A, Z = spec.Z, N = A - Z;
+    const IsoMatrixElement &norm_mf = norms.mf, &norm_corr = norms.corr, &norm = norms.total;
+    const Radii radii = compute_radii(nuc, s, norms);
 
     std::ostringstream body;
     body << std::setprecision(10);
@@ -50,10 +76,10 @@ void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     for (int i = 0; i < 4; i++)
         body << "norm_" << ch[i] << "\t" << norm_mf.getValue(i) << "\t" << norm_corr.getValue(i) << "\t" << norm.getValue(i) << "\n";
     body << "# rms radii [fm]: species  r_IPM  r_LCA3   (LCA3: every isospin channel divided by its own norm, the definition)\n"
-         << "rms_all\t" << rIPM << "\t" << rLCA << "\n"
-         << "rms_p\t" << rIPMp << "\t" << rLCAp << "\n"
-         << "rms_n\t" << rIPMn << "\t" << rLCAn << "\n";
-    lca::logger::info() << "norm " << norm.norm(A, Z) << "  r_IPM " << rIPM << "  r_LCA3 " << rLCA << " fm  (p " << rLCAp << ", n " << rLCAn << ")" << std::endl;
+         << "rms_all\t" << radii.all.ipm << "\t" << radii.all.lca << "\n"
+         << "rms_p\t" << radii.p.ipm << "\t" << radii.p.lca << "\n"
+         << "rms_n\t" << radii.n.ipm << "\t" << radii.n.lca << "\n";
+    lca::logger::info() << "norm " << norm.norm(A, Z) << "  r_IPM " << radii.all.ipm << "  r_LCA3 " << radii.all.lca << " fm  (p " << radii.p.lca << ", n " << radii.n.lca << ")" << std::endl;
 
     const std::string stem = layout::json_stem("radius", outputdir, spec.name, s);
     const std::string file = s.layout == options::Layout::Tree ? layout::run_dir(outputdir, spec.name, s) + "/radius.dat"
@@ -67,38 +93,23 @@ void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
 }
 
 void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& run, const Norms& norms, const std::string& outputdir) {
-    const int A = spec.A, Z = spec.Z, N = A - Z;
     const std::string& name = spec.name;
-    const IsoMatrixElement& norm = norms.total;
-
-    kinenergy_iso_ob kin(&nuc, norm, run);
-    kinenergy_iso_ob::kin_ob_params kp = {-1, -1, -1, -1};
-    const IsoMatrixElement mf = kin.sum_me_coefs(&kp), co = kin.sum_me_corr(&kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
-    const double hb2m = 20.7498; // hbar^2/2m [MeV fm^2], the value used throughout the code
-
     // Rows: the four pair channels (contributions to the kinetic energy per nucleon of the whole nucleus, they add up to `all`) and the
     // proton / neutron / all-nucleon sums. Every isospin channel is divided by its own norm (the LCA3 definition of rms_calc),
-    // IPM = mean field with the unit norm. all_p / all_n are per proton / per neutron, all per nucleon.
-    struct Row { const char* ch; int idx; double per; };
-    const Row rows[] = {{"pp", 0, double(A)}, {"nn", 1, double(A)}, {"np_p", 2, double(A)}, {"np_n", 3, double(A)},
-                        {"all_p", 4, double(Z)}, {"all_n", 5, double(N)}, {"all", 6, double(A)}};
+    // IPM = mean field with the unit norm.
+    const std::array<KineticEnergy, 7> rows = compute_kinenergy(nuc, run, norms);
+    const std::vector<std::string>& channels = layout::channels();
     std::ostringstream body;
     body << std::setprecision(8);
     body << "# columns: channel  T_IPM  T_LCA  T_mf  T_corr   [MeV]\n"
          << "#   pp nn np_p np_n: contribution of the pair channel to the kinetic energy per nucleon of the nucleus (they add up to `all`)\n"
          << "#   all_p / all_n / all: kinetic energy per proton / per neutron / per nucleon\n"
          << "#   T_IPM mean field with unit norm; T_LCA = T_mf + T_corr, each channel normalised with its own norm (T_mf: mean field part, T_corr: correlated part)\n";
-    for (const Row& r : rows) {
-        double ipm = 0, lca = 0, mfp = 0, cop = 0;
-        if (r.per > 0) {
-            ipm = (mf * norm).getValue(r.idx) * hb2m / r.per;
-            mfp = mf.getValue(r.idx) * hb2m / r.per;
-            cop = co.getValue(r.idx) * hb2m / r.per;
-            lca = mfp + cop;
-        }
-        if (r.per > 0) body << r.ch << "\t" << ipm << "\t" << lca << "\t" << mfp << "\t" << cop << "\n";
-        else body << r.ch << "\tnan\tnan\tnan\tnan\n";
-        lca::logger::info() << std::setw(6) << r.ch << "  IPM " << ipm << "  LCA " << lca << "  (mean field " << mfp << ", correlated " << cop << ") MeV" << std::endl;
+    for (size_t i = 0; i < rows.size(); i++) {
+        const KineticEnergy& r = rows[i];
+        if (std::isnan(r.lca)) body << channels[i] << "\tnan\tnan\tnan\tnan\n";
+        else body << channels[i] << "\t" << r.ipm << "\t" << r.lca << "\t" << r.mf << "\t" << r.corr << "\n";
+        lca::logger::info() << std::setw(6) << channels[i] << "  IPM " << r.ipm << "  LCA " << r.lca << "  (mean field " << r.mf << ", correlated " << r.corr << ") MeV" << std::endl;
     }
 
     const std::string stem = layout::json_stem("kinenergy", outputdir, name, run);

@@ -5,9 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lca"
 version = "0.1.0"
-description = "Thin Python wrapper for the LCA code: run the drivers and read their output (with provenance) into numpy arrays"
+description = "Python interface of the LCA code: calculations in Python, running the drivers, reading their output"
 requires-python = ">=3.8"
 dependencies = ["numpy"]
 
 [tool.setuptools]
 packages = ["lca"]
+
+[tool.setuptools.package-data]
+lca = ["_core*.so"]   # if built (cmake -DNMD_PYTHON=ON); it needs lib/libnmd.so and data/mosh of this repository

@@ -48,6 +48,15 @@ def parse_tag(tag):
             "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"])}
 
 
+def make_tag(central="hardcore", a=None, b=None, qmax=None, correlations=None):
+    """The directory name of the tree layout for the settings of a driver (the inverse of ``parse_tag``; None = default of the drivers)."""
+    central = {"hard": "hardcore", "1": "hardcore", "soft": "vmc", "0": "vmc"}.get(str(central), central)
+    names = correlations.split(",") if isinstance(correlations, str) else list(correlations or ["all"])
+    letters = "".join(c[0] for c in ("central", "tensor", "spinisospin") if c in names)
+    corr = "all" if "all" in names or letters == "cts" else letters or "none"
+    return "%s_%s_a%g_b%g_q%d" % (central, corr, 45 if a is None else a, 25 if b is None else b, 10 if qmax is None else qmax)
+
+
 def parse_filename(path):
     """Metadata encoded in an output file name: kind, hard (None for old files), nu, pairs, flags, name, nucleon.
 

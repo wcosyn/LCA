@@ -12,6 +12,8 @@
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
 #include "options.h"
+#include <array>
+#include <cmath>
 #include <string>
 
 namespace driver {
@@ -30,6 +32,42 @@ struct Norms {
  * @return the norms
  */
 Norms compute_norms(NucleusIso& nuc, const options::Settings& s);
+
+/** @brief Root-mean-square radii [fm]; nan for a species that the nucleus does not have. */
+struct Radii {
+    /** @brief The two radii of one species. */
+    struct Species {
+        double ipm; ///< mean field
+        double lca; ///< with correlations, every isospin channel divided by its own norm (LCA3, the definition)
+    };
+    Species all; ///< all nucleons
+    Species p;   ///< protons
+    Species n;   ///< neutrons
+};
+
+/**
+ * @brief The rms radii.
+ * @param nuc the nucleus
+ * @param s settings
+ * @param norms from compute_norms() with the same settings
+ * @return the radii
+ */
+Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& norms);
+
+/** @brief Kinetic energy of one isospin channel [MeV], nan if the nucleus has no such nucleons. */
+struct KineticEnergy {
+    double ipm = NAN;  ///< mean field with unit norm
+    double lca = NAN;  ///< mf + corr, the channel divided by its own norm
+    double mf = NAN;   ///< mean-field part of lca
+    double corr = NAN; ///< correlated part of lca
+};
+
+/**
+ * @brief The kinetic energies in the order of layout::channels() (pp, nn, np_p, np_n, all_p, all_n, all).
+ *
+ * all_p and all_n are per proton and per neutron, the others per nucleon of the nucleus. Arguments as compute_radii().
+ */
+std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::Settings& s, const Norms& norms);
 
 /**
  * @brief Norms and rms radii (`radius.dat`, see main/radius.cpp for the format).

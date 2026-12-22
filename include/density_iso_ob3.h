@@ -6,6 +6,7 @@
 #include "isopaircoef.h"
 #include "operator_virtual_iso_ob.h"
 #include "isomatrixelement.h"
+#include "ob_distribution.h"
 
 #include <string>
 #include <vector>
@@ -76,6 +77,19 @@ public:
      * @param lB see nA
      */
     void write_files( const std::vector<std::string>& files, double& intmf, double& intcorr, int nA= -1, int lA=-1, int nB=-1, int lB=-1);
+    /**
+     * @brief The distributions of all isospin channels on a grid of momenta; write_files() writes these numbers.
+     *
+     * @param k [fm^-1] momenta
+     * @param nA selects contributions with HO relative quantum number n of A (bra) (-1 = all); the same for lA, nB, lB
+     * @param lA see nA
+     * @param nB see nA
+     * @param lB see nA
+     * @return [fm^3] the values with full precision, every channel divided by its norm
+     */
+    lca::ObDistribution compute( const std::vector<double>& k, int nA= -1, int lA=-1, int nB=-1, int lB=-1 );
+    /// @return [fm^-1] the momenta of the output files (0 to 4.9 in steps of 0.1)
+    static std::vector<double> standard_k();
     /**
      * @brief returns the factor arising from a one-body operator acting on a coupled state
      * @param a the power in \f$ i^{a}[ 1 + (-1)^{a} ] \f$

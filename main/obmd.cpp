@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
     std::string nucleon, pairs, outputdir;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 7, 11);
+        cli::check_argc(argc, 7, 12);
         spec = driver::parse_nucleus(argv, 1);
         nucleon = argv[4];
         cli::parse_choice(nucleon, "nucleon type (4th argument)", {"n", "all", "p"});

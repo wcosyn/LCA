@@ -7,7 +7,7 @@ FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e79042
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential cmake git libgsl-dev ca-certificates python3 python3-numpy \
+        build-essential cmake git libgsl-dev ca-certificates python3 python3-numpy python3-dev pybind11-dev \
     && rm -rf /var/lib/apt/lists/* \
     && (g++ --version | head -1; cmake --version | head -1; echo "GSL $(gsl-config --version)") | tee /opt/toolchain.txt
 
@@ -19,7 +19,7 @@ ARG RUN_TESTS=1
 ARG GIT_DESCRIBE=unknown
 # NMD_NATIVE=OFF: no -march=native, so the image runs on any x86-64 machine
 RUN mkdir -p build results && cd build \
-    && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_GIT_FALLBACK="$GIT_DESCRIBE" .. \
+    && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_PYTHON=ON -DNMD_GIT_FALLBACK="$GIT_DESCRIBE" .. \
     && make -j"$(nproc)" && make install \
     && if [ "$RUN_TESTS" = "1" ]; then OMP_NUM_THREADS=4 ctest --output-on-failure --timeout 900; fi
 

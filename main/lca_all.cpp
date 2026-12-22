@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
     driver::parse_or_fail(usage, [&] {
         steps = take_steps(argc, argv);
         cli::take_central_key(argc, argv, 4);
-        cli::check_argc(argc, 5, 9);
+        cli::check_argc(argc, 5, 10);
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc);
         run.central = cli::parse_central(argv[4]);

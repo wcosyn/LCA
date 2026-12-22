@@ -1,0 +1,217 @@
+/**
+ * @file core.cpp
+ * @brief Python module `lca._core`: the calculations of the single-nucleus drivers as functions that return numbers (pybind11).
+ *
+ * Deliberately thin: it converts arguments and results only. The user-facing class is `lca.Nucleus` (python/lca/nucleus.py).
+ */
+#include "density_iso_ob3.h"
+#include "driver_steps.h"
+#include "lca_error.h"
+#include "log.h"
+#include "nucleus_iso.h"
+#include "ob_distribution.h"
+#include "options.h"
+#include "paths.h"
+#include "provenance.h"
+#include "wigner_iso_ob3.h"
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <mutex>
+#include <omp.h>
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+#include <string>
+
+namespace py = pybind11;
+
+namespace {
+
+/// One calculation at a time: a calculation uses all OpenMP threads, and the nucleus builds its pair data on first use.
+std::mutex calculation_mutex;
+
+/** @brief Sets the number of OpenMP threads of the calling thread for the lifetime of the object. */
+class Threads {
+public:
+    /// @param n number of threads, 0 = leave it as it is
+    explicit Threads(int n) : saved(omp_get_max_threads()) { if (n > 0) omp_set_num_threads(n); }
+    ~Threads() { omp_set_num_threads(saved); }
+    Threads(const Threads&) = delete;
+    Threads& operator=(const Threads&) = delete;
+private:
+    int saved; ///< value to restore
+};
+
+/**
+ * @brief Run a calculation without the Python lock (other Python threads continue), one at a time.
+ * @param threads number of OpenMP threads, 0 = default
+ * @param calculation the calculation, must not touch Python objects
+ * @return its result
+ */
+template <class F>
+auto run(int threads, F&& calculation) {
+    py::gil_scoped_release release;
+    std::lock_guard<std::mutex> lock(calculation_mutex);
+    Threads set(threads);
+    return calculation();
+}
+
+/**
+ * @brief Check a parameter against the range that the drivers accept (cli::parse_run_options).
+ * @param x the value @param name its name @param min smallest and @param max largest accepted value
+ * @throws py::value_error outside the range or not a number
+ */
+void check_range(double x, const std::string& name, double min, double max) {
+    if (!(x >= min && x <= max)) throw py::value_error(name + " = " + std::string(py::str(py::float_(x))) + " is not in the range " + std::string(py::str(py::float_(min))) + " .. " + std::string(py::str(py::float_(max))));
+}
+
+/** @brief Copy values into a numpy array. @param v the values @param shape shape of the array @return the array */
+py::array_t<double> to_array(const std::vector<double>& v, const std::vector<py::ssize_t>& shape) {
+    py::array_t<double> a(shape);
+    std::copy(v.begin(), v.end(), a.mutable_data());
+    return a;
+}
+
+/** @brief {"k", "r" (Wigner only), "values": list per channel of a list per column of arrays}. @param d the distribution @return the dict */
+py::dict to_dict(const lca::ObDistribution& d) {
+    const py::ssize_t nk = d.k.size(), nr = d.r.size();
+    const std::vector<py::ssize_t> shape = d.r.empty() ? std::vector<py::ssize_t>{nk} : std::vector<py::ssize_t>{nk, nr};
+    py::list channels;
+    for (const auto& channel : d.values) {
+        py::list columns;
+        for (const auto& column : channel) columns.append(to_array(column, shape));
+        channels.append(columns);
+    }
+    py::dict result;
+    result["k"] = to_array(d.k, {nk});
+    if (!d.r.empty()) result["r"] = to_array(d.r, {nr});
+    result["values"] = channels;
+    return result;
+}
+
+/** @brief A nucleus with its pair data, kept between calculations. */
+class PyNucleus {
+public:
+    /**
+     * @param A mass number
+     * @param Z proton number
+     * @param mosh directory of the shipped Moshinsky brackets
+     * @param cache writable directory for new brackets
+     */
+    PyNucleus(int A, int Z, const std::string& mosh, const std::string& cache) {
+        if (A < 2) throw py::value_error("A = " + std::to_string(A) + " must be at least 2 (the operators are sums over pairs)");
+        if (Z < 0 || Z > A) throw py::value_error("Z = " + std::to_string(Z) + " must satisfy 0 <= Z <= A = " + std::to_string(A));
+        run(0, [&] {
+            paths::setup(mosh, cache);
+            nucleus = std::make_unique<NucleusIso>(cache, cache, A, Z);
+            return 0;
+        });
+    }
+
+    /// @return {"mf", "corr", "total"} -> list pp, nn, np_p, np_n, p, n, all nucleons
+    py::dict norms(const options::Settings& s, int threads) {
+        check(s);
+        const driver::Norms n = run(threads, [&] { return driver::compute_norms(*nucleus, s); });
+        const int A = nucleus->getA(), Z = nucleus->getZ();
+        auto list = [&](const IsoMatrixElement& x) {
+            py::list l;
+            for (int i = 0; i < 4; i++) l.append(x.getValue(i));
+            l.append(Z > 0 ? x.norm_p(A, Z) : NAN);
+            l.append(A > Z ? x.norm_n(A, Z) : NAN);
+            l.append(x.norm(A, Z));
+            return l;
+        };
+        py::dict d;
+        d["mf"] = list(n.mf);
+        d["corr"] = list(n.corr);
+        d["total"] = list(n.total);
+        return d;
+    }
+
+    /// @return {"all", "p", "n"} -> (mean field, with correlations) [fm]
+    py::dict radii(const options::Settings& s, int threads) {
+        check(s);
+        const driver::Radii r = run(threads, [&] { return driver::compute_radii(*nucleus, s, driver::compute_norms(*nucleus, s)); });
+        py::dict d;
+        d["all"] = py::make_tuple(r.all.ipm, r.all.lca);
+        d["p"] = py::make_tuple(r.p.ipm, r.p.lca);
+        d["n"] = py::make_tuple(r.n.ipm, r.n.lca);
+        return d;
+    }
+
+    /// @return per channel (mean field, with correlations, mean-field part, correlated part) [MeV]
+    py::list kinenergy(const options::Settings& s, int threads) {
+        check(s);
+        const auto rows = run(threads, [&] { return driver::compute_kinenergy(*nucleus, s, driver::compute_norms(*nucleus, s)); });
+        py::list l;
+        for (const driver::KineticEnergy& t : rows) l.append(py::make_tuple(t.ipm, t.lca, t.mf, t.corr));
+        return l;
+    }
+
+    /// @return the momentum distribution, see to_dict()
+    py::dict obmd(const options::Settings& s, int threads) {
+        check(s);
+        return to_dict(run(threads, [&] {
+            return density_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s).compute(density_iso_ob3::standard_k());
+        }));
+    }
+
+    /// @return the Wigner distribution, see to_dict()
+    py::dict obwd(const options::Settings& s, int threads) {
+        check(s);
+        return to_dict(run(threads, [&] {
+            return wigner_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s)
+                .compute(wigner_iso_ob3::standard_k(), wigner_iso_ob3::standard_r(nucleus->getA()));
+        }));
+    }
+
+private:
+    /** @brief The oscillator parameter must be positive for this nucleus. @param s the settings @throws py::value_error otherwise */
+    void check(const options::Settings& s) const {
+        if (!(s.nu(nucleus->getA()) > 0.)) throw py::value_error("hbar omega = a A^(-1/3) - b A^(-2/3) must be positive");
+    }
+
+    std::unique_ptr<NucleusIso> nucleus; ///< the pair data, filled on first use
+};
+
+} // namespace
+
+PYBIND11_MODULE(_core, m) {
+    m.doc() = "Compiled part of the lca package, use lca.Nucleus";
+    lca::logger::set_level(lca::logger::quiet); // results are returned, not printed
+    py::register_exception<lca::Error>(m, "Error", PyExc_RuntimeError);
+    m.attr("MOSH_DIR") = NMD_MOSH_DIR;
+    m.def("version", &provenance::version, "Version of the compiled code");
+    m.def("default_cache_dir", &paths::cache_dir, "Directory for new Moshinsky brackets, as used by the drivers");
+
+    py::class_<options::Settings>(m, "Settings")
+        .def(py::init([](const std::string& central, const std::string& correlations, double a, double b, int qmax) {
+                 check_range(a, "a", 1e-6, 1e3);
+                 check_range(b, "b", 0., 1e3);
+                 check_range(qmax, "qmax", 1, 30);
+                 options::Settings s;
+                 s.central = options::parse_central(central);
+                 s.corr = options::parse_correlations(correlations);
+                 s.a = a;
+                 s.b = b;
+                 s.qmax = qmax;
+                 return s;
+             }), py::arg("central"), py::arg("correlations"), py::arg("a"), py::arg("b"), py::arg("qmax"))
+        .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
+        .def("tag", &options::Settings::tag, "Directory name of the tree layout")
+        .def_property_readonly("hard", &options::Settings::hard)
+        .def_property_readonly("central", [](const options::Settings& s) { return s.corr.central; })
+        .def_property_readonly("tensor", [](const options::Settings& s) { return s.corr.tensor; })
+        .def_property_readonly("spinisospin", [](const options::Settings& s) { return s.corr.spinisospin; })
+        .def_readonly("a", &options::Settings::a)
+        .def_readonly("b", &options::Settings::b)
+        .def_readonly("qmax", &options::Settings::qmax);
+
+    py::class_<PyNucleus>(m, "Nucleus")
+        .def(py::init<int, int, const std::string&, const std::string&>(), py::arg("A"), py::arg("Z"), py::arg("mosh_dir"), py::arg("cache_dir"))
+        .def("norms", &PyNucleus::norms, py::arg("settings"), py::arg("threads") = 0)
+        .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
+        .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
+        .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0)
+        .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0);
+}
