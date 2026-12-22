@@ -1,0 +1,93 @@
+\section{Sums over the projections: present code and proposed shortcut}
+\label{sec:msum}
+\textbf{Status: Secs.~\ref{sec:msum_now} and \ref{sec:msum_cost} describe the code, Sec.~\ref{sec:msum_new} is a proposal that is not implemented.} It concerns only how the angular sums of the one-body momentum distribution are organised (\texttt{density\_iso\_ob3}). The physics, the radial integrals and the pair coefficients stay the same.
+
+\subsection{Notation}
+The code names are used. In terms of Eq.~\eqref{eq:factorize} and Eq.~\eqref{eq:chi}: $k_A=l_p$, $k_B=l_q'$ (the orbital momenta after the correlation operators), $k=l_1$ (multipole of the one-body momentum), $l$ and $l_a$ (multipoles of the c.m.\ momentum, $l$ on the side of $B$ and $l_a$ on the side of $A$), and $q$ the momentum to which $(L_A,l)$ and $(L_B,l_a)$ couple. A coupled pair state is split into a part without and a part with projections,
+\begin{align}
+A=(a;\,m_A,M_A)\,,\qquad a=(n_Al_AS\,j_A\,T_A\,N_AL_A)\,,\qquad m_A\equiv m_{j_A}\,,\; M_A\equiv M_{L_A}\, ,
+\end{align}
+and the same for $B$. The spin $S$ is the same in $A$ and $B$. $V_{AB}$ is the link strength, i.e.\ the sum over all nucleon pairs $\alpha\beta$ of the products of their expansion coefficients, $\sum_{\alpha\beta}C^{A}_{\alpha\beta}C^{B}_{\alpha\beta}$, with the occupation and isospin factors included. It has four components (pp, nn, np$_p$, np$_n$), all treated alike.
+
+\subsection{What is evaluated now}
+\label{sec:msum_now}
+Every contribution to the momentum distribution has the form
+\begin{align}\label{eq:msum_n}
+n(p)=\sum_{ab}\;\sum_{l\,l_a\,k}\;W_{ab}^{l\,l_a\,k}\;\mathcal{R}_{ab}^{l\,l_a\,k}(p)\, ,
+\end{align}
+where $\mathcal{R}$ is the radial integral, Eq.~\eqref{eq:cm_mom_integral}, and $W$ is the number accumulated in the tables by \texttt{add()}. $\mathcal{R}$ does not depend on any projection. The code computes $W$ as
+\begin{align}\label{eq:msum_now}
+W_{ab}^{l\,l_a\,k}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\sum_{q\,k_Ak_B}O_{k_A}^{a}\,O_{k_B}^{b}\;\mathcal{F}^{\,q\,l\,l_a\,k_Ak_B\,k}_{ab}(m_AM_A;m_BM_B)\, .
+\end{align}
+$O_{k_A}^{a}$ and $O_{k_B}^{b}$ are the matrix elements of the correlation operators (\texttt{mec}, \texttt{met}, \texttt{mes}; $\delta_{k_Al_A}$ for the side without correlation), independent of the projections. The angular factor is
+\begin{align}\label{eq:msum_F}
+\mathcal{F}={}&\Phi\sum_{M_S}(-1)^{m_A+m_B+k_A+k_B}
+\threej{k_A,S,j_A,m_A-M_S,M_S,-m_A}\threej{k_B,S,j_B,m_B-M_S,M_S,-m_B}\nonumber\\
+&\times\sum_{m_q}\threej{L_A,l,q,-M_A,-m_l,-m_q}\threej{L_B,l_a,q,M_B,m_{l_a},m_q}\nonumber\\
+&\times\threej{k_B,l,k,m_B-M_S,m_l,m_k}\threej{k_A,l_a,k,M_S-m_A,-m_{l_a},-m_k}\, ,
+\end{align}
+with $m_l=-m_q-M_A$, $m_{l_a}=-m_q-M_B$, $m_k=-m_l-m_B+M_S$. It is non-zero only if
+\begin{align}
+m_A+M_A=m_B+M_B\equiv M\, .
+\end{align}
+$\Phi$ collects everything without projections,
+\begin{align}
+\Phi={}&f_{L_A-L_B+l-l_a}\,\hat{j}_A\hat{j}_B\hat{L}_A\hat{L}_B\hat{k}_A\hat{k}_B\,\hat{l}^2\hat{l}_a^2\hat{q}^2\hat{k}^2
+\threej{L_A,l,q,0,0,0}\threej{L_B,l_a,q,0,0,0}\threej{k_B,l,k,0,0,0}\threej{k_A,l_a,k,0,0,0}\, ,
+\end{align}
+$\hat{x}=\sqrt{2x+1}$ and $f$ is \texttt{get\_me12\_factor} ($2$, $0$, $-2$, $0$ for $0,1,2,3$ mod 4).
+
+The order of the loops is the point: the sum over $(m_AM_Am_BM_B)$ in Eq.~\eqref{eq:msum_now} is the \emph{outermost} one (the loop over pair states and their links). For each set of projections the code recomputes all $\mathcal{F}$, with the sums over $M_S$ and $m_q$, for all $(q,l,l_a,k_A,k_B,k)$, and adds each result to the same table entry $W_{ab}^{l\,l_a\,k}$.
+
+\subsection{The proposed shortcut}
+\label{sec:msum_new}
+In Eq.~\eqref{eq:msum_F} all internal projections ($M_S,m_q,m_l,m_{l_a},m_k$) are summed over, so $\mathcal{F}$ is the matrix element of a rotational scalar between $\ket{j_Am_A}\ket{L_AM_A}$ and $\ket{j_Bm_B}\ket{L_BM_B}$: $n(p)$ is averaged over the direction of $\vec{p}$ and summed over spin. Couple $j$ and $L$ to a total $\mathcal{J}$. A scalar is diagonal in $\mathcal{J}M$ and does not depend on $M$ (Wigner-Eckart), so
+\begin{align}\label{eq:msum_scalar}
+\boxed{\;\mathcal{F}(m_AM_A;m_BM_B)=\sum_{\mathcal{J}}c_{\mathcal{J}}\,
+\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;}
+\end{align}
+with $\max(|j_A-L_A|,|j_B-L_B|)\le\mathcal{J}\le\min(j_A+L_A,j_B+L_B)$. The orthogonality of the Clebsch-Gordan coefficients gives $c_{\mathcal{J}}$ from Eq.~\eqref{eq:msum_F} at \emph{one} value of $M$, e.g.\ $M=\mathcal{J}$, where the fewest terms contribute:
+\begin{align}\label{eq:msum_c}
+c_{\mathcal{J}}^{\,q\,l\,l_a\,k_Ak_B\,k}=\sum_{m_A+M_A=M}\;\sum_{m_B+M_B=M}\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;\mathcal{F}(m_AM_A;m_BM_B)\, .
+\end{align}
+Insert Eq.~\eqref{eq:msum_scalar} in Eq.~\eqref{eq:msum_now}. The projections now occur only in the link strengths and the Clebsch-Gordan coefficients, and can be summed first:
+\begin{align}\label{eq:msum_s}
+\boxed{\;s_{\mathcal{J}}^{ab}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\,\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;}
+\end{align}
+\begin{align}\label{eq:msum_new}
+\boxed{\;W_{ab}^{l\,l_a\,k}=\sum_{\mathcal{J}}s_{\mathcal{J}}^{ab}\sum_{q\,k_Ak_B}O_{k_A}^{a}\,O_{k_B}^{b}\;c_{\mathcal{J}}^{\,q\,l\,l_a\,k_Ak_B\,k}\;}
+\end{align}
+This is the same $W$: nothing is neglected or averaged. In particular the nucleus does not have to be a closed-shell one. The $V_{AB}$ of an open shell may depend on the projections in any way. Eq.~\eqref{eq:msum_s} keeps the only part of them that a scalar operator can see.
+
+The calculation becomes:
+\begin{enumerate}
+\item One pass over all pair states and links for the $s_{\mathcal{J}}^{ab}$: two Clebsch-Gordan coefficients per link and $\mathcal{J}$, no other angular sums.
+\item For each $(a,b)$ without projections: the $c_{\mathcal{J}}$ and one \texttt{add()} per $(l,l_a,k)$ with the summed value. The $c_{\mathcal{J}}$ do not depend on $n_A,n_B,N_A,N_B,T_A,T_B$, so they can be reused between different $(a,b)$.
+\item The radial integrals and the loop over $p$: unchanged.
+\end{enumerate}
+
+\subsection{Example}
+Take $j_A=L_A=j_B=L_B=1$. There are $9\times9=81$ sets of projections, of which $1+4+9+4+1=19$ have equal $M$ on both sides. At present $\mathcal{F}$ is evaluated for each of these that is linked, up to 19 times for each $(q,l,l_a,k_A,k_B,k)$. By Eq.~\eqref{eq:msum_scalar} the 19 numbers are fixed by three, $c_0$, $c_1$, $c_2$. The new code would compute these three once, and multiply them by $s_0$, $s_1$, $s_2$.
+
+\subsection{Number of evaluations}
+\label{sec:msum_cost}
+Counted from the pair states and links of the nuclei (ordered pairs $(A,B)$ with equal $S$):
+\begin{center}
+\begin{tabular}{lrrr}
+ & now: sets $(A,B)$ with projections & shortcut: sets $(a,b)$ without & ratio\\\hline
+$^{16}$O & 293 & 40 & 7.3\\
+$^{40}$Ca & 9\,916 & 474 & 20.9\\
+$^{48}$Ca & 116\,335 & 3\,385 & 34.4\\
+$^{84}$Kr & 1\,074\,091 & 22\,111 & 48.6
+\end{tabular}
+\end{center}
+The first column is the number of times the loops over $(q,l,l_a,k_A,k_B,k)$ are run now, the second the number of times they would be run. The gain in time is smaller than the ratio, since each $(a,b)$ needs a few values of $\mathcal{J}$ and step 1 is extra. It applies only to filling the tables (48 of 55 s for $^{48}$Ca on one thread), not to the loop over $p$ (6.5 s).
+
+\subsection{What is checked}
+\texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:
+\begin{itemize}
+\item Eq.~\eqref{eq:msum_scalar} for every set of projections, and the independence of $c_{\mathcal{J}}$ of $M$;
+\item Eq.~\eqref{eq:msum_now} against Eq.~\eqref{eq:msum_new} for random $V_{AB}$ (no symmetry assumed);
+\item the first 3j symbol with the opposite signs, as written in \texttt{get\_me} (mean field), gives the same $\mathcal{F}$ for all allowed terms.
+\end{itemize}
+Not checked yet: the linear terms (\texttt{get\_me\_corr\_left/right}) as coded, complete output files, and whether the Wigner distribution, which has an additional angular dependence, allows the same step.
