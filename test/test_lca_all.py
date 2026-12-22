@@ -127,6 +127,21 @@ check(p.returncode == 0 and len(lines) == len(names), "dry run: %d processes" % 
 check(all(("obwd" in l) == (l.split()[0] in mod.WIGNER) for l in lines), "obwd only for the Wigner nuclei, in the same process")
 As = [int(l.split()[2]) for l in lines]
 check(As == sorted(As), "ascending A")
+check(all(" hardcore " in l for l in lines), "hard core is the default")
+
+# --central vmc after a hard-core run in the same directory: nothing is taken as done, results and logs are separate; a rerun skips
+batch = os.path.join(tmp, "batch")
+def regenerate(*extra):
+    return subprocess.run([sys.executable, regen, "--bindir", os.path.dirname(lca_all), "--out", batch, "--only", "He4", "--threads", "2", "--min-free-mb", "0"] + list(extra),
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+for extra, tag, suffix in (([], "hardcore", ""), (["--central", "vmc"], "vmc", "_vmc")):
+    p = regenerate(*extra)
+    check(p.returncode == 0 and "ok 1" in p.stdout, "batch run %s: %s" % (tag, p.stdout[-300:]))
+    d = os.path.join(batch, "He4", tag + "_all_a45_b25_q10")
+    check(all(os.path.exists(os.path.join(d, f)) for f in ("radius.dat", "kinenergy.dat", "obmd.all.dat")), "batch output of " + tag)
+    check(os.path.exists(os.path.join(batch, "timing%s.tsv" % suffix)) and os.path.exists(os.path.join(batch, "logs" + suffix, "He4.obmd.done")), "batch logs of " + tag)
+    check("skipped 1" in regenerate(*extra).stdout, "rerun of %s skips finished steps" % tag)
+check(regenerate("--central", "soft").returncode == 2, "unknown central correlation rejected")
 
 if failures:
     print("%d checks failed" % len(failures))

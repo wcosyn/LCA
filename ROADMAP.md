@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #103 (#104 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #104 (#105 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -133,6 +133,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #102 | docs: results of the 2026-12 regeneration run (33 nuclei) in README section 8: comparison with the old reference files (norms and radii equal, obmd/obwd up to 1e-3 ... 5e-3 except the N != Z np_p / np_n splits fixed by #21-#23 and #66), wall times and memory; section 8 corrected (the N != Z np and proton / neutron obmd files are affected by #21-#23); ROADMAP regeneration items |
 | #103 | memory of `obmd` / `obwd`: the integrand tables (`add`) in one sharded container (`include/sharded_key_map.h`, mutex per shard) instead of one per thread (3.4x the entries at 4 threads), the merge moves entries and frees the shards (`include/memory_util.h`, `malloc_trim`); `FlatKeyMap` gets move insertion; 48Ca peak 205 -> 124 MB, about +7% time; output identical (rel. 1e-20 at the printed digits); tests: `test_integrand_add` (add after get), `test_flat_key_map` (move) |
 | #104 | `obmd`: sums over the projections of the pair states done first (`include/projected_links.h`, `density_iso_ob3::fill_projected`; the old term by term sum is `fill_direct`, reference in `test_projected_links`); same tables to 1e-15, 4 threads: 48Ca 19.9 -> 2.7 s, 84Kr 202 -> 6.7 s, 200Hg 11000 -> 85 s and peak memory 8.2 -> 3.6 GB; manual section "Sums over the projections" + `manual/checks/msum_checks.py` |
+| #105 | `regenerate.py --central hardcore\|vmc`: batch runs with the softer (VMC) central correlation, separate markers, logs and timing table |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
