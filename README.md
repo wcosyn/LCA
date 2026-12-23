@@ -379,7 +379,7 @@ Largest change from `regen_tree` to `regen_tree_q18`, as a fraction of the maxim
 | A = 84-142 | 1e-2 | 1e-3 | 2e-2 | 2e-2 | 6e-3 | 1e-2 |
 | A >= 184 | 4e-2 | 4e-3 | 4e-2 | 3e-2 | 7e-3 | 3e-2 |
 
-The central-tensor and tensor-spin-isospin columns of `obmd` must vanish at k = 0; for A >= 184 the files of `regen_tree` have a spurious value there (208Pb: -1.5e-3 and -2.8e-3), in the new files it is 1e-16.
+The central-tensor and tensor-spin-isospin columns of `obmd` must vanish at k = 0; for A >= 184 the files of `regen_tree` have a spurious value there (208Pb: -1.5e-3 and -2.8e-3), in `regen_tree_q18` it is 1e-16 and in the present reference at most 2e-14 (rounding).
 
 Wall times in seconds of the VMC runs with 4 threads at low priority, and the peak memory of the process:
 
