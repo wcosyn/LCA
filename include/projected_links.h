@@ -155,7 +155,7 @@ struct MultipoleRange {
  * @brief Orbital part of the angular factor of the momentum distribution (eq:ob_master in the manual) for one (lpA, LA, lpB, LB).
  *
  * Holds g_Lambda(lb, la, k), summed over the multipoles q of a range or for every q of it, for all (lb, la, k) allowed by the selection rules. The angular factor
- * of density_iso_ob3::get_me_corr_both, including the i^a[1+(-1)^a] factor, projected on J is
+ * of distribution_iso_ob::get_me_corr_both, including the i^a[1+(-1)^a] factor, projected on J is
  * sum_Lambda recoupling(lpA,S,jA,LA,Lambda,J) recoupling(lpB,S,jB,LB,Lambda,J) g_Lambda(lb,la,k).
  */
 class OrbitalTable

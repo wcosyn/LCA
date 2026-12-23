@@ -402,7 +402,7 @@ OrbitalTable::OrbitalTable( int lpA, int LA, int lpB, int LB, const MultipoleRan
         const int lb = list[block.index].lb, la = list[block.index].la, only = list[block.index].q;
         const int qlow = only < 0? std::max( std::max( std::abs( LA-lb ), std::abs( LB-la ) ), range.min ) : only;
         const int qhigh = only < 0? std::min( std::min( LA+lb, LB+la ), range.max ) : only;
-        const double phase = ((LA-LB+lb-la) & 2)? -2. : 2.; // see density_iso_ob3::get_me12_factor
+        const double phase = ((LA-LB+lb-la) & 2)? -2. : 2.; // see distribution_iso_ob::get_me12_factor
         std::vector<double> zero( block.nk );
         for( int i= 0; i < block.nk; i++ ) {
             const int k = block.kmin+2*i;

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #132 (#133 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #133 (#134 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -31,7 +31,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **D. Code health**
 - Done in #128: typed parameters, `Settings` constructors only, `RecMosh` passed by reference (`TODO #20`), correlation functions in namespace `lca` (`TODO #29`), templates instead of `void*` (`TODO #33`), no raw pointers for the shells, clang-tidy findings. Not planned: several libraries (`TODO #1`, no gain while everything is one `libnmd`).
-- Seen in the read-through of #131, not done: (1) `density_iso_ob3` and `wigner_iso_ob3` share most of their code (`compute`, file header and columns, the seven files, `get_me*`): one common base or writer; (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) `WSexpansion::integrate` prints `INTEGRATION FAILED` and tries again with a lower accuracy, seen in `test_ws_nucleus`; it does not say how accurate the coefficient is in the end.
+- Seen in the read-through of #131, not done: (1) done in #134 (`distribution_iso_ob`); (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) `WSexpansion::integrate` prints `INTEGRATION FAILED` and tries again with a lower accuracy, seen in `test_ws_nucleus`; it does not say how accurate the coefficient is in the end.
 - Left on purpose: raw pointers in `mainwswf.cpp`; `std::cout` in the drivers is their own result output (README); clang-tidy findings `bugprone-throwing-static-initialization` (static tables), `bugprone-branch-clone` (`density_rel`, `norm_tb`, `wavefunctionp`), `bugprone-assignment-in-if-condition` (`cliargs.h`), `atoi`/`atof` in `mainwswf.cpp`, a float loop counter in `wsexpansion.cpp`.
 - The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
@@ -161,6 +161,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #131 | read-through: `test_projected_links` no longer compares numbers of table entries (failed now and then: an entry that cancels is exactly zero or not, depending on the threads); `density_rel`, `density_td`, `pairs` and the Woods-Saxon writer notice a full disk (`lca::close_out`); `hiGamma` throws for arguments <= 0 (endless recursion before); correlation-function coefficients constant and local to their file; to-do item for custom grids; performance notes in `CLAUDE.md` shortened to the present state |
 | #132 | custom grids for `obmd` / `obwd` (`kmax=`, `kstep=`, `rmax=`, `rstep=`; `options::Grid` in `Settings`; drivers, `lca_all`, Python); the default grids and output are unchanged; other grids are part of the directory name; limits 20 fm^-1 and 20 fm, where the fixed integration rules still have an error below 1e-12 of the maximum; `test_custom_grid` (T of 4He from n(k) up to 15 fm^-1 = `kinenergy` to 1e-5) |
 | #133 | new reference results: `regen_tree_q18` (35 nuclei, both central correlations, `qmax` = 18, commit `2b430cb`); README section 8 (checks, change from the former reference, timings), `REFERENCE` in `regenerate.py`, advice to write a new series outside a synchronised folder |
+| #134 | one template base class `distribution_iso_ob` for `density_iso_ob3` and `wigner_iso_ob3` (matrix elements, filling of the tables, slices, file writer; about 900 lines fewer), the two classes keep only grid, slices and factor; output files identical; charge radii of `fitcode` checked against the IAEA file |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

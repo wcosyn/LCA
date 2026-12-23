@@ -38,7 +38,7 @@ public:
      * \brief Add an new integral or extra strength to existing integral.  
      * 
      * Integrals itself are not calculated yet, happens later.  
-     * Method is called in all the density_iso_ob3::get_me_xxx methods.
+     * Method is called in all the distribution_iso_ob::get_me_xxx methods.
      * Thread safe: the integrals live in one sharded container (`lca::ShardedKeyMap`, a mutex per shard), moved into one sorted list by the
      * first get(). Do not call add() concurrently with get().
      *
