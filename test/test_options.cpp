@@ -61,6 +61,10 @@ int main() {
         cli::RunOptions r = cli::parse_run_options(argv, 1, 3);
         CHECK(r.a == 41.3 && r.b == 15.6);
     }
+    {
+        char *legacy[] = {(char*)"x", (char*)"36.4215", (char*)"-0.3632"}, *key[] = {(char*)"x", (char*)"b=-0.3632"};
+        CHECK(cli::parse_run_options(legacy, 1, 3).b == -0.3632 && cli::parse_run_options(key, 1, 2).b == -0.3632);
+    }
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"41.3"}; cli::parse_run_options(v, 1, 2); }));              // only one legacy number
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"qmax=7", (char*)"qmax=8"}; cli::parse_run_options(v, 1, 3); })); // duplicate
     CHECK(throws([] { char* v[] = {(char*)"x", (char*)"foo=1"}; cli::parse_run_options(v, 1, 2); }));             // unknown

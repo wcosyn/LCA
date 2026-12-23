@@ -45,7 +45,7 @@ class TestCore(unittest.TestCase):
     def test_distributions_match_the_drivers(self):
         """Li7: all channels differ (N != Z)."""
         n = self.nucleus(7, 3, "Li7")
-        other = dict(central="vmc", correlations=["central", "tensor"], a=40., b=20., qmax=6)
+        other = dict(central="vmc", correlations=["central", "tensor"], a=40., b=-0.36, qmax=6)
         with lca.Runner(threads=2) as r:
             self.compare(n.obmd(), r.obmd(7, 3, "Li7"))
             self.compare(n.obmd(**other), r.obmd(7, 3, "Li7", **other))
@@ -54,7 +54,7 @@ class TestCore(unittest.TestCase):
             for ch in lca.CHANNELS:
                 np.testing.assert_allclose(new[ch].r, old[ch].r, rtol=5.1e-4)
                 self.assertAlmostEqual(new[ch].norm, old[ch].norm, delta=1e-5)
-            kin, ref = n.kinenergy(**{k: v for k, v in other.items() if k != "qmax"}), r.kinenergy(7, 3, "Li7", "vmc", 40., 20., "central,tensor")
+            kin, ref = n.kinenergy(**{k: v for k, v in other.items() if k != "qmax"}), r.kinenergy(7, 3, "Li7", "vmc", other["a"], other["b"], "central,tensor")
             for ch in lio.KIN_CHANNELS:
                 for c in lio.KIN_COLUMNS:
                     self.assertAlmostEqual(kin[ch][c], ref[ch][c], delta=2e-4, msg="%s %s" % (ch, c))
@@ -232,7 +232,7 @@ class TestCore(unittest.TestCase):
         with self.assertRaises(nucleus._core.Error):   # an error of the library, at the latest in the first calculation
             self.nucleus(400, 150).norms()
         n = self.nucleus(4, 2)
-        for bad in (dict(central="x"), dict(correlations="central,foo"), dict(correlations="tensor"), dict(a=-5.), dict(a=float("nan")), dict(b=-1.), dict(a=1., b=25.)):
+        for bad in (dict(central="x"), dict(correlations="central,foo"), dict(correlations="tensor"), dict(a=-5.), dict(a=float("nan")), dict(b=-1001.), dict(a=1., b=25.)):
             for method in (n.norms, n.radius, n.kinenergy, n.obmd, n.obwd):
                 with self.assertRaises(ValueError, msg=str(bad)):
                     method(**bad)

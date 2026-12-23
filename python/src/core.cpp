@@ -291,7 +291,11 @@ private:
 
     /** @brief The oscillator parameter must be positive for this nucleus. @param s the settings @throws py::value_error otherwise */
     void check(const options::Settings& s) const {
-        if (!(s.nu(nucleus->getA()) > 0.)) throw py::value_error("hbar omega = a A^(-1/3) - b A^(-2/3) must be positive");
+        try {
+            s.nu(nucleus->getA());
+        } catch (const lca::Error& e) { // a wrong argument, not a failed calculation
+            throw py::value_error(e.what());
+        }
     }
 
     std::unique_ptr<NucleusIso> nucleus; ///< the pair data, filled on first use
@@ -310,7 +314,7 @@ PYBIND11_MODULE(_core, m) {
     py::class_<options::Settings>(m, "Settings")
         .def(py::init([](const std::string& central, const std::string& correlations, double a, double b, int qmax) {
                  check_range(a, "a", 1e-6, 1e3);
-                 check_range(b, "b", 0., 1e3);
+                 check_range(b, "b", -1e3, 1e3);
                  check_range(qmax, "qmax", 1, 30);
                  options::Settings s;
                  s.central = options::parse_central(central);

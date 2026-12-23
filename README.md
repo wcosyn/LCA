@@ -62,6 +62,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
+`b` may be negative; hbar omega = a A^(-1/3) - b A^(-2/3) must be positive for the nucleus, otherwise the program stops with an error.
 `fitcode [set=all|MFfit|MFfitcorr|hardfit|hardfitcorr|softfit|softfitcorr]` fits the oscillator parameters a, b to charge radii (about a minute per LCA set, seconds for the mean field; results in section 8).
 
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual).)
