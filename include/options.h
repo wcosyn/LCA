@@ -100,7 +100,7 @@ struct Settings {
     Correlations corr;                   ///< correlation operators switched on
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
-    int qmax = 18;                       ///< largest multipole q in `obmd` / `obwd` (manual, thesis Eq. D.37); 10 was too low for A > 100 (208Pb: 2.5%)
+    int qmax = 18;                       ///< largest multipole q (manual, thesis Eq. D.37), only for compute_multipoles() of `density_iso_ob3` / `wigner_iso_ob3`, the reference calculations; part of the directory name
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
     Grid grid = Grid();                  ///< grids of `obmd` / `obwd`; in tag() if they are not the default
 

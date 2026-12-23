@@ -1,6 +1,7 @@
 #include "wigner_iso_ob3.h"
 
 #include "projected_links.h"
+#include "wigner_density.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,34 @@ int wigner_iso_ob3::automatic_slice(size_t links) {
 }
 
 lca::ObDistribution wigner_iso_ob3::compute(const std::vector<double>& k, const std::vector<double>& r, int nA, int lA, int nB, int lB) {
+    check_selection(nA, lA, nB, lB);
+    lca::ObDistribution result(k, r);
+    options::Settings s;
+    s.central = central_type;
+    s.corr = options::Correlations(bcentral, tensor, spinisospin);
+    lca::StateSelection selected; // the links() have the one of select()
+    selected.nA = nA;
+    selected.lA = lA;
+    selected.nB = nB;
+    selected.lB = lB;
+    const lca::WignerDensity density(links(), s, nu, k, r, selected);
+    for (size_t i = 0; i < k.size(); i++) {
+        for (size_t j = 0; j < r.size(); j++) {
+            // factor 1/(A-1) because a one-body operator is calculated as a two-body operator; the files have the mean field without the norm of the correlated state
+            const IsoMatrixElement mf = density.mean_field(i, j) * (1. / (A - 1));
+            std::array<IsoMatrixElement, 6> parts = density.terms(i, j);
+            IsoMatrixElement corr;
+            for (IsoMatrixElement& part : parts) {
+                part = part / norm;
+                corr += part;
+            }
+            result.store(i * r.size() + j, mf, corr, mf / norm + corr, parts, 1.);
+        }
+    }
+    return result;
+}
+
+lca::ObDistribution wigner_iso_ob3::compute_multipoles(const std::vector<double>& k, const std::vector<double>& r, int nA, int lA, int nB, int lB) {
     check_selection(nA, lA, nB, lB);
     // The multipole q is the order of the Bessel function with r, the same on both sides, so the distribution is a sum of independent terms in it
     const int width = slice_width > 0 ? slice_width : automatic_slice(links().links().size());

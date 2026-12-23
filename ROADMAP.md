@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #147 (#148 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #148 (#149 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -55,11 +55,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   2. Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
   3. Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,
      selections of S, T, the limit n2 -> n1 at large momenta. Needs the two-body distributions in the Python bindings (now only through `Runner`).
-- **`obwd` without `qmax`** (plan; derivation done in #148, manual section "One-body distributions as a Fourier integral", last part). Fourier variables x (momentum) and y (position); the sum over multipoles (a, b, K) is finite
-  because the c.m. functions are oscillator functions. Checked for the pp pair of 4He (`test_wigner_fourier`). Steps, each with a decision after it:
-  1. c.m. factor: polynomial coefficients per (c.m. pair, a, b, K), and the angular factors. Test: y = 0 must give `obmd`, x = 0 the density.
-  2. Relative factor on a grid of (x, rho), Hankel transform to y; all nuclei up to 48Ca against `obwd`, every channel, column and selection (n, l, S, T must keep working).
-  3. Measure 48Ca and 108Ag, estimate 208Pb (468000 combinations of c.m. pair and multipoles). Replace `obwd` only if it is clearly faster than 5 s / 34 s / 10 min; otherwise keep it as the check without a cut-off for light nuclei.
+- **Density rho(r)** per channel (idea): the integral of the Wigner distribution over p. With `lca::WignerDensity` it is the value at x = 0, so it needs no integral over x.
 - **`obmd` split by pair of shells** (owner's question; not an option yet). The link strengths are additive in the pairs of shells, so the library can do it: `NucleusIso::set_projected_links()` with `lca::ProjectedLinks` of a part of
   `lca::shell_pairs(A, Z)` (`test_shell_pair_setup` checks that norm, radius and kinetic energy add up). To do: an option in the drivers and in Python, a table with the norm of every pair of shells, all pairs in one run with the integrals shared.
 - **Density rho(r)** per channel and correlation function: the case x = 0 of the same formula, as cheap as `obmd` (finite sum over one multipole). Not in the code now, only the radii are.
@@ -73,7 +69,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
 **E. Performance (only if needed)**
-- Nothing pressing since #129 / #130: 208Pb with 4 threads needs 0.6 GB for `obwd` and about 10 min; everything else takes seconds since #148. Idea not done: a coarser r grid for the Wigner output (now possible with `rstep=`).
+- Nothing pressing: 208Pb with 4 threads needs 74 s and 0.4 GB for `obwd` since #149; everything else takes seconds since #148. Almost all of it is one loop in `WignerDensity` (coefficients times functions at the points of the relative integral, `for t < lengths[m][k]`). Idea not done: a coarser r grid for the Wigner output (now possible with `rstep=`).
 
 **F. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -213,6 +209,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #146 | `tbmd_td nA= lA= nB= lB= S= T=`: selection of the states of the correlated pair in all three parts (`lca::StateSelection`, `driver::selected_integrals`); checked against the three-nucleon states of `density_rel` (n, l in all parts) and by sums; fixed there: selections with different bra and ket in the linear three-body terms (also `norm_tb`); `density_rel::write` without the pointers for the integrals no longer crashes |
 | #147 | `tbmd_rel` without three-nucleon states (`lca::RelativeDensity` = `PairDensity` and `SpectatorDensity` integrated over P and the angle): a file per type of the measured pair with the norms in the header, split by correlated pair + spectator, selections, columns per correlation function; 7Li 6.5 -> 0.2 s, 48Ca 3 s; the former driver is `tbmd_rel_triplets` (slow reference, S and T of the measured pair); Python `Runner.tbmd_rel`, reader and `normalise` for `dens_rel.*` |
 | #148 | `obmd` without `qmax` (`lca::OneBodyDensity`): the momentum operator as a Fourier integral, relative and c.m. motion factorise, finite sum over one multipole; 208Pb 97 -> 4 s, 0.42 -> 0.09 GB, output unchanged. Selections `nA lA nB lB S T` for `obmd` and `obwd` (drivers, Python). Full-precision Gauss-Legendre nodes (`lca::gauss_legendre`; GSL gives 1e-10), shared pair code in `pair_waves.h`. Manual section "One-body distributions as a Fourier integral", with the derivation for the Wigner distribution; `test_one_body_density`, `test_wigner_fourier` |
+| #149 | `obwd` without `qmax` (`lca::WignerDensity`): Fourier integral in two variables; products of shifted oscillator functions are expanded in oscillator functions, so the pair states are summed at a few values of x and only products of correlation functions are integrated numerically; exact mean field. 48Ca 5 -> 3 s, 108Ag 34 -> 13 s, 208Pb 10 min -> 74 s; 0.6 -> 0.4 GB. The former calculation is `compute_multipoles()`. `test_wigner_density` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

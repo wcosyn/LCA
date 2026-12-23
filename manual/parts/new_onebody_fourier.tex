@@ -1,6 +1,6 @@
 \section{One-body distributions as a Fourier integral}
 \label{sec:ob_fourier}
-A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The last part does the same for the Wigner distribution; \texttt{obwd} still uses Eq.~\eqref{eq:wigner_master}.
+A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}).
 
 The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]\mathcal JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{\mathcal J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
 
@@ -108,7 +108,7 @@ The memory for $^{208}$Pb goes from 420 to 90\,MB. The time is the integral over
 
 \subsection{The same for the Wigner distribution}
 \label{ssec:obf_wigner}
-\emph{Status: derivation, with a numerical check for the simplest case. Not used by \texttt{obwd}.}
+\texttt{obwd} uses this form. The derivation has two parts: why the sum over multipoles is finite (up to the example), and how the sum over the pair states is done before any numerical integral.
 
 The Wigner distribution of Eq.~\eqref{eq:wigner_def_p} is the expectation value of
 \begin{align}\label{eq:obf_weyl}
@@ -147,17 +147,61 @@ The Gaussian does not depend on the angle between $\vec\xi$ and $\vec\eta$. A po
 \end{align}
 $c=\cos\theta_{\rho\xi}$, $\gamma$ the angle between the two arguments, $l'_a=l'_b=l'$. For the pp pair of $^4$He with the central correlation ($l'=0$) this double Fourier integral agrees with \texttt{obwd} at 16 points $(p,r)$ up to 3\,fm$^{-1}$, 3\,fm to $10^{-7}$ of the largest value (\texttt{test\_wigner\_fourier}).
 
-\emph{Old and new.} The old formula separates bra and ket (two $\chi$, two c.m.\ integrals with $j_q$), is a bilinear form for every $q$, and needs all $q$ up to \texttt{qmax}. The new one separates relative and c.m.\ motion and needs $a+b\le\mathcal N$. It has one more continuous variable than for $n(p)$, and the relative factor is a two-dimensional integral (over $\rho$ and $c$) for every $x$ and $(a,b,K)$, with a Hankel transform to $y$.
+\emph{Products of shifted oscillator functions.} Eq.~\eqref{eq:obf_poly} holds for the relative motion as well, apart from the correlation functions. Take $\vec\xi$ along the $z$ axis and write $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$ for the arguments of bra and ket. For the relative coordinate the operator $e^{i(\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho})}$ gives
+\begin{align}\label{eq:obf_shifted}
+R_{n_al_a}(\rho_-)\,R_{n_bl_b}(\rho_+)\,\big[Y^*_{l'_a}(\hat\rho_-)\,Y_{l'_b}(\hat\rho_+)\big]_{Km}\;\times\;f_i(\rho_-)f_j(\rho_+)\,e^{i\vec\eta\cdot\vec\rho}\, ,\qquad f_i\in\{1,\,f_c,\,f_t/\rho^2,\,f_s\}\, ,
+\end{align}
+with a factor $\rho_\mp^2$ next to $R$ on the side of a tensor operator, so that this factor times $Y_{l'}$ with $l'=l,l\pm2$ is a polynomial. $[\dots]_{Km}$ is
+\begin{align}
+\big[Y^*_{l'_a}Y_{l'_b}\big]_{Km}=(2K+1)\sum_{m_a-m_b=m}(-)^{l'_a-m_a}\begin{pmatrix}l'_a&K&l'_b\\-m_a&m&m_b\end{pmatrix}Y^*_{l'_am_a}Y_{l'_bm_b}\, .
+\end{align}
+Everything in Eq.~\eqref{eq:obf_shifted} except $f_if_je^{i\vec\eta\cdot\vec\rho}$ is a polynomial in $\vec\rho$, $\vec\xi$ times $e^{-\nu\rho^2-\nu\xi^2/4}$. It is therefore a finite sum of oscillator functions $\chi_{tq}$ with the parameter $2\nu$ in the coordinate $\vec\rho$:
+\begin{align}\label{eq:obf_expand}
+\boxed{\;R_{n_al_a}(\rho_-)R_{n_bl_b}(\rho_+)\big[Y^*_{l'_a}Y_{l'_b}\big]_{Km}=\sum_{q+2t\le\mathcal N}e_{tq}(\xi)\,\chi_{tq}(\rho)\,Y_{qm}(\hat\rho)\;}
+\end{align}
+The c.m.\ motion has the same expansion with $R_{N_aL_a}R_{N_bL_b}$, coefficients $e_{kb}$ and no correlation functions. The $e(\xi)$ are overlaps, exact with a Gauss rule of $\mathcal N/2+2$ nodes in $\rho$ (zeros of an oscillator function) and $\mathcal N+2$ in $\cos\theta$.
 
-\emph{Cost.} The number of combinations (c.m.\ pair, $a$, $b$, $K$), without using parity:
+\emph{Sum over the pair states.} With $x$ along $z$ the average over the direction of $\vec y$ gives $j_0(\eta|\vec\rho+\vec R|)=\sum_b(-)^b(2b+1)j_b(\eta\rho)j_b(\eta R)P_b(\hat\rho\cdot\hat R)$. The pair states occur in one table only,
+\begin{align}\label{eq:obf_Q}
+Q^{ij}_{m}(tq;kb;x)&=\sum_{ab}\sum_K S^{ab}_K\;(-)^{L_a+L_b+K}\;e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
+S^{ab}_K=\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\frac{\braket{(j_aL_a)\mathcal J|T^K\cdot U^K|(j_bL_b)\mathcal J}}{2K+1}\, ,\nonumber
+\end{align}
+where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $l'_a,l'_b$ and $L_a,L_b$. $i$, $j$ is the type of the operator on both sides (none or central, tensor, spin-isospin), whose spin-isospin factors are included in $S$. $K+l'_a+l'_b$ may be odd here for $m>0$, if $K+L_a+L_b$ is odd too: there are two vectors, so an axial one exists. As a function of $x$ every $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$. It is calculated at $\mathcal N/2+2$ values of $x$ (16 for $^{208}$Pb) and is then known for every $x$.
+
+\emph{What is left to integrate.}
+\begin{align}\label{eq:obf_wigner_final}
+\bar F(x,y)=\;&4\pi\sum_{m\ge0}(2-\delta_{m0})\sum_{ij}\sum_{bk}(-)^b\,\tilde\chi_{kb}(\eta)\sum_{tq}Q^{ij}_m(tq;kb;x)\nonumber\\
+&\times\int\!\mathrm d^3\rho\;f_i(\rho_-)f_j(\rho_+)\,\chi_{tq}(\rho)\Theta_{qm}(\hat\rho)\Theta_{bm}(\hat\rho)\,j_b(\eta\rho)\, ,
+\end{align}
+with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of $\chi$, again an oscillator function. For the first type $f_i$ is $1$ or $f_c$, and both are included. These integrals contain the correlation functions and no quantum numbers of the nucleus. Some details of the program:
+\begin{itemize}
+\item The integration variables are $\rho_-$ and $\rho_+$, $\rho^2\mathrm d\rho\,\mathrm d\cos\theta=\rho_-\rho_+\mathrm d\rho_-\mathrm d\rho_+/\xi$. The factor $\rho_-\rho_+$ removes the $1/\rho$ of $f_t/\rho^2$. After the integral over one distance there is a kink at $\rho_-=\xi$ (odd powers in the correlation functions), so the rule is split there; without it the tensor column is wrong by $10^{-6}$.
+\item One of the distances is always in a correlation function, at most 6\,fm. Terms with only $f_j(\rho_+)$ follow by reflection, $(-)^{q+b}$.
+\item The integral over $y$, $\int y^2j_0(ry)\,j_b(y\rho/\sqrt2)\,\tilde\chi_{kb}(y/\sqrt2)\,\mathrm dy$, does not depend on $x$ or on the pair states. It is tabulated once in $\rho$ and $r$.
+\item Mean field: $f_i=f_j=1$, the $\chi_{tq}$ are orthogonal, and $w$ is a finite sum of oscillator functions in $p$ and $r$. No numerical integral is left.
+\end{itemize}
+
+\emph{Old and new.}
 \begin{center}
-\begin{tabular}{l|ccccc}
- & $^4$He & $^{12}$C & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
-c.m.\ pairs & 1 & 8 & 119 & 393 & 1403\\
-with $(a,b,K)$ & 1 & 56 & 6818 & 49872 & 468239\\
-relative pairs & 2 & 20 & 546 & 2008 & 6852
+\begin{tabular}{p{0.27\linewidth}|p{0.31\linewidth}|p{0.31\linewidth}}
+ & old, Eq.~\eqref{eq:wigner_master} & new, Eq.~\eqref{eq:obf_wigner_final}\\ \hline
+separated & bra and ket & relative and c.m.\ motion\\
+multipoles & $q\le$ \texttt{qmax} & finite, $m\le K\le l'_a+l'_b$, $b+2k\le\mathcal N$\\
+correlation functions & in $\chi(p,K)$, for every $nl$, $k$, $l_a$ & in products $f_if_j$, the same for all nuclei\\
+pair states & bilinear form of radial integrals at every $(p,r)$ & summed at $\mathcal N/2+2$ values of $x$\\
+$p$, $r$ & inside all integrals & only in the last Fourier integrals
 \end{tabular}
 \end{center}
-For light nuclei this is little work. For $^{208}$Pb the relative factors would have to be summed over the c.m.\ pairs first, as is done for the three-body part in Sec.~\ref{ssec:tbs_code}. Whether it is faster than the present 10 minutes is open. The certain gain is that there is no cut-off, and an independent check of \texttt{obwd}.
+Time and memory with 4 threads, 50 values of $p$ and $r$:
+\begin{center}
+\begin{tabular}{l|cccccc}
+ & $^4$He & $^{12}$C & $^{40}$Ca & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
+old (s) & 0.2 & 0.3 & 1.3 & 5 & 34 & 600\\
+new (s) & 0.1 & 0.3 & 0.9 & 3 & 13 & 74\\
+new, memory (MB) & 15 & 22 & 36 & 56 & 124 & 435
+\end{tabular}
+\end{center}
 
-\emph{Selections} work as for $n(p)$: they restrict $a$, $b$ in the sum over links and do not touch the integrals. \texttt{obwd} has the same options now.
+\emph{Checks} (\texttt{test\_wigner\_density}). Old and new agree for every channel, column and selection ($^4$He, $^7$Li, $^{18}$O) to $10^{-9}$ of the mean field. The mean field equals the closed form of filled oscillator shells, $\sum_N(-)^NL^{(2)}_N(2\tau)e^{-\tau}$ with $\tau=p^2/\nu+\nu r^2$, to $10^{-13}$ where it is $10^{-43}$. For $^{48}$Ca $\int r^2w\,\mathrm dr$ equals $n(p)$ of Eq.~\eqref{eq:obf_result} to $10^{-11}$, term by term. The reference files change by $2\cdot10^{-7}$ of the maximum for $^{48}$Ca and $5\cdot10^{-6}$ for $^{208}$Pb (mean field).
+
+\emph{Selections} work as for $n(p)$: they restrict $a$, $b$ in the sum over links, Eq.~\eqref{eq:obf_Q}, and do not touch the integrals.

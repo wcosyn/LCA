@@ -101,11 +101,11 @@ void calculations(const std::string& cache) {
     // integration rules at the limits of the grids, against finer rules
     wigner_iso_ob3 obwd(&nuc, norms.total, s);
     const std::vector<double> k = {0., 5., options::Grid::K_LIMIT}, r = {0., 5., options::Grid::R_LIMIT};
-    const D n1 = obmd.compute_multipoles(k), w1 = obwd.compute(k, r);
+    const D n1 = obmd.compute_multipoles(k), w1 = obwd.compute_multipoles(k, r);
     const integration::FixedGL cf = integration::cf_fixed, com = integration::com_fixed;
     integration::cf_fixed = {16., cf.panel / 2, 20};
     integration::com_fixed = {12., com.panel / 2, com.order};
-    const D n2 = obmd.compute_multipoles(k), w2 = obwd.compute(k, r);
+    const D n2 = obmd.compute_multipoles(k), w2 = obwd.compute_multipoles(k, r);
     integration::cf_fixed = cf;
     integration::com_fixed = com;
     const double dn = difference(n1, n2), dw = difference(w1, w2);
@@ -116,6 +116,12 @@ void calculations(const std::string& cache) {
     std::printf("compute() at the limits: %.1e\n", direct);
     CHECK(direct < 1e-8); // the sum over multipoles in n2 stops at qmax = 6
     CHECK_NEAR(obmd.compute(k).values[6][D::TOTAL].back() / n2.values[6][D::TOTAL].back(), 1., 1e-5);
+    double wigner = 0.;
+    const D w3 = obwd.compute(k, r);
+    for (int c = 0; c < D::COLUMNS; c++)
+        for (size_t i = 0; i < w3.values[6][c].size(); i++) wigner = std::max(wigner, std::fabs(w3.values[6][c][i] - w2.values[6][c][i]) / w2.values[6][D::MF][0]);
+    std::printf("compute() of the Wigner distribution at the limits: %.1e of the mean field\n", wigner);
+    CHECK(wigner < 1e-10);
     // also relative to the small value itself
     CHECK_NEAR(n1.values[6][D::TOTAL].back() / n2.values[6][D::TOTAL].back(), 1., 1e-5);
 }

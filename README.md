@@ -127,21 +127,21 @@ Derivation, size of the effect and checks: manual, sections "Angle between the r
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
-`qmax` is the largest multipole q in the sums of `obwd` (since #148 `obmd` accepts it but has no such sum any more, manual section "One-body distributions as a Fourier integral") (Eq. D.37 of the thesis, which is incomplete, see the manual). The default 18 is converged for all nuclei up to 208Pb (compared with the exact mean field: 3e-5 of the maximum); the default was 10 before #129, too low for A > 100 (section 8). The other quantities do not depend on it.
+`qmax` has no effect any more: `obmd` (since #148) and `obwd` (since #149) have no sum over multipoles that is cut off (manual section "One-body distributions as a Fourier integral"). It is still accepted and stays in the directory name (`_q18`), so that existing scripts and results keep working. In older results it was the largest multipole q (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
 **Grids.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
 default is added to the directory name (`_kmax15_kstep0.05`), and more digits of k and r are printed if the step needs them. The time grows with the number of points. Example: for 4He the
 kinetic energy per proton from n(k) is 26.2 MeV with the default grid and 27.758 MeV with `kmax=15`; `kinenergy`, which has no grid, gives 27.759 MeV.
 
-Example (4 threads: `obmd` 0.03 s for 12C and 0.2 s for 48Ca, `obwd` 0.3 s for 12C and 5 s for 48Ca):
+Example (4 threads: `obmd` 0.03 s for 12C and 0.2 s for 48Ca, `obwd` 0.3 s for 12C and 3 s for 48Ca):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
 OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
 ```
 
-Cost: `obmd` takes seconds for every nucleus (208Pb: 4 s and 90 MB with 4 threads), `obwd` 10 minutes for 208Pb. Norms, radii and kinetic energies are cheap.
+Cost: `obmd` takes seconds for every nucleus (208Pb: 4 s and 90 MB with 4 threads), `obwd` 13 s for 108Ag and 74 s (0.4 GB) for 208Pb. Norms, radii and kinetic energies are cheap.
 
 ### Output files
 
@@ -316,6 +316,7 @@ Results written before these fixes are slightly off. The code version of an outp
 | #129 | default `qmax` 10 -> 18: the multipole sum was cut too early | `obmd` and `obwd` of heavy nuclei, including the former reference `regen_tree` | largest change of the total neutron `obmd`, as a fraction of its maximum: 48Ca 1e-4, 108Ag 0.3%, 208Pb 2.5% (protons 1%); mean field at 3 fm^-1 (tiny there) 2% for 16O, 5% for 40Ca. `obwd`: 108Ag 4e-4, 208Pb 0.5%. Radii, norms and kinetic energies do not depend on it |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
 | #148 | `obmd`: new calculation without the sum over multipoles | mean field of `obmd` for heavy nuclei | 208Pb 3e-4 of the maximum (error of `qmax` = 18), 108Ag 6e-7; the correlated columns of 4He, 12C, 48Ca, 108Ag and 208Pb are the same in all printed digits. The reference results need no rerun |
+| #149 | `obwd`: new calculation without the sum over multipoles | mean field of `obwd` for heavy nuclei | fraction of the maximum: 208Pb 5e-6 (error of `qmax` = 18), 48Ca and 108Ag 2e-7; correlated columns below 1e-7. Light nuclei: last printed digit. The reference results need no rerun |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
 
@@ -388,7 +389,7 @@ Wall times in seconds of the VMC runs with 4 threads (the setup is below 0.3 s e
 | 196Pt | 0.9 | 3.1 | 97.1 | 567.7 | 669.0 | 819 |
 | 208Pb | 0.8 | 3.1 | 97.5 | 572.3 | 674.0 | 789 |
 
-The `obmd` column is from before #148. Now 4He 0.02, 12C 0.03, 48Ca 0.2, 108Ag 0.8 and 208Pb 4.3 s, with at most 90 MB.
+The `obmd` column is from before #148. Now 4He 0.02, 12C 0.03, 48Ca 0.2, 108Ag 0.8 and 208Pb 4.3 s, with at most 90 MB. The `obwd` column is from before #149. Now 4He 0.1, 12C 0.3, 40Ca 0.9, 48Ca 3, 108Ag 13 and 208Pb 74 s, with at most 0.45 GB. A complete set of 35 nuclei should take about 10 minutes (estimated from these times).
 
 197Au, 200Hg and 202Hg take as long as 208Pb. The hard core takes about the same time (208Pb: 662 s); its timing table is not shown because other jobs ran on the machine for part of that series. A complete set of 35 nuclei took
 1 h 24 min (hard core) and 1 h 22 min (VMC), 85% of it `obwd`. With `qmax` = 10 it was about 47 min, with a peak of 4.4 GB instead of 0.9 GB: the multipoles are now done in slices (#129, #130), which costs time and saves memory.

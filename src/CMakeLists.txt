@@ -4,6 +4,7 @@ set( SRC
 	driver_steps.cpp
 	density_iso_ob3.cpp
 	one_body_density.cpp
+	wigner_density.cpp
 	pair_waves.cpp
 	distribution_iso_ob.cpp
 	provenance.cpp
