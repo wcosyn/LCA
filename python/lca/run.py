@@ -88,7 +88,7 @@ class Runner:
         os.makedirs(outdir, exist_ok=True)
         self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep) + self._selection(selection, layout))
         if layout == "tree":
-            outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, qmax, correlations, kmax, kstep))
+            outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, kmax, kstep))
         return lio.load_channels(outdir, "dens", name, selection)
 
     def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree", kmax=None, kstep=None, rmax=None, rstep=None, selection=None):
@@ -101,7 +101,7 @@ class Runner:
         os.makedirs(rundir, exist_ok=True)
         self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep, rmax=rmax, rstep=rstep) + self._selection(selection, layout), cwd=rundir)
         if layout == "tree":
-            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, qmax, correlations, kmax, kstep, rmax, rstep))
+            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, correlations, kmax, kstep, rmax, rstep))
         return lio.load_channels(rundir, "wigner", name, selection)
 
     def normob_iso(self, nuclei, central="hardcore"):
@@ -125,7 +125,7 @@ class Runner:
         os.makedirs(outdir, exist_ok=True)
         self._run("kinenergy", [A, Z, name, central, outdir] + self._options(a, b, None, correlations, layout))
         if layout == "tree":
-            return lio.read_kinenergy(os.path.join(lio.find_run(outdir, name, lio.make_tag(central, a, b, None, correlations)), "kinenergy.dat"))
+            return lio.read_kinenergy(os.path.join(lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations)), "kinenergy.dat"))
         files = [f for f in os.listdir(outdir) if f.startswith("kinenergy_iso.%s." % name) and f.endswith(".dat")]
         if len(files) != 1:
             raise DriverError("kinenergy: expected one output file in %s, found %s" % (outdir, files))

@@ -100,7 +100,7 @@ struct Settings {
     Correlations corr;                   ///< correlation operators switched on
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
-    int qmax = 18;                       ///< largest multipole q (manual, thesis Eq. D.37), only for compute_multipoles() of `density_iso_ob3` / `wigner_iso_ob3`, the reference calculations; part of the directory name
+    int qmax = 18;                       ///< largest multipole q (manual, thesis Eq. D.37), only for compute_multipoles() of `density_iso_ob3` / `wigner_iso_ob3`, the reference calculations
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
     Grid grid = Grid();                  ///< grids of `obmd` / `obwd`; in tag() if they are not the default
 
@@ -116,7 +116,7 @@ struct Settings {
         return 938. * hbaromega / 197.327 / 197.327;
     }
     /**
-     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q18" (correlations: all, or the letters c, t, s; Grid::tag() is appended).
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25" (correlations: all, or the letters c, t, s; Grid::tag() is appended; qmax is not in it, it has no effect on these results).
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;

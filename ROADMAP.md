@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #150 (#151 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #151 (#152 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -11,7 +11,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- (settled, for information) Reference results: 35 nuclei, hard-core and VMC, all quantities, `qmax` = 18, commit `2b430cb` (2026-12-22, `~/Calculations/Momdistr/regen_tree_q18/`; checks, comparison and timings in README section 8). The former reference `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
+- (settled, for information) Reference results: 35 nuclei, hard-core and VMC, one-body and two-body distributions, commit `0ae67ed` (2026-12-23, `~/Calculations/Momdistr/regen_tree_2026-12-23/`; checks and timings in README section 8). The former references `regen_tree_q18` (commit `2b430cb`, one-body only) and `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
 
 **B. Correctness checks (small, could change results)**
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
@@ -19,7 +19,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Woods-Saxon branch: the pairs are correct since #135. Open: the expansion files are named by A only (runs for different Z with the same A need separate directories); expansions with 7-8 oscillator functions (16O) reach pair energies 14, above the 12 where the Moshinsky recursion is accurate (the coefficients there are small); 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs.
 
 **C. Features**
-- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
+- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the Python bindings (see Notebooks), the stretch goal in 3, and the open points in 1 and 7. History:
   1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Still open: the three-body part with a selection of S, T or `pairs` beyond 4He, open shells, sd shell.
   2. (done in #142 for `tbmd_td`) pp / nn / np split by the type of the measured pair in the three-body part, each with its own norm (`driver::pair_norms`). `tbmd_rel` too since #147.
      Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
@@ -49,17 +49,24 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   4. Starting energies for the wave functions of every shell (`WSWF` needs them within a factor 1.5), and names of the expansion files with Z.
   5. Tests: oscillator functions as input must give the present results exactly; norms and mean-field radii against the Woods-Saxon functions directly.
   Question it answers: how much the radii and the low-momentum part depend on the oscillator mean field.
-- **Notebooks** (owner's request), in a folder `notebooks/`, all with the `lca` Python package:
+- **Notebooks** (owner's request), in a folder `notebooks/`, all with the `lca` Python package. **They calculate everything in memory** (`lca.Nucleus`) and do not read distributions from files (owner's decision: every calculation takes seconds now).
+  0. Needed first: the two-body distributions in the Python bindings (n2(k), n2(k, P), angles, multipoles; norms per pair type and triplet; selections; any list of points as grid) and the pair counting.
   1. One-body momentum distributions, in the style of the owner's existing Colab notebook (link with the owner). That one rescales its input by integrals, because it mixes files with different normalisations. The new one must not:
      the numbers come normalised from the code (`lca.Nucleus`). If a plot needs a normalisation that the code does not give, extend the code, not the notebook.
   2. Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
   3. Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,
-     selections of S, T, the limit n2 -> n1 at large momenta. Needs the two-body distributions in the Python bindings (now only through `Runner`).
-- **Density rho(r)** per channel (idea): the integral of the Wigner distribution over p. With `lca::WignerDensity` it is the value at x = 0, so it needs no integral over x.
+     selections of S, T, the limit n2 -> n1 at large momenta.
+     Comparison with the variational Monte Carlo tables of the Argonne group (owner's request): two-nucleon distributions https://www.phy.anl.gov/theory/research/momenta2/norfolk.html (Norfolk interactions), the single-nucleon ones on a
+     neighbouring page (for notebook 1; such comparisons are in earlier papers). Light nuclei only, where the LCA is least reliable, so expect differences. Papers: arXiv:1309.3794 (AV18 + Urbana X), arXiv:2210.02421 (Norfolk), see `docs/LITERATURE.md`. These tables are the only files the notebooks read. The site refuses automated
+     downloads (403): the owner saves the tables. Definitions of the page: q = (k1 - k2)/2 and Q = k1 + k2 as ours (k, P); number of pairs = (2 pi)^-3 int d^3q rho_NN(q) = (2 pi)^-6 int d^3q d^3Q rho_NN(q, Q). Ours is
+     int k^2 dk P^2 dP n2(k, P), so n2(k) = rho_NN(q) / (2 pi^2), n2(k, P) = rho_NN(q, Q) / (4 pi^4) for the distribution averaged over the directions, with our distributions divided by the norms (`normalise("pair")`). The
+     tables saved so far (4He, 9Be, 12C; the (q, Q) ones are integrated over the angle) give the numbers of pairs with these factors, so no rescaling. First look, hard core, n2(k): within about 15% below
+     k = 1 fm^-1 except in the steep fall, 0.5-1.05 times the VMC values above it, np/pp ratio within about 20% at every k. Single nucleons: (2 pi)^-3 int d^3k rho = number of nucleons, so n(k) = rho / (2 pi^2); tables saved for 4He, 9Be, 12C, 16O, 40Ca (16O gives 7.988).
+     The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm.
 - **`obmd` split by pair of shells** (owner's question; not an option yet). The link strengths are additive in the pairs of shells, so the library can do it: `NucleusIso::set_projected_links()` with `lca::ProjectedLinks` of a part of
   `lca::shell_pairs(A, Z)` (`test_shell_pair_setup` checks that norm, radius and kinetic energy add up). To do: an option in the drivers and in Python, a table with the norm of every pair of shells, all pairs in one run with the integrals shared.
 - **Density rho(r)** per channel and correlation function: the case x = 0 of the same formula, as cheap as `obmd` (finite sum over one multipole). Not in the code now, only the radii are.
-- Python: bindings done in #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`). Open: pip packaging that includes the library and the data (now the repository must stay in place), the two-body distributions (after they are finished, see above), pair counting, parts per shell pair; the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped.
+- Python: bindings done in #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`). Open: pip packaging that includes the library and the data (now the repository must stay in place), the two-body distributions and pair counting (next, see Notebooks), parts per shell pair; the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped.
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
 **D. Code health**
@@ -212,6 +219,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #149 | `obwd` without `qmax` (`lca::WignerDensity`): Fourier integral in two variables; products of shifted oscillator functions are expanded in oscillator functions, so the pair states are summed at a few values of x and only products of correlation functions are integrated numerically; exact mean field. 48Ca 5 -> 3 s, 108Ag 34 -> 13 s, 208Pb 10 min -> 74 s; 0.6 -> 0.4 GB. The former calculation is `compute_multipoles()`. `test_wigner_density` |
 | #150 | three-body part of `tbmd_td` / `tbmd_rel` faster (`lca::SpectatorDensity`): the sums over the pair states are polynomials in x times a Gaussian, so they are done at up to 14 values of x and shared by all terms per correlation function; shells with the same n, l are added; the grid is calculated once for the three files. `tbmd_td` 108Ag 17 -> 2.2 s, 208Pb over 4 min -> 39 s; `tbmd_rel` 108Ag 47 -> 8 s; printed digits unchanged. New: `terms=yes` in `tbmd_td` (correlated part per correlation function of n2(k, P)) |
 | #151 | radial integrals without S, j, T: these numbers go into the strengths, so every integral is done once. `obmd` 108Ag 1.0 -> 0.5 s, 208Pb 5.5 -> 2.2 s (also the strengths summed in parallel; 90 -> 140 MB); `lca::SpectatorDensity`: `tbmd_rel` 108Ag 9.3 -> 5.1 s, `tbmd_td terms=yes` 7.4 -> 5.0 s, only 3% for `tbmd_td` 208Pb (its time is the sums over pair states). `obwd` had this already. Output unchanged |
+| #152 | new reference results `regen_tree_2026-12-23` with the two-body distributions: steps `tbmd_td`, `tbmd_rel` (with `terms=yes`) and the optional `tbmd_angles` in `regenerate.py`; no `qmax` in the names of the run directories (`Settings::tag()`; the Python reader still reads the old names); one set of 35 nuclei takes 44 min, 9 min of it one-body. README section 8 (checks, timings), docs up to date |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

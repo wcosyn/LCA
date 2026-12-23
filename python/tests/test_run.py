@@ -207,11 +207,11 @@ class TestRun(unittest.TestCase):
             r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
             r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             out = os.path.join(r.workdir, "out")
-            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "He4", "vmc_ct_a45_b25_q6", "obmd"))
+            pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "He4", "vmc_ct_a45_b25", "obmd"))
             self.assertEqual(pj["parameters"]["qmax"], "6")
             self.assertEqual(pj["parameters"]["correlations"], "central(vmc),tensor")
             self.assertIn("obmd", pj["command"])
-            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "He4", "hardcore_c_a45_b25_q6", "obwd"))
+            pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "He4", "hardcore_c_a45_b25", "obwd"))
             self.assertEqual(pw["parameters"]["A"], "4")
             self.assertIn("obwd", pw["command"])
 
@@ -228,14 +228,14 @@ class TestRun(unittest.TestCase):
                 for col in ("mf", "corr", "total"):
                     np.testing.assert_allclose(getattr(tree[ch], col), getattr(leg[ch], col), rtol=1e-9, atol=1e-12)
             m = tree["np_p"].meta
-            self.assertEqual((m["kind"], m["channel"], m["name"], m["tag"]), ("obmd", "np_p", "Li7", "vmc_all_a45_b25_q6"))
-            self.assertTrue(not m["hard"] and m["qmax"] == 6 and m["central"] and m["tensor"] and m["spinisospin"])
+            self.assertEqual((m["kind"], m["channel"], m["name"], m["tag"]), ("obmd", "np_p", "Li7", "vmc_all_a45_b25"))
+            self.assertTrue(not m["hard"] and m["qmax"] is None and m["central"] and m["tensor"] and m["spinisospin"])
             self.assertEqual(tree["np_p"].provenance["output layout"], "tree")
             pj = lca.read_provenance_json(os.path.join(os.path.dirname(tree["pp"].path), "obmd"))
             self.assertEqual(pj["parameters"]["output layout"], "tree")
             w = r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             self.assertEqual(sorted(w), sorted(lca.CHANNELS))
-            self.assertEqual(w["all"].meta["tag"], "hardcore_c_a45_b25_q6")
+            self.assertEqual(w["all"].meta["tag"], "hardcore_c_a45_b25")
 
     def test_obmd_records_integration_settings(self):
         with lca.Runner(threads=2) as r:
