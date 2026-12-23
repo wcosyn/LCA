@@ -3,8 +3,9 @@
 #include "wsexpansion.h"
 
 #include "correlation_functions.h"
-#include "pair.h"
 
+#include <cmath>
+#include <iomanip>
 #include <iostream>
 using std::endl;
 using std::cerr;
@@ -39,8 +40,7 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
     // c_1^2 = 7e-6 but c_2^2 = 4e-3, the old test stopped at n_HO = 1 and lost 0.4% of the norm).
     int small = 0;
     for( int n_HO = 0; n_HO <= 20 ; n_HO++ ) {
-        double res;
-        integrate( n_HO, l, &res );
+        const double res = integrate( n_HO );
         lca::logger::debug() << ".";
         lca::logger::debug().flush();
         if( res*res < 1e-5 && n_HO > n) {
@@ -49,113 +49,42 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
             small = 0;
         }
 
-        // We can sum coefficients with same n_HO, l_HO because radial wavefunction only dependent of these 2 quantum numbers.
-        //coeff.push_back( sum );
         coeff.push_back( res );
 
         if( n_HO == 20 ) cerr << " n_HO limit reached !!!!!!" << endl;
     }
 
-    double normalisation = normalize();
-    while( fabs(normalisation-1.) > 1e-5 ) {
-        for( double& c : coeff ) {
-            c *= normalisation;
-        }
-        normalisation = normalize();
-    }
-    /*
-    double sum = 0;
-    for( u_int i = 0; i < coeff.size() ; i++ )
-    {
-    	sum += coeff[i]*coeff[i];
-    }
-           */
-// 	cout << " test " << sum << endl;
-
-// 	cout << "!!! " << coeff.size() << endl;
+    // the HO functions are orthonormal: the norm of the expansion is the sum of the squares
+    double norm = 0.;
+    for( double c : coeff ) norm += c*c;
+    for( double& c : coeff ) c /= sqrt( norm );
     lca::logger::debug() << " expanded und normalized" << endl;
-
-
-}
-
-WSexpansion::~WSexpansion()
-{
 
     stringstream name;
     name << outputPath << "/wsexp" << A << n << l << two_j << two_t << ".dat";
-    lca::logger::info() << "write to " << name.str().c_str() << endl;
-    ofstream dataFile ( name.str().c_str(), ofstream::out );
-    if( !dataFile.is_open() ) {
-        cerr << "File could not be opened! Output written to stdout" << endl;
-        dataFile.close();
-// 		cout << 1000*n1 + 100*l1 + 10*n2 + l2  << endl;
-        for ( u_int i = 0; i < coeff.size(); i++) {
-            lca::logger::debug() << i << "\t" << coeff[i] << endl;
-        }
+    lca::logger::info() << "write to " << name.str() << endl;
+    ofstream file;
+    lca::open_out( file, name.str() );
+    file << std::setprecision( 17 );
+    for( size_t i = 0; i < coeff.size(); i++ ) {
+        file << i << "\t" << coeff[i] << "\n";
     }
-    for ( u_int i = 0; i < coeff.size(); i++) {
-        dataFile << i << "\t" << coeff[i] << endl;
-    }
-
-    dataFile.close();
-
+    lca::close_out( file, name.str() );
 }
 
-double WSexpansion::normalize()
-{
-
-    struct normf_params params = { coeff, l, A};
-
-    int status;
-    gsl_integration_workspace *w = gsl_integration_workspace_alloc( 10000000 );
-
-    gsl_function F;
-    F.function = &normf;
-    F.params = &params;
-
-    double error, result;
-
-    status = gsl_integration_qagiu( &F, 0, 1e-3, 1e-5, 10000000, w, &result, &error);
-// 	cout << "r " << result << " " << error << endl;
-
-    if(status) {
-        gsl_integration_workspace_free(w);
-        throw lca::Error("WSexpansion: failed integration, error status " + std::to_string(status) + " in normalization");
-    }
-    gsl_integration_workspace_free(w);
-
-    return 1./sqrt(result);
-}
-
-double WSexpansion::normf( double x, void * p )
-{
-    struct normf_params * params = (struct normf_params *)p;
-    vector<double> coeff = (params->coeff);
-    int l = params->l;
-    int A = params->A;
-    double sum = 0.;
-    for( unsigned int j = 0; j < coeff.size(); j++ ) {
-        sum += coeff[j]*radialwf(j, l, x, A);
-    }
-    return x*x*sum*sum;
-
-}
 void WSexpansion::writeToFile( const char* fileName)
 {
-    ofstream dataFile ( fileName, ofstream::out );
-    if( !dataFile.is_open() ) {
-        lca::logger::debug() << "datafile not open: " << endl;
-    }
-
-    for( double x = 0; x < 12; x+=0.01 ) {
+    ofstream file;
+    lca::open_out( file, fileName );
+    for( int i = 0; i < 1200; i++ ) {
+        const double x = 0.01*i;
         double res=0;
-        for( unsigned int j = 0; j < coeff.size(); j++ ) {
-            res += coeff[j]*radialwf(j, l, x, A);
+        for( size_t j = 0; j < coeff.size(); j++ ) {
+            res += coeff[j]*radialwf( j, l, x, nu );
         }
-        dataFile << x << "\t" << res << endl;
-// 			cout << i << "\t" << res << endl;
+        file << x << "\t" << res << "\n";
     }
-    dataFile.close();
+    lca::close_out( file, fileName );
 }
 
 vector<double> WSexpansion::getCoeff()
@@ -163,68 +92,22 @@ vector<double> WSexpansion::getCoeff()
     return coeff;
 }
 
-
-
-void WSexpansion::integrate( int n_HO, int l_HO, double* result)
+double WSexpansion::integrate( int n_HO )
 {
-// 	cout << "start integration" << endl;
-
-    struct wsexpf_params params = { wf, n_HO, l_HO, nu};
-
-    int status;
-    gsl_integration_workspace *w = gsl_integration_workspace_alloc( 1e6 );
-
-    gsl_function F;
-    F.function = &wsexpf;
-    F.params = &params;
-
-    double error;
-
-    status = gsl_integration_qagiu( &F, 0.0, 1e-6, 1e-3, 1e5, w, result, &error);
-
-    //status = gsl_integration_qagiu( &f, 0.01, 1e-2, 1e-3, 100000, w, result, &error);
-// 	cout << "r expansion " << n_HO << " " << l_HO << " "<<  *result << " " << error << endl;
-
-    if(status) {
-        cerr << "INTEGRATION FAILED" << endl;
-        status = gsl_integration_qagiu( &F, 0.00,  1e-3, 1e-3, 1e5, w, result, &error);
-        if(status) {
-            // (an early exit(-1) used to be here, which made the fallbacks below unreachable; the neutron 0p3/2 state of 16O
-            // needed them)
-            cerr << n_HO << " " << status << endl;
-            status = gsl_integration_qagiu( &F, 0.01,  1e-4, 1e-3, 1e5, w, result, &error);
-            if( status ) {
-                cerr << n_HO << " " << status << endl;
-                status = gsl_integration_qagiu( &F, 0.01,  1e-3, 1e-2, 1e5, w, result, &error);
-
-                if(status) {
-                    cerr << n_HO << " " << status << endl;
-                    status = gsl_integration_qag( &F, 0, 20, 1e-3, 1e-2, 1e6, GSL_INTEG_GAUSS61, w, result, &error);
-                    if(status ) {
-                        status = gsl_integration_qag( &F, 0.01, 12, 1e-3, 1e-2, 1e6, GSL_INTEG_GAUSS61, w, result, &error);
-
-                        if( status ) {
-                            gsl_integration_workspace_free(w);
-                            throw lca::Error("WSexpansion::integrate: failed integration, error status " + std::to_string(status) + ", n_HO = " + std::to_string(n_HO));
-                        }
-                    }
-                }
-            }
+    // Gauss-Legendre rule on panels of 0.2 fm: both functions are smooth on that scale and the Woods-Saxon function ends at getRmax()
+    const int panels = (int) ceil( wf->getRmax()/0.2 );
+    const double width = wf->getRmax()/panels;
+    gsl_integration_glfixed_table* rule = gsl_integration_glfixed_table_alloc( 10 );
+    double sum = 0.;
+    for( int panel = 0; panel < panels; panel++ ) {
+        for( size_t i = 0; i < 10; i++ ) {
+            double x, weight;
+            gsl_integration_glfixed_point( panel*width, (panel+1)*width, i, &x, &weight, rule );
+            sum += weight*x*radialwf( n_HO, l, x, nu )*wf->getRadialWF( x );
         }
     }
-    gsl_integration_workspace_free(w);
-
-
-}
-
-double WSexpansion::wsexpf( double x, void * p )
-{
-    struct wsexpf_params* params = (struct wsexpf_params *)p;
-    int n_HO = (params->n_HO);
-    int l_HO = (params->l_HO);
-    double nu = params->nu;
-    WSWF* wf = (params->wf);
-    return x*radialwf(n_HO, l_HO, x, nu)* wf->getRadialWF(x);
+    gsl_integration_glfixed_table_free( rule );
+    return sum;
 }
 
 double WSexpansion::radialwf( int n_HO, int l_HO, double x, double nu )

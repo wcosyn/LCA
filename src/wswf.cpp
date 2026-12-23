@@ -2,6 +2,8 @@
 #include "log.h"
 #include "wswf.h"
 
+#include <algorithm>
+using std::min;
 #include <memory>
 #include <vector>
 using std::vector;
@@ -203,28 +205,17 @@ WSWF::WSWF(const char* path )
 //		cout << path << ": " << n << l << two_j << two_t << endl;
 
     dataFile.ignore(std::numeric_limits<int>::max(), '\n');
+    RadialWF->clear();
     double r, u, phi, R;
-    dataFile >> r;
-    dataFile >> u;
-    dataFile >> phi;
-    dataFile >> R;
-    Rmin = r;
-    (*RadialWF)[0][0] = r;
-    (*RadialWF)[0][1] = u;
-    (*RadialWF)[0][2] = phi;
-    int i = 0;
-    while( !dataFile.eof() ) {
-        i++;
-        dataFile >> r;
-        dataFile >> u;
-        dataFile >> phi;
-        dataFile >> R;
-        (*RadialWF)[i][0] = r;
-        (*RadialWF)[i][1] = u;
-        (*RadialWF)[i][2] = phi;
+    while( dataFile >> r >> u >> phi >> R ) {
+        RadialWF->push_back( { r, u, phi } );
     }
-    Size = i+1;
-    Rmax = r;
+    Size = RadialWF->size();
+    if( Size < 2 ) {
+        throw lca::Error(std::string("WSWF: no wave function in ") + path);
+    }
+    Rmin = RadialWF->front()[0];
+    Rmax = RadialWF->back()[0];
     dataFile.close();
 // 		cout << "WF created" << endl;
 }
@@ -331,7 +322,7 @@ void WSWF::plot( )	// Repeat Integration for Plot
     double normalisation = Normalize();
     lca::logger::debug() << normalisation << endl;
     while( fabs(normalisation-1.) > 1e-5 ) {
-        for( int i = 0; i < NSTEPS; i++) {
+        for( int i = 0; i < Size; i++) {
             (*RadialWF)[i][1] *= normalisation;
         }
         normalisation = Normalize();
@@ -373,7 +364,7 @@ int WSWF::writeToFile(const char* output, const char* name )
     dataFile.width(13);
     dataFile << "u/r " << endl;
     double testIntegral = 0;
-    for( int i = 0; i < NSTEPS; i++) {
+    for( int i = 0; i < Size; i++) {
         dataFile.width(13);
         dataFile << (*RadialWF)[i][0];
         dataFile.width(13);
@@ -621,47 +612,19 @@ double WSWF::WSIntegral( double x, void *p)
 //
 double WSWF::getRadialWF( double r)
 {
+    const vector< vector<double> >& table = *RadialWF;
     if( r >= Rmax ) {
         return 0;
     }
     if( r < Rmin ) {
-        return pow( r, getL()+1 ) * (*RadialWF)[0][1] / pow( Rmin, getL()+1 ) ;
-        /*
-        if( (*RadialWF)[0][1] < 0.0001 )
-        		return 0;
-        	return (*RadialWF)[0][1];
-                      */
+        return pow( r, getL()+1 ) * table[0][1] / pow( Rmin, getL()+1 ) ;
     }
-    int i = (int) ( (r-Rmin)*Size/(Rmax-Rmin) );
-    while( r > (*RadialWF)[i][0] )
-        i++;
-    while( r < (*RadialWF)[i-1][0] )
-        i--;
-    if( i >= Size ) cerr << " i >= Size" << endl;
-    double diffy, diffx, diffr, result;
-    diffx = (*RadialWF)[i-1][0]-(*RadialWF)[i][0];
-// 	cout << r<< " " << (*RadialWF)[i-1][0] << " " << (*RadialWF)[i][0] << " " <<  i << endl;
-    if( (*RadialWF)[i-1][1] > (*RadialWF)[i][1] ) {
-        diffy = (*RadialWF)[i-1][1] - (*RadialWF)[i][1];
-        diffr = (*RadialWF)[i][0]-r;
-        result = (*RadialWF)[i][1] + diffy*diffr/diffx;
-    } else {
-        diffy = (*RadialWF)[i][1] - (*RadialWF)[i-1][1];
-        diffr = r-(*RadialWF)[i-1][0];
-        result = (*RadialWF)[i-1][1] + diffy*diffr/diffx;
-    }
-    if( std::isnan( result ) ) {
-        cerr << "result is NaN " << endl;
-        cerr << r << " " << i << " " << diffx << " " << diffy << "  " << diffr << endl;
-    }
-    if( std::isinf( result ) ) {
-        cerr << "result is inf " << endl;
-        cerr <<  " " << i << " " << diffx << " " << diffy << "  " << diffr << endl;
-        cerr << (*RadialWF)[i][0] << " " << r << " " << (*RadialWF)[i-1][0] << endl;
-        cerr << (*RadialWF)[i][1] << " " << result << " " << (*RadialWF)[i-1][1] << endl;
-        cerr << "Rmin " << Rmin << endl;
-    }
-    return result;
+    // linear interpolation between the points i and i+1. (Until #135 the slope had the wrong sign, so that the function jumped at every point.)
+    int i = min( (int) ( (r-Rmin)*(Size-1)/(Rmax-Rmin) ), Size-2 );
+    while( i < Size-2 && r > table[i+1][0] ) i++; // the points of a table read from a file are rounded
+    while( i > 0 && r < table[i][0] ) i--;
+    const double fraction = (r-table[i][0])/(table[i+1][0]-table[i][0]);
+    return table[i][1] + fraction*(table[i+1][1]-table[i][1]);
 }
 
 int WSWF::func (double r, const double y[], double f[], void *params)

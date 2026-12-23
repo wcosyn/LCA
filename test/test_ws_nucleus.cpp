@@ -8,6 +8,10 @@
 // pair expansion has as many HO pairs as the product of the two expansion lengths. Output goes to a temporary directory;
 // the Moshinsky brackets are cached there (the shipped data/mosh is only read).
 //
+// With oscillator functions as input (expansion files written by the test) the pairs of 16O, 18O, 11B and 9Li must be those of the oscillator
+// nucleus: number, occupation weights and probability per relative l. Two s states with admixtures of 1s check the interference between the
+// oscillator pairs and that protons and neutrons of the same shell have their own functions.
+//
 // A regression found with this test: the HO expansion of the proton state used to stop after n_HO = 1 because
 // c_1^2 < 1e-5 although c_2^2 = 4e-3, so the pair expansion lost 0.4% of the norm.
 #include "check.h"
@@ -16,6 +20,7 @@
 #include "wsnucleusnp.h"
 #include "wsnucleuspp.h"
 #include "nucleusnp.h"
+#include "nucleuspp.h"
 #include "recmosh.h"
 #include <gsl/gsl_errno.h>
 #include <cmath>
@@ -51,6 +56,63 @@ double momentum_integral(const std::string& file, int col) {
     }
     return sum;
 }
+
+/// Expansion file of one state (what WSexpansion writes), so that the pairs can be tested without solving for the wave functions
+void write_expansion(const std::string& dir, int A, const Shell& shell, int two_t, const std::vector<double>& c) {
+    std::ostringstream name;
+    name << dir << "/wsexp" << A << shell.getN() << shell.getL() << shell.getTwo_j() << two_t << ".dat";
+    std::ofstream out(name.str().c_str());
+    out.precision(17);
+    for (size_t i = 0; i < c.size(); i++) out << i << "\t" << c[i] << "\n";
+}
+
+/// The Woods-Saxon nucleus with oscillator functions as wave functions must be the oscillator nucleus, pair by pair
+template <class WS, class HO>
+void compare_with_oscillator(const std::string& dir, int A, int Z, double number) {
+    std::vector<char> d = cstr(dir);
+    for (int shell = 0; shell < 4; shell++) {
+        std::vector<double> c(Shell::shells[shell].getN() + 1, 0.);
+        c.back() = 1.;
+        for (int two_t = -1; two_t <= 1; two_t += 2) write_expansion(dir, A, Shell::shells[shell], two_t, c);
+    }
+    WS ws(&d[0], &d[0], &d[0], A, Z);
+    HO ho(dir, dir, A, Z);
+    CHECK(ws.get_number_of_pairs() == ho.get_number_of_pairs());
+    double total = 0;
+    for (int l = 0; l < 6; l++) {
+        CHECK_NEAR(ws.getLPairs(l), ho.getlPairs(-1, l, -1), 1e-10 * number);
+        total += ws.getLPairs(l);
+    }
+    CHECK_NEAR(total, number, 1e-3 * number); // number of pairs, up to the cutoff of the HO pair coefficients
+    CHECK_NEAR(ws.getLPairs(-1), total, 1e-10 * number);
+}
+
+/// 4He with s states that are superpositions of the oscillator functions 0s and 1s
+void superpositions(const std::string& dir) {
+    std::vector<char> d = cstr(dir);
+    const double c = std::cos(0.4), s = std::sin(0.4);
+    const int A = 4, Z = 2;
+    // protons and neutrons in the same function f: f(r1) f(r2) is symmetric, so there is no odd relative l (needs the interference of |0s 1s> and |1s 0s>)
+    write_expansion(dir, A, Shell::shells[0], 1, {c, s});
+    write_expansion(dir, A, Shell::shells[0], -1, {c, s});
+    WSNucleusNP same(&d[0], &d[0], &d[0], A, Z);
+    CHECK_NEAR(same.getLPairs(-1), 4., 4e-3);
+    CHECK_NEAR(same.getLPairs(1), 0., 1e-10);
+    // different functions: neutrons in 0s, protons in the superposition. |0s 0s> and |0s 1s> have different energies, so they do not interfere
+    write_expansion(dir, A, Shell::shells[0], -1, {1.});
+    WSNucleusNP different(&d[0], &d[0], &d[0], A, Z);
+    CHECK(different.getPair(0)->get_number_of_ho_pairs() == 2);
+    double factor;
+    Pair* pair;
+    double odd = 0;
+    for (int i = 0; i < different.get_number_of_pairs(); i++) {
+        different.getPair(i)->getHoPair(1, &pair, &factor);
+        CHECK_NEAR(factor, s, 1e-12);
+        odd += s * s * pair->getRelPair(1);
+    }
+    CHECK(odd > 0.1);
+    CHECK_NEAR(different.getLPairs(1), odd, 1e-10);
+}
 }
 
 int main() {
@@ -65,7 +127,7 @@ int main() {
     for (int t = 1; t >= -1; t -= 2) {
         WSWF w(-30., 6., A, Z, 0, 0, 1, t);
         CHECK(w.writeToFile(&d[0], "4") == 0);
-        CHECK_NEAR(w.getRadialWF(3.), t == 1 ? 0.326077 : 0.323116, 2e-4); // pinned values of the current code
+        CHECK_NEAR(w.getRadialWF(3.), t == 1 ? 0.325820 : 0.322860, 2e-5); // values of an independent interpolation of the table
         WSexpansion e(&w, A, 45., 25., &d[0]);
         const std::vector<double> c = e.getCoeff();
         double sq = 0;
@@ -100,6 +162,17 @@ int main() {
     WSNucleusPP pp(&d[0], &d[0], &d[0], A, Z);
     CHECK(pp.get_number_of_pairs() == 1);
     CHECK_NEAR(pp.getPair(0)->getSum(), 1., 5e-3);
+
+    // exact checks with oscillator functions as input: closed shells, open neutron shell, open shells of both, one nucleon in a shell
+    const std::string limit = dir + "/oscillator";
+    CHECK(system(("mkdir " + limit).c_str()) == 0);
+    compare_with_oscillator<WSNucleusNP, NucleusNP>(limit, 16, 8, 64.);
+    compare_with_oscillator<WSNucleusPP, NucleusPP>(limit, 16, 8, 28.);
+    compare_with_oscillator<WSNucleusNP, NucleusNP>(limit, 18, 8, 80.);
+    compare_with_oscillator<WSNucleusNP, NucleusNP>(limit, 11, 5, 30.);
+    compare_with_oscillator<WSNucleusPP, NucleusPP>(limit, 11, 5, 10.);
+    compare_with_oscillator<WSNucleusPP, NucleusPP>(limit, 9, 3, 3.);
+    superpositions(limit);
 
     // the harmonic oscillator nucleus has the same pairs; the WS pairs are only slightly different from them
     NucleusNP ho(dir, dir, A, Z);

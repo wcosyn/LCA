@@ -2,13 +2,11 @@
 #include "log.h"
 #include "wsnucleus.h"
 
+#include <algorithm>
+using std::min;
 #include <memory>
 #include <vector>
 using std::vector;
-/*
-#include "wswf.h"
-#include <gsl/gsl_math.h>
-*/
 #include <iostream>
 using std::endl;
 using std::cerr;
@@ -59,95 +57,53 @@ WSPair* WSNucleus::getPair( int i )
     return pairs[i].get();
 }
 
-/*void WSNucleus::makepair_test( int n1, int l1, int twoj1, int n2, int l2, int twoj2 )
-{
-	int t1 = getT1();
-	int t2 = getT2();
-//	int A1 = getA1();
-//	int A2 = getA2();
-	//for( int two_mj1 = -twoj1; two_mj1 < twoj1+1; two_mj1+=2 )
-	//{
-	//	for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 )
-	//	{
-	//		if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
-			// make pair with combination of i1 and i2;
-			int two_mj1= -twoj1;
-			int two_mj2= -twoj2;
-			WSPair pair( recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2 ); // only to make the expansion files
-			//pairs.push_back( pair);
-	//	}
-	//}
-}
-*/
-
 void WSNucleus::makepairs()
 {
     if( pairsMade== true) return;
-    int t1 = getT1();
-    int t2 = getT2();
-    int A1 = getA1();
-    int A2 = getA2();
+    const int t1 = getT1();
+    const int t2 = getT2();
+    const int A1 = getA1();
+    const int A2 = getA2();
     // protons and neutrons fill the same shells in the same order
     const vector< Shell >& shells= Shell::shells;
-    int total1 = 0;
-    for( size_t i1= 0; i1 < shells.size(); i1++ ) {
-        if( total1 >= A1) break;
-        int n1= shells[i1].getN();
-        int l1= shells[i1].getL();
-        int twoj1= shells[i1].getTwo_j();
-        int q1 = twoj1+ 1;
+    int before1 = 0; // nucleons of the first species in the lower shells
+    for( size_t i1= 0; i1 < shells.size() && before1 < A1; i1++ ) {
+        const int n1= shells[i1].getN();
+        const int l1= shells[i1].getL();
+        const int twoj1= shells[i1].getTwo_j();
+        const int q1 = twoj1+ 1;
+        const int occupied1 = min( q1, A1-before1 );
 
-        int total2 = total1;
-        for( size_t i2= (t1==t2)? i1 : 0; i2 < shells.size(); i2++) {
-            if( total2 >= A2) break;
-            int n2= shells[i2].getN();
-            int l2= shells[i2].getL();
-            int twoj2= shells[i2].getTwo_j();
+        // equal nucleons: every pair of shells once. Different nucleons: all shells of the second species
+        int before2 = (t1==t2)? before1 : 0;
+        for( size_t i2= (t1==t2)? i1 : 0; i2 < shells.size() && before2 < A2; i2++) {
+            const int n2= shells[i2].getN();
+            const int l2= shells[i2].getL();
+            const int twoj2= shells[i2].getTwo_j();
+            const int q2 = twoj2+ 1;
+            const int occupied2 = min( q2, A2-before2 );
+            before2 += q2;
 
-            int q2 = twoj2+ 1;
-
-            // create mosh brackets for pair caclulations
+            // probability that the two states are both occupied (as in Nucleus::makepairs)
+            const bool same = t1==t2 && i1==i2;
+            const double weight = same? occupied1*(occupied1-1.)/q1/(q1-1.) : double( occupied1 )/q1*occupied2/q2;
+            if( weight == 0. ) continue; // a single nucleon in the shell has no partner there
 
             for( int two_mj1 = -twoj1; two_mj1 < twoj1+1; two_mj1+=2 ) {
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
-                    if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 <= two_mj1 ) continue;
-                    // make pair with combination of i1 and i2;
+                    if( same && two_mj2 <= two_mj1 ) continue;
                     std::unique_ptr<WSPair> pair = std::make_unique<WSPair>(recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
-
-                    double factor1 = 1;
-                    double factor2 = 1;
-                    if( total1 + q1 > A1 ) {
-                        if( t1==t2 && n1==n2 && l1==l2 &&  twoj1==twoj2 ) {
-                            factor1 = sqrt((Z-total1)*(Z-total1-1.)/q1/(q1-1.));
-                        } else {
-                            factor1 = double(Z - total1 ) / q1;
-                        }
+                    pair->setnorm( weight );
+                    if( pair->getSum() < 0.9 ) {
+                        cerr << "CHECK " << __FILE__ << ":" << __LINE__ << ": norm " << pair->getSum() << " of pair " << n1 << l1 << twoj1 << two_mj1 << " " << n2 << l2 << twoj2 << two_mj2 << endl;
                     }
-                    if( total2+q2 > A2 ) {
-                        if( t1==t2 && n1==n2 && l1==l2 &&  twoj1==twoj2 ) {
-                            factor2 = sqrt((Z-total2)*(Z-total2-1.)/q2/(q2-1.));
-                        } else {
-                            factor2 = double(Z - total2 ) / q2;
-                        }
-                    }
-                    pair->setnorm( factor1*factor2 );
-
-
-                    double sum = pair->getSum();
-                    if( sum < 1e-4 ) { /* dropped, pair is freed */ }
-                    else if( sum < 0.9 ) cerr << "CHECK " << __FILE__ << ":" << __LINE__ << ": " << n1 << l1 << twoj1 << two_mj2 << " " << n2 << l2 << twoj2 << two_mj2 << endl;
-
-                    else {
-                        pairs.push_back( std::move(pair) );
-                    }
+                    pairs.push_back( std::move(pair) );
                 }
             }
-            total2 += q2;
         }
-        total1 += q1;
+        before1 += q1;
     }
     number_of_pairs= pairs.size();
     lca::logger::debug() << number_of_pairs << " " << t1 << t2 << " pairs made." << endl;
     pairsMade = true;
 }
-

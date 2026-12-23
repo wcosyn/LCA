@@ -3,49 +3,45 @@
 #include "wswf.h"
 #include <vector>
 
-
-/*
- * Class that expands a Woods-Saxon wave function in HO wave functions
- * and save the expansion parameters to a data file
- * See thesis appendix B
+/**
+ * @brief Expansion of a Woods-Saxon wave function in harmonic oscillator functions with the same l, see thesis appendix B.
+ *
+ * The constructor computes the coefficients and writes them to `<outputPath>/wsexp<A><n><l><two_j><two_t>.dat` (rows: n of the oscillator, coefficient).
  */
-class WSexpansion
-{
+class WSexpansion {
+public:
+    /**
+     * @brief Constructor, does the expansion and writes the file
+     * @param wf the Woods-Saxon wave function (not owned, used in the constructor only)
+     * @param A mass number, for the oscillator parameter and the file name
+     * @param a [MeV] hbar omega = a A^(-1/3) - b A^(-2/3)
+     * @param b [MeV] see a
+     * @param outputPath directory of the file
+     * @throws lca::Error if the file cannot be written
+     */
+    WSexpansion(WSWF* wf, int A, double a, double b, char* outputPath);
+    /// @return the coefficients, normalised to sum of squares 1; the index is n of the oscillator function
+    std::vector<double> getCoeff();
+    /**
+     * @brief Writes the expanded function R(r), r = 0 ... 12 fm, for a comparison with the original one.
+     * @param fileName name of the file
+     */
+    void writeToFile(const char* fileName);
+
 private:
     WSWF* wf;
-    std::vector <double > coeff;
+    std::vector<double> coeff;
     int A;
     char* outputPath;
     int l;
     int n;
     int two_j;
     int two_t;
-    void get_alpha(  int two_j_HO, int two_mj_HO, double res, double* result);
-    void integrate( int n_HO, int l_HO, double* result);
-    double normalize();
     double nu; ///< [fm^-2] Nucleus HO parameter
-    struct normf_params {
-        std::vector<double> coeff;
-        int l;
-        int A;
-    };
-    struct wsexpf_params {
-        WSWF* wf;
-        int n_HO;
-        int l_HO;
-        double nu;
-    };
-    static double wsexpf( double x, void *p);
-    static double normf( double x, void *p);
-    static double radialwf( int n_HO, int l_HO, double x, double nu );
-
-public:
-    WSexpansion(WSWF* wf, int A, double a, double b, char* outputPath);
-    ~WSexpansion();
-    std::vector<double> getCoeff();
-    void writeToFile(const char* fileName);
-
+    /// Overlap of the wave function with the oscillator function n_HO, l
+    double integrate(int n_HO);
+    /// Oscillator function R_nl(x)
+    static double radialwf(int n_HO, int l_HO, double x, double nu);
 };
-
 
 #endif // WSEXPANSION_H

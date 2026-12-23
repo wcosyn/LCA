@@ -1,4 +1,5 @@
 #include "lca_error.h"
+#include <cmath>
 #include <memory>
 #include "log.h"
 #include "wsnucleusnp.h"
@@ -80,13 +81,13 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
     double check_integraln= 0;
     double check_integralp= 0;
     for( int i= 0; i < nsteps; i++ ) {
-        file << i*dP << "\t";
+        file << pmin+ i*dP << "\t";
         file << n_dens[i] << "\t";
         file << p_dens[i] << "\t";
         file << total_dens[i];
         file << endl;
-        check_integraln+= n_dens[i]*i*i*dP*dP*dP;
-        check_integralp+= p_dens[i]*i*i*dP*dP*dP;
+        check_integraln+= n_dens[i]*pow( pmin+ i*dP, 2 )*dP;
+        check_integralp+= p_dens[i]*pow( pmin+ i*dP, 2 )*dP;
     }
     lca::close_out( file, filename.str() );
     lca::logger::info() << "INTEGRATION CHECK " << getT1() << ":\t" << check_integraln << "/" << getA1() << endl;

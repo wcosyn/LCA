@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #133 (#134 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #134 (#135 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -16,7 +16,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 **B. Correctness checks (small, could change results)**
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 
-- Woods-Saxon branch, `WSNucleus::makepairs()` (found by reading the code in #128, not changed): for np pairs the count of the second species starts at `total2 = total1` instead of 0, so pairs are left out as soon as the neutrons fill more than the 0s shell (for 16O the inner loop stops before proton 0p1/2), and the occupation of open neutron shells is computed with Z. The test has 4He only, where neither matters.
+- Woods-Saxon branch: the pairs are correct since #135. Open: the expansion files are named by A only (runs for different Z with the same A need separate directories); expansions with 7-8 oscillator functions (16O) reach pair energies 14, above the 12 where the Moshinsky recursion is accurate (the coefficients there are small); 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs.
 
 **C. Features**
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
@@ -31,7 +31,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **D. Code health**
 - Done in #128: typed parameters, `Settings` constructors only, `RecMosh` passed by reference (`TODO #20`), correlation functions in namespace `lca` (`TODO #29`), templates instead of `void*` (`TODO #33`), no raw pointers for the shells, clang-tidy findings. Not planned: several libraries (`TODO #1`, no gain while everything is one `libnmd`).
-- Seen in the read-through of #131, not done: (1) done in #134 (`distribution_iso_ob`); (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) `WSexpansion::integrate` prints `INTEGRATION FAILED` and tries again with a lower accuracy, seen in `test_ws_nucleus`; it does not say how accurate the coefficient is in the end.
+- Seen in the read-through of #131, not done: (1) done in #134 (`distribution_iso_ob`); (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) done in #135 (`INTEGRATION FAILED` came from a wrong interpolation of the wave function).
 - Left on purpose: raw pointers in `mainwswf.cpp`; `std::cout` in the drivers is their own result output (README); clang-tidy findings `bugprone-throwing-static-initialization` (static tables), `bugprone-branch-clone` (`density_rel`, `norm_tb`, `wavefunctionp`), `bugprone-assignment-in-if-condition` (`cliargs.h`), `atoi`/`atof` in `mainwswf.cpp`, a float loop counter in `wsexpansion.cpp`.
 - The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
@@ -162,6 +162,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #132 | custom grids for `obmd` / `obwd` (`kmax=`, `kstep=`, `rmax=`, `rstep=`; `options::Grid` in `Settings`; drivers, `lca_all`, Python); the default grids and output are unchanged; other grids are part of the directory name; limits 20 fm^-1 and 20 fm, where the fixed integration rules still have an error below 1e-12 of the maximum; `test_custom_grid` (T of 4He from n(k) up to 15 fm^-1 = `kinenergy` to 1e-5) |
 | #133 | new reference results: `regen_tree_q18` (35 nuclei, both central correlations, `qmax` = 18, commit `2b430cb`); README section 8 (checks, change from the former reference, timings), `REFERENCE` in `regenerate.py`, advice to write a new series outside a synchronised folder |
 | #134 | one template base class `distribution_iso_ob` for `density_iso_ob3` and `wigner_iso_ob3` (matrix elements, filling of the tables, slices, file writer; about 900 lines fewer), the two classes keep only grid, slices and factor; output files identical; charge radii of `fitcode` checked against the IAEA file |
+| #135 | Woods-Saxon branch: np pairs of all shells (pairs were missing beyond the 0s shell), occupation of open neutron shells, proton functions for protons in np pairs of equal shells, interference between oscillator pairs in `getRelPair`, wave function interpolated with the right slope (it jumped at every table point, which made the expansion integrals fail), fixed rule for these integrals; exact tests in the oscillator limit |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

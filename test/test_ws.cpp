@@ -5,12 +5,14 @@
 // Checks: the radial wave function is normalised, has no node for n=0, the file round trip
 // (WSWF::writeToFile -> WSWF(path)) reproduces it, the momentum density integrates to 1
 // (int k^2 n(k) dk), the HO expansion coefficients are normalised, dominated by the lowest HO state
-// (overlap > 0.99) and equal the pinned values of the current code; the spin-orbit splitting makes
+// (overlap > 0.99) and equal those of an independent calculation (python, from the written
+// wave function: 4-point interpolation, trapezoid overlap with the HO functions); the spin-orbit splitting makes
 // the p3/2 and p1/2 expansions differ. Output goes to a temporary directory.
 #include "check.h"
 #include "wswf.h"
 #include "wsexpansion.h"
 #include <gsl/gsl_errno.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -22,8 +24,8 @@ namespace {
 struct State {
     int n, l, two_j;
     double E0;
-    double u3;     ///< pinned u(r=3 fm)
-    double c0, c1; ///< pinned HO expansion coefficients 0 and 1 (n = 0, 1)
+    double u3;     ///< u(r=3 fm)
+    double c0, c1; ///< HO expansion coefficients 0 and 1 (n = 0, 1)
     int two_t;     ///< 1 proton, -1 neutron
 };
 
@@ -44,7 +46,11 @@ void run(const State& s, const std::string& dir) {
     }
     CHECK_NEAR(norm, 1., 1e-3);
     CHECK(!node);
-    CHECK_NEAR(w.getRadialWF(3.), s.u3, 2e-4);
+    CHECK_NEAR(w.getRadialWF(3.), s.u3, 2e-5);
+    // continuous: the interpolation in the table used to jump at every point (0.0024 fm apart)
+    double jump = 0;
+    for (double r = 0.02; r < 11.9; r += 1e-4) jump = std::max(jump, std::fabs(w.getRadialWF(r + 1e-4) - w.getRadialWF(r)));
+    CHECK(jump < 1.5e-4); // |u'| < 1.5 fm^-3/2
 
     // file round trip
     std::ostringstream name;
@@ -53,7 +59,7 @@ void run(const State& s, const std::string& dir) {
     std::ostringstream path;
     path << dir << "/WF" << name.str() << s.n << s.l << s.two_j << s.two_t << ".dat";
     WSWF w2(path.str().c_str());
-    for (double r = 0.5; r < 8; r += 0.5) CHECK_NEAR(w2.getRadialWF(r), w.getRadialWF(r), 2e-4);
+    for (double r = 0.5; r < 8; r += 0.5) CHECK_NEAR(w2.getRadialWF(r), w.getRadialWF(r), 1e-5);
 
     // momentum density int k^2 n(k) dk = 1 (the tail beyond k = 8 fm^-1 is negligible)
     double nk = 0;
@@ -79,15 +85,13 @@ int main() {
     gsl_set_error_handler_off();
     char tmpl[] = "/tmp/ws_testXXXXXX";
     const std::string dir = mkdtemp(tmpl);
-    run({0, 0, 1, -40., 0.420609, 0.999563, 0.024387, 1}, dir);
-    run({0, 1, 3, -20., 0.603978, 0.998601, 0.028950, 1}, dir);
-    run({0, 1, 1, -15., 0.598873, 0.997717, -0.005413, 1}, dir);
+    run({0, 0, 1, -40., 0.420305, 0.999577, 0.024046, 1}, dir);
+    run({0, 1, 3, -20., 0.603370, 0.998600, 0.028878, 1}, dir);
+    run({0, 1, 1, -15., 0.598331, 0.997693, -0.005558, 1}, dir);
     // neutrons: no Coulomb potential, so the states are deeper (-36.21, -22.12, -16.93 MeV; the starting energy must be
-    // within a factor 1.5 of them). The 0p3/2 state needs the fallback integrators of WSexpansion::integrate
-    // (the first one fails, the program used to exit). The coefficients agree with an independent overlap integral of the
-    // written wave function with the HO functions (python, trapezoid on the file grid) to 2e-4.
-    run({0, 0, 1, -52., 0.411041, 0.999036, 0.040818, -1}, dir);
-    run({0, 1, 3, -24., 0.598338, 0.997814, 0.051349, -1}, dir);
-    run({0, 1, 1, -20., 0.594103, 0.997907, 0.021322, -1}, dir);
+    // within a factor 1.5 of them).
+    run({0, 0, 1, -52., 0.410747, 0.999050, 0.040677, -1}, dir);
+    run({0, 1, 3, -24., 0.597826, 0.997817, 0.051256, -1}, dir);
+    run({0, 1, 1, -20., 0.593508, 0.997892, 0.021270, -1}, dir);
     return test_report();
 }
