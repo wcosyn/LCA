@@ -36,23 +36,6 @@ int position(std::map<Key, int>& known, std::vector<Key>& list, const Key& key) 
     return found.first->second;
 }
 
-/**
- * @brief Radial oscillator functions R_nl(r) for n = 0 ... nmax, positive at small r, normalised with r^2 dr.
- * @param nmax largest n
- * @param l orbital angular momentum
- * @param r radius (or momentum)
- * @param nu oscillator parameter, exp(-nu r^2/2)
- * @param[out] out the values
- */
-void oscillator(int nmax, int l, double r, double nu, double* out) {
-    const double t = nu * r * r, a = l + 0.5;
-    out[0] = std::sqrt(2. * std::pow(nu, l + 1.5) / std::tgamma(l + 1.5)) * std::pow(r, l) * std::exp(-0.5 * t);
-    if (nmax > 0)
-        out[1] = (1. + a - t) / std::sqrt(1. + a) * out[0];
-    for (int n = 2; n <= nmax; n++)
-        out[n] = ((2. * n - 1. + a - t) * out[n - 1] - std::sqrt((n - 1.) * (n - 1. + a)) * out[n - 2]) / std::sqrt(n * (n + a));
-}
-
 /// Theta_lm(c): spherical harmonics Y_lm at phi = 0 for l <= lmax, 0 <= m <= l; the index of (l, m) is l(l+1)/2+m
 int harmonic(int l, int m) {
     return l * (l + 1) / 2 + m;
@@ -72,38 +55,6 @@ void harmonics(int lmax, double c, double* out) {
             out[harmonic(l, m)] = f * value;
         }
     }
-}
-
-/**
- * @brief Gauss rule for integrals over r^2 dr of products of two polynomials in r^2 with exp(-nu r^2/2) each, exact up to degree 2n-1 in r^2.
- *
- * The nodes are the zeros of R_n0; the weights contain exp(nu r^2), so that the rule is used with the functions including their Gaussians.
- */
-Nodes oscillator_rule(int n, double nu) {
-    Nodes rule;
-    std::vector<double> R(n + 1);
-    const auto value = [&](double r) { oscillator(n, 0, r, nu, R.data()); return R[n] * std::exp(0.5 * nu * r * r); };
-    const double limit = std::sqrt((4. * n + 6.) / nu), step = limit / (40. * n);
-    double before = value(0.);
-    for (double r = step; (int)rule.x.size() < n && r < 2. * limit; r += step) {
-        const double here = value(r);
-        if ((before < 0.) != (here < 0.)) {
-            double a = r - step, b = r;
-            const bool negative = before < 0.;
-            for (int i = 0; i < 60; i++) {
-                const double middle = 0.5 * (a + b);
-                ((value(middle) < 0.) == negative ? a : b) = middle;
-            }
-            rule.x.push_back(0.5 * (a + b));
-            oscillator(n, 0, rule.x.back(), nu, R.data());
-            double sum = 0.;
-            for (int k = 0; k < n; k++)
-                sum += R[k] * R[k];
-            rule.w.push_back(1. / sum);
-        }
-        before = here;
-    }
-    return rule;
 }
 
 /// Coefficient of an oscillator function chi_nl Theta_lm

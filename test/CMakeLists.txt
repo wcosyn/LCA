@@ -216,6 +216,7 @@ cli_bad_arg_test(tbmd_td_triplets_without_3b tbmd_td 4 2 He4 parts=2b triplets=y
 cli_bad_arg_test(tbmd_td_bad_angle tbmd_td 4 2 He4 angles=30,200)
 set_tests_properties(cli_tbmd_rel_triplets_normalised_pp PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\].*needs pairs=all")
 cli_bad_arg_test(tbmd_td_noargs tbmd_td)
+cli_bad_arg_test(tbmd_td_bad_terms tbmd_td 4 2 He4 terms=1)
 cli_bad_arg_test(tbmd_td_odd_multipole tbmd_td 4 2 He4 Kmax=3)
 cli_bad_arg_test(tbmd_td_too_many_points tbmd_td 4 2 He4 kstep=0.005 Pstep=0.005)
 cli_bad_arg_test(tbmd_td_bad_central tbmd_td 4 2 He4 central=foo)

@@ -161,6 +161,31 @@ double PairDensity::at_angle( Type type, Part part, double costheta, size_t iP, 
     return sum;
 }
 
+const std::array<std::string, PairTerms::COUNT>& PairTerms::names()
+{
+    static const std::array<std::string, COUNT> n = {{ "central", "tensor", "spiniso", "ce/te", "ce/si", "te/si" }};
+    return n;
+}
+
+PairTerms::PairTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, const StateSelection& selection )
+    : momenta( k.size() ), points( k.size()*P.size() )
+{
+    const std::array<std::array<int, 2>, COUNT> functions = {{ {{ 0, 0 }}, {{ 1, 1 }}, {{ 2, 2 }}, {{ 0, 1 }}, {{ 0, 2 }}, {{ 1, 2 }} }};
+    const std::array<bool, 3> on = {{ s.corr.central, s.corr.tensor, s.corr.spinisospin }};
+    for( int t= 0; t < COUNT; t++ ) {
+        const int f = functions[t][0], g = functions[t][1];
+        values[t].assign( 3*points, 0. );
+        if( !on[f] || !on[g] ) continue;
+        options::Settings part = s;
+        part.corr= options::Correlations( f == 0, f == 1 || g == 1, g == 2 );
+        const PairDensity density( nucleus, part, k, P, 0, selection );
+        for( size_t i= 0; i < 3*points; i++ ) {
+            const double both = density.get( PairDensity::Type( PairDensity::PP+i/points ), PairDensity::TWO_BODY, 0, i%points/momenta, i%points%momenta );
+            values[t][i]= both-( f == g? 0. : values[f][i]+values[g][i] );
+        }
+    }
+}
+
 std::array<int,2> pair_projections( PairDensity::Type type )
 {
     if( type == PairDensity::ALL ) throw Error( "the files of the two-body drivers are for pp, nn or np pairs, not for their sum" );
@@ -176,6 +201,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
     if( three_body && !out.triplets ) tag << "_notriplets";
+    if( out.terms ) tag << "_terms";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }
@@ -216,10 +242,18 @@ std::string channel_header( const std::vector<int>& split )
     return file.str();
 }
 
-void write_pair_density( const std::string& name, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z )
+std::string term_header( bool two_body, bool three_body )
+{
+    return std::string( "# central ... te/si: corr" )+( three_body? two_body? " + 3b" : " (3b only)" : "" )+" per correlation function; ce/te, ce/si, te/si are the interference terms. They add up to the correlated part\n";
+}
+
+void write_pair_density( const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms )
 {
     if( density.kmax() < out.Kmax ) {
         throw Error( "write_pair_density: the multipoles were calculated up to K = "+std::to_string( density.kmax() )+" only" );
+    }
+    if( out.terms && ( ( out.two_body && !terms ) || ( three && !three->has_terms() ) ) ) {
+        throw Error( "write_pair_density: the terms per correlation function were not calculated" );
     }
     const std::vector<double> &ks = density.k(), &Ps = density.P();
     // columns: for every quantity the parts mf, corr, 3b (as far as they are wanted) and, if there are several of them, the total
@@ -250,20 +284,22 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         for( const int c : split ) columns.push_back( "3b"+suffix+"["+SpectatorChannel::at( c ).name()+"]" );
     }
 
+    const size_t terms_first = columns.size();
+    if( out.terms ) columns.insert( columns.end(), PairTerms::names().begin(), PairTerms::names().end() );
+
     std::vector<double> rows( Ps.size()*ks.size()*columns.size() );
     std::array<double, 3> integral = {{ 0., 0., 0. }}; // mf, corr, 3b
     std::vector<double> split_integral( split.size(), 0. );
     const double cell = (ks.size() > 1? ks[1]-ks[0] : 0.)*(Ps.size() > 1? Ps[1]-Ps[0] : 0.);
     std::vector<std::array<double, 3>> first( Ps.size()*ks.size() ); // parts of n2(k, P)
-    #pragma omp parallel for collapse( 2 ) schedule( dynamic, 16 )
     for( size_t iP= 0; iP < Ps.size(); iP++ ) {
         for( size_t ik= 0; ik < ks.size(); ik++ ) {
             double* column = rows.data()+(iP*ks.size()+ik)*columns.size();
             double* const split_column = column+split_first;
-            std::vector<SpectatorDensity::Channels> spectator; // [K/2], then the angles
-            if( three ) {
-                spectator= three->channel_multipoles( ks[ik], Ps[iP], out.Kmax );
-                for( const double angle : out.angles ) spectator.push_back( three->channels_at_angle( ks[ik], Ps[iP], std::cos( angle*M_PI/180. ) ) );
+            for( int t= 0; t < PairTerms::COUNT && out.terms; t++ ) {
+                double sum = out.two_body? terms->get( out.type, t, iP, ik ) : 0.;
+                for( const int c : channels ) sum+= three->terms( iP, ik )[t][c];
+                column[terms_first+t]= sum/out.norm;
             }
             for( size_t i= 0; i < suffixes.size(); i++ ) {
                 std::array<double, 3> part = {{ 0., 0., 0. }};
@@ -273,8 +309,8 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
                     const double u = std::cos( out.angles[i-multipoles]*M_PI/180. );
                     for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= density.at_angle( out.type, PairDensity::Part( p ), u, iP, ik )/out.norm;
                 }
-                for( const int c : channels ) part[2]+= spectator[i][c]/out.norm;
-                for( size_t c= 0; c < split.size(); c++ ) split_column[i*split.size()+c]= spectator[i][split[c]]/out.norm;
+                for( const int c : channels ) part[2]+= three->get( i, iP, ik )[c]/out.norm;
+                for( size_t c= 0; c < split.size(); c++ ) split_column[i*split.size()+c]= three->get( i, iP, ik )[split[c]]/out.norm;
                 if( i == 0 ) first[iP*ks.size()+ik]= part;
                 if( out.two_body ) {
                     *column++= part[0];
@@ -298,6 +334,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     }
     if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
     file << channel_header( split );
+    if( out.terms ) file << term_header( out.two_body, three != nullptr );
     file << "#P \t k";
     for( const std::string& column : columns ) file << " \t " << column;
     file << "\n";

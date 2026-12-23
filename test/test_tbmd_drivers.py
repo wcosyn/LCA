@@ -156,6 +156,23 @@ for p, count in (("pp", 2), ("nn", 2), ("np", 4)):
     norms = [float(x) for x in re.findall(r"correlated pair \+ spectator \S+\s+(\S+)", text)]
     total = float(re.search(r"normalisation 3b corr\s+(\S+)", text).group(1))
     check(len(norms) == count and abs(sum(norms) - total) < 1e-4 * total, "tbmd_td triplets %s: norms" % p)
+# terms=yes: the correlated part per correlation function after all other columns; integrated over P it is that of tbmd_rel
+coarse = ("kmax=2", "kstep=0.5", "Pmax=8", "Pstep=0.1")
+for part, corr in (("all", (3, 4)), ("2b", (3,)), ("3b", (2,))):
+    options = ("parts=" + part, "triplets=no") if part != "2b" else ("parts=2b",)
+    _, plain = run(td, "7", "3", "Li7", *coarse, *options)
+    text, rows = run(td, "7", "3", "Li7", *coarse, *options, "terms=yes")
+    first = len(plain[0])
+    check([r[:first] for r in rows] == plain and all(len(r) == first + 6 for r in rows), "tbmd_td terms, parts=%s: columns" % part)
+    size = max(abs(sum(r[c] for c in corr)) for r in plain)
+    check(all(abs(sum(r[first:]) - sum(r[c] for c in corr)) < 1e-4 * size for r in rows), "tbmd_td terms, parts=%s: sum" % part)
+    _, relative = run(new, "7", "3", "Li7", "kmax=2", "kstep=0.5", *options)
+    for t in range(6):
+        size = max(abs(r[-6 + t]) for r in relative)
+        for i, r in enumerate(relative):
+            integral = sum(0.1 * x[0] ** 2 * x[first + t] for x in rows if x[1] == r[0])
+            check(size > 1e-5 and abs(integral - r[-6 + t]) < 1e-3 * size, "tbmd_td terms, parts=%s, term %d, k = %g: %g and %g" % (part, t, r[0], integral, r[-6 + t]))
+run(td, "7", "3", "Li7", *grid, "terms=yes", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_terms")
 # pairs=each: the same files as from three runs, from one calculation
 def data(work, *args):
     env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(work, "cache"), OMP_NUM_THREADS="4")
