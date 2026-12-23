@@ -1,6 +1,6 @@
 \section{Three-body part: correlated pair and spectator}
 \label{sec:twobody_spectator}
-Derivation for the missing part of \texttt{tbmd\_td}; not in the code yet. The measured pair shares one nucleon with the correlated pair. As in Sec.~\ref{sec:twobody_pshell}, 12 is the correlated pair, 3 the spectator and 23 the measured pair. The result holds for all nuclei of the code (open shells included), for every angle, and gives pp, nn and np pairs separately. It needs no three-nucleon states. In short:
+The three-body part of \texttt{tbmd\_td}. The measured pair shares one nucleon with the correlated pair. As in Sec.~\ref{sec:twobody_pshell}, 12 is the correlated pair, 3 the spectator and 23 the measured pair. The result holds for all nuclei of the code (open shells included), for every angle, and gives pp, nn and np pairs separately. It needs no three-nucleon states. In short:
 \begin{itemize}
 \item the direct term is a product: correlated one-body momentum distribution of nucleon 2 times mean-field momentum distribution of nucleon 3;
 \item the exchange term is a finite sum over $\lambda$ of $P_\lambda(\cos\theta_{23})$ times a function of $p_2$ times two orbitals at $p_3$;
@@ -106,15 +106,34 @@ $P$ [fm$^{-1}$] & two-body part & \multicolumn{2}{c}{three-body part}\\
 \end{center}
 The two-body part is the back-to-back pair, $P\lesssim1$. The three-body part is one fast nucleon of a correlated pair and one slow spectator: $p_3$ small means $P\approx2k$ and $\theta\approx0$ or $\pi$. In $n_2(k)$ and in the integral over $\theta$ the two are added; in $(k,P,\theta)$ they are separated.
 
-\emph{Consequence for the output.} The multipoles in $\theta$ of Eq.~\eqref{eq:tba_def} do not end for this part (the sum over $\lambda$, in the angle between $\vec p_2$ and $\vec p_3$, does). At large $k$ it is a narrow peak and needs many $K$. $K=0$, the default output, is not affected. For the angular dependence values at given $\theta$ are the better output.
+\emph{Consequence for the output.} The multipoles in $\theta$ of Eq.~\eqref{eq:tba_def} do not end for this part (the sum over $\lambda$, in the angle between $\vec p_2$ and $\vec p_3$, does). At large $k$ it is a narrow peak and needs many $K$. $K=0$, the default output, is not affected. For the angular dependence values at given $\theta$ are the better output (option \texttt{angles=}).
 
-\subsection{Checks and cost}
-\texttt{checks/threebody\_checks.py} has the formulas of this section as they stand here.
+\subsection{In the code}
+\label{ssec:tbs_code}
+\texttt{lca::SpectatorDensity} (\texttt{spectator\_density.h}) does not use the recoupling coefficients of Eqs.~\eqref{eq:tbs_G} and \eqref{eq:tbs_pair}. It puts $\vec x$ of the Fourier integral along $z$. The operator $e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}$ then conserves the projections of $j$ and $L$ separately and is a product of two matrices, for every $x$:
+\begin{align}
+\braket{a\,m_j|e^{-ix\kappa_z/\sqrt2}|b\,m_j}&=\sum_{l'_al'_b}\sum_u i^{\,l'_a-l'_b-u}(2u+1)\,D^u_{al'_a,bl'_b}(x)\,\braket{(l'_aS)j_am_j|C_{u0}|(l'_bS)j_bm_j}\, ,\nonumber\\
+\braket{NLM_L|e^{ixK_z/\sqrt2}|N'L'M_L}&=\sum_v i^{\,L-L'+v}(2v+1)\,E^v(x)\,\braket{LM_L|C_{v0}|L'M_L}
+\end{align}
+($a=n(lS)j$). With the pair states $\ket{\alpha m,\beta m_\beta}_{\mathrm a}$ in the basis $\ket{n(lS)jm_j;NLM_L}$ and
+$\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}{}_{\mathrm a}\!\braket{\alpha m,\beta m_\beta|e^{ixp_{2z}}|\gamma m,\beta m_\beta}_{\mathrm a}$ (correlated minus uncorrelated), projecting on $\lambda$ gives
+\begin{align}\label{eq:tbs_code}
+G^\lambda_{\alpha\gamma,\beta}(p)=\frac2\pi(-i)^\lambda\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\sum_m(-)^{j_\alpha-m}\begin{pmatrix}j_\alpha&\lambda&j_\gamma\\-m&0&m\end{pmatrix}\Gamma_{\alpha\gamma,\beta}(m;x)\, .
+\end{align}
+$-m$ gives the same as $m$, and $\alpha\leftrightarrow\gamma$ the same contribution to Eq.~\eqref{eq:tbs_exchange}. The integrals over $\kappa$, $K$ and $x$ are Gauss--Legendre rules. The sum over $\beta$ is done for every $x$, then the functions of $p_2$ are tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
+
+Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.6\,s, $^{108}$Ag 9\,s, $^{208}$Pb 3.5\,min (90\,MB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C; its three-nucleon states could be replaced.
+
+\emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. The file for all pairs is the sum of the three after this division, as in \texttt{obmd}.
+
+\subsection{Checks}
+\texttt{checks/threebody\_checks.py} has the formulas of this section with the recoupling coefficients, independent of the code.
 \begin{itemize}
 \item Without correlation operators ($\hat L\to1$, no subtraction in Eqs.~\eqref{eq:tbs_X}, \eqref{eq:tbs_DE}) the result must be $2(A-2)$ times the mean field for every $k$, $P$, $\theta$ and pair type. With Eq.~\eqref{eq:tbc_F} for $^{16}$O and $^{40}$Ca: deviation $<2\cdot10^{-12}$ of the maximum. This tests all phases and recouplings; with the wrong sign of the $T\neq T'$ charge factor, pp and np are off by 18\%.
 \item With correlations, $n_2^{\mathrm{3b}}(k)$ (integrated over $P$, $\theta$, summed over pair types) against \texttt{density\_rel}, which uses three-nucleon states: $^4$He, $^7$Li, $^{11}$B and $^{12}$C at $0\leq k\leq3$\,fm$^{-1}$ agree to the 4 printed digits.
 \item $\Delta n_t(p)$ of Eq.~\eqref{eq:tbs_direct} against the output of \texttt{obmd}, per channel (pp, nn, np$_p$, np$_n$), for $^{12}$C and $^7$Li up to 4\,fm$^{-1}$: agrees to the 4 printed digits. This tests the charge factor with correlations.
 \item Eq.~\eqref{eq:tbs_norms} for $^7$Li, per type.
-\item Not checked yet: correlations at a point $(k,P,\theta)$ and per pair type. This can be done with the Cartesian calculation of Sec.~\ref{sec:twobody_pshell} (\texttt{test\_tbmd\_threebody}).
+\item \texttt{lca::SpectatorDensity} against this script at 60 points $(k,P,\theta)$, per pair type, for $^4$He, $^7$Li, $^{11}$B and $^{16}$O: $2\cdot10^{-9}$ of the maximum.
+\item \texttt{test\_tbmd\_threebody}: \texttt{lca::SpectatorDensity} at points $(k,P,\theta)$, per pair type, against the wave function of Sec.~\ref{sec:twobody_pshell} from Cartesian orbitals, with the charges of nucleons 2 and 3 fixed and a numerical integral over $\vec p_1$. $^4$He and $^{12}$C agree to $10^{-8}$ of the value with a fine rule, also where it is $10^{-3}$ of the maximum (the test uses a coarser rule and requires $10^{-5}$). This covers correlations, charges and angles at the same time.
+\item \texttt{test\_spectator\_density}: norms per pair type for nine nuclei from $^3$H to $^{48}$Ca, multipoles against angles, numerical settings.
 \end{itemize}
-The Python script takes about 1\,s for $^{12}$C; \texttt{density\_rel} takes 9\,s with 4 threads. In the code the strengths of all $\beta$ (and of all shell pairs with the same $D$, $E$) can be added before the radial integrals, as for \texttt{obmd}. Integrated over $P$ and $\theta$ the same formulas give the three-body part of $n_2(k)$, so they can replace the three-nucleon states of \texttt{density\_rel} too.

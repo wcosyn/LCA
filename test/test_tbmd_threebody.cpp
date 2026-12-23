@@ -1,6 +1,7 @@
 // Test: shape of the three-body part of n2(k) (density_rel) for p-shell nuclei against an independent calculation.
 //
-// Also n2(k, P, theta), mean field and two-body part (lca::PairDensity), from the same amplitudes at a point.
+// Also n2(k, P, theta) from the same amplitudes at a point: mean field and two-body part (lca::PairDensity) and, per type of the measured pair, the three-body
+// part (lca::SpectatorDensity).
 //
 //   test_tbmd_threebody He4 | C12 | O16 [vmc|hardcore] [print]   (vmc: VMC central correlation, a = 40, b = 10)
 //
@@ -26,6 +27,7 @@
 #include "nucleusall.h"
 #include "pair_density.h"
 #include "provenance.h"
+#include "spectator_density.h"
 #include "threebodycoef.h"
 #include <gsl/gsl_integration.h>
 #include <gsl/gsl_sf_bessel.h>
@@ -112,8 +114,13 @@ static Complex derivative(const std::vector<int>& index, const Vec& kappa, const
 static Relative relative(Term term, const Vec& kappa) {
     static const Rule r = rule(160, 0., 14.);
     const double q = std::sqrt(kappa[0] * kappa[0] + kappa[1] * kappa[1] + kappa[2] * kappa[2]);
-    std::array<double, 5> G{};
-    for (size_t i = 0; i < r.x.size(); i++) {
+    static thread_local std::array<double, TERMS> last = {{-1., -1., -1., -1.}}; // the integral depends on |kappa| only: reused for the azimuths
+    static thread_local std::array<std::array<double, 5>, TERMS> stored;
+    std::array<double, 5>& G = stored[term];
+    const bool known = std::fabs(q - last[term]) < 1e-13 * q;
+    last[term] = q;
+    if (!known) G.fill(0.);
+    for (size_t i = 0; i < r.x.size() && !known; i++) {
         const double x = r.x[i];
         double g = std::exp(-0.5 * nu * x * x) * r.w[i] * x * x * std::sqrt(2. / M_PI);
         if (term == CENTRAL) g *= (settings.hard() ? lca::min_central_fit_Hard : lca::min_central_fit_VMC)(x);
@@ -364,6 +371,123 @@ static Columns three_body(int A, double s, int points) {
     return {c0, c1, c2, c3, c4, c5};
 }
 
+/// <bra| (tau1.tau2)^mx P(2) (tau1.tau2)^my P(3) |perm(bra)> summed over the charges, with nucleons 2 and 3 projected on the pair type: [0] both protons, [1] a proton and a neutron
+static std::array<double, 2> charge_trace(int mx, int my, const std::array<int, 3>& perm) {
+    std::array<double, 2> sum = {{0., 0.}};
+    for (int t = 0; t < 8; t++) {
+        const int bra[3] = {t & 1, t >> 1 & 1, t >> 2 & 1}, ket[3] = {bra[perm[0]], bra[perm[1]], bra[perm[2]]}; // 1 = proton
+        if (bra[2] != ket[2]) continue;
+        for (int m = 0; m < 4; m++) { // charges of 1 and 2 at the measurement
+            const int c1 = m & 1, c2 = m >> 1;
+            const auto tau = [&](const int* s, int power) { // tau1.tau2 = 2 P12 - 1
+                const double same = s[0] == c1 && s[1] == c2, swapped = s[1] == c1 && s[0] == c2;
+                return power ? 2. * swapped - same : same;
+            };
+            const double value = tau(bra, mx) * tau(ket, my);
+            if (c2 == 1 && bra[2] == 1) sum[0] += value;
+            if (c2 != bra[2]) sum[1] += value;
+        }
+    }
+    return sum;
+}
+
+/// Three-body part for nucleon 2 (of the correlated pair) with momentum p2 along z and the spectator with p3 in the xz plane: density in d^3p2 d^3p3 for pp and np pairs
+static std::array<double, 2> three_body_density(int A, double p2, double p3, double cos23) {
+    const auto orb = orbitals(A);
+    const size_t n = orb.size();
+    const double range = 6.5 * std::sqrt(nu);
+    const int nz = 32, nx = 16, nphi = 8;
+    const Rule Kz = rule(nz, -range, range), Kx = rule(nx, 0., range);
+    static const std::array<int, 3> perms[6] = {{0, 1, 2}, {1, 0, 2}, {0, 2, 1}, {2, 1, 0}, {1, 2, 0}, {2, 0, 1}};
+    static const double sign[6] = {1., -1., -1., -1., 1., 1.};
+    const Vec q3 = {p3 * std::sqrt(std::max(0., 1. - cos23 * cos23)), 0., p3 * cos23};
+    const double g = std::pow(M_PI * nu, -0.75) * std::exp(-0.5 * p3 * p3 / nu);
+    Matrix M(n * n); // spectator: sum over the spin of c(p3)^* d(p3)
+    Complex trace = 0.;
+    std::vector<std::array<Complex, 2>> phi(n);
+    for (size_t o = 0; o < n; o++)
+        for (int t = 0; t < 2; t++) {
+            phi[o][t] = orb[o][t] * g;
+            for (int d = 0; d < 3; d++) phi[o][t] += orb[o][2 * (d + 1) + t] * (-I) * std::sqrt(2. / nu) * q3[d] * g;
+        }
+    for (size_t o = 0; o < n; o++) {
+        for (size_t d = 0; d < n; d++) M[o * n + d] = std::conj(phi[o][0]) * phi[d][0] + std::conj(phi[o][1]) * phi[d][1];
+        trace += M[o * n + o];
+    }
+    double pp = 0., np = 0.;
+    #pragma omp parallel for collapse(3) schedule(dynamic, nphi) reduction(+ : pp, np)
+    for (int iz = 0; iz < nz; iz++)
+        for (int ix = 0; ix < nx; ix++)
+            for (int ip = 0; ip < nphi; ip++) {
+                const double angle = 2. * M_PI * ip / nphi;
+                const Vec K = {Kx.x[ix] * std::cos(angle), Kx.x[ix] * std::sin(angle), Kz.x[iz]}, kappa = {K[0], K[1], K[2] - std::sqrt(2.) * p2};
+                // [0] 1 - g_c, [1] the operators with tau1.tau2, [2] without correlation
+                std::vector<PairAmplitude> V(3, PairAmplitude(n * n, std::array<Complex, 4>{}));
+                for (int x = 0; x < TERMS; x++) {
+                    const PairAmplitude v = pair_amplitude(orb, relative(Term(x), kappa), K);
+                    for (size_t i = 0; i < n * n; i++)
+                        for (int f = 0; f < 4; f++) {
+                            V[tau_power(x)][i][f] += v[i][f];
+                            if (x == BARE) V[2][i][f] = v[i][f];
+                        }
+                }
+                std::vector<PairAmplitude> L(3, PairAmplitude(n * n, std::array<Complex, 4>{})), R = L; // as in three_body()
+                for (int x = 0; x < 3; x++)
+                    for (size_t p = 0; p < n; p++) for (size_t q = 0; q < n; q++) for (size_t o = 0; o < n; o++) for (int f = 0; f < 4; f++) {
+                        L[x][p * n + q][f] += M[o * n + p] * V[x][o * n + q][f];
+                        R[x][p * n + q][f] += M[o * n + q] * V[x][p * n + o][f];
+                    }
+                const double w = 2. * M_PI / nphi * Kx.x[ix] * Kx.w[ix] * Kz.w[iz] * std::sqrt(8.); // d^3p1 = sqrt(8) d^3K
+                const auto add = [&](int x, int y, double factor) {
+                    const auto d = direct_exchange(V[x], V[y], n), l = direct_exchange(V[x], L[y], n), r = direct_exchange(V[x], R[y], n);
+                    const Complex value[6] = {d[0] * trace, d[1] * trace, r[0], l[0], r[1], l[1]};
+                    for (int p = 0; p < 6; p++) {
+                        const std::array<double, 2> c = charge_trace(x == 1, y == 1, perms[p]);
+                        pp += factor * w * sign[p] * c[0] * value[p].real();
+                        np += factor * w * sign[p] * c[1] * value[p].real();
+                    }
+                };
+                for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) add(x, y, 1.);
+                add(2, 2, -1.);
+            }
+    return {{pp, np}};
+}
+
+/// lca::SpectatorDensity against the Cartesian calculation: at points (k, P, theta) per pair type, and integrated over P and the angle against three_body()
+static void check_spectator(int A, const std::string& cache) {
+    NucleusIso iso(DATA_MOSH_DIR, cache, A, A / 2);
+    const lca::SpectatorDensity density(iso, settings, 8.);
+    double worst = 0., maximum = 0.;
+    for (const Vec& p : std::vector<Vec>{{0.6, 0.8, 0.9}, {2., 3., 0.2}}) { // k, P, theta
+        std::array<double, 2> reference = {{0., 0.}};
+        for (double kPu : {p[0] * p[1] * std::cos(p[2]), -p[0] * p[1] * std::cos(p[2])}) {
+            const double sum = p[1] * p[1] / 4. + p[0] * p[0], p2 = std::sqrt(sum + kPu), p3 = std::sqrt(sum - kPu);
+            const std::array<double, 2> r = three_body_density(A, p2, p3, (p[1] * p[1] / 4. - p[0] * p[0]) / (p2 * p3));
+            for (int i = 0; i < 2; i++) reference[i] += 0.5 * 8. * M_PI * M_PI * r[i];
+        }
+        const double u = std::cos(p[2]), pp = density.at_angle(lca::PairDensity::PP, p[0], p[1], u), np = density.at_angle(lca::PairDensity::NP, p[0], p[1], u);
+        CHECK_NEAR(density.at_angle(lca::PairDensity::NN, p[0], p[1], u), pp, 1e-9 * std::fabs(pp));
+        // relative to the value itself: at large k it is much smaller than the maximum
+        const double error = std::max(std::fabs(pp / reference[0] - 1.), std::fabs(np / reference[1] - 1.));
+        std::cout << "[test] three-body part at k = " << p[0] << ", P = " << p[1] << ", theta = " << p[2] << ": pp " << pp << ", np " << np << ", deviation " << error << std::endl;
+        CHECK(error < 1e-5);
+    }
+    const Rule rP = rule(60, 0., 12.);
+    for (double k : {0.2, 1.4}) {
+        const Columns three = three_body(A, std::sqrt(2.) * k, 32);
+        double reference = 0., value = 0.;
+        for (double c : three) reference += std::sqrt(8.) * c;
+        for (size_t i = 0; i < rP.x.size(); i++) {
+            const auto r = density.multipoles(k, rP.x[i], 0)[0];
+            value += rP.w[i] * rP.x[i] * rP.x[i] * (r[0] + r[1] + r[2]);
+        }
+        maximum = std::max(maximum, std::fabs(reference));
+        worst = std::max(worst, std::fabs(value - reference));
+    }
+    std::cout << "[test] three-body part integrated over P and theta: deviation " << worst / maximum << " of the maximum" << std::endl;
+    CHECK(worst < 1e-5 * maximum);
+}
+
 /// Brackets for the rotation (R12, r3) -> (r123, R123) up to two quanta. Exact values from the creation operators with
 /// R12 = sqrt(2/3) R123 + sqrt(1/3) r123, r3 = sqrt(1/3) R123 - sqrt(2/3) r123; the sign of (l123 + L12) odd was wrong
 static void check_brackets() {
@@ -395,6 +519,7 @@ int main(int argc, char** argv) {
     char name[] = "/tmp/lca_tbmd_threebody_XXXXXX";
     const std::string dir = mkdtemp(name);
     check_angle(A, dir);
+    check_spectator(A, dir);
     Nucleusall nucleus(DATA_MOSH_DIR, dir, A, A / 2);
     double mf, b2, b3;
     density_rel(&nucleus, settings, 1.).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);

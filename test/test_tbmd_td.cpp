@@ -57,8 +57,8 @@ int main(int argc, char** argv) {
     provenance::set("name", which);
     NucleusIso iso(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     const options::PairGrid grid;
-    lca::write_pair_density(lca::pair_density_file(outdir, which, lca::PairDensity::ALL, settings, grid, 0, false), lca::PairDensity(iso, settings, grid.k(), grid.P(), 0), lca::PairDensity::ALL, settings, A, Z, 1.);
-    const std::string file = outdir + "/dens_td.00.111." + which;
+    lca::write_pair_density(lca::pair_density_file(outdir, which, settings, grid, {}, false), lca::PairDensity(iso, settings, grid.k(), grid.P(), 0), nullptr, {}, settings, A, Z);
+    const std::string file = outdir + "/dens_td.00.111." + which + ".2b";
     const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");
 
     {   // the file starts with the provenance block (all "# " lines, so readers that skip comments still work)

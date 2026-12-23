@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #140 (#141 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #141 (#142 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -21,7 +21,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 **C. Features**
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
   1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Still open: the three-body part with a selection of S, T or `pairs` beyond 4He, open shells, sd shell.
-  2. pp / nn / np split by the type of the measured pair in the three-body part (now `pairs=` selects the triplet: pp = ppp, np = ppn and pnn).
+  2. (done in #142 for `tbmd_td`) pp / nn / np split by the type of the measured pair in the three-body part, each with its own norm (`driver::pair_norms`). In `tbmd_rel` `pairs=` still selects the triplet (pp = ppp, np = ppn and pnn) and the norm is one number (`pairs=all` only); it needs the replacement under item 3.
      Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
      operator conserves the charge of its pair, so the spectators can be counted. With C_pp, C_nn, C_np the correlated two-body norms (`pairs=pp|nn|np`, or from the channels of `norm_iso_ob`):
 
@@ -33,13 +33,12 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
      The sum is A(A-1)/2 + (2A-3)(C_pp + C_nn + C_np), as in `driver::pair_norm`. Checked with 7Li: the totals per triplet type (ppp 0.2856, nnn 0.9203, ppn + pnn 11.1298) agree with the code; the division of
      ppn and pnn over the types is derived only, so it is the test of the split. Norm / number of pairs for 7Li: pp 1.717, nn 1.622, np 1.641, all 1.646.
-  3. Three-body part of `tbmd_td`, with 2. Derived in #141 without triplets: manual section "Three-body part: correlated pair and spectator" (`sec:twobody_spectator`), numerically checked with `manual/checks/threebody_checks.py`
-     (4He, 7Li, 11B, 12C against `density_rel`; 16O, 40Ca exact without correlations; norms of item 2 per type). To do: C++ in `lca::PairDensity`, after the owner has read the derivation; test at a point and per pair type with
-     `test_tbmd_threebody`; output at given angles, since the multipoles in theta do not end for this part. Then the same formulas in `density_rel` (replaces the three-nucleon states, item 6).
-  4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); a norm per type of the measured pair (like the channels of `obmd`) needs item 2.
+  3. (done in #142) Three-body part of `tbmd_td` without triplets: `lca::SpectatorDensity`, manual section "Three-body part: correlated pair and spectator" (derivation #141), options `parts=`, `angles=`. To do: use it in `tbmd_rel`, integrated over P and the angle, instead of the three-nucleon states (12C 9 s, 16O 29 s -> under 1 s; pp / nn / np by measured pair and
+     their norms). Open for that: the selections `nA lA nB lB S T` and the columns per correlation function, which the new class does not have.
+  4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); the norm per type of the measured pair is in `tbmd_td`, see item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. Speed: with 4 threads `density_rel` takes 9 s for 12C and 29 s for 16O. Left are the angular sums of the three-body part (3j symbols, also in `norm_tb`: `fill`-type tables like `lca::OrbitalTable`, or a formulation without triplets, see 3) and the setup of the three-nucleon states (a quarter, serial). (`tbmd_td` is fast since #140: 12C 0.05 s, 208Pb 1 s.)
-  7. (done in #140) **Angular distribution** n2(k, P, theta), theta = angle between k and P: multipoles of `tbmd_td` (`Kmax=`, `lca::PairDensity`, manual section "Angle between the relative and the pair momentum"), mean field and two-body part. Open: the three-body part (with 3), and for np pairs the odd multipoles (k from n to p; interference of T = 0 and 1, not asked for).
+  7. (done in #140) **Angular distribution** n2(k, P, theta), theta = angle between k and P: multipoles of `tbmd_td` (`Kmax=`, `lca::PairDensity`, manual section "Angle between the relative and the pair momentum"), mean field and two-body part. The three-body part followed in #142 (3). Open: for np pairs the odd multipoles (k from n to p; interference of T = 0 and 1, not asked for).
 - **Woods-Saxon wave functions in the iso setup** (idea, not started): `obmd`, `obwd`, norms, radii and kinetic energy with a Woods-Saxon instead of an oscillator mean field. Now `WSNucleusNP/PP` build pairs per species with all projections (no nn, no link strengths) and are not connected to these operators. Route: a Woods-Saxon state is a sum over n of oscillator states with the same l and j, so in `lca::ProjectedLinks(pairs, mosh)` the overlap R_J(a) of a shell pair becomes a sum over oscillator pairs, sum_ij c_i d_j R_J(a; ij); weights, recoupling and the integrals stay as they are. To do and to watch:
   1. The strengths are grouped by oscillator energy now (`EnergyShell`), because a shell pair has one energy; with expansions there are also links between different energies. Check that all matrix elements (norm, radius, kinetic energy: `n` and `N` different on the two sides) allow them.
   2. One R_J for pp, nn and np is shared now; protons and neutrons have different functions, so three are needed. The np pairs are already ordered (neutron shell, proton shell), nothing there assumes equal functions; check the normalisation of like nucleons in the same shell.
@@ -190,6 +189,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #139 | options of the two-body drivers: `central=`, `a=`, `b=`, `correlations=`, `qmax=`, `normalised=`, grids (`kmax=`, `kstep=`, `Pmax=`, `Pstep=`); the two-body operators take an `options::Settings`, the global tables `WavefunctionP::map*` and `setup_wavefunctions` are gone; default output unchanged; independent tests also with the VMC function and other a, b |
 | #140 | angle between relative and pair momentum in `tbmd_td`: multipoles `Kmax=2, 4, ...` of n2(k, P, theta) for mean field and two-body part (`lca::PairDensity`), calculated from the projected link strengths for all pair types in one pass; default output unchanged, 12C 2 -> 0.05 s, 208Pb 1 s; checked against `density_td`, a pointwise sum over pair states, closed forms and the Cartesian p-shell calculation; manual section |
 | #141 | derivation of the three-body part of n2(k, P, theta) per type of the measured pair, without three-nucleon states (manual, `manual/checks/threebody_checks.py`); `attic/` (`density_angle`) removed |
+| #142 | three-body part of `tbmd_td` (`lca::SpectatorDensity`: correlated pair and spectator, any nucleus, pp / nn / np by measured pair), each pair type divided by its own norm (`driver::pair_norms`), options `parts=all\|2b\|3b` (also `tbmd_rel`) and `angles=`; checked at points (k, P, theta) against Cartesian orbitals to 1e-8; 48Ca 0.6 s, 208Pb 3.5 min |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

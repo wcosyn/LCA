@@ -10,6 +10,8 @@
 #include "nucleuspp.h"
 #include "paths.h"
 #include "provenance.h"
+#include <algorithm>
+#include <sstream>
 #include <map>
 #include <memory>
 
@@ -75,25 +77,45 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
         } else if (key == "Kmax") {
             run.Kmax = cli::parse_int(value, key, 0, 40);
             if (run.Kmax % 2) throw cli::Error("Kmax must be even: the odd multipoles vanish");
+        } else if (key == "angles") {
+            std::istringstream list(value);
+            for (std::string angle; std::getline(list, angle, ',');) run.angles.push_back(cli::parse_double(angle, key, 0., 180.));
+            if (run.angles.empty() || run.angles.size() > 20) throw cli::Error("angles must be 1 to 20 angles in degrees, separated by commas");
+            std::sort(run.angles.begin(), run.angles.end());
+            run.angles.erase(std::unique(run.angles.begin(), run.angles.end()), run.angles.end());
+        } else if (key == "parts") {
+            cli::parse_choice(value, key, {"all", "2b", "3b"});
+            run.two_body = value != "3b";
+            run.three_body = value != "2b";
         } else if (numbers.count(key)) {
             *numbers.at(key) = cli::parse_int(value, key, -1, key == "S" || key == "T" ? 1 : 30);
         } else if (momenta.count(key)) {
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
-    if (run.normalised && sel.pairs != "all") {
-        throw cli::Error("normalised=yes needs pairs=all: every pair type has its own norm, which is not implemented yet");
-    }
     return run;
 }
 
-double pair_norm(const NucleusSpec& spec, const options::Settings& s) {
-    if (spec.A < 2) throw lca::Error("pair_norm: a nucleus with one nucleon has no pairs");
+PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
+    if (spec.A < 2) throw lca::Error("pair_norms: a nucleus with one nucleon has no pairs");
     const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
     norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
     const IsoMatrixElement corr = no.sum_me_corr({-1, -1, -1, -1});
-    const double c = (corr.getValue(0) + corr.getValue(1) + corr.getValue(2) + corr.getValue(3)) / (spec.A - 1.);
-    return 1. + (2. * spec.A - 3.) * c;
+    const double Z = spec.Z, N = spec.A - spec.Z, A = spec.A;
+    // A/2: two nucleons per pair, and the one-body operator is divided by A - 1; without pp (nn) pairs the channel is a placeholder (0)
+    const double pp = 0.5 * A * corr.getValue(0), nn = 0.5 * A * corr.getValue(1), np = 0.5 * A * (corr.getValue(2) + corr.getValue(3));
+    PairNorms n;
+    n.pairs = {{0.5 * Z * (Z - 1.), 0.5 * N * (N - 1.), N * Z}};
+    n.two_body = {{pp, nn, np}};
+    n.three_body = {{2. * (Z - 2.) * pp + (Z - 1.) * np, 2. * (N - 2.) * nn + (N - 1.) * np, 2. * N * pp + 2. * Z * nn + (A - 2.) * np}};
+    for (int type = 0; type < 2; type++)
+        if (n.pairs[type] == 0.) n.three_body[type] = 0.; // Z = 0 or N = 0: the other factor vanishes as well
+    return n;
+}
+
+double pair_norm(const NucleusSpec& spec, const options::Settings& s) {
+    const PairNorms n = pair_norms(spec, s);
+    return 1. + (2. * spec.A - 3.) * (n.two_body[0] + n.two_body[1] + n.two_body[2]) / (0.5 * spec.A * (spec.A - 1.));
 }
 
 std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::string& pairs) {
@@ -116,6 +138,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("normalised", run.normalised ? "yes" : "no");
+    if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");
 }
 
 } // namespace driver

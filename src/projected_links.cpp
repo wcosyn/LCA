@@ -129,34 +129,28 @@ double isospin_factor( int two_t1, int two_t2, int T )
     return two_t1+two_t2 != 0? -cg : cg;
 }
 
-/// The pair states without projections of energy E = 2n+l+2N+L, with the position of their first J in a flat array over (state, J)
-struct EnergyShell {
-    std::vector<ProjectedLinks::State> states;
-    std::vector<size_t> offset;
-    size_t size;
+} // namespace
 
-    explicit EnergyShell( int E ) : size( 0 )
-    {
-        for( int S= 0; S <= 1; S++ ) {
-            for( int n= 0; 2*n <= E; n++ ) {
-                for( int l= 0; 2*n+l <= E; l++ ) {
-                    const int T = (l+S+1)%2; // antisymmetry: l+S+T odd
-                    for( int N= 0; 2*n+l+2*N <= E; N++ ) {
-                        const int L = E-2*n-l-2*N;
-                        for( int j= std::abs( l-S ); j <= l+S; j++ ) {
-                            states.push_back( { n, l, S, j, T, N, L } );
-                            offset.push_back( size );
-                            size+= 2*std::min( j, L )+1;
-                        }
+EnergyShell::EnergyShell( int E ) : size( 0 )
+{
+    for( int S= 0; S <= 1; S++ ) {
+        for( int n= 0; 2*n <= E; n++ ) {
+            for( int l= 0; 2*n+l <= E; l++ ) {
+                const int T = (l+S+1)%2; // antisymmetry: l+S+T odd
+                for( int N= 0; 2*n+l+2*N <= E; N++ ) {
+                    const int L = E-2*n-l-2*N;
+                    for( int j= std::abs( l-S ); j <= l+S; j++ ) {
+                        states.push_back( { n, l, S, j, T, N, L } );
+                        offset.push_back( size );
+                        size+= 2*std::min( j, L )+1;
                     }
                 }
             }
         }
     }
-};
+}
 
-/// Overlaps R_J(state) of the pair states with the coupled, antisymmetrised state |shell1 shell2; J M>, without the isospin factor
-std::vector<double> overlaps( const EnergyShell& energy, const Shell& s1, const Shell& s2, const std::string& path )
+std::vector<double> pair_overlaps( const EnergyShell& energy, const Shell& s1, const Shell& s2, const std::string& path )
 {
     const int l1 = s1.getL(), l2 = s2.getL(), two_j1 = s1.getTwo_j(), two_j2 = s2.getTwo_j();
     const int Jlow = std::abs( two_j1-two_j2 )/2, Jhigh = (two_j1+two_j2)/2;
@@ -198,8 +192,6 @@ std::vector<double> overlaps( const EnergyShell& energy, const Shell& s1, const 
     return R;
 }
 
-} // namespace
-
 ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::string& mosh_path )
 {
     std::map< int, std::vector<const ShellPair*> > by_energy; // the pair states have the oscillator energy of the two nucleons
@@ -220,7 +212,7 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::
         std::vector< std::vector<double> > R( shells.size() );
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t k= 0; k < shells.size(); k++ ) {
-            R[k] = overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
+            R[k] = pair_overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
         }
 
         std::vector< std::vector<Link> > rows( energy.states.size() ); // per first state, to keep the order independent of the threads
