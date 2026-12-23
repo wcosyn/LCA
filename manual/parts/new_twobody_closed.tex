@@ -4,9 +4,9 @@ For nuclei in which every filled $l$ shell is complete (both $j=l\pm\frac12$, fo
 \begin{itemize}
 \item mean field: a polynomial times a Gaussian;
 \item correlated two-body part (the correlated pair is the measured one): a finite sum of Kummer functions ${}_1F_1$, because the fitted correlation functions are polynomials times a Gaussian;
-\item correlated three-body part (the correlated pair shares one nucleon with the measured one): one numerical integral for $^4$He; no comparably simple form for $p$ shells and higher.
+\item correlated three-body part (the correlated pair shares one nucleon with the measured one): one numerical integral for $^4$He; two numerical integrals for the $p$ shell (Sec.~\ref{sec:twobody_pshell}).
 \end{itemize}
-$^{12}$C ($0p_{1/2}$ empty) and $^{48}$Ca ($0f_{5/2}$ empty) are closed-shell nuclei in $jj$ coupling only: spin and orbital motion do not separate and the formulas below do not apply.
+$^{12}$C ($0p_{1/2}$ empty) and $^{48}$Ca ($0f_{5/2}$ empty) are closed-shell nuclei in $jj$ coupling only: spin and orbital motion do not separate and the formulas below do not apply (except those of Sec.~\ref{sec:twobody_pshell}).
 
 \subsection{Definition}
 With $\vec{k}=(\vec{p}_1-\vec{p}_2)/2$ and $\vec{P}=\vec{p}_1+\vec{p}_2$, $n_2(k,P)$ is the number of pairs per $k^2\mathrm{d}k\,P^2\mathrm{d}P$, integrated over the directions of $\vec{k}$ and $\vec{P}$ and summed over spin and isospin, and
@@ -144,8 +144,58 @@ with $\Delta(\kappa)$ the braces of Eq.~\eqref{eq:tbc_he4corr} minus $6\,\Pi_{00
 
 In $^{16}$O nucleon 1 and the c.m.\ of 23 are in $p$ states too, exchange terms link their orbital motion with the correlated pair, and the folding with one Gaussian is lost.
 
+\subsection{Correlated three-body part for the $p$ shell}
+\label{sec:twobody_pshell}
+This holds for $N=Z$ nuclei with closed $j$ shells up to $0p$, so for $^{12}$C as well. To keep the formulas short, 12 is now the \emph{correlated} pair and 23 the \emph{measured} one:
+\begin{align}
+\vec\kappa=\frac{\vec p_1-\vec p_2}{\sqrt2}\, ,\qquad \vec K=\frac{\vec p_1+\vec p_2}{\sqrt2}\, ,\qquad \vec s=\frac{\vec p_2-\vec p_3}{\sqrt2}\, ,\qquad s=\sqrt2\,k\, .
+\end{align}
+Write the correlation operator as $1+\hat l$. The operator is $\sum_{i<j}\sum_{c}[\hat l_{ij}^\dagger(\Omega_{ic}+\Omega_{jc})+\mathrm{h.c.}+\hat l_{ij}^\dagger(\Omega_{ic}+\Omega_{jc})\hat l_{ij}]$, where $\Omega$ measures the relative momentum. In a Slater determinant of orbitals $a,b,c$ all pairs give the same contribution. The factor $\frac12$ of $i<j$ cancels against the two measured pairs:
+\begin{align}\label{eq:tbc_p3b}
+n_2^{\mathrm{3b}}(s)=2\sqrt2\int\mathrm{d}\Omega_s\int\mathrm{d}^3\kappa\,\mathrm{d}^3K\sum_{abc}\sum_{\pi}(-)^\pi\Big[2\,\mathrm{Re}\,\Psi_{abc}^{*}\,(\hat l\Psi)_{\pi(abc)}+(\hat l\Psi)_{abc}^{*}\,(\hat l\Psi)_{\pi(abc)}\Big] ,
+\end{align}
+summed over spin and isospin, with $\Psi_{abc}=\phi_a(1)\phi_b(2)\phi_c(3)$ and $\hat l=\hat l_{12}$. All functions are taken at the same point $(\vec p_1,\vec p_2,\vec p_3)$, because $\Omega$ is diagonal in momentum. $2\sqrt2$ is the Jacobian from $\vec p_3$ to $\vec s$; the volume element of $n_2^{\mathrm{3b}}(s)$ is $s^2\mathrm{d}s$.
+
+\emph{The amplitude.} With $0p_i=\sqrt{2\nu}\,r_i\,0s$, $\vec r_1=(\vec R+\vec r)/\sqrt2$ and $\vec r_2=(\vec R-\vec r)/\sqrt2$, a product of two $p$ orbitals is
+\begin{align}
+0p_i(1)\,0p_j(2)=\nu\,(R_iR_j-r_ir_j+r_iR_j-R_ir_j)\,0s(1)\,0s(2)\, ,
+\end{align}
+and $\hat l$ acts on the factors $1$, $r_i$, $r_ir_j$ times $e^{-\nu r^2/2}$ only. A factor $r_i$ is $i\,\partial/\partial\kappa_i$ in momentum space. For a radial function $g(r)$, equal to $f(r)\,e^{-\nu r^2/2}$ (for the tensor operator $f_{t\tau}\,e^{-\nu r^2/2}/r^2$, with $S_{12}=\sum_{kl}\hat r_k\hat r_l\,(3\sigma_{1k}\sigma_{2l}-\delta_{kl}\,\vec\sigma_1\!\cdot\vec\sigma_2)$), one needs
+\begin{align}
+G^{(m)}(\kappa)=\Big(\frac1\kappa\frac{\mathrm{d}}{\mathrm{d}\kappa}\Big)^mG=(-)^m\sqrt{\frac2\pi}\int_0^\infty\mathrm{d}r\,r^{2+2m}\,g(r)\,\frac{j_m(\kappa r)}{(\kappa r)^m}\, ,\qquad m\leq4\, ,
+\end{align}
+and $\partial_iG=\kappa_iG^{(1)}$, $\partial_i\partial_jG=\delta_{ij}G^{(1)}+\kappa_i\kappa_jG^{(2)}$, etc.
+
+\emph{The integral.} $\vec p_3=(\vec K-\vec a)/\sqrt2$ with $\vec a=\vec\kappa+2\vec s$. The integrand is a polynomial in $\vec K$ times
+\begin{align}
+e^{-(K^2+p_3^2)/\nu}=e^{-\frac{3}{2\nu}(\vec K-\vec a/3)^2}\,e^{-a^2/3\nu}\, ,
+\end{align}
+so a Gauss--Hermite rule does the integral over $\vec K$ exactly. The densities are invariant under rotations: $\vec s$ is put along $z$ and $\vec\kappa$ in the $xz$ plane. What is left are two numerical integrals.
+
+\emph{Checks.} Without correlation functions ($\hat l\to1$, only the last term) Eq.~\eqref{eq:tbc_p3b} is $2(A-2)$ times the mean-field distribution at every $s$ (found to $3\cdot10^{-6}$ where the distribution is not small, and the $^{16}$O distribution itself equals Eq.~\eqref{eq:tbc_mf}). With them its integral is $2(A-2)$ times the two-body one.
+
+\subsection{The three-body part in the code}
+\texttt{density\_rel} expands the antisymmetric three-nucleon states in $\ket{n_{12}l_{12}S_{12}j_{12}m_{12}T_{12}M_{T_{12}};\,n_{123}l_{123}m_{123};\,N_{123}L_{123}M_{L_{123}}}$. $\vec r_{123}$ is the coordinate between nucleon 3 and the pair, the c.m.\ part $N_{123}L_{123}M_{L_{123}}$ is diagonal. The measured relative momentum is a linear combination of the momenta conjugate to $\vec r_{12}$ (correlated) and $\vec r_{123}$. With the plane wave of $\vec r_{12}$ expanded in $k$ (measured momentum) and $l_a$, $l_b$ (momentum $P$ of nucleon 3; $l_a$ belongs to the state $A$, $l_b$ to $B$), the integral over the directions of $P$ contains $Y_{l_{123}^A}\,Y_{l_a}\,Y^*_{l_{123}^B}\,Y^*_{l_b}$. Coupling $l_{123}^A$ with $l_b$ and $l_{123}^B$ with $l_a$ to $q$ gives, as in the master formula of the one-body distributions,
+\begin{align}\label{eq:tbc_3jcode}
+\sum_{m_q}
+\begin{pmatrix}l_{123}^A&l_b&q\\m_{123}^A&m_b&m_q\end{pmatrix}
+\begin{pmatrix}l_{123}^B&l_a&q\\m_{123}^B&m_a&m_q\end{pmatrix}
+\begin{pmatrix}k_A&l_a&k\\m_{k_A}&m_a&m_k\end{pmatrix}
+\begin{pmatrix}k_B&l_b&k\\m_{k_B}&m_b&m_k\end{pmatrix} ,
+\end{align}
+where $k_{A,B}$ is the orbital momentum after the correlation operator. It conserves $m_{123}+m_{k_{A,B}}$: the sum is the same for $A$ and $B$. In the code $l_b$ is \texttt{l} and $l_a$ is \texttt{la}.
+
+Three errors in this part were found with the calculation of Sec.~\ref{sec:twobody_pshell}. They leave the norms unchanged and are absent in $^4$He:
+\begin{itemize}
+\item \texttt{Threebodycoef::stb}, the bracket from $(\vec R_{12},\vec r_3)$ to $(\vec r_{123},\vec R_{123})$, used the wrong sign of the rotation angle. This is a factor $(-)^{L_{12}+l_{123}}$ on every bracket. $(-)^{l_{123}}$ is a phase convention, but $(-)^{L_{12}}$ differs between the permutations of $abc$ in which nucleon 3 has another parity. The states were not antisymmetric in 3 and the pair. These permutations are orthogonal, so norms do not see it.
+\item $l_a$ and $l_b$ were interchanged in the first two symbols of Eq.~\eqref{eq:tbc_3jcode}, which then conserves the difference $m_{123}-m_{k_{A,B}}$.
+\item In the linear terms and in the tensor--spin-isospin interference the correlation functions belonged to the other state than the matrix elements of the operator. This matters for the tensor operator, which changes $l$, and only if a shell is not saturated in spin ($^{12}$C, not $^{16}$O).
+\end{itemize}
+Effect at $k=0$: the three-body part of $^{12}$C goes from 537 to 404\,fm$^3$, of $^{16}$O from 1243 to 918\,fm$^3$; above 1.5\,fm$^{-1}$ it changes by a few \%.
+
 \subsection{What is checked}
 \begin{itemize}
 \item \texttt{checks/twobody\_checks.py}: Eq.~\eqref{eq:tbc_mf} against Eq.~\eqref{eq:tbc_states}, the polynomials and their normalisation (6, 120 and 780 pairs), the density matrix $F$ from the orbitals and from Eq.~\eqref{eq:tbc_mehler}, $s_{ll'}$, Eq.~\eqref{eq:tbc_kummer} against numerical integration, the kernel of Eq.~\eqref{eq:tbc_3b} against a random sample.
 \item \texttt{test\_tbmd\_shape}: Eqs.~\eqref{eq:tbc_states}, \eqref{eq:tbc_corr} and \eqref{eq:tbc_3b}, with $\chi$ integrated numerically, against \texttt{density\_rel} and \texttt{density\_td}: $^4$He (all parts, every correlation function alone) and $^{16}$O (mean field and two-body part, per $S$ and $T$). The polynomials of $^{16}$O and $^{40}$Ca are compared with \texttt{density\_td} as well (largest relative deviation $3\cdot10^{-8}$).
+\item \texttt{test\_tbmd\_threebody}: Eq.~\eqref{eq:tbc_p3b} against \texttt{density\_rel} for $^4$He, $^{12}$C and (by hand, it takes minutes) $^{16}$O, for the sum and for every column. They agree to $1.5\cdot10^{-3}$ of the maximum for the sum and to $5\cdot10^{-3}$ for the single columns, which is the error of the interpolation in \texttt{density\_rel}. The brackets of \texttt{stb} up to two quanta are compared with their exact values.
 \end{itemize}

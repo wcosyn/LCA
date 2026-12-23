@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #135 (#136 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #136 (#137 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -20,12 +20,12 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **C. Features**
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
-  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). Still open: the shape of the three-body part beyond 4He (p shell), of which only the integral is checked (16O: 0.9997 of the norm).
+  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Still open: the three-body part with a selection of S, T or `pairs` beyond 4He, open shells, sd shell.
   2. pp / nn / np split by the type of the measured pair in the three-body part (now `pairs=` selects the triplet: pp = ppp, np = ppn and pnn).
   3. Three-body part of `density_td`.
   4. Selectable central correlation, correlation operators, a and b like the other drivers (now fixed: hard core, all on, 45, 25); output divided by the norm as an option.
   5. Interpolation (found in #126): the relative and c.m. wave functions (`WavefunctionP::wf_*_p`) are interpolated linearly in steps of 0.05 fm^-1 (1-2e-3 of the maximum without correlation function, 1-4e-4 with one; the exact `wf_*_p3` exist), and chi in the three-body part of `density_rel` in steps of 0.1 fm^-1 inside an adaptive integral: use exact values and a fixed rule.
-  6. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part.
+  6. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part (the radial integrals are done for one k after the other, not in parallel; string keys; `Tripletcoef::get_links` walks a map from the start). `test_tbmd_threebody_C12` is labelled slow (~50 s) because of this.
 - **Woods-Saxon wave functions in the iso setup** (idea, not started): `obmd`, `obwd`, norms, radii and kinetic energy with a Woods-Saxon instead of an oscillator mean field. Now `WSNucleusNP/PP` build pairs per species with all projections (no nn, no link strengths) and are not connected to these operators. Route: a Woods-Saxon state is a sum over n of oscillator states with the same l and j, so in `lca::ProjectedLinks(pairs, mosh)` the overlap R_J(a) of a shell pair becomes a sum over oscillator pairs, sum_ij c_i d_j R_J(a; ij); weights, recoupling and the integrals stay as they are. To do and to watch:
   1. The strengths are grouped by oscillator energy now (`EnergyShell`), because a shell pair has one energy; with expansions there are also links between different energies. Check that all matrix elements (norm, radius, kinetic energy: `n` and `N` different on the two sides) allow them.
   2. One R_J for pp, nn and np is shared now; protons and neutrons have different functions, so three are needed. The np pairs are already ordered (neutron shell, proton shell), nothing there assumes equal functions; check the normalisation of like nucleons in the same shell.
@@ -171,6 +171,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #134 | one template base class `distribution_iso_ob` for `density_iso_ob3` and `wigner_iso_ob3` (matrix elements, filling of the tables, slices, file writer; about 900 lines fewer), the two classes keep only grid, slices and factor; output files identical; charge radii of `fitcode` checked against the IAEA file |
 | #135 | Woods-Saxon branch: np pairs of all shells (pairs were missing beyond the 0s shell), occupation of open neutron shells, proton functions for protons in np pairs of equal shells, interference between oscillator pairs in `getRelPair`, wave function interpolated with the right slope (it jumped at every table point, which made the expansion integrals fail), fixed rule for these integrals; exact tests in the oscillator limit |
 | #136 | ROADMAP: item for Woods-Saxon wave functions in the iso setup |
+| #137 | three-body part of `density_rel` for nuclei beyond 4He: sign of the rotation in the three-nucleon brackets (`Threebodycoef::stb`), coupling of the 3j symbols, order of the correlation functions (12C, 16O: 35% at k = 0, norms unchanged); independent p-shell calculation `test_tbmd_threebody` and its derivation in the manual |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

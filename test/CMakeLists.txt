@@ -102,6 +102,13 @@ add_test(NAME test_tbmd_shape_He4 COMMAND test_tbmd_shape He4)
 add_test(NAME test_tbmd_shape_O16 COMMAND test_tbmd_shape O16)
 add_test(NAME test_tbmd_shape_Ca40 COMMAND test_tbmd_shape Ca40)
 set_tests_properties(test_tbmd_shape_He4 test_tbmd_shape_O16 test_tbmd_shape_Ca40 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
+# three-body part of n2(k) for the p shell (test_tbmd_threebody O16 takes minutes, run it by hand)
+add_executable(test_tbmd_threebody test_tbmd_threebody.cpp)
+target_link_libraries(test_tbmd_threebody ${LIBS} nmd)
+target_compile_definitions(test_tbmd_threebody PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_tbmd_threebody_He4 COMMAND test_tbmd_threebody He4)
+add_test(NAME test_tbmd_threebody_C12 COMMAND test_tbmd_threebody C12)
+set_tests_properties(test_tbmd_threebody_He4 test_tbmd_threebody_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
 
 # Woods-Saxon side branch (WSWF, WSexpansion) for 16O proton shells
 add_executable(test_ws test_ws.cpp)
@@ -268,8 +275,8 @@ set_tests_properties(driver_quiet PROPERTIES FAIL_REGULAR_EXPRESSION "pairs made
 
 # Slow tests (more than ~15 s on their own): label "slow". The quick suite is `ctest -LE slow`
 # (also `make check_fast`), the full suite is plain `ctest` (`make check_full`, what CI runs).
-# (Empty since the performance PRs; add tests to the list in the loop, e.g. IN ITEMS test_a test_b.)
-foreach(t IN ITEMS)
+# (Add tests to the list in the loop, e.g. IN ITEMS test_a test_b.)
+foreach(t IN ITEMS test_tbmd_threebody_C12)
     set_property(TEST ${t} APPEND PROPERTY LABELS slow)
 endforeach()
 add_custom_target(check_fast COMMAND ${CMAKE_CTEST_COMMAND} -LE slow --output-on-failure

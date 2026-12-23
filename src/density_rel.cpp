@@ -188,12 +188,13 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 
         double corr= corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_ts;
 
-        double corr_3b_c= ( 2*ic->get( cf0, cfc )+ icc->get( cfc, cfc ));
-        double corr_3b_t= ( 2*it->get( cf0, cft )+ itt->get( cft, cft ));
-        double corr_3b_s= ( 2*is->get( cf0, cfs )+ iss->get( cfs, cfs ));
+        // first argument: function of state A (with la), second: of state B (with l); the linear terms are correlated in A
+        double corr_3b_c= ( 2*ic->get( cfc, cf0 )+ icc->get( cfc, cfc ));
+        double corr_3b_t= ( 2*it->get( cft, cf0 )+ itt->get( cft, cft ));
+        double corr_3b_s= ( 2*is->get( cfs, cf0 )+ iss->get( cfs, cfs ));
         double corr_3b_ct= ( ict->get( cfc, cft ));
         double corr_3b_cs= ( ics->get( cfc, cfs ));
-        double corr_3b_ts= ( its->get( cfs, cft ));
+        double corr_3b_ts= ( its->get( cft, cfs ));
         double corr_3b= (corr_3b_c+ corr_3b_t+ corr_3b_s+ corr_3b_ct+ corr_3b_cs+
                          corr_3b_ts)*3*2/M_PI*8/norm;
         #pragma omp critical(write)
@@ -779,17 +780,17 @@ double density_rel::get_me_3b_corr_both( Triplet* triplet, const dens_rel_params
                                                        * threej::threejs.get( 2*kA, 2*S12A, 2*j12A, 2*mkA, 2*MS12A, -2*mj12A)
                                                        * threej::threejs.get( 2*kB, 2*S12B, 2*j12B, 2*mkB, 2*MS12B, -2*mj12B);
                                             if( cg == 0 ) continue;
-                                            double threej1= threej::threejs.get( 2*l123A, 2*la, 2*q, 0, 0, 0 )
-                                                            * threej::threejs.get( 2*l123B, 2*l, 2*q, 0, 0, 0 )
+                                            double threej1= threej::threejs.get( 2*l123A, 2*l, 2*q, 0, 0, 0 )
+                                                            * threej::threejs.get( 2*l123B, 2*la, 2*q, 0, 0, 0 )
                                                             * threej::threejs.get( 2*kA, 2*la, 2*k, 0, 0, 0 )
                                                             * threej::threejs.get( 2*kB, 2*l, 2*k, 0, 0, 0 );
                                             if( threej1 == 0 ) continue;
                                             for( int mq=-q; mq<= q; mq++ ) {
-                                                int ml= -mq-ml123B;
-                                                int mla= -mq-ml123A;
+                                                int ml= -mq-ml123A;
+                                                int mla= -mq-ml123B;
                                                 int mk= -ml-mkB;
-                                                double threej2= threej::threejs.get( 2*l123A, 2*la, 2*q, 2*ml123A, 2*mla, 2*mq )
-                                                                * threej::threejs.get( 2*l123B, 2*l, 2*q, 2*ml123B, 2*ml, 2*mq )
+                                                double threej2= threej::threejs.get( 2*l123A, 2*l, 2*q, 2*ml123A, 2*ml, 2*mq )
+                                                                * threej::threejs.get( 2*l123B, 2*la, 2*q, 2*ml123B, 2*mla, 2*mq )
                                                                 * threej::threejs.get( 2*kA, 2*la, 2*k, 2*mkA, 2*mla, 2*mk )
                                                                 * threej::threejs.get( 2*kB, 2*l, 2*k, 2*mkB, 2*ml, 2*mk );
                                                 double sqrts= sqrt( (2*l123A+1)* (2*l123B+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
@@ -1016,17 +1017,17 @@ double density_rel::get_me_3b_corr_left( Triplet* triplet, const dens_rel_params
                                                    * threej::threejs.get( 2*kA, 2*S12A, 2*j12A, 2*mkA, 2*MS12A, -2*mj12A)
                                                    * threej::threejs.get( 2*kB, 2*S12B, 2*j12B, 2*mkB, 2*MS12B, -2*mj12B);
                                         if( cg == 0 ) continue;
-                                        double threej1= threej::threejs.get( 2*l123A, 2*la, 2*q, 0, 0, 0 )
-                                                        * threej::threejs.get( 2*l123B, 2*l, 2*q, 0, 0, 0 )
+                                        double threej1= threej::threejs.get( 2*l123A, 2*l, 2*q, 0, 0, 0 )
+                                                        * threej::threejs.get( 2*l123B, 2*la, 2*q, 0, 0, 0 )
                                                         * threej::threejs.get( 2*kA, 2*la, 2*k, 0, 0, 0 )
                                                         * threej::threejs.get( 2*kB, 2*l, 2*k, 0, 0, 0 );
                                         if( threej1 == 0 ) continue;
                                         for( int mq=-q; mq<= q; mq++ ) {
-                                            int ml= -mq-ml123B;
-                                            int mla= -mq-ml123A;
+                                            int ml= -mq-ml123A;
+                                            int mla= -mq-ml123B;
                                             int mk= -ml-mkB;
-                                            double threej2= threej::threejs.get( 2*l123A, 2*la, 2*q, 2*ml123A, 2*mla, 2*mq )
-                                                            * threej::threejs.get( 2*l123B, 2*l, 2*q, 2*ml123B, 2*ml, 2*mq )
+                                            double threej2= threej::threejs.get( 2*l123A, 2*l, 2*q, 2*ml123A, 2*ml, 2*mq )
+                                                            * threej::threejs.get( 2*l123B, 2*la, 2*q, 2*ml123B, 2*mla, 2*mq )
                                                             * threej::threejs.get( 2*kA, 2*la, 2*k, 2*mkA, 2*mla, 2*mk )
                                                             * threej::threejs.get( 2*kB, 2*l, 2*k, 2*mkB, 2*ml, 2*mk );
                                             double sqrts= sqrt( (2*l123A+1)* (2*l123B+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
@@ -1217,17 +1218,17 @@ double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, con
                                            * threej::threejs.get( 2*kA, 2*S12A, 2*j12A, 2*mkA, 2*MS12A, -2*mj12A)
                                            * threej::threejs.get( 2*kB, 2*S12B, 2*j12B, 2*mkB, 2*MS12B, -2*mj12B);
                                 if( cg == 0 ) continue;
-                                double threej1= threej::threejs.get( 2*l123A, 2*la, 2*q, 0, 0, 0 )
-                                                * threej::threejs.get( 2*l123B, 2*l, 2*q, 0, 0, 0 )
+                                double threej1= threej::threejs.get( 2*l123A, 2*l, 2*q, 0, 0, 0 )
+                                                * threej::threejs.get( 2*l123B, 2*la, 2*q, 0, 0, 0 )
                                                 * threej::threejs.get( 2*kA, 2*la, 2*k, 0, 0, 0 )
                                                 * threej::threejs.get( 2*kB, 2*l, 2*k, 0, 0, 0 );
                                 if( threej1 == 0 ) continue;
                                 for( int mq=-q; mq<= q; mq++ ) {
-                                    int ml= -mq-ml123B;
-                                    int mla= -mq-ml123A;
+                                    int ml= -mq-ml123A;
+                                    int mla= -mq-ml123B;
                                     int mk= -ml-mkB;
-                                    double threej2= threej::threejs.get( 2*l123A, 2*la, 2*q, 2*ml123A, 2*mla, 2*mq )
-                                                    * threej::threejs.get( 2*l123B, 2*l, 2*q, 2*ml123B, 2*ml, 2*mq )
+                                    double threej2= threej::threejs.get( 2*l123A, 2*l, 2*q, 2*ml123A, 2*ml, 2*mq )
+                                                    * threej::threejs.get( 2*l123B, 2*la, 2*q, 2*ml123B, 2*mla, 2*mq )
                                                     * threej::threejs.get( 2*kA, 2*la, 2*k, 2*mkA, 2*mla, 2*mk )
                                                     * threej::threejs.get( 2*kB, 2*l, 2*k, 2*mkB, 2*ml, 2*mk );
                                     double sqrts= sqrt( (2*l123A+1)* (2*l123B+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
@@ -1401,17 +1402,17 @@ double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, con
                                                * threej::threejs.get( 2*kA, 2*S12A, 2*j12A, 2*mkA, 2*MS12A, -2*mj12A)
                                                * threej::threejs.get( 2*kB, 2*S12B, 2*j12B, 2*mkB, 2*MS12B, -2*mj12B);
                                     if( cg == 0 ) continue;
-                                    double threej1= threej::threejs.get( 2*l123A, 2*la, 2*q, 0, 0, 0 )
-                                                    * threej::threejs.get( 2*l123B, 2*l, 2*q, 0, 0, 0 )
+                                    double threej1= threej::threejs.get( 2*l123A, 2*l, 2*q, 0, 0, 0 )
+                                                    * threej::threejs.get( 2*l123B, 2*la, 2*q, 0, 0, 0 )
                                                     * threej::threejs.get( 2*kA, 2*la, 2*k, 0, 0, 0 )
                                                     * threej::threejs.get( 2*kB, 2*l, 2*k, 0, 0, 0 );
                                     if( threej1 == 0 ) continue;
                                     for( int mq=-q; mq<= q; mq++ ) {
-                                        int ml= -mq-ml123B;
-                                        int mla= -mq-ml123A;
+                                        int ml= -mq-ml123A;
+                                        int mla= -mq-ml123B;
                                         int mk= -ml-mkB;
-                                        double threej2= threej::threejs.get( 2*l123A, 2*la, 2*q, 2*ml123A, 2*mla, 2*mq )
-                                                        * threej::threejs.get( 2*l123B, 2*l, 2*q, 2*ml123B, 2*ml, 2*mq )
+                                        double threej2= threej::threejs.get( 2*l123A, 2*l, 2*q, 2*ml123A, 2*ml, 2*mq )
+                                                        * threej::threejs.get( 2*l123B, 2*la, 2*q, 2*ml123B, 2*mla, 2*mq )
                                                         * threej::threejs.get( 2*kA, 2*la, 2*k, 2*mkA, 2*mla, 2*mk )
                                                         * threej::threejs.get( 2*kB, 2*l, 2*k, 2*mkB, 2*ml, 2*mk );
                                         double sqrts= sqrt( (2*l123A+1)* (2*l123B+1) * (2*kA+1)* (2*kB+1) )* (2*l+1)* (2*la+1)* (2*q+1)*( 2*k+1);
