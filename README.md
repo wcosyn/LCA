@@ -117,7 +117,7 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 
 ### Batch runs: `tools/regenerate/regenerate.py`
 
-`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, `qmax`, in the tree layout. Every nucleus is one `lca_all` process (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), in ascending A. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). Output never goes into the repository. Needs `make install`.
+`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, `qmax`, in the tree layout. Every nucleus is one `lca_all` process (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), in ascending A. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). The default `--out` holds the reference results (section 8), so give another directory for a new series, best one that is not synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. Copy the finished series afterwards. Output never goes into the repository. Needs `make install`.
 
 ## 3. Layout
 
@@ -251,8 +251,8 @@ Results written before these fixes are slightly off. The code version of an outp
 | #109 | the pair setup dropped coefficients below 0.007 (and links below 1e-5) | norms, radii, kinetic energy and `obmd` of heavy nuclei | norm: < 1e-4 up to 56Fe, 1.4e-4 for 108Ag, 8e-4 for 208Pb (1.7402 -> 1.7409); 208Pb radius +0.0004 fm; `obmd` 1e-3 of the column maximum |
 | #110 | `obwd` uses the pair setup of #109 | `obwd` of heavier nuclei | 12C: none at the printed digits; 40Ca 6e-5, 48Ca 5e-4 of the maximum of W. Columns of interference terms that vanish for closed LS shells held noise of 1e-9 of the maximum, now 1e-19 |
 | #37-#50 (fixed quadrature rules) | radial P and Hankel integrals of `obmd` / `obwd` (adaptive qag replaced by fixed Gauss-Legendre rules) | every `obmd` / `obwd` file | up to 4e-3 of the column maximum (the old qag error), typically 1e-4 |
-| #126 | `obmd` / `obwd`: the relative-momentum integral chi was interpolated linearly in the c.m. momentum (steps of 0.1 fm^-1); now it is computed at the integration points | every `obmd` / `obwd` file, including `regen_tree` | up to 0.5% (4He, small columns), 1% (12C, 48Ca), 2.8% (208Pb) of the maximum of a column, mean field included (4He 0.1%, 40Ca 0.8%, 208Pb 2.7%); norms, radii and kinetic energies unchanged |
-| #129 | default `qmax` 10 -> 18: the multipole sum was cut too early | `obmd` and `obwd` of heavy nuclei, including `regen_tree` | largest change of the total neutron `obmd`, as a fraction of its maximum: 48Ca 1e-4, 108Ag 0.3%, 208Pb 2.5% (protons 1%); mean field at 3 fm^-1 (tiny there) 2% for 16O, 5% for 40Ca. `obwd`: 108Ag 4e-4, 208Pb 0.5%. Radii, norms and kinetic energies do not depend on it |
+| #126 | `obmd` / `obwd`: the relative-momentum integral chi was interpolated linearly in the c.m. momentum (steps of 0.1 fm^-1); now it is computed at the integration points | every `obmd` / `obwd` file, including the former reference `regen_tree` | up to 0.5% (4He, small columns), 1% (12C, 48Ca), 2.8% (208Pb) of the maximum of a column, mean field included (4He 0.1%, 40Ca 0.8%, 208Pb 2.7%); norms, radii and kinetic energies unchanged |
+| #129 | default `qmax` 10 -> 18: the multipole sum was cut too early | `obmd` and `obwd` of heavy nuclei, including the former reference `regen_tree` | largest change of the total neutron `obmd`, as a fraction of its maximum: 48Ca 1e-4, 108Ag 0.3%, 208Pb 2.5% (protons 1%); mean field at 3 fm^-1 (tiny there) 2% for 16O, 5% for 40Ca. `obwd`: 108Ag 4e-4, 208Pb 0.5%. Radii, norms and kinetic energies do not depend on it |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
@@ -271,13 +271,13 @@ The errors are scaled with sqrt(chi^2/dof) (chi^2/dof ~ 500-800: two parameters 
 Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
 
-### Regeneration of 2026-12-22 (35 nuclei, hard-core and VMC central correlation, a = 45, b = 25)
+### Reference results (35 nuclei, hard-core and VMC central correlation, a = 45, b = 25, `qmax` = 18)
 
-`tools/regenerate/regenerate.py` recomputed norms, radii, kinetic energy, `obmd` and `obwd` of 35 nuclei (4He to 208Pb) with all correlations, for both central
-correlation functions, with commit `abb9179` (includes #106-#111). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository, in `~/Calculations/Momdistr/regen_tree`.
+`tools/regenerate/regenerate.py` computed norms, radii, kinetic energy, `obmd` and `obwd` of 35 nuclei (4He to 208Pb) with all correlations, for both central
+correlation functions, on 2026-12-22 with commit `2b430cb` (includes everything up to #131). All 70 runs finished. The output (tree layout, 172 MB) lives outside the repository, in `~/Calculations/Momdistr/regen_tree_q18`.
 
-**These files are the reference results** (since #124; accuracy of their `obmd` files: column "before #126" of the table below; `regenerate.py --force` refuses to overwrite them). The older files in `~/Calculations/Momdistr/results` are kept as an archive only: do not use them for
-comparisons or plots without checking the table above. The test references for 12C (`obmd`) and 4He (`obwd`) are copies (of a subset) of the new files.
+**These files are the reference results** (`regenerate.py --force` refuses to overwrite them). Two older sets are kept as archives only: `~/Calculations/Momdistr/regen_tree` (the former reference, same nuclei,
+commit `abb9179`, before #126 and with `qmax` = 10) and the files in `~/Calculations/Momdistr/results`. Do not use them for comparisons or plots without checking the table above. The test references for 12C (`obmd`) and 4He (`obwd`) agree with the new files (1e-5 of the maximum).
 
 Accuracy of `obmd`: largest deviation from an independent calculation (`test_obmd_shape`, manual section on closed-shell nuclei), as a fraction of the maximum of the column, for 4He and 16O:
 
@@ -291,53 +291,62 @@ Accuracy of `obmd`: largest deviation from an independent calculation (`test_obm
 Both are compared with the same formulas. *Calculated values* are the pp and np distributions in memory, at full precision and before the division by the norm: this tests the calculation. *Files* are the
 all-nucleon output files, divided by the norms and rounded to 4 digits: this is the accuracy of what you use, now set by the rounding. Before #126 the error came from a linear interpolation in the c.m. momentum.
 
-Checks: the mean-field radii (p, n, all) equal the closed-form oscillator values to 5e-10 fm for every nucleus; the r integral of the Wigner distribution (all
-nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.3% in size (r grid up to 2.5 A^(1/3) fm). Differences to the files of the night before
-(code from before #106, for some nuclei before #104): `obmd` <= 1e-3 and `obwd` <= 5e-4 of the maximum, kinetic energy <= 0.013 MeV, all-nucleon LCA radius <= 5e-4 fm (mostly the
-cutoffs that #109 removed, for the radii also #106); proton and neutron radii of N != Z nuclei up to 0.011 fm (#107).
+Checks of the reference files, all 35 nuclei and both central correlations:
 
-Since #129 (`qmax` = 18, multipoles in slices) 208Pb takes about 13 min; since #130 (`obmd` in slices too) `obmd` needs 0.42 GB (3.0 GB before) and `obwd` about 0.6 GB. The table is from the run with `qmax` = 10.
+- the shape of the mean-field `obmd` (p, n) equals the closed-form oscillator result to 4e-4 of the maximum (208Pb neutrons: 2e-4, was 1.7e-2 with `qmax` = 10);
+- the r integral of the Wigner distribution (all nucleons) reproduces the `obmd` file to 5e-4 of the maximum in shape and 0.4% in size (r grid up to 2.5 A^(1/3) fm);
+- the radii and kinetic energies are identical to those of `regen_tree`; the mean-field radii (p, n, all) equal the closed-form values to 5e-10 fm.
 
-Wall times in seconds with 4 threads (the setup is below 0.3 s everywhere), peak memory of the process:
+Largest change from `regen_tree` to the reference, as a fraction of the maximum of the total (interpolation, #126, and `qmax`, #129, together):
 
-| nucleus | radius | kin. energy | `obmd` | `obwd` | total hard core | total VMC | peak MB |
-|---|---|---|---|---|---|---|---|
-| 4He | 0.0 | 0.0 | 0.1 | 0.1 | 0.2 | 0.3 | 51 |
-| 12C | 0.0 | 0.0 | 0.3 | 0.4 | 0.7 | 1.0 | 67 |
-| 16O | 0.0 | 0.0 | 0.2 | 0.3 | 0.6 | 1.0 | 67 |
-| 27Al | 0.0 | 0.0 | 0.9 | 1.8 | 2.8 | 3.6 | 94 |
-| 40Ca | 0.0 | 0.0 | 0.8 | 1.7 | 2.5 | 3.3 | 92 |
-| 48Ca | 0.0 | 0.1 | 2.4 | 6.0 | 8.5 | 10.9 | 146 |
-| 56Fe | 0.0 | 0.1 | 3.1 | 9.7 | 13.0 | 16.0 | 185 |
-| 84Kr | 0.1 | 0.3 | 10.6 | 30.2 | 41.3 | 38.6 | 375 |
-| 108Ag | 0.1 | 0.5 | 10.9 | 38.5 | 50.2 | 55.5 | 497 |
-| 124Xe | 0.1 | 0.6 | 12.2 | 41.0 | 54.1 | 56.8 | 477 |
-| 132Xe | 0.3 | 1.3 | 31.2 | 104.5 | 137.4 | 129.2 | 1275 |
-| 184W | 0.6 | 2.2 | 40.2 | 143.0 | 186.1 | 182.2 | 1668 |
-| 196Pt | 1.1 | 3.8 | 79.0 | 307.4 | 391.5 | 391.4 | 4389 |
-| 208Pb | 1.1 | 3.9 | 77.9 | 305.5 | 388.7 | 463.2 | 4385 |
+| nuclei | `obmd` mean field | `obmd` correlated | `obmd` total | `obwd` mean field | `obwd` correlated | `obwd` total |
+|---|---|---|---|---|---|---|
+| A <= 63 | 8e-3 | 7e-4 | 8e-3 | 2e-2 | 3e-3 | 1e-2 |
+| A = 84-142 | 1e-2 | 1e-3 | 2e-2 | 2e-2 | 6e-3 | 1e-2 |
+| A >= 184 | 4e-2 | 4e-3 | 4e-2 | 3e-2 | 7e-3 | 3e-2 |
 
-196Pt, 197Au, 200Hg and 202Hg take as long as 208Pb. A complete set of 35 nuclei took 46 min 42 s (hard core) and 48 min 14 s (VMC), three quarters of it `obwd`; the
-first run took 3 hours for a single nucleus around A = 200, without `obwd`.
+The central-tensor and tensor-spin-isospin columns of `obmd` must vanish at k = 0; for A >= 184 the files of `regen_tree` have a spurious value there (208Pb: -1.5e-3 and -2.8e-3), in the new files it is 1e-16.
+
+Wall times in seconds of the VMC runs with 4 threads (the setup is below 0.3 s everywhere) and peak memory of the process (larger of the two central correlations):
+
+| nucleus | radius | kin. energy | `obmd` | `obwd` | total | peak MB |
+|---|---|---|---|---|---|---|
+| 4He | 0.0 | 0.0 | 0.3 | 0.2 | 0.6 | 59 |
+| 12C | 0.0 | 0.0 | 0.9 | 1.0 | 1.9 | 77 |
+| 16O | 0.0 | 0.0 | 0.8 | 0.9 | 1.8 | 77 |
+| 27Al | 0.0 | 0.0 | 1.7 | 3.5 | 5.2 | 113 |
+| 40Ca | 0.0 | 0.0 | 1.4 | 2.5 | 4.0 | 111 |
+| 48Ca | 0.0 | 0.0 | 3.0 | 14.4 | 17.6 | 148 |
+| 56Fe | 0.0 | 0.1 | 5.2 | 21.4 | 26.8 | 157 |
+| 84Kr | 0.1 | 0.3 | 10.7 | 55.3 | 66.5 | 220 |
+| 108Ag | 0.1 | 0.6 | 14.6 | 92.5 | 107.9 | 224 |
+| 124Xe | 0.1 | 0.6 | 14.5 | 91.8 | 107.1 | 222 |
+| 132Xe | 0.3 | 1.2 | 33.1 | 193.7 | 228.5 | 349 |
+| 184W | 0.5 | 1.9 | 47.1 | 267.0 | 316.7 | 454 |
+| 196Pt | 0.9 | 3.1 | 97.1 | 567.7 | 669.0 | 819 |
+| 208Pb | 0.8 | 3.1 | 97.5 | 572.3 | 674.0 | 789 |
+
+197Au, 200Hg and 202Hg take as long as 208Pb. The hard core takes about the same time (208Pb: 662 s); its timing table is not shown because other jobs ran on the machine for part of that series. A complete set of 35 nuclei took
+1 h 24 min (hard core) and 1 h 22 min (VMC), 85% of it `obwd`. With `qmax` = 10 it was about 47 min, with a peak of 4.4 GB instead of 0.9 GB: the multipoles are now done in slices (#129, #130), which costs time and saves memory.
 
 ### Kinetic energies: comparison with the Wigner paper
 
 Table 2 of Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, lists kinetic energies per nucleon and point radii of 12C, 40Ca and 48Ca. The paper integrates
-the Wigner files over k. The same integration of the regenerated `obwd` files gives the table back; the last column is the operator (`kinenergy`), T in MeV, a = 45, b = 25:
+the Wigner files over k. The same integration of the reference `obwd` files gives the table back to 0.1 MeV; the last column is the operator (`kinenergy`), T in MeV, a = 45, b = 25:
 
-| model | nucleus | paper | new `obwd` files | `kinenergy` |
+| model | nucleus | paper | reference `obwd` files | `kinenergy` |
 |---|---|---|---|---|
 | no correlations | 12C | 16.1 | 16.12 | 16.12 |
 | | 40Ca | 16.5 | 16.53 | 16.53 |
-| | 48Ca p / n | 15.7 / 18.0 | 15.73 / 17.97 | 15.73 / 17.98 |
-| hard core | 12C | 29.7 | 29.71 | 31.51 |
-| | 40Ca | 31.9 | 31.91 | 33.92 |
-| | 48Ca p / n | 32.5 / 31.6 | 32.51 / 31.61 | 34.58 / 33.49 |
-| VMC | 12C | 26.8 | 26.77 | 27.18 |
-| | 40Ca | 28.9 | 28.93 | 29.35 |
-| | 48Ca p / n | 29.5 / 28.7 | 29.49 / 28.77 | 29.95 / 29.13 |
+| | 48Ca p / n | 15.7 / 18.0 | 15.73 / 17.98 | 15.73 / 17.98 |
+| hard core | 12C | 29.7 | 29.69 | 31.51 |
+| | 40Ca | 31.9 | 31.86 | 33.92 |
+| | 48Ca p / n | 32.5 / 31.6 | 32.45 / 31.55 | 34.58 / 33.49 |
+| VMC | 12C | 26.8 | 26.75 | 27.18 |
+| | 40Ca | 28.9 | 28.88 | 29.35 |
+| | 48Ca p / n | 29.5 / 28.7 | 29.44 / 28.72 | 29.95 / 29.13 |
 
-- The three models of the table with fitted oscillator parameters agree as well (12 values, <= 0.1 MeV; 40Ca with VMC 28.0 instead of 27.8, the old files also give 28.0).
+- The three models of the table with fitted oscillator parameters agree as well (checked with files from before #126; 12 values, <= 0.1 MeV; 40Ca with VMC 28.0 instead of 27.8, the old files also give 28.0).
 - **Cutoff:** the default k grid of `obmd` / `obwd` ends at 4.9 fm^-1. The tail beyond it carries about 6% (hard core) or 1.5% (VMC) of the kinetic energy, so the correlated values
   of the paper are values up to about 5 fm^-1. For the full T use `kinenergy`, which integrates analytically, or a longer grid (`kmax`).
 - The radii of the table are reproduced too (48Ca neutron skin 0.216 fm for the hard core). They come from the Wigner files, so the error fixed in #107 did not affect them.

@@ -7,7 +7,8 @@ Moshinsky brackets) is built and the norm computed once, then the steps run on t
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25, qmax = 18 (the driver defaults), `layout=tree`:
     <out>/<name>/<central>_all_a45_b25_q18/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
 
-Output (never inside the repository, never in ~/Calculations/Momdistr/results):
+Output (never inside the repository, never in ~/Calculations/Momdistr/results; the default --out holds the reference results, so give another directory
+for a new series, best one without cloud synchronisation, whose client makes stray copies of files while they are written):
     <out>/timing.tsv     per nucleus one line per phase (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time)
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
@@ -33,7 +34,7 @@ import threading
 import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree")   # the reference results (2026-12-22); --force refuses to overwrite them
+REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_q18")   # the reference results (2026-12-22, qmax = 18); --force refuses to overwrite them
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
