@@ -53,7 +53,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   0. (done in #153) Needed first: the two-body distributions in the Python bindings (`lca.Nucleus.tbmd_rel`, `tbmd_td`). With them `correlations=none` (pure mean field) and `lca.Nucleus.pair_numbers` (pair counting).
   1. (done, `notebooks/one_body.ipynb`) One-body momentum distributions, in the style of the owner's existing Colab notebook (link with the owner). That one rescales its input by integrals, because it mixes files with different normalisations. The new one must not:
      the numbers come normalised from the code (`lca.Nucleus`). If a plot needs a normalisation that the code does not give, extend the code, not the notebook.
-  2. Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
+  2. (done, `notebooks/wigner.ipynb`) Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
   3. Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,
      selections of S, T, the limit n2 -> n1 at large momenta.
      Comparison with the variational Monte Carlo tables of the Argonne group (owner's request): two-nucleon distributions https://www.phy.anl.gov/theory/research/momenta2/norfolk.html (Norfolk interactions), the single-nucleon ones on a
@@ -63,6 +63,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
      tables saved so far (4He, 9Be, 12C; the (q, Q) ones are integrated over the angle) give the numbers of pairs with these factors, so no rescaling. First look, hard core, n2(k): within about 15% below
      k = 1 fm^-1 except in the steep fall, 0.5-1.05 times the VMC values above it, np/pp ratio within about 20% at every k. Single nucleons: (2 pi)^-3 int d^3k rho = number of nucleons, so n(k) = rho / (2 pi^2); tables saved for 4He, 9Be, 12C, 16O, 40Ca (16O gives 7.988).
      The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm.
+- Drivers and Python reject b < 0 in hbar omega = a A^(-1/3) - b A^(-2/3), but our own fitted set `softfitcorr` has b = -0.36 (compatible with 0). Allow it as long as hbar omega stays positive for the nucleus.
 - **`obmd` split by pair of shells** (owner's question; not an option yet). The link strengths are additive in the pairs of shells, so the library can do it: `NucleusIso::set_projected_links()` with `lca::ProjectedLinks` of a part of
   `lca::shell_pairs(A, Z)` (`test_shell_pair_setup` checks that norm, radius and kinetic energy add up). To do: an option in the drivers and in Python, a table with the norm of every pair of shells, all pairs in one run with the integrals shared.
 - **Density rho(r)** per channel and correlation function: the case x = 0 of the same formula, as cheap as `obmd` (finite sum over one multipole). Not in the code now, only the radii are.
