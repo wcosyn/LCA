@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #134 (#135 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #135 (#136 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -26,6 +26,13 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   4. Selectable central correlation, correlation operators, a and b like the other drivers (now fixed: hard core, all on, 45, 25); output divided by the norm as an option.
   5. Interpolation (found in #126): the relative and c.m. wave functions (`WavefunctionP::wf_*_p`) are interpolated linearly in steps of 0.05 fm^-1 (1-2e-3 of the maximum without correlation function, 1-4e-4 with one; the exact `wf_*_p3` exist), and chi in the three-body part of `density_rel` in steps of 0.1 fm^-1 inside an adaptive integral: use exact values and a fixed rule.
   6. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part.
+- **Woods-Saxon wave functions in the iso setup** (idea, not started): `obmd`, `obwd`, norms, radii and kinetic energy with a Woods-Saxon instead of an oscillator mean field. Now `WSNucleusNP/PP` build pairs per species with all projections (no nn, no link strengths) and are not connected to these operators. Route: a Woods-Saxon state is a sum over n of oscillator states with the same l and j, so in `lca::ProjectedLinks(pairs, mosh)` the overlap R_J(a) of a shell pair becomes a sum over oscillator pairs, sum_ij c_i d_j R_J(a; ij); weights, recoupling and the integrals stay as they are. To do and to watch:
+  1. The strengths are grouped by oscillator energy now (`EnergyShell`), because a shell pair has one energy; with expansions there are also links between different energies. Check that all matrix elements (norm, radius, kinetic energy: `n` and `N` different on the two sides) allow them.
+  2. One R_J for pp, nn and np is shared now; protons and neutrons have different functions, so three are needed. The np pairs are already ordered (neutron shell, proton shell), nothing there assumes equal functions; check the normalisation of like nucleons in the same shell.
+  3. Moshinsky brackets lose accuracy above pair energy 12 (0s-0p shells with 8 functions already reach 14): cut the expansions, or a better recursion.
+  4. Starting energies for the wave functions of every shell (`WSWF` needs them within a factor 1.5), and names of the expansion files with Z.
+  5. Tests: oscillator functions as input must give the present results exactly; norms and mean-field radii against the Woods-Saxon functions directly.
+  Question it answers: how much the radii and the low-momentum part depend on the oscillator mean field.
 - Python: bindings done in #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`). Open: pip packaging that includes the library and the data (now the repository must stay in place), the two-body distributions (after they are finished, see above), pair counting, parts per shell pair; the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped.
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
@@ -163,6 +170,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #133 | new reference results: `regen_tree_q18` (35 nuclei, both central correlations, `qmax` = 18, commit `2b430cb`); README section 8 (checks, change from the former reference, timings), `REFERENCE` in `regenerate.py`, advice to write a new series outside a synchronised folder |
 | #134 | one template base class `distribution_iso_ob` for `density_iso_ob3` and `wigner_iso_ob3` (matrix elements, filling of the tables, slices, file writer; about 900 lines fewer), the two classes keep only grid, slices and factor; output files identical; charge radii of `fitcode` checked against the IAEA file |
 | #135 | Woods-Saxon branch: np pairs of all shells (pairs were missing beyond the 0s shell), occupation of open neutron shells, proton functions for protons in np pairs of equal shells, interference between oscillator pairs in `getRelPair`, wave function interpolated with the right slope (it jumped at every table point, which made the expansion integrals fail), fixed rule for these integrals; exact tests in the oscillator limit |
+| #136 | ROADMAP: item for Woods-Saxon wave functions in the iso setup |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
