@@ -40,7 +40,7 @@ class TestRun(unittest.TestCase):
             he3 = r.tbmd_td(3, 2, "He3", kstep=1, Pstep=1)
             two = r.tbmd_td(7, 3, "Li7", kstep=1, Pstep=1, parts="2b")
             deuteron = r.tbmd_td(2, 1, "d", kstep=1, Pstep=1)
-        self.assertEqual(set(d), {"pp", "nn", "np", "all"})
+        self.assertEqual(set(d), {"pp", "nn", "np"})
         counts = {"pp": 3, "nn": 6, "np": 12}
         for p, count in counts.items():
             x, i = d[p], d[p].integrals
@@ -64,10 +64,13 @@ class TestRun(unittest.TestCase):
         y = d["pp"].normalise("triplet")
         for s in ("", "2", "@30"):
             np.testing.assert_allclose(y["3b%s[np+p]" % s], d["pp"]["3b%s[np+p]" % s] / t["ppn"]["norm"])
-        total = lca.add_pairs(d[p] for p in counts)
-        for c in d["all"].columns:
-            np.testing.assert_allclose(total[c], d["all"][c], atol=2e-5 * np.abs(d["all"][c]).max())
-        self.assertRaises(ValueError, d["all"].normalise)
+        total = lca.add_pairs(d.values())
+        np.testing.assert_allclose(total["corr"], d["pp"]["corr"] + d["nn"]["corr"] + d["np"]["corr"], rtol=1e-14)
+        np.testing.assert_allclose(total["3b[np+p]"], d["pp"]["3b[np+p]"] + d["np"]["3b[np+p]"], rtol=1e-14)
+        np.testing.assert_array_equal(total["3b[pp+p]"], d["pp"]["3b[pp+p]"])
+        self.assertAlmostEqual(lca.add_pairs(x.normalise() for x in d.values()).integral() / 21, 1., delta=0.01)
+        self.assertRaises(ValueError, total.normalise)
+        self.assertRaises(ValueError, lca.add_pairs, [d["pp"], d["nn"]])
         self.assertEqual(lca.add_pairs(d[p].normalise() for p in counts).normalisation, "pair")
         self.assertEqual(set(he3["pp"].triplets), {"ppn"})  # there is no third proton
         self.assertEqual(he3["nn"].normalise("pair").integral(), 0.)

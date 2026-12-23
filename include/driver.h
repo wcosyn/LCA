@@ -108,7 +108,7 @@ void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Se
 
 /** @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all. */
 struct PairSelection {
-    std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed): all of them, a file for each
+    std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed, then instead of all): the three types, a file for each
     int nA = -1; ///< relative n of the bra of the correlated pair
     int lA = -1; ///< relative l of the bra of the correlated pair
     int nB = -1; ///< relative n of the ket of the correlated pair
@@ -127,7 +127,7 @@ struct PairRun {
     std::vector<double> angles;  ///< angles between k and P in `tbmd_td` [degrees], ascending
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
-    bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each`
+    bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
     bool triplets = true;        ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=no`: not split)
 };
 
@@ -187,7 +187,7 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
  *
  * Two choices: one norm for the measured pair type, or one per triplet (measured pair + third nucleon), like the channels of `obmd`.
  * @param norms the norms
- * @param type 0 pp, 1 nn, 2 np, -1 all pairs (then only a reference to the other files: a sum of types cannot be normalised)
+ * @param type 0 pp, 1 nn, 2 np
  * @return the lines, without the leading "# "
  */
 std::vector<std::string> norm_notes(const PairNorms& norms, int type);

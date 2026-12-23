@@ -266,11 +266,23 @@ int main(int argc, char** argv) {
         NucleusIso iso(DATA_MOSH_DIR, dir, A, A / 2);
         const options::PairGrid pair_grid;
         lca::PairOutput out;
-        out.norm = {{norm, norm, norm}};
+        out.norm = norm;
         out.normalised = norm != 1.;
-        lca::write_pair_density(lca::pair_density_file(dir, which, settings, pair_grid, out, false), lca::PairDensity(iso, settings, pair_grid.k(), pair_grid.P(), 0), nullptr, out, settings, A, A / 2);
+        const lca::PairDensity density(iso, settings, pair_grid.k(), pair_grid.P(), 0);
+        for (const lca::PairDensity::Type type : {lca::PairDensity::PP, lca::PairDensity::NN, lca::PairDensity::NP}) {
+            out.type = type;
+            lca::write_pair_density(lca::pair_density_file(dir, which, settings, pair_grid, out, false), density, nullptr, out, settings, A, A / 2);
+        }
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
-        const auto grid = read(dir, "dens_td.");
+        auto grid = read(dir, "dens_td.11."); // all pairs: the sum of the three files
+        for (const char* file : {"dens_td.-1-1.", "dens_td.-11."}) {
+            const auto more = read(dir, file);
+            CHECK(more.size() == grid.size());
+            for (size_t i = 0; i < std::min(grid.size(), more.size()); i++) {
+                grid[i][2] += more[i][2];
+                grid[i][3] += more[i][3];
+            }
+        }
         CHECK(grid.size() == 10000);
         for (const auto& r : grid) {
             const double P = r[0], k = r[1];

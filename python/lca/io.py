@@ -341,7 +341,7 @@ class PairDistribution:
     """Two-body momentum distribution n2(k, P) of ``tbmd_td`` for one type of the measured pair.
 
     Attributes: ``P``, ``k`` (grids [fm^-1]); ``columns`` (names as in the file: ``mf``, ``corr``, ``3b``, ``total``, ``3b[np+p]``, ``mf2``, ``total@30``, ...);
-    ``dist["corr"]`` is an array [index of P, index of k]; ``pairs`` ("pp", "nn", "np" or "all"); ``integrals`` (exact integrals of the parts), ``pair_norm`` and
+    ``dist["corr"]`` is an array [index of P, index of k]; ``pairs`` ("pp", "nn", "np", or "all" from ``add_pairs``); ``integrals`` (exact integrals of the parts), ``pair_norm`` and
     ``triplets`` ({"ppn": {"fraction", "norm", "columns"}}) from the header; ``normalisation`` ("none", "pair" or "triplet")."""
 
     def __init__(self, P, k, values, pairs, integrals, pair_norm, triplets, normalisation, provenance, path=None):
@@ -374,7 +374,7 @@ class PairDistribution:
         if self.normalisation != "none":
             raise ValueError("already normalised (%s)" % self.normalisation)
         if self.pair_norm is None:
-            raise ValueError("no norms in the header: normalise the files of the pp, nn and np pairs and add them (add_pairs)")
+            raise ValueError("no norms: normalise the pp, nn and np pairs and add them (add_pairs)")
         if how == "pair":
             return self._copy({c: v / self.pair_norm for c, v in self.values.items()}, how)
         if how != "triplet":

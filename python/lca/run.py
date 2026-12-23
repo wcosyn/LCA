@@ -126,7 +126,7 @@ class Runner:
 
     def tbmd_td(self, A, Z, name, central="hardcore", **options):
         """Run ``tbmd_td A Z name central=<central> [options]`` (e.g. ``kmax=3, Kmax=2, angles="0,30"``; ``parts``, ``correlations``, ...); return
-        {"pp", "nn", "np", "all": PairDistribution}. Not normalised: use ``PairDistribution.normalise``."""
+        {"pp", "nn", "np": PairDistribution}. Not normalised: use ``PairDistribution.normalise``; ``lca.add_pairs(d.values())`` gives all pairs."""
         rundir = tempfile.mkdtemp(prefix="tbmd_", dir=self.workdir)
         self._run("tbmd_td", [A, Z, name, "central=%s" % central] + ["%s=%s" % item for item in options.items()], cwd=rundir)
         files = [lio.read_pair_distribution(os.path.join(rundir, f)) for f in os.listdir(rundir) if f.startswith("dens_td.")]

@@ -156,7 +156,7 @@ $-m$ gives the same as $m$, and $\alpha\leftrightarrow\gamma$ the same contribut
 
 Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{208}$Pb over 4\,min (110\,MB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C; its three-nucleon states could be replaced.
 
-\emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. The file for all pairs is the sum of the three after this division, as in \texttt{obmd}.
+\emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. There is no file for all pairs; they are the sum of the three after the normalisation, as in \texttt{obmd}. Without \texttt{normalised=yes} the norms are in the header, also those of Eq.~\eqref{eq:tbm_tripletnorm}.
 
 \subsection{Checks}
 \texttt{checks/threebody\_checks.py} has the formulas of this section with the recoupling coefficients, independent of the code.

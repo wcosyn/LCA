@@ -70,7 +70,8 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     for (const auto& option : given) {
         const std::string &key = option.first, &value = option.second;
         if (key == "pairs") {
-            if (run.each_allowed) cli::parse_choice(value, key, {"all", "pp", "nn", "np", "each"});
+            if (run.each_allowed && value == "all") throw cli::Error("no file for all pairs: add the files of the pp, nn and np pairs (pairs=each), in python lca.add_pairs");
+            if (run.each_allowed) cli::parse_choice(value, key, {"pp", "nn", "np", "each"});
             else cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
             sel.pairs = value;
         } else if (key == "normalised") {
@@ -136,7 +137,6 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
 }
 
 std::vector<std::string> norm_notes(const PairNorms& norms, int type) {
-    if (type < 0) return {"not normalised; sum of the pp, nn and np pairs. To normalise: normalise the files of the three types (pairs=each) and add them"};
     const auto text = [](double x) { std::ostringstream s; s.precision(9); s << x; return s.str(); };
     const std::string name = type == 0 ? "pp" : type == 1 ? "nn" : "np";
     std::vector<std::string> lines = {"not normalised. Integrals over k^2 dk P^2 dP (exact, not from the grid) and norms:",

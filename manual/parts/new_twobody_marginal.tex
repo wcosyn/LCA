@@ -70,7 +70,15 @@ mean field alone; two-body part alone against $\frac12\Delta n$ & all $p$
 \begin{align}\label{eq:tbm_norms}
 \mathcal N_1=1+\frac{2C}A\, ,\qquad\mathcal N_2=1+\frac{(2A-3)\,C}{\frac12A(A-1)}\approx1+\frac{4C}A\, .
 \end{align}
-$^{12}$C (hard core, $C=2.61$): $\mathcal N_1=1.44$, $\mathcal N_2=1.83$. The normalised tail from $n_2$ has the shape of that of \texttt{obmd} but is lower by $\mathcal N_1/\mathcal N_2=0.78$. (These are the norms of the whole nucleus; the output files divide every channel by its own.) This factor and $S$ show the size of what the truncation leaves out.
+In numbers for $^{12}$C (hard core, $C=2.61$), the integrals $\int p^2\mathrm{d}p$ of the terms of Eq.~\eqref{eq:tbm_sum}:
+\begin{center}
+\begin{tabular}{l|ccc|cc}
+ & $n^{\mathrm{mf}}$ & $\Delta n$ & $S/(A-1)$ & sum & norm = sum$/A$\\ \hline
+$n_1$ of \texttt{obmd} & 12 & 5.22 & -- & 17.22 & 1.44\\
+$n_1$ from $n_2$ & 12 & 5.22 & 4.75 & 21.96 & 1.83
+\end{tabular}
+\end{center}
+$n^{\mathrm{mf}}$ and $\Delta n$ are the same functions of $p$ in both, $S$ is the only difference. It lies at small $p$, so before the normalisation the tails are equal. With the integral fixed to $A$, the extra strength at small $p$ lowers the tail: it has the shape of that of \texttt{obmd}, times $\mathcal N_1/\mathcal N_2=0.78$. (These are the norms of the whole nucleus; the output files divide every channel by its own.) No choice of norms removes $S$, so none can make the two agree. $S$ shows the size of what the truncation leaves out.
 
 \emph{Norm per pair or per triplet.} \texttt{obmd} normalises the channels pp and np$_p$ of the protons separately, i.e.\ by the partner. For $n_2$ the analogue is a norm per third nucleon: ppp and ppn for measured pp. A pair has $N_{t}$ minus its own nucleons of charge $t$ as possible third ones, a fraction $f_t$ of $A-2$, and
 \begin{align}\label{eq:tbm_tripletnorm}

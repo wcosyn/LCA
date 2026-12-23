@@ -55,7 +55,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
 | `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=all\|pp\|nn\|np] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [central=hardcore\|vmc] [a=45] [b=25] [correlations=...] [qmax=10] [normalised=no\|yes] [kmax=4.9] [kstep=0.1] [parts=all\|2b\|3b]` | relative two-nucleon momentum distribution, `dens_rel.*` in the cwd: mean-field, two-body and three-body part; prints the norm and the integral of each part, which should agree. `nA` ... `lB` select the correlated pairs, `S`, `T` the pairs whose momentum is measured |
-| `tbmd_td` | `tbmd_td A Z name [pairs=each\|all\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [correlations=...] [normalised=no\|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [angles=0,30,90] [parts=all\|2b\|3b] [triplets=yes\|no]` | the same as a function of the relative momentum k and the pair momentum P, and of the angle between them, `dens_td.*` in the cwd; columns `P k mf corr 3b total` |
+| `tbmd_td` | `tbmd_td A Z name [pairs=each\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [correlations=...] [normalised=no\|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [angles=0,30,90] [parts=all\|2b\|3b] [triplets=yes\|no]` | the same as a function of the relative momentum k and the pair momentum P, and of the angle between them, `dens_td.*` in the cwd; columns `P k mf corr 3b total` |
 | `normtb` | `normtb [A Z [central=hardcore\|vmc] [a=45] [b=25] [correlations=...]]` | norms of the two-body operator (mean field, two-body, three-body) and the one-body norm, on stdout; default 12C |
 | `rms_iso` | `rms_iso [number of nuclei 1-11]` | check against stored radii, printed |
 | `pairs` | `pairs A Z` | pair counting per shell, printed |
@@ -70,8 +70,8 @@ Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agre
 Options of the two-body drivers: settings that are not the default are appended to the file name (`dens_rel.00.111.He4.-1-1-1-1.-1-1.vmc_a40_b10`; the correlation switches are the digits `111`: central, tensor, spin-isospin).
 `parts=2b` leaves out the three-body part (the measured pair shares one nucleon with the correlated pair), which takes most of the time; `parts=3b` gives this part only. In `tbmd_rel` the columns that are not calculated are 0, and the columns per correlation function contain the calculated parts.
 By default the distributions are not divided by the norm. With `normalised=yes` mean field + two-body + three-body part integrate to the number of pairs; the norm always includes all parts, also with `parts=2b`.
-`tbmd_td` writes one file per type of the **measured** pair: `dens_td.11.*` (`pairs=pp`), `dens_td.-1-1.*` (nn), `dens_td.-11.*` (np) and `dens_td.00.*` (`all`: every column is the sum of the three). The default `pairs=each` writes all four from one calculation (108Ag 21 s, one file 19 s; for light nuclei writing the files takes most of the time).
-In `tbmd_td` pp, nn and np pairs are each divided by their own norm (printed; 7Li: 1.717, 1.622, 1.641), and the file for all pairs is the sum of the three. In `tbmd_rel` it is one number for the nucleus, 1 + (2A - 3) c with c the correlated norm per pair, only accepted with `pairs=all`.
+`tbmd_td` writes one file per type of the **measured** pair: `dens_td.11.*` (pp), `dens_td.-1-1.*` (nn) and `dens_td.-11.*` (np). The default `pairs=each` writes the three from one calculation (108Ag 21 s, one file 19 s; for light nuclei writing the files takes most of the time). There is no file for all pairs: the types have different norms, so normalise first and then add (`lca.add_pairs`, below).
+In `tbmd_td` pp, nn and np pairs are each divided by their own norm (printed; 7Li: 1.717, 1.622, 1.641). In `tbmd_rel` it is one number for the nucleus, 1 + (2A - 3) c with c the correlated norm per pair, only accepted with `pairs=all`.
 Limits: `kmax` <= 10 for `tbmd_rel` (its three-body part needs integrals at 2k), 20 for `kmax` and `Pmax` of `tbmd_td`, which has at most 250000 points (P, k).
 `qmax` is the largest multipole of the three-body part; for 12C the default 10 and 16 give the same digits.
 
@@ -87,7 +87,6 @@ The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k,
 | `pp` | `3b[pp+p]` (ppp), `3b[np+p]` (ppn) |
 | `nn` | `3b[nn+n]` (nnn), `3b[np+n]` (pnn) |
 | `np` | `3b[pp+n]`, `3b[np+p]` (ppn), `3b[nn+p]`, `3b[np+n]` (pnn) |
-| `all` | the six different names, summed over the measured pair |
 
 **Normalisation of `tbmd_td`.** The files are not normalised (unless `normalised=yes`: one norm per measured pair type, applied when writing). The pp, nn and np files have everything in the header to do it afterwards, without a new calculation:
 
@@ -104,12 +103,12 @@ The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k,
 - *One norm per measured pair:* divide every column by `pair norm`. The ratio of ppn to ppp stays as calculated.
 - *One norm per triplet,* like the channels of `obmd`: multiply `mf` and `corr` by the sum over the triplets of fraction/norm, divide every `3b[...]` by the norm of its triplet; `3b` is their sum and `total` = `mf` + `corr` + `3b`. `fraction` is the share of the possible third nucleons.
 
-Both hold for the multipoles and angles too, and give the number of pairs as total integral. For all pairs normalise the three files and add them; the `00` file cannot be normalised itself. The two differ at second order in the correlations, which the LCA does not fix (manual, "What it gives in the LCA"). In Python:
+Both hold for the multipoles and angles too, and give the number of pairs as total integral. For all pairs normalise the three files and add them. The two differ at second order in the correlations, which the LCA does not fix (manual, "What it gives in the LCA"). In Python:
 
 ```python
-d = {p: lca.read_pair_distribution(f) for p, f in files.items()}     # or lca.Runner().tbmd_td(12, 6, "C12")
+d = {p: lca.read_pair_distribution(f) for p, f in files.items()}     # p = "pp", "nn", "np"; or d = lca.Runner().tbmd_td(12, 6, "C12")
 pp = d["pp"].normalise("triplet")                                    # or "pair"; pp["total"][iP, ik], pp["3b[np+p]"], pp.P, pp.k
-total = lca.add_pairs(d[p].normalise("triplet") for p in ("pp", "nn", "np"))
+total = lca.add_pairs(x.normalise("triplet") for x in d.values())         # all pairs
 ```
 
 With `correlations=central`, `central,tensor` or `all` this shows where the tensor correlation (mostly np pairs) dominates. 12C, ppn share of the three-body part of the pp pairs: 0.68 at k = 0.5, 0.87 at 1.5 and 0.73 at 3 fm^-1 (hard core; VMC 0.88 at 3 fm^-1).
