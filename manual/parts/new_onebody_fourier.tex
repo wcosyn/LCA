@@ -104,7 +104,9 @@ old [s] & 0.3 & 0.9 & 3.0 & 14.6 & 97\\
 new [s] & 0.02 & 0.03 & 0.2 & 0.8 & 4.3
 \end{tabular}
 \end{center}
-The memory for $^{208}$Pb goes from 420 to 90\,MB. The time is the integral over $\kappa$ for every $x$ and pair of relative states.
+The memory for $^{208}$Pb goes from 420 to 90\,MB.
+
+\emph{Integrals without $S$, $j$, $T$.} The radial functions $\phi$ depend on $n$, $l$, $l'$ only. $S$, $j$, $T$ of the pair state are in the matrix element of the tensor operator and in the factor $(4S-3)(4T-3)$ of the spin-isospin operator. The code puts these numbers into the strengths and adds the strengths of all links with the same radial functions, so that every integral over $\kappa$ is done once. This was added after the table was made: $^{208}$Pb now takes half the time.
 
 \subsection{The same for the Wigner distribution}
 \label{ssec:obf_wigner}
