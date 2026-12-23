@@ -5,7 +5,8 @@ Steps per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kine
 distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner) in one `lca_all` process: the nucleus (pair data,
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). Then the two-body
 momentum distributions, one process each: `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
-divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. All with the central correlation of
+divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. The step `tbmd_angles` is not part of the default:
+n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
     <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*}
 
@@ -37,8 +38,11 @@ import time
 
 ONE_BODY = ["radius", "kinenergy", "obmd", "obwd"]   # the steps of lca_all
 TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # drivers of their own
+ANGLES = "tbmd_angles"                               # optional step: tbmd_td at fixed angles between k and P, on a coarser grid
+ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pstep=0.1"]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results; --force refuses to overwrite them
+REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results
+PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_q18", "regen_tree", "results")]   # --force refuses these (older results)
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
@@ -96,14 +100,19 @@ class Runner:
 
     def steps_for(self, name):
         wigner = not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(","))
-        return [st for st in ONE_BODY + TWO_BODY if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
+        return [st for st in ONE_BODY + TWO_BODY + [ANGLES] if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
 
     def commands(self, name, A, Z, steps):
         """The processes for these steps: (steps, arguments, working directory)."""
         one = [st for st in steps if st in ONE_BODY]
         jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)], self.out)] if one else []
         rundir = os.path.join(self.out, name, self.a.central + "_all_a45_b25")   # the two-body drivers write into the working directory
-        return jobs + [([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"], rundir) for st in steps if st in TWO_BODY]
+        for st in steps:
+            if st in TWO_BODY:
+                jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"], rundir))
+            elif st == ANGLES:
+                jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS, rundir))
+        return jobs
 
     def run_nucleus(self, name, A, Z):
         """The processes for the steps of the nucleus that are not done yet; returns their status."""
@@ -122,7 +131,7 @@ class Runner:
 
     def run_job(self, name, A, Z, todo, argv, cwd):
         """One process; todo: its steps."""
-        two_body = todo[0] in TWO_BODY
+        two_body = todo[0] not in ONE_BODY
         logfile = os.path.join(self.logdir, "%s%s.log" % (name, "." + todo[0] if two_body else ""))
         os.makedirs(cwd, exist_ok=True)
         self.log("start %-6s %-9s  %s" % (name, ",".join(todo), " ".join(argv[1:])))
@@ -203,8 +212,8 @@ class Runner:
             sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
         if self.a.wigner != "all" and not set(self.a.wigner.split(",")) <= known:
             sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(self.a.wigner.split(",")) - known)))
-        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY):
-            sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY))
+        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY + [ANGLES]):
+            sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + [ANGLES]))
         nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
         return nuclei
 
@@ -255,15 +264,15 @@ def main():
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
     ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
-    ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default: all, %(default)s)")
+    ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles)")
     ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")
     ap.add_argument("--force", action="store_true", help="redo calculations that are marked done")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     args = ap.parse_args()
-    if args.force and os.path.realpath(args.out) == os.path.realpath(REFERENCE):
-        sys.exit("%s holds the reference results: use --force only with another --out" % REFERENCE)
+    if args.force and os.path.realpath(args.out) in [os.path.realpath(d) for d in PROTECTED]:
+        sys.exit("%s holds reference or archived results: use --force only with another --out" % args.out)
     if not os.path.isfile(os.path.join(args.bindir, "lca_all")):
         sys.exit("no drivers in %s: run `make install` or give --bindir" % args.bindir)
     sys.exit(Runner(args).main())
