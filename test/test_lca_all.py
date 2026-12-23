@@ -124,6 +124,8 @@ p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirn
 lines = [l for l in p.stdout.splitlines() if " lca_all " in l and "steps=" in l]
 check(p.returncode == 0 and len(lines) == len(names), "dry run: %d processes" % len(lines))
 check(all("obwd" in l for l in lines), "obwd for all nuclei, in the same process")
+for driver in ("tbmd_td", "tbmd_rel"):
+    check(sum(l.split()[1] == driver and "terms=yes" in l for l in p.stdout.splitlines() if len(l.split()) > 1) == len(names), "dry run: %s for every nucleus" % driver)
 def wigner_nuclei(*extra):
     p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all), "--out", os.path.join(tmp, "plan")] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     return p.returncode, {l.split()[0] for l in p.stdout.splitlines() if " lca_all " in l and "obwd" in l}
@@ -141,11 +143,15 @@ def regenerate(*extra):
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
 for extra, tag, suffix in (([], "hardcore", ""), (["--central", "vmc"], "vmc", "_vmc")):
     p = regenerate(*extra)
-    check(p.returncode == 0 and "ok 1" in p.stdout, "batch run %s: %s" % (tag, p.stdout[-300:]))
-    d = os.path.join(batch, "He4", tag + "_all_a45_b25_q18")
+    check(p.returncode == 0 and "ok 3" in p.stdout, "batch run %s: %s" % (tag, p.stdout[-300:]))
+    d = os.path.join(batch, "He4", tag + "_all_a45_b25")
     check(all(os.path.exists(os.path.join(d, f)) for f in ("radius.dat", "kinenergy.dat", "obmd.all.dat")), "batch output of " + tag)
+    check(len(glob.glob(os.path.join(d, "dens_td.*He4*terms"))) == 3 and len(glob.glob(os.path.join(d, "dens_rel.*He4*"))) == 3, "two-body files of " + tag)
     check(os.path.exists(os.path.join(batch, "timing%s.tsv" % suffix)) and os.path.exists(os.path.join(batch, "logs" + suffix, "He4.obmd.done")), "batch logs of " + tag)
     check("skipped 1" in regenerate(*extra).stdout, "rerun of %s skips finished steps" % tag)
+os.remove(os.path.join(batch, "logs", "He4.tbmd_rel.done"))
+check("ok 1" in regenerate("--steps", "tbmd_td,tbmd_rel").stdout, "--steps: only the missing step")
+check(regenerate("--steps", "tbmd").returncode != 0, "unknown step rejected")
 check(regenerate("--central", "soft").returncode == 2, "unknown central correlation rejected")
 
 if failures:

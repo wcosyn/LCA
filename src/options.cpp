@@ -94,7 +94,7 @@ std::string Settings::tag() const {
     if (corr.central && corr.tensor && corr.spinisospin) s << "all";
     else if (!corr.central && !corr.tensor && !corr.spinisospin) s << "none";
     else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
-    s << "_a" << a << "_b" << b << "_q" << qmax << grid.tag();
+    s << "_a" << a << "_b" << b << grid.tag();
     return s.str();
 }
 

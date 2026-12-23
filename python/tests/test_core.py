@@ -82,7 +82,7 @@ class TestCore(unittest.TestCase):
         with lca.Runner(threads=2) as r:
             grid = dict(kmax=1., kstep=0.0125)
             mom, ref = n.obmd(**grid)["all"], r.obmd(4, 2, "He4", **grid)["all"]
-            self.assertEqual(ref.meta["tag"], "hardcore_all_a45_b25_q18_kmax1_kstep0.0125")
+            self.assertEqual(ref.meta["tag"], "hardcore_all_a45_b25_kmax1_kstep0.0125")
             self.assertEqual((ref.meta["kmax"], ref.meta["kstep"], ref.meta["rmax"]), (1., 0.0125, None))
             self.assertEqual(mom.meta["tag"], ref.meta["tag"])
             self.assertEqual(ref.provenance["momentum grid"], "81 points from 0 to 1 fm^-1, step 0.0125")

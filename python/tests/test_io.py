@@ -85,10 +85,12 @@ class TestReaders(unittest.TestCase):
         self.assertEqual(lca.parse_tag("hardcore_all_a45_b25_q18")["spinisospin"], True)
         self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_q18")["tensor"], False)
         with self.assertRaises(ValueError): lca.parse_tag("hard_all_a45_b25_q18")
-        for tag in ("hardcore_all_a45_b25_q18", "vmc_ct_a41.5_b25_q6", "vmc_s_a45_b0_q1"):
+        self.assertIsNone(lca.parse_tag("hardcore_c_a45_b25")["qmax"])   # the old names (above) have it
+        self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_kmax8")["kmax"], 8.)
+        for tag in ("hardcore_all_a45_b25", "vmc_ct_a41.5_b25", "vmc_s_a45_b0"):
             d = lca.parse_tag(tag)
             names = [c for c in ("central", "tensor", "spinisospin") if d[c]]
-            self.assertEqual(lca.io.make_tag("hard" if d["hard"] else "vmc", d["a"], d["b"], d["qmax"], names), tag)
+            self.assertEqual(lca.io.make_tag("hard" if d["hard"] else "vmc", d["a"], d["b"], names), tag)
         with self.assertRaises(ValueError): lca.parse_filename("/x/He4/vmc_all_a45_b25_q6/obmd.xx.dat")
 
     def test_provenance_header(self):

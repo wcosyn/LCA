@@ -31,11 +31,11 @@ int main() {
     using namespace options;
     // tag and nu
     Settings s;
-    CHECK(s.tag() == "hardcore_all_a45_b25_q18");
+    CHECK(s.tag() == "hardcore_all_a45_b25");
     s.central = Central::VMC; s.corr = Correlations(true, true, false); s.qmax = 6; s.a = 41.5;
-    CHECK(s.tag() == "vmc_ct_a41.5_b25_q6");
+    CHECK(s.tag() == "vmc_ct_a41.5_b25");
     s.corr = Correlations(true, false, false);
-    CHECK(s.tag() == "vmc_c_a41.5_b25_q6");
+    CHECK(s.tag() == "vmc_c_a41.5_b25");
     CHECK(!s.hard());
     Settings d;
     const double hw = 45. * std::pow(4., -1. / 3.) - 25. * std::pow(4., -2. / 3.);

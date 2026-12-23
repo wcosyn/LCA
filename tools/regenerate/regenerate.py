@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """Regenerate the LCA results for many nuclei in the tree layout, timing and logging every calculation.
 
-Per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution) and `obwd` (Wigner
-distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner). Every nucleus is one `lca_all` process: the nucleus (pair data,
-Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). All with the central correlation of
---central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25, qmax = 18 (the driver defaults), `layout=tree`:
-    <out>/<name>/<central>_all_a45_b25_q18/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json}
+Steps per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution) and `obwd` (Wigner
+distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner) in one `lca_all` process: the nucleus (pair data,
+Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). Then the two-body
+momentum distributions, one process each: `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
+divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. All with the central correlation of
+--central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
+    <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*}
 
 Output (never inside the repository, never in ~/Calculations/Momdistr/results; the default --out holds the reference results, so give another directory
 for a new series, best one without cloud synchronisation, whose client makes stray copies of files while they are written):
-    <out>/timing.tsv     per nucleus one line per phase (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
-                         `process` line (status, wall/user/sys seconds, peak RSS, start time)
+    <out>/timing.tsv     per nucleus one line per phase of lca_all (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
+                         `process` line (status, wall/user/sys seconds, peak RSS, start time); one line with all columns per two-body step
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
-    <out>/logs/<name>.log           stdout/stderr of the driver
+    <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log, <name>.tbmd_rel.log of the two-body drivers
     <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the default --out, the reference results)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway).
@@ -22,7 +24,7 @@ Safety: the drivers run in their own process group; SIGINT/SIGTERM of this scrip
 would take the desktop with it). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--bindir DIR] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--force] [--dry-run]
 """
 import argparse
 import os
@@ -33,8 +35,10 @@ import sys
 import threading
 import time
 
+ONE_BODY = ["radius", "kinenergy", "obmd", "obwd"]   # the steps of lca_all
+TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # drivers of their own
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_q18")   # the reference results (2026-12-22, qmax = 18); --force refuses to overwrite them
+REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results; --force refuses to overwrite them
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
@@ -91,16 +95,36 @@ class Runner:
                 pass
 
     def steps_for(self, name):
-        return ["radius", "kinenergy", "obmd"] + (["obwd"] if not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(",")) else [])
+        wigner = not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(","))
+        return [st for st in ONE_BODY + TWO_BODY if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
 
-    def run_job(self, name, A, Z):
-        """One lca_all process for the steps of the nucleus that are not done yet."""
+    def commands(self, name, A, Z, steps):
+        """The processes for these steps: (steps, arguments, working directory)."""
+        one = [st for st in steps if st in ONE_BODY]
+        jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)], self.out)] if one else []
+        rundir = os.path.join(self.out, name, self.a.central + "_all_a45_b25")   # the two-body drivers write into the working directory
+        return jobs + [([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"], rundir) for st in steps if st in TWO_BODY]
+
+    def run_nucleus(self, name, A, Z):
+        """The processes for the steps of the nucleus that are not done yet; returns their status."""
         todo = [st for st in self.steps_for(name) if self.a.force or not os.path.exists(os.path.join(self.logdir, "%s.%s.done" % (name, st)))]
         if not todo:
             self.log("skip %-6s (done)" % name)
-            return "skipped"
-        logfile = os.path.join(self.logdir, "%s.log" % name)
-        argv = [os.path.join(self.bindir, "lca_all"), str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(todo)]
+            return ["skipped"]
+        result = []
+        for steps, argv, cwd in self.commands(name, A, Z, todo):
+            if self.stop:
+                break
+            result.append(self.run_job(name, A, Z, steps, [os.path.join(self.bindir, argv[0])] + argv[1:], cwd))
+            if result[-1] == "lowmem":
+                self.log("available memory below %d MB: the calculation was killed; continuing with the next one" % self.a.min_free_mb)
+        return result
+
+    def run_job(self, name, A, Z, todo, argv, cwd):
+        """One process; todo: its steps."""
+        two_body = todo[0] in TWO_BODY
+        logfile = os.path.join(self.logdir, "%s%s.log" % (name, "." + todo[0] if two_body else ""))
+        os.makedirs(cwd, exist_ok=True)
         self.log("start %-6s %-9s  %s" % (name, ",".join(todo), " ".join(argv[1:])))
         t0 = time.time()
         started = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))
@@ -126,7 +150,7 @@ class Runner:
         with open(logfile, "w") as lf:
             lf.write("# %s\n" % " ".join(argv))
             lf.flush()
-            self.child = subprocess.Popen(argv, cwd=self.out, env=self.env(), stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
+            self.child = subprocess.Popen(argv, cwd=cwd, env=self.env(), stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
             done = threading.Event()
 
             def watchdog():
@@ -158,13 +182,16 @@ class Runner:
             status = "interrupted"
         elif rc != 0:
             status = "failed(%d)" % rc
-        elif any(st not in seen for st in todo):
+        elif not two_body and any(st not in seen for st in todo):
             status = "incomplete"
         maxrss = ru.ru_maxrss / 1024.0  # Linux: kB
+        if two_body and status == "ok":
+            with open(os.path.join(self.logdir, "%s.%s.done" % (name, todo[0])), "w") as f:
+                f.write(started + "\n")
         for phase in ["setup"] + todo:
             if phase in seen:
                 self.timing.write("%s\t%d\t%d\t%s\tok\t%.1f\t\t\t\t%s\n" % (name, A, Z, phase, seen[phase], started))
-        self.timing.write("%s\t%d\t%d\tprocess\t%s\t%.1f\t%.1f\t%.1f\t%.0f\t%s\n" % (name, A, Z, status, wall, ru.ru_utime, ru.ru_stime, maxrss, started))
+        self.timing.write("%s\t%d\t%d\t%s\t%s\t%.1f\t%.1f\t%.1f\t%.0f\t%s\n" % (name, A, Z, todo[0] if two_body else "process", status, wall, ru.ru_utime, ru.ru_stime, maxrss, started))
         self.timing.flush()
         self.log("end   %-6s %-9s %-11s wall %s  (user %.0f s, sys %.0f s, peak RSS %.0f MB)" % (name, ",".join(todo), status, fmt(wall), ru.ru_utime, ru.ru_stime, maxrss))
         return status
@@ -176,15 +203,18 @@ class Runner:
             sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
         if self.a.wigner != "all" and not set(self.a.wigner.split(",")) <= known:
             sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(self.a.wigner.split(",")) - known)))
+        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY):
+            sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY))
         nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
         return nuclei
 
     def main(self):
         steps = self.plan()
         if self.a.dry_run:
-            for n, A, Z in steps:
-                print("%-6s lca_all %d %d %s %s %s layout=tree steps=%s" % (n, A, Z, n, self.a.central, self.out, ",".join(self.steps_for(n))))
-            print("%d processes, output %s" % (len(steps), self.out))
+            jobs = [(n, argv) for n, A, Z in steps for _, argv, _ in self.commands(n, A, Z, self.steps_for(n))]
+            for n, argv in jobs:
+                print("%-6s %s" % (n, " ".join(argv)))
+            print("%d processes, output %s" % (len(jobs), self.out))
             return 0
         for d in (self.out, self.logdir, os.path.join(self.out, "mosh_cache"), os.path.join(self.out, "scratch_results")):
             os.makedirs(d, exist_ok=True)
@@ -197,17 +227,15 @@ class Runner:
         signal.signal(signal.SIGINT, self.on_signal)
         signal.signal(signal.SIGTERM, self.on_signal)
         ver = subprocess.run([os.path.join(self.bindir, "lca_all"), "--version"], capture_output=True, text=True).stdout.strip()
-        self.log("=== regenerate: %d processes, %d threads, %s central correlation, output %s" % (len(steps), self.a.threads, self.a.central, self.out))
+        self.log("=== regenerate: %d nuclei, steps %s, %d threads, %s central correlation, output %s" % (len(steps), self.a.steps, self.a.threads, self.a.central, self.out))
         self.log("code: %s  (drivers in %s)" % (ver, self.bindir))
         t0 = time.time()
         counts = {}
         for n, A, Z in steps:
             if self.stop:
                 break
-            st = self.run_job(n, A, Z)
-            counts[st] = counts.get(st, 0) + 1
-            if st == "lowmem":
-                self.log("available memory below %d MB: the calculation was killed; continuing with the next one" % self.a.min_free_mb)
+            for st in self.run_nucleus(n, A, Z):
+                counts[st] = counts.get(st, 0) + 1
         self.log("=== finished after %s: %s" % (fmt(time.time() - t0), ", ".join("%s %d" % kv for kv in sorted(counts.items())) or "nothing to do"))
         return 0
 
@@ -227,6 +255,7 @@ def main():
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
     ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
+    ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default: all, %(default)s)")
     ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")

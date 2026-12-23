@@ -66,11 +66,11 @@ void settings() {
     for (double bad : {-1., 7., std::nan("")}) CHECK(rejected([&] { grid(4.9, 0.1, 5., bad).r(12); }));
     CHECK(rejected([&] { grid(10., 0.01, 5., 0.01).r(12); })); // 1001 x 501 points
     options::Settings s;
-    CHECK(s.tag() == "hardcore_all_a45_b25_q18");
+    CHECK(s.tag() == "hardcore_all_a45_b25");
     s.grid = grid(15., 0.05, 8., 0.2);
-    CHECK(s.tag() == "hardcore_all_a45_b25_q18_kmax15_kstep0.05_rmax8_rstep0.2");
+    CHECK(s.tag() == "hardcore_all_a45_b25_kmax15_kstep0.05_rmax8_rstep0.2");
     s.grid = grid(4.9, 0.1, 0., 0.2);
-    CHECK(s.tag() == "hardcore_all_a45_b25_q18_rstep0.2");
+    CHECK(s.tag() == "hardcore_all_a45_b25_rstep0.2");
     CHECK(options::grid_precision(options::Grid().k()) == 3 && options::grid_precision(grid(20., 0.05).k()) == 3 && options::grid_precision(grid(12., 0.0125).k()) == 5);
 }
 

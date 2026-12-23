@@ -68,7 +68,7 @@ int main() {
         char* argv[] = {(char*)"x", (char*)"a=40", (char*)"correlations=central"};
         cli::RunOptions r = cli::parse_run_options(argv, 1, 3);
         r.central = Central::VMC;
-        CHECK(r.tag() == "vmc_c_a40_b25_q18" && !r.hard());
+        CHECK(r.tag() == "vmc_c_a40_b25" && !r.hard());
     }
     // layout
     CHECK(parse_layout("tree") == Layout::Tree && parse_layout("legacy") == Layout::Legacy && throws([] { parse_layout("flat"); }));
@@ -82,15 +82,15 @@ int main() {
         Settings s; s.central = Central::VMC; s.layout = Layout::Tree;
         const std::string top = "/tmp/test_options_layout";
         std::vector<std::string> f = layout::tree_files("obmd", top, "He4", s);
-        CHECK(f.size() == 7 && f[0] == top + "/He4/vmc_all_a45_b25_q18/obmd.pp.dat" && f[2].substr(f[2].rfind('/')) == "/obmd.np_p.dat" && f[6].substr(f[6].rfind('/')) == "/obmd.all.dat");
+        CHECK(f.size() == 7 && f[0] == top + "/He4/vmc_all_a45_b25/obmd.pp.dat" && f[2].substr(f[2].rfind('/')) == "/obmd.np_p.dat" && f[6].substr(f[6].rfind('/')) == "/obmd.all.dat");
         lca::StateSelection selected;
         selected.nA = 1;
         selected.lA = 0;
         selected.S = 1;
-        CHECK(layout::tree_files("obwd", top, "He4", s, selected)[3] == top + "/He4/vmc_all_a45_b25_q18/obwd.np_n_nA1_lA0_S1.dat");
-        CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/He4/vmc_all_a45_b25_q18/obmd");
+        CHECK(layout::tree_files("obwd", top, "He4", s, selected)[3] == top + "/He4/vmc_all_a45_b25/obwd.np_n_nA1_lA0_S1.dat");
+        CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/He4/vmc_all_a45_b25/obmd");
         s.layout = Layout::Legacy;
-        CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/obmd.He4.vmc_all_a45_b25_q18");
+        CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/obmd.He4.vmc_all_a45_b25");
         CHECK(layout::channels().size() == 7 && layout::channels()[4] == "all_p");
     }
     return test_report();
