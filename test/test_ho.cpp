@@ -171,7 +171,6 @@ int main() {
     // momentum-space wave functions of WavefunctionP (tabulated with step 0.05 and interpolated, hence 5e-3):
     // int p^2 wf_p^2 dp = 1
     WavefunctionP::mapwfp.setA(12, 45., 25.);
-    WavefunctionP::mapwfp.setpstep(0.05);
     for (int n = 0; n <= 1; n++)
         for (int l = 0; l <= 2; l++) {
             Params p = {n, l, n, 0., 0.};
@@ -256,8 +255,7 @@ int main() {
     }
     // thesis Eq. C.6 (TODO #44): the analytic momentum-space form of the central-correlated radial wave function,
     //   sqrt(2/pi) int r^2 j_k(pr) R_nl(r) f_c(r) dr  with f_c = -sum_lambda a_lambda r^lambda exp(-a r^2),
-    // is a sum of 1F1((3+2i+k+l+lambda)/2; k+3/2; -p^2/(4 e)) terms (e = nu/2 + a; implemented in wf_central_*_p3, not
-    // used by the drivers). Compare with a direct numerical integral: this fixes the argument k + 3/2 of the 1F1 and the
+    // is a sum of 1F1((3+2i+k+l+lambda)/2; k+3/2; -p^2/(4 e)) terms (e = nu/2 + a; implemented in MapWavefunctionP::calculate). Compare with a direct numerical integral: this fixes the argument k + 3/2 of the 1F1 and the
     // overall factor sqrt(2/pi) (= 1 / sqrt(pi/2)); the printed thesis form agrees with it (manual/checks/c6_checks.py).
     WavefunctionP::mapwfcentralp_Hard.setA(12, 45., 25.);
     WavefunctionP::mapwfcentralp_VMC.setA(12, 45., 25.);
@@ -276,7 +274,7 @@ int main() {
                         gsl_integration_qag(&F, 0, 40. / std::sqrt(nu), 1e-13, 1e-12, 4000, 6, w, &num, &err);
                         gsl_integration_workspace_free(w);
                         num *= std::sqrt(2. / M_PI);
-                        const double ana = hard ? WavefunctionP::wf_central_Hard_p3(n, l, k, pp) : WavefunctionP::wf_central_VMC_p3(n, l, k, pp);
+                        const double ana = hard ? WavefunctionP::wf_central_Hard_p(n, l, k, pp) : WavefunctionP::wf_central_VMC_p(n, l, k, pp);
                         CHECK_NEAR(ana, num, 1e-8 + 1e-7 * std::fabs(num));
                     }
     }

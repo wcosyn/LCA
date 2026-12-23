@@ -15,8 +15,7 @@
 // No triplets, Jacobi coordinates, Moshinsky brackets, 3j symbols or multipole expansion; only the fitted correlation functions are taken from the
 // library. The same amplitudes give the two-body part, which is included in the columns per correlation function.
 //
-// Tolerance: density_rel interpolates chi linearly in steps of 0.1 fm^-1 (up to 5e-3 of the maximum of a column) and writes 4 digits. The 16O case takes
-// minutes and is not part of ctest; 12C is sensitive to the same terms and, unlike 16O, to the linear tensor and tensor x spin-isospin terms.
+// Tolerance: density_rel writes 4 digits (5e-4). The 16O case takes about a minute and is not part of ctest; 12C is sensitive to the same terms and, unlike 16O, to the linear tensor and tensor x spin-isospin terms.
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_rel.h"
@@ -381,7 +380,7 @@ int main(int argc, char** argv) {
         for (const auto& r : rows) maximum = std::max(maximum, std::fabs(r[c][1]));
         for (size_t i = 0; i < rows.size(); i++) {
             if (argc > 2) std::cout << names[c] << " " << ks[i] << " " << rows[i][c][0] << " " << rows[i][c][1] << " " << (rows[i][c][0] - rows[i][c][1]) / maximum << std::endl;
-            CHECK_NEAR(rows[i][c][0], rows[i][c][1], 3e-3 * std::fabs(rows[i][c][1]) + 3e-3 * maximum + 1e-12);
+            CHECK_NEAR(rows[i][c][0], rows[i][c][1], 6e-4 * std::fabs(rows[i][c][1]) + 1e-5 * maximum + 1e-12);
         }
     }
     std::filesystem::remove_all(dir);

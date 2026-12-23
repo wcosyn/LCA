@@ -231,6 +231,7 @@ private:
      */
     std::map< std::string, Paircoef> paircoefs; 
     std::map< std::string, std::unique_ptr<Tripletcoef> > tripletcoefs; ///< container for all Tripletscoefs (owned)
+    std::vector< Tripletcoef* > tripletcoef_list; ///< the same in the order of the keys, for getTripletcoef()
 
     std::string inputdir;         ///< Path to input directory
     std::string resultdir;        ///< Path to result/output directory

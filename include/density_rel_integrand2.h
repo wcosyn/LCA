@@ -1,113 +1,74 @@
+/**
+ * @file density_rel_integrand2.h
+ * @brief Radial integrals over the momentum of the third nucleon for the three-body part of density_rel.
+ */
 #ifndef DENS_REL_INT2_H
 #define DENS_REL_INT2_H
 
 #include "density_ob_integrand_cf.h"
-
-#include <map>
+#include "sharded_key_map.h"
 #include <vector>
-#include <string>
-
 
 /**
- * \brief collection of integrals used for the calculations in density_rel
+ * @brief The integrals of the three-body part of density_rel for one combination of correlation functions, with their strengths.
  *
- * Class that calculates integrals over cm momentum \f$P_{12}\f$ for
- * density_rel using the density_ob_integrand_cf objects which contains 1D
- * integrals over the correlation functions.
- * The density_ob_integrand_cf are functions of one-nucleon momentum k and cm
- * momentum \f$P_{12}\f$.
- * k is the density_ob momentum: n1(k).
- * A different object of density_rel_integrand2 is needed for every correlation function combination e.g. central-central, central-tensor, nothing-central, ...
- * Similar to density_rel as density_iso_ob_integrand3 to density_iso_ob3.
- * Even the integral to calculate is very similar (but not exact the same).
- * That is why the density_ob_integrand_cf objects are reused, and there doesnt exist a density_rel_integrand_cf class.
- * TODO: packed integer keys instead of strings, like density_iso_ob_integrand3 (faster: get() has to read the quantum numbers back from the string)
+ * One integral is \f$ \int dP\, P^2\, \chi^A_{k,l_a}(\sqrt3 P)\, \chi^B_{k,l}(\sqrt3 P)\, \phi_{N_AL_A}(P)\,\phi_{N_BL_B}(P) \f$ with \f$\phi_{NL}\f$ the
+ * oscillator functions of nucleon 3 relative to the pair (n123, l123) and \f$\chi\f$ from density_ob_integrand_cf, taken at the momentum 2k (the
+ * factors 2 and sqrt(3) come from the Jacobi coordinates, thesis Eq. (D.34) against (D.66)). The oscillator functions are expanded in powers of
+ * P, so the number of integrals does not depend on N and L. chi is calculated at the nodes of integration::com_fixed, nothing is interpolated.
+ *
+ * Use: add() from any number of threads, then prepare(), then get() from any number of threads.
  */
 class density_rel_integrand2
 {
 public:
     /**
-     * \brief Constructor.
-     *
-     * @param A mass number needed for HO wf parametrization
+     * @brief Constructor.
+     * @param nu [fm^-2] HO parameter
      */
-    density_rel_integrand2( int A );
-    /**
-     * \brief Destructor
-     */
-    ~density_rel_integrand2();
+    explicit density_rel_integrand2( double nu );
 
     /**
-     * \brief Add an new integral or extra strength to existing integral
+     * @brief Add a strength to an integral. Thread safe; not together with prepare() or get().
      *
-     * @param nA parameter of the integral
-     * @param lA parameter of the integral
-     * @param NA parameter of the integral
-     * @param LA parameter of the integral
-     * @param nB parameter of the integral
-     * @param lB parameter of the integral
-     * @param NB parameter of the integral
-     * @param LB parameter of the integral
-     * @param l parameter of the integral
-     * @param la parameter of the integral
-     * @param k parameter of the integral
-     * @param val strength (or prefactor) of the integral
+     * @param nA, lA oscillator quantum numbers of the pair in state A
+     * @param NA, LA oscillator quantum numbers of nucleon 3 relative to the pair in A
+     * @param nB, lB, NB, LB the same for state B
+     * @param l order of the Bessel function with P for state B
+     * @param la order of the Bessel function with P for state A
+     * @param k order of the Bessel function with the measured momentum
+     * @param val [] strength
      */
     void add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, double val );
 
+    /// Sort the strengths by integral; to be called once after the last add() and before get(), serially
+    void prepare();
+
     /**
-     * \brief Calculate all the integrals.
-     *
-     * The density_ob_integrand_cf depends on momentum k and a correlation function.
-     * Another instance of density_ob_integrand_cf is needed for every k.
-     * Advantage is that every density_ob_integrand_cf can be reused for different
-     * correlation function combinations.
-     * Remember: the density_ob_integrand_cf are functions of one-nucleon
-     * momentum k and cm momentum P.
-     * \param doic1 object of density_ob_integrand_cf for left pair
-     * \param doic2 object of density_ob_integrand_cf for right pair
-     * \return sum of all the integrals
+     * @brief Sum of all integrals times their strengths. Thread safe if every thread has its own doicA, doicB.
+     * @param doicA chi for state A: (measured momentum, correlation function acting on A)
+     * @param doicB the same for state B
+     * @return [fm^3] the sum
+     * @throws lca::Error if prepare() was not called after the last add()
      */
-    double get( density_ob_integrand_cf* doic1, density_ob_integrand_cf* doic2 );
+    double get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const;
+
+    /**
+     * @brief Same as get() with an adaptive integration and chi calculated at every point it asks for; slow, reference for the test.
+     * @param doicA chi for state A
+     * @param doicB chi for state B
+     * @return [fm^3] the sum
+     */
+    double get_adaptive( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const;
 
 private:
-    /// Nucleon mass number
-    int A;
-    /// Nucleon HO parameter
-    double nu;
+    typedef lca::FlatKeyMap<double> StrengthMap;
+    typedef StrengthMap::Key Key; ///< nA lA la nB lB l k (power of P), 6 bits each
 
-    /// Container of the integrals
-    std::map< std::string, std::vector <double> > mapintegrals;
-
-    /**
-     * \brief Calculate one integral over cm momentum P.
-     */
-    double calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf* doic1, density_ob_integrand_cf* doic2 );
-
-    /**
-     * \brief The integrand of the integral over cm momentum P.
-     */
-    static double integrand( double p, void* params );
-
-    /**
-     * @struct params_int2
-     * \brief Parameters for the integral in calculate().
-     */
-    struct params_int2 {
-        int nA;
-        int lA;
-        int la;
-        int nB;
-        int lB;
-        int l;
-        int k;
-        uint index;
-        double nu;
-        density_ob_integrand_cf* doic1;
-        density_ob_integrand_cf* doic2;
-    };
-
-
+    double nu;                               ///< [fm^-2] HO parameter
+    lca::ShardedKeyMap<double> shards;       ///< filled by add()
+    std::vector<StrengthMap::Entry> entries; ///< after prepare(): sorted by key, the powers of one integral next to each other
+    bool prepared;                           ///< entries are up to date
 };
 
 #endif // DENS_REL_INT2_H

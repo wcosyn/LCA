@@ -89,7 +89,6 @@ std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::s
 void setup_wavefunctions(int A) {
     for (MapWavefunctionP* map : {&WavefunctionP::mapwfp, &WavefunctionP::mapwfcentralp_Hard, &WavefunctionP::mapwfcentralp_VMC, &WavefunctionP::mapwftensorp, &WavefunctionP::mapwfspinisospinp}) {
         map->setA(A, 45., 25.);
-        map->setpstep(0.05);
     }
 }
 

@@ -1,197 +1,139 @@
 #include "density_rel_integrand2.h"
+#include "dot.h"
+#include "integration_params.h"
+#include "lca_error.h"
+#include "norm_laguerre.h"
+#include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <mutex>
 
-#include "wavefunctionp.h"
-#include <gsl/gsl_sf_gamma.h>
-#include <map>
-using std::map;
-#include <string>
-using std::string;
-using std::stoi;
-#include <sstream>
-using std::stringstream;
-#include <vector>
-using std::vector;
-#include <iostream>
-using std::cerr;
-using std::endl;
-
-density_rel_integrand2::density_rel_integrand2( int A )
-    : A(A)
-{
-    double hbaromega =45.*pow(A, -1./3.) - 25 * pow( A, -2./3.); //MeV
-    nu = 938.*hbaromega/197.327/197.327; // Mev*Mev/MeV/MeV/fm/fm
-}
-
-density_rel_integrand2::~density_rel_integrand2()
+density_rel_integrand2::density_rel_integrand2( double nu )
+    : nu( nu ), prepared( true )
 {
 }
-
-
 
 void density_rel_integrand2::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, double val )
 {
+    assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 && LA+LB+2*NA+2*NB < 64 );
+    const Key key = ((((((Key( nA )*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k);
+    std::vector<double> scratchA, scratchB;
+    const std::vector<double>& cA = lca::norm_laguerre( NA, LA, scratchA );
+    const std::vector<double>& cB = lca::norm_laguerre( NB, LB, scratchB );
+    const double phase = (NA+NB)%2 ? -1. : 1.; // oscillator functions in momentum space: (-1)^N
 
-    string key;
-    stringstream strstream;
-    // The different integrals are saved in map with a string key
-    // Create the key
-    // The key is independent of NA LA NB and LB.
-    // In order to keep the number of integrals less, the cm wf |NALA> and |NBLB>
-    // are expanded in powers of P.
-    strstream << nA << "." << lA  << "." << la << ".";
-    strstream << nB << "." << lB << "." << l << ".";
-    strstream << k;
-    strstream >> key;
-
-    map < string, vector <double> >::iterator it1;
-    it1= mapintegrals.find( key );
-    if( it1 == mapintegrals.end() ) {
-        mapintegrals[key]= vector< double > ( 1, 0 );
-        it1= mapintegrals.find( key );
-    }
-
-    vector< double >* key_vector = &it1->second;
-    int indexmax= key_vector->size()-1;
-
-    while( indexmax < LA+LB+2*NA+2*NB ) {
-        key_vector->push_back( 0 );
-        indexmax++;
-    }
-
-    double NormA= lca::ho_norm(  NA, LA);
-    double NormB= lca::ho_norm(  NB, LB);
-    double pownu= sqrt(pow( nu, LA+LB+3));
-    for( int i= 0; i<= NA; i++ ) {
-        double anli= lca::laguerre_coeff(  NA, LA, i);
-        for( int j= 0; j<= NB; j++ ) {
-            double anlj= lca::laguerre_coeff(  NB, LB, j);
-            double f= pow(2., i+j)*  anli* anlj;
-            for( int hfi= 0; hfi <= i; hfi++ ) {
-                double binomiali= gsl_sf_choose( i, hfi );
-                double pochhfi;
-                if( hfi == i ) {
-                    pochhfi = 1;
-                } else {
-                    pochhfi= gsl_sf_poch( LA+1.5+hfi, i-hfi );
-                }
-
-                for( int hfj= 0; hfj <= j; hfj++ ) {
-                    double binomialj= gsl_sf_choose( j, hfj );
-                    double pochhfj;
-                    if( hfj == j ) {
-                        pochhfj = 1;
-                    } else {
-                        pochhfj= gsl_sf_poch( LB+1.5+hfj, j-hfj );
-                    }
-
-                    double pow2nu= pow( -2*nu, hfi+hfj);
-                    key_vector->at(LA+LB+2*hfi+2*hfj) += binomialj* binomiali* pochhfj* pochhfi*f* val* NormA* NormB/ pow2nu/ pownu;
-                }
-            }
+    lca::ShardedKeyMap<double>::Shard& shard = shards.shard_of( key );
+    std::lock_guard<std::mutex> lock( shard.mutex );
+    #pragma omp atomic write
+    prepared= false;
+    for( int m= 0; m <= NA+NB; m++ ) { // power LA+LB+2m of P/sqrt(nu)
+        double c = 0.;
+        for( int i= std::max( 0, m-NB ); i <= std::min( m, NA ); i++ ) {
+            c+= cA[i]*cB[m-i];
+        }
+        const Key power_key = key*64+(LA+LB+2*m);
+        double* entry = shard.map.find( power_key );
+        if( entry ) {
+            *entry+= val*phase*c;
+        } else {
+            shard.map.insert( power_key, val*phase*c );
         }
     }
-
 }
 
-
-double density_rel_integrand2::get( density_ob_integrand_cf* doic1, density_ob_integrand_cf* doic2)
+void density_rel_integrand2::prepare()
 {
+    for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
+        StrengthMap& part = shards.shard( sh ).map;
+        entries.insert( entries.end(), part.begin(), part.end() );
+        StrengthMap().swap( part );
+    }
+    // equal keys can only come from an earlier prepare(); they stay two entries
+    std::sort( entries.begin(), entries.end(), []( const StrengthMap::Entry& a, const StrengthMap::Entry& b ) { return a.key < b.key; } );
+    prepared= true;
+}
 
-    double sum= 0;
-    map < string, vector <double> >::iterator it;
-    for( it = mapintegrals.begin(); it!= mapintegrals.end(); it++ ) {
-        string key= it->first;
+namespace {
+/// Quantum numbers of one integral
+struct Fields {
+    int nA, lA, la, nB, lB, l, k;
+    explicit Fields( unsigned long long key ) {
+        for( int* f : {&k, &l, &lB, &nB, &la, &lA, &nA} ) {
+            *f= key%64;
+            key/= 64;
+        }
+    }
+};
 
-        size_t prevsep= 0;
-        size_t newsep= key.find_first_of('.',  prevsep);
-        int n1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
-        prevsep= newsep+1;
-        newsep= key.find_first_of('.',  prevsep);
-        int l1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
-        prevsep= newsep+1;
-        newsep= key.find_first_of('.',  prevsep);
-        int k1= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
+/// Parameters of the adaptive reference integral
+struct Adaptive {
+    Fields q;
+    unsigned power;
+    double nu;
+    density_ob_integrand_cf *doicA, *doicB;
+};
 
-        prevsep= newsep+1;
-        newsep= key.find_first_of('.',  prevsep);
-        int n2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
-        prevsep= newsep+1;
-        newsep= key.find_first_of('.',  prevsep);
-        int l2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
-        prevsep= newsep+1;
-        newsep= key.find_first_of('.',  prevsep);
-        int k2= stoi( key.substr( prevsep, newsep-prevsep ) ) ;
+double adaptive_integrand( double x, void* params )
+{
+    const Adaptive& a = *static_cast<Adaptive*>( params );
+    const double P = std::sqrt( 3.*a.nu )*x;
+    return gsl_pow_uint( x, a.power+2 )*std::exp( -x*x )*a.doicA->evaluate( a.q.k, a.q.la, a.q.nA, a.q.lA, P )*a.doicB->evaluate( a.q.k, a.q.l, a.q.nB, a.q.lB, P );
+}
+}
 
-        prevsep= newsep+1;
-        newsep= key.size()-1;
-        int k= stoi( key.substr( prevsep ) ) ;
-
-
-        vector< double >* key_vector = &it->second;
-        for( size_t i= 0;  i< key_vector->size(); i++ ) {
-            double val= key_vector->at(i);
-            if( val == 0 ) {
-                continue;
+double density_rel_integrand2::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
+{
+    if( !prepared ) {
+        throw lca::Error( "density_rel_integrand2::get: prepare() must be called after the last add()" );
+    }
+    // the nodes y are those of chi, y = sqrt(3) x with x = P/sqrt(nu)
+    const std::vector<double>& y = doicA.com_nodes();
+    const std::vector<double>& w = doicA.com_weights();
+    std::vector< std::vector<double> > factor; // per power: weight x^(power+2) exp(-x^2)
+    std::vector<double> product( y.size() );
+    double sum = 0.;
+    for( size_t e= 0; e < entries.size(); ) {
+        const Key key = entries[e].key/64;
+        const Fields q( key );
+        const std::vector<double>& a = doicA.get_com_values( q.k, q.la, q.nA, q.lA );
+        const std::vector<double>& b = doicB.get_com_values( q.k, q.l, q.nB, q.lB );
+        assert( a.size() == y.size() && b.size() == y.size() );
+        for( size_t m= 0; m < y.size(); m++ ) {
+            product[m]= a[m]*b[m];
+        }
+        for( ; e < entries.size() && entries[e].key/64 == key; e++ ) {
+            const size_t power = entries[e].key%64;
+            if( factor.size() <= power ) {
+                factor.resize( power+1 );
             }
-            double result= calculate( n1, l1, k1, n2, l2, k2, k, i, doic1, doic2);
-            {
-                sum+= result* val;
+            if( factor[power].empty() ) {
+                for( size_t m= 0; m < y.size(); m++ ) {
+                    const double x = y[m]/std::sqrt( 3. );
+                    factor[power].push_back( w[m]/std::sqrt( 3. )*gsl_pow_uint( x, power+2 )*std::exp( -x*x ) );
+                }
             }
+            sum+= entries[e].value*lca::dot( factor[power].data(), product.data(), product.size() );
         }
     }
     return sum;
 }
 
-double density_rel_integrand2::calculate( int nA, int lA, int la, int nB, int lB, int l, int k, uint index , density_ob_integrand_cf* doic1, density_ob_integrand_cf* doic2 )
+double density_rel_integrand2::get_adaptive( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
 {
-
-    gsl_integration_workspace* w = gsl_integration_workspace_alloc( 10000 );
-    gsl_function F ;
-    struct params_int2 params= { nA, lA, la, nB, lB, l, k, index, nu, doic1, doic2 };
-    F.function = &integrand;
-    F.params = &params;
-    double abserr, result;
-//  int succes = gsl_integration_qagiu( &F, 0, 1e-7, 1e-3, 20000,  w, &result, &abserr );
-    int succes = gsl_integration_qag( &F, 0, 10, 1e-8, 1e-3, 10000, 1, w, &result, &abserr );
-//  size_t neval;
-//  int succes = gsl_integration_qng( &F, 0, 10, 1e-5, 1e-2, &result, &abserr, &neval );
-
-    if( succes ) {
-        cerr << "integration failed: " << succes << __FILE__ << __LINE__ << endl;
-        cerr << "nA lA la, nB lB l k    index " << endl;
-        cerr << nA << lA << la << nB << lB << l << k << " " << index << "\t" << result << "\t" << abserr << endl;
+    if( !prepared ) {
+        throw lca::Error( "density_rel_integrand2::get_adaptive: prepare() must be called after the last add()" );
     }
-    gsl_integration_workspace_free(w);
-    return result;
-}
-
-double density_rel_integrand2::integrand( double P, void* params )
-{
-    struct params_int2* p= (struct params_int2*) params;
-    int nA= (p->nA);
-    int lA= (p->lA);
-    int la= (p->la);
-    int nB= (p->nB);
-    int lB= (p->lB);
-    int l= (p->l);
-    int k= (p->k);
-    uint index= (p->index);
-    double nu = p->nu;
-
-    density_ob_integrand_cf* doic1 = (p->doic1);
-    density_ob_integrand_cf* doic2 = (p->doic2);
-
-    double exp= speedy::speedies.get_neg_exp( P*P/nu );
-
-    if( exp== 0) {
-        return 0;
+    gsl_integration_workspace* workspace = gsl_integration_workspace_alloc( 1000 );
+    double sum = 0.;
+    for( const StrengthMap::Entry& entry : entries ) {
+        Adaptive params = { Fields( entry.key/64 ), unsigned( entry.key%64 ), nu, &doicA, &doicB };
+        gsl_function f = { &adaptive_integrand, &params };
+        double value, error;
+        gsl_integration_qag( &f, 0., 10., 1e-12, 1e-9, 1000, GSL_INTEG_GAUSS31, workspace, &value, &error );
+        sum+= entry.value*value;
     }
-
-    // sqrt(3) due to difference in eq (D.34) vs (D.66)
-    double res1= doic1->get_value( k, la, nA, lA, sqrt(3)*P);
-    double res2= doic2->get_value( k, l, nB, lB, sqrt(3)*P);
-
-    return gsl_pow_uint(P, index+2) *res1*res2* exp;
+    gsl_integration_workspace_free( workspace );
+    return sum;
 }
-
-

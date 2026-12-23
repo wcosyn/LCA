@@ -91,10 +91,9 @@ double operator_virtual<Params>::sum_me_3b_corr_coefs( const Params& params )
             + get_me_3b_corr_both( tc1, tc1, params, val );
 
 
-        int max_links= tc1->get_number_of_links();
-        Tripletcoef* tc2;
-        for( int j= 0; j< max_links; j++ ) {
-            tc1->get_links( j, &tc2, &val );
+        for( const auto& link : tc1->get_links() ) {
+            Tripletcoef* tc2= link.first;
+            val= link.second;
 
             // Sometimes (if selected nAlA = nBlB) is left(tc1, tc2 ) == right(tc2, tc1 )
             // But not in general
