@@ -252,6 +252,9 @@ with variational Monte Carlo. It calculates everything with `lca.Nucleus` (about
 `notebooks/wigner.ipynb`: Wigner distributions of 12C, 40Ca and 48Ca: where the high-momentum nucleons are, kinetic energy as a function of r, radius as a function of k, neutron skin. The figures and Table 2 of
 arXiv:2106.01249 with the present code (less than a minute, no input files).
 
+`notebooks/two_body.ipynb`: two-body momentum distributions n2(k), n2(k, P) and the angle: the parts and correlation functions, np against pp pairs, ppp against ppn triplets, selections, the relation with the one-body
+distribution at large momentum, and a comparison with variational Monte Carlo (about a minute).
+
 ### Running the drivers
 
 Use it from the repository after `make install`:

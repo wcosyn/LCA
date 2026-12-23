@@ -30,7 +30,7 @@ context.
 
 Reaction-theory papers of the Ghent group (knockout factorization, FSI, transparencies, density-dependence of knockout) are left out on purpose: they do not use this code. Colle's PhD thesis (C. Colle, *Hunting for nuclear short-range correlations: the connection to electroinduced two-nucleon knockout reactions*, Ghent 2016-2017, supervisor J. Ryckebusch, 123 pp.) is at `~/writings/Referee/Old_students/phd_colle/phd_Colle.pdf` (owner's referee notes next to it: `colle_notes.txt`). It is mostly reaction theory (factorization of exclusive 2N knockout, FSI, mass/isospin dependence of SRC; Ch. 3, App. A, B), which does not use this code. The part relevant here is Ch. 2: momentum distributions, SRC, and the "LCA recipe" (Sec. 2.5: parameterization of the correlation operators, single-particle HO basis). It is a short summary, not a derivation: the derivations stay in Maarten's thesis and the manual.
 
-Other calculations to compare with (not LCA; tables on the website of the Argonne theory group; the single-nucleon ones that `notebooks/one_body.ipynb` uses are in `notebooks/vmc_tables/`, two-nucleon ones planned, see `ROADMAP.md`):
+Other calculations to compare with (not LCA; tables on the website of the Argonne theory group; those that the notebooks use are in `notebooks/vmc_tables/`):
 
 | Paper | Content |
 |---|---|
