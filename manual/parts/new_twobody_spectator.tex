@@ -1,0 +1,120 @@
+\section{Three-body part: correlated pair and spectator}
+\label{sec:twobody_spectator}
+Derivation for the missing part of \texttt{tbmd\_td}; not in the code yet. The measured pair shares one nucleon with the correlated pair. As in Sec.~\ref{sec:twobody_pshell}, 12 is the correlated pair, 3 the spectator and 23 the measured pair. The result holds for all nuclei of the code (open shells included), for every angle, and gives pp, nn and np pairs separately. It needs no three-nucleon states. In short:
+\begin{itemize}
+\item the direct term is a product: correlated one-body momentum distribution of nucleon 2 times mean-field momentum distribution of nucleon 3;
+\item the exchange term is a finite sum over $\lambda$ of $P_\lambda(\cos\theta_{23})$ times a function of $p_2$ times two orbitals at $p_3$;
+\item the functions of $p_2$ are one-dimensional integrals.
+\end{itemize}
+
+\subsection{Reduction to pairs}
+Write $\hat L=1+\hat l_{12}$ for the correlation operator and
+\begin{align}\label{eq:tbs_X}
+\hat X_{t_2}(\vec p_2)=\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_2-\vec p_2)\,\mathcal P_{t_2}(2)\,\hat L\;-\;\delta^{(3)}(\hat{\vec p}_2-\vec p_2)\,\mathcal P_{t_2}(2)\, ,
+\end{align}
+which acts on 12 only. $\mathcal P_{t_2}(2)$ projects nucleon 2 on proton or neutron. The three-body operator is $\sum_{i<j}\sum_c$ of the two terms in which $i$ or $j$ is measured together with $c$; they contribute equally. For a Slater determinant of orbitals $a$, $b$, $c$ this gives, for nucleon 2 at $(\vec p_2,t_2)$ and 3 at $(\vec p_3,t_3)$,
+\begin{align}
+n^{\mathrm{3b}}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\;\delta^{(3)}(\hat{\vec p}_3-\vec p_3)\,\mathcal P_{t_3}(3)|\pi(abc)}\, .
+\end{align}
+Two of the six permutations leave $c$ at nucleon 3 (direct), four put $a$ or $b$ there (exchange). With $\ket{ab}_{\mathrm a}=\frac1{\sqrt2}(\ket{ab}-\ket{ba})$ they combine to
+\begin{align}\label{eq:tbs_direx}
+n^{\mathrm{3b}}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\Big[&{}_{\mathrm a}\!\braket{ab|\hat X_{t_2}(\vec p_2)|ab}_{\mathrm a}\,\delta_{t_ct_3}\,\phi_c^\dagger\phi_c(\vec p_3)
+-2\;{}_{\mathrm a}\!\braket{ab|\hat X_{t_2}(\vec p_2)|cb}_{\mathrm a}\,\delta_{t_at_3}\delta_{t_ct_3}\,\phi_c^\dagger\phi_a(\vec p_3)\Big]\, .
+\end{align}
+$\phi^\dagger\phi$ is summed over spin; the sums over $a$, $b$, $c$ are not restricted ($a=c$ and $b=c$ cancel between the two terms). Only pair matrix elements are left. They are not diagonal: $a$ in the bra, $c$ in the ket.
+
+\emph{Open shells.} The code averages over the ways to put $N_s$ nucleons in the $2j+1$ states of a shell. Then every term gets the weight
+\begin{align}
+w(\alpha\beta\gamma)=\prod_{s}\frac{N_s(N_s-1)\cdots}{(2j_s+1)(2j_s)\cdots}\qquad\text{(as many factors as shell $s$ occurs in $\alpha\beta\gamma$)}\, ,
+\end{align}
+with protons and neutrons in different shells $s$. It depends on the shells only, so the sums over $m$ below remain complete, and $a=c$, $b=c$ still cancel. These are the weights of the \texttt{Triplet} class.
+
+\subsection{Direct term}
+Summed over $m$, $\sum_c\phi_c^\dagger\phi_c$ is spherical. If no shell is partly filled ($w=1$)
+\begin{align}\label{eq:tbs_direct}
+n^{\mathrm{dir}}_{t_2t_3}(\vec p_2,\vec p_3)=\frac{\Delta n_{t_2}(p_2)}{4\pi}\;\frac{n^{\mathrm{mf}}_{t_3}(p_3)}{4\pi}\, ,
+\end{align}
+with $n^{\mathrm{mf}}_{t}$ the mean-field one-body distribution (normalised to $Z$ or $N$) and $\Delta n_{t}$ the correlated part of the one-body distribution, i.e.\ the \texttt{corr} columns of \texttt{obmd}, each channel multiplied by its norm again (protons: pp and np$_p$, neutrons: nn and np$_n$). In general it is the sum over shells with $w(\alpha\beta\gamma)$.
+
+\subsection{Exchange term}
+Both factors are expanded in multipoles, $\delta^{(3)}(\hat{\vec p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}C^*_{\lambda\mu}(\Omega_{p_2})\,\hat\delta(p_2)\,C_{\lambda\mu}(\hat\Omega_2)$ with $\hat\delta(p_2)=\delta(\hat p_2-p_2)/p_2^2$, and the same for nucleon 3. Because all $m$ are summed, both have the same $\lambda$ and only the angle between $\vec p_2$ and $\vec p_3$ remains:
+\begin{align}\label{eq:tbs_exchange}
+n^{\mathrm{ex}}_{t_2t_3}(\vec p_2,\vec p_3)=&-\frac{2}{(4\pi)^2}\sum_{\lambda}(2\lambda+1)P_\lambda(\cos\theta_{23})\sum_{\alpha\gamma}\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\nonumber\\
+&\times\braket{\alpha||C_\lambda||\gamma}\,R_\alpha(p_3)R_\gamma(p_3)\sum_\beta w(\alpha\beta\gamma)\,G^{\lambda}_{\alpha\gamma,\beta}(p_2)\, .
+\end{align}
+$R_\alpha(p)$ is the radial function in momentum space, $\braket{\alpha||C_\lambda||\gamma}$ the element between $(l\frac12)j$ states. $G$ is the trace over nucleon $b$ of the pair matrix element. With $\ket{\alpha\beta;\mathcal JM}_{\mathrm a}$ the coupled $\ket{ab}_{\mathrm a}$ (same normalisation, so for $\alpha=\beta$ and like nucleons the norm is $\sqrt2$ or 0)
+\begin{align}\label{eq:tbs_G}
+G^{\lambda}_{\alpha\gamma,\beta}(p)=\sum_{\mathcal J\mathcal J'}(-)^{j_\alpha+j_\beta+\mathcal J'+\lambda}\sqrt{(2\mathcal J+1)(2\mathcal J'+1)}\begin{Bmatrix}j_\alpha&\mathcal J&j_\beta\\\mathcal J'&j_\gamma&\lambda\end{Bmatrix}{}_{\mathrm a}\!\braket{\alpha\beta;\mathcal J||\hat X^\lambda_{t_2}(p)||\gamma\beta;\mathcal J'}_{\mathrm a}\, .
+\end{align}
+$\hat X^\lambda$ is Eq.~\eqref{eq:tbs_X} with $\delta^{(3)}$ replaced by $\hat\delta(p)\,C_\lambda$. The direct term is the case $\lambda=0$, $\alpha=\gamma$: $\sum_{m_am_b}{}_{\mathrm a}\!\braket{ab|\hat X^0|ab}_{\mathrm a}=\sqrt{2j_\alpha+1}\,G^0_{\alpha\alpha,\beta}$.
+
+\emph{Selection rules.} $\lambda\leq j_\alpha+j_\gamma$ and $l_\alpha+l_\gamma+\lambda$ even. So $\lambda=0$ for $^4$He, $\lambda\leq2$ (from $p_{3/2}p_{3/2}$ and $p_{1/2}p_{3/2}$; $\lambda=1$ from $sp$) in the $p$ shell. The sum is finite, nothing is truncated.
+
+\subsection{Pair matrix elements}
+$\ket{\alpha\beta;\mathcal J}_{\mathrm a}$ is expanded in $\ket{A}=\ket{[n(lS)j,NL]\mathcal J;TM_T}$ with the brackets that the code has now (Moshinsky, recoupling, $l+S+T$ odd). Between $A$ and $B$ the operator conserves $S$ and changes the rest.
+
+\emph{Charge.} $\braket{T M_T|\mathcal P_{t_2}(2)|T'M_T}$ is 1 for pp or nn with the right charge. For $M_T=0$ it is $\frac12$ for $T=T'$, and for $T\neq T'$ it is $-\frac12$ (proton) or $+\frac12$ (neutron). The two charges of the np pair differ only by this interference.
+
+\emph{Multipoles of $\vec p_2$.} $\vec p_2=(\vec K-\vec\kappa)/\sqrt2$. Writing $\hat\delta(p)C_\lambda$ as a Fourier integral over $\vec x$ separates the relative and the c.m.\ motion:
+\begin{align}\label{eq:tbs_bipolar}
+\hat\delta(p)\,C_{\lambda\mu}(\hat\Omega_2)=&\frac2\pi\sum_{uv}i^{\,v-u-\lambda}(-)^{u-v}\frac{(2u+1)(2v+1)}{\sqrt{2\lambda+1}}\begin{pmatrix}u&v&\lambda\\0&0&0\end{pmatrix}\nonumber\\
+&\times\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\,j_u\big(\tfrac{\kappa x}{\sqrt2}\big)\,j_v\big(\tfrac{Kx}{\sqrt2}\big)\,\big[C_u(\hat\kappa)\otimes C_v(\hat K)\big]_{\lambda\mu}\, .
+\end{align}
+For $\lambda=0$ this is the addition theorem of $j_0(|\vec K-\vec\kappa|x/\sqrt2)$. Hence the radial integrals factorise:
+\begin{align}\label{eq:tbs_DE}
+D^{u}_{Al'_a,Bl'_b}(x)&=\int\mathrm{d}\kappa\,\kappa^2\,j_u\big(\tfrac{\kappa x}{\sqrt2}\big)\big[\phi_{A,l'_a}(\kappa)\phi_{B,l'_b}(\kappa)-\delta_{l'_al_a}\delta_{l'_bl_b}\Pi_{n_al_a}(\kappa)\Pi_{n_bl_b}(\kappa)\big]\, ,\nonumber\\
+E^{v}_{AB}(x)&=\int\mathrm{d}K\,K^2\,j_v\big(\tfrac{Kx}{\sqrt2}\big)\,\Pi_{N_aL_a}(K)\,\Pi_{N_bL_b}(K)\, .
+\end{align}
+$\phi$ is the correlated relative function of Eq.~\eqref{eq:tba_phi}, here as a function of $\kappa=\sqrt2k_{12}$. $E$ is a polynomial times $e^{-\nu x^2/8}$, so the integral over $x$ ends by itself.
+
+\emph{Angular part.} With $X_a=\braket{[(l'_aS)j_aL_a]\mathcal J|[(l'_aL_a)\Lambda S]\mathcal J}$ and $X_b$ the same with $\Lambda'$, $\mathcal J'$,
+\begin{align}\label{eq:tbs_pair}
+\braket{A\mathcal J||\hat X^\lambda(p)||B\mathcal J'}=&\,\delta_{S_aS_b}\,\frac2\pi\sum_{l'_al'_b}\sum_{uv}i^{\,l'_a+L_a-l'_b-L_b+v-u-\lambda}(-)^{u-v}(2u+1)(2v+1)\nonumber\\
+&\times\begin{pmatrix}u&v&\lambda\\0&0&0\end{pmatrix}\braket{l'_a||C_u||l'_b}\braket{L_a||C_v||L_b}\;\mathcal A\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\,D^u(x)\,E^v(x)\, ,\\
+\mathcal A=\sum_{\Lambda\Lambda'}X_aX_b\,&(-)^{\Lambda+S+\mathcal J'+\lambda}\sqrt{(2\mathcal J+1)(2\mathcal J'+1)(2\Lambda+1)(2\Lambda'+1)}\nonumber\\
+&\times\begin{Bmatrix}\Lambda&\mathcal J&S\\\mathcal J'&\Lambda'&\lambda\end{Bmatrix}\begin{Bmatrix}l'_a&l'_b&u\\L_a&L_b&v\\\Lambda&\Lambda'&\lambda\end{Bmatrix}\, ,\nonumber
+\end{align}
+times the charge factor. All powers of $i$, with the $i^{\,l_\gamma-l_\alpha}$ of Eq.~\eqref{eq:tbs_exchange}, multiply to $\pm1$ because of parity.
+
+\subsection{From $\vec p_2$, $\vec p_3$ to $k$, $P$ and the type of the pair}
+The Jacobian from $(\vec p_2,\vec p_3)$ to $(\vec k,\vec P)$ is 1. With $p_{2,3}^2=\frac{P^2}4+k^2\pm kP\cos\theta$ and $\cos\theta_{23}=(\frac{P^2}4-k^2)/p_2p_3$,
+\begin{align}\label{eq:tbs_kP}
+n_2^{\mathrm{3b}}(k,P,\theta)=8\pi^2\cdot\tfrac12\big[n^{\mathrm{3b}}(\vec p_2,\vec p_3)+(\theta\to\pi-\theta)\big]\, ,
+\end{align}
+the normalisation of Eq.~\eqref{eq:tba_def}. The pair types are $n^{pp}=n_{pp}$, $n^{nn}=n_{nn}$ and $n^{np}=n_{pn}+n_{np}$ in terms of $n_{t_2t_3}$.
+
+\emph{Norms.} $\int p^2\mathrm{d}p$ of Eq.~\eqref{eq:tbs_pair} is the integrand at $x=0$, and the exchange term contributes for $\lambda=0$ and $\alpha=\gamma$ only. With $C_{pp}$, $C_{nn}$, $C_{np}$ the norms of the correlated two-body part,
+\begin{align}\label{eq:tbs_norms}
+pp:&\quad\tfrac{Z(Z-1)}2+C_{pp}+2(Z-2)C_{pp}+(Z-1)C_{np}\, ,\nonumber\\
+nn:&\quad\tfrac{N(N-1)}2+C_{nn}+2(N-2)C_{nn}+(N-1)C_{np}\, ,\\
+np:&\quad NZ+C_{np}+2N\,C_{pp}+2Z\,C_{nn}+(A-2)C_{np}\, ,\nonumber
+\end{align}
+(mean field, two-body, three-body). They add up to $\frac{A(A-1)}2+(2A-3)(C_{pp}+C_{nn}+C_{np})$. Each type is divided by its own norm.
+
+\subsection{What it looks like}
+$n_2(k,P,\theta)$ of $^{16}$O in fm$^6$ at $k=2$\,fm$^{-1}$, where the mean field is negligible (all pairs, not normalised; hard-core central, tensor and spin-isospin correlations):
+\begin{center}
+\begin{tabular}{r|c|cc}
+$P$ [fm$^{-1}$] & two-body part & \multicolumn{2}{c}{three-body part}\\
+ & (almost isotropic) & $\theta=0$ & $\theta=90^\circ$\\ \hline
+0 & $1.0\cdot10^{-1}$ & $7.8\cdot10^{-4}$ & $7.8\cdot10^{-4}$\\
+1 & $4.2\cdot10^{-2}$ & $2.5\cdot10^{-2}$ & $3.6\cdot10^{-4}$\\
+2 & $3.1\cdot10^{-3}$ & $3.1\cdot10^{-1}$ & $3.8\cdot10^{-5}$\\
+3 & $8.2\cdot10^{-6}$ & $6.1\cdot10^{-1}$ & $8.8\cdot10^{-7}$\\
+4 & $7.4\cdot10^{-10}$ & $2.5\cdot10^{-1}$ & $4.4\cdot10^{-9}$
+\end{tabular}
+\end{center}
+The two-body part is the back-to-back pair, $P\lesssim1$. The three-body part is one fast nucleon of a correlated pair and one slow spectator: $p_3$ small means $P\approx2k$ and $\theta\approx0$ or $\pi$. In $n_2(k)$ and in the integral over $\theta$ the two are added; in $(k,P,\theta)$ they are separated.
+
+\emph{Consequence for the output.} The multipoles in $\theta$ of Eq.~\eqref{eq:tba_def} do not end for this part (the sum over $\lambda$, in the angle between $\vec p_2$ and $\vec p_3$, does). At large $k$ it is a narrow peak and needs many $K$. $K=0$, the default output, is not affected. For the angular dependence values at given $\theta$ are the better output.
+
+\subsection{Checks and cost}
+\texttt{checks/threebody\_checks.py} has the formulas of this section as they stand here.
+\begin{itemize}
+\item Without correlation operators ($\hat L\to1$, no subtraction in Eqs.~\eqref{eq:tbs_X}, \eqref{eq:tbs_DE}) the result must be $2(A-2)$ times the mean field for every $k$, $P$, $\theta$ and pair type. With Eq.~\eqref{eq:tbc_F} for $^{16}$O and $^{40}$Ca: deviation $<2\cdot10^{-12}$ of the maximum. This tests all phases and recouplings; with the wrong sign of the $T\neq T'$ charge factor, pp and np are off by 18\%.
+\item With correlations, $n_2^{\mathrm{3b}}(k)$ (integrated over $P$, $\theta$, summed over pair types) against \texttt{density\_rel}, which uses three-nucleon states: $^4$He, $^7$Li, $^{11}$B and $^{12}$C at $0\leq k\leq3$\,fm$^{-1}$ agree to the 4 printed digits.
+\item $\Delta n_t(p)$ of Eq.~\eqref{eq:tbs_direct} against the output of \texttt{obmd}, per channel (pp, nn, np$_p$, np$_n$), for $^{12}$C and $^7$Li up to 4\,fm$^{-1}$: agrees to the 4 printed digits. This tests the charge factor with correlations.
+\item Eq.~\eqref{eq:tbs_norms} for $^7$Li, per type.
+\item Not checked yet: correlations at a point $(k,P,\theta)$ and per pair type. This can be done with the Cartesian calculation of Sec.~\ref{sec:twobody_pshell} (\texttt{test\_tbmd\_threebody}).
+\end{itemize}
+The Python script takes about 1\,s for $^{12}$C; \texttt{density\_rel} takes 9\,s with 4 threads. In the code the strengths of all $\beta$ (and of all shell pairs with the same $D$, $E$) can be added before the radial integrals, as for \texttt{obmd}. Integrated over $P$ and $\theta$ the same formulas give the three-body part of $n_2(k)$, so they can replace the three-nucleon states of \texttt{density\_rel} too.

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #139 (#140 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #140 (#141 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -33,7 +33,9 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
      The sum is A(A-1)/2 + (2A-3)(C_pp + C_nn + C_np), as in `driver::pair_norm`. Checked with 7Li: the totals per triplet type (ppp 0.2856, nnn 0.9203, ppn + pnn 11.1298) agree with the code; the division of
      ppn and pnn over the types is derived only, so it is the test of the split. Norm / number of pairs for 7Li: pp 1.717, nn 1.622, np 1.641, all 1.646.
-  3. Three-body part of `density_td`.
+  3. Three-body part of `tbmd_td`, with 2. Derived in #141 without triplets: manual section "Three-body part: correlated pair and spectator" (`sec:twobody_spectator`), numerically checked with `manual/checks/threebody_checks.py`
+     (4He, 7Li, 11B, 12C against `density_rel`; 16O, 40Ca exact without correlations; norms of item 2 per type). To do: C++ in `lca::PairDensity`, after the owner has read the derivation; test at a point and per pair type with
+     `test_tbmd_threebody`; output at given angles, since the multipoles in theta do not end for this part. Then the same formulas in `density_rel` (replaces the three-nucleon states, item 6).
   4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); a norm per type of the measured pair (like the channels of `obmd`) needs item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. Speed: with 4 threads `density_rel` takes 9 s for 12C and 29 s for 16O. Left are the angular sums of the three-body part (3j symbols, also in `norm_tb`: `fill`-type tables like `lca::OrbitalTable`, or a formulation without triplets, see 3) and the setup of the three-nucleon states (a quarter, serial). (`tbmd_td` is fast since #140: 12C 0.05 s, 208Pb 1 s.)
@@ -187,6 +189,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #138 | two-body distributions without interpolation: momentum-space wave functions from their closed form (stored per thread, grid classes removed), three-body radial integrals with the fixed rule and packed keys, k values in parallel; `tbmd_rel` 12C 33 -> 9 s, 16O 73 -> 29 s, `tbmd_td` 12C 21 -> 2 s; tests to the printed digits; ROADMAP item for the angular distribution |
 | #139 | options of the two-body drivers: `central=`, `a=`, `b=`, `correlations=`, `qmax=`, `normalised=`, grids (`kmax=`, `kstep=`, `Pmax=`, `Pstep=`); the two-body operators take an `options::Settings`, the global tables `WavefunctionP::map*` and `setup_wavefunctions` are gone; default output unchanged; independent tests also with the VMC function and other a, b |
 | #140 | angle between relative and pair momentum in `tbmd_td`: multipoles `Kmax=2, 4, ...` of n2(k, P, theta) for mean field and two-body part (`lca::PairDensity`), calculated from the projected link strengths for all pair types in one pass; default output unchanged, 12C 2 -> 0.05 s, 208Pb 1 s; checked against `density_td`, a pointwise sum over pair states, closed forms and the Cartesian p-shell calculation; manual section |
+| #141 | derivation of the three-body part of n2(k, P, theta) per type of the measured pair, without three-nucleon states (manual, `manual/checks/threebody_checks.py`); `attic/` (`density_angle`) removed |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

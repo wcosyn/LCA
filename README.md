@@ -139,7 +139,6 @@ manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide
 python/         `lca/`: Python package (calculations in Python, runner for the drivers, readers); `src/core.cpp`: its compiled part
 tools/profile/  self-sampling profiler
 docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
-attic/          unbuilt legacy code kept for reference (`density_angle`, superseded by `Kmax=` of `tbmd_td`)
 cmake/          build helpers (git version at build time, find modules)
 ```
 
