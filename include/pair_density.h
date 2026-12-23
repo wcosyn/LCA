@@ -95,7 +95,8 @@ struct PairOutput {
     std::array<double, 3> norm = {{ 1., 1., 1. }}; ///< the pp, nn and np pairs are divided by these numbers; the sum of all pairs is the sum after the division
     bool normalised = false; ///< for the file name
     bool two_body = true; ///< write mean field and two-body part
-    bool triplets = false; ///< also write the three-body part split by correlated pair and spectator (SpectatorChannel)
+    bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
+    std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
 };
 
 /**

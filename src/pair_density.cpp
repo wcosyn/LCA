@@ -240,7 +240,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     tag << s.difference( options::Settings() ) << grid.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
-    if( out.triplets ) tag << "_triplets";
+    if( three_body && !out.triplets ) tag << "_notriplets";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }
@@ -349,6 +349,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         if( out.type == PairDensity::ALL? out.normalised || type == 0 : out.type-PairDensity::PP == type ) file << " " << out.norm[type];
     }
     file << ( out.normalised && out.type == PairDensity::ALL? " (pp, nn, np pairs, each divided by its own norm)\n" : "\n" );
+    for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three ) file << "# the three-body part is not included\n";
     if( out.Kmax > 0 || !out.angles.empty() ) {
         file << "# mf, corr, 3b, total: n2(k, P), integrated over the angle theta between k and P = multipole K = 0\n";

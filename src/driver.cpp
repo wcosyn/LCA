@@ -98,7 +98,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
-    if (run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
+    if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
 }
 
@@ -120,7 +120,44 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
         n.channels[i] = spectators * (c.partner == c.measured ? 2. : 1.) * n.two_body[c.correlated()];
         n.three_body[c.type()] += n.channels[i];
     }
+    for (int type = 0; type < 3; type++)
+        for (int third = 0; third < 2; third++) {
+            const double measured = type == 2 ? 1. : type == third ? 2. : 0.; // nucleons of this charge in the measured pair
+            const double f = A > 2 && n.pairs[type] > 0. ? std::max(0., (third == 0 ? Z : N) - measured) / (A - 2.) : 0.;
+            double sum = f * (n.pairs[type] + n.two_body[type]);
+            for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
+                const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
+                if (c.type() == type && c.partner == third) sum += n.channels[i];
+            }
+            n.fraction[type][third] = f;
+            n.triplet[type][third] = f > 0. ? sum / (f * n.pairs[type]) : 1.;
+        }
     return n;
+}
+
+std::vector<std::string> norm_notes(const PairNorms& norms, int type) {
+    if (type < 0) return {"not normalised; sum of the pp, nn and np pairs. To normalise: normalise the files of the three types (pairs=each) and add them"};
+    const auto text = [](double x) { std::ostringstream s; s.precision(9); s << x; return s.str(); };
+    const std::string name = type == 0 ? "pp" : type == 1 ? "nn" : "np";
+    std::vector<std::string> lines = {"not normalised. Integrals over k^2 dk P^2 dP (exact, not from the grid) and norms:",
+                                      "integral mf = " + text(norms.pairs[type]) + " (number of " + name + " pairs)", "integral corr = " + text(norms.two_body[type]),
+                                      "integral 3b = " + text(norms.three_body[type])};
+    std::array<std::string, 2> columns, triplet;
+    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
+        const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
+        if (c.type() != type) continue;
+        lines.push_back("integral 3b[" + c.name() + "] = " + text(norms.channels[i]));
+        columns[c.partner] += " 3b[" + c.name() + "]";
+        triplet[c.partner] = c.triplet();
+    }
+    lines.push_back("pair norm = " + text(norms.relative(type)));
+    for (int third = 0; third < 2; third++)
+        if (norms.fraction[type][third] > 0.)
+            lines.push_back("triplet " + triplet[third] + ": fraction = " + text(norms.fraction[type][third]) + ", norm = " + text(norms.triplet[type][third]) + ", columns =" + columns[third]);
+    lines.push_back("a) one norm for the " + name + " pairs: divide every column by the pair norm");
+    lines.push_back("b) a norm per triplet, like the channels of obmd: factor for mf and corr = sum over the triplets of fraction/norm; divide every 3b[...] column by the norm of its triplet; 3b = their sum, total = mf + corr + 3b");
+    lines.push_back("both also for the multipoles and angles, and both give a total integral of " + text(norms.pairs[type]) + "; python: lca.read_pair_distribution(file).normalise(\"pair\" or \"triplet\")");
+    return lines;
 }
 
 double pair_norm(const NucleusSpec& spec, const options::Settings& s) {
@@ -149,7 +186,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("normalised", run.normalised ? "yes" : "no");
     if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");
-    if (run.triplets) provenance::set("triplets", "yes");
+    if (!run.triplets) provenance::set("triplets", "no");
 }
 
 } // namespace driver

@@ -30,6 +30,11 @@ def check(ok, message):
 
 def run(exe, *args, ending=None):
     """Run a driver in an empty directory; return its output and the rows of the file it writes (check the ending of its name)."""
+    if exe == td:  # the defaults are pairs=each (tested below) and triplets=yes
+        if not any(a.startswith("pairs=") for a in args):
+            args += ("pairs=all",)
+        if ending is not None and "triplets=no" in args:
+            ending = re.sub("(_normalised)?$", r"_notriplets\1", ending, count=1)
     with tempfile.TemporaryDirectory() as work:
         env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=work, OMP_NUM_THREADS="4")
         out = subprocess.run([exe, *args], cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
@@ -73,7 +78,7 @@ for part in he4:
 check(abs(parts(runs[1, 0][0])["mf"][0] - 3) < 1e-6 and abs(parts(runs[0, 1][0])["mf"][0] - 3) < 1e-6, "4He: three pairs with S,T = 1,0 and 0,1")
 
 rel3 = {p: run(rel, "3", "2", "He3", "pairs=" + p) for p in ("all", "pp", "nn", "np")}
-td3 = {p: run(td, "3", "2", "He3", "pairs=" + p) for p in ("all", "pp", "nn", "np")}
+td3 = {p: run(td, "3", "2", "He3", "pairs=" + p, "triplets=no") for p in ("all", "pp", "nn", "np")}
 for name, runs3, coordinates in (("tbmd_rel", rel3, 1), ("tbmd_td", td3, 2)):
     add_up(runs3["all"][1], [runs3[p][1] for p in ("pp", "nn", "np")], name + " 3He, pair types", coordinates)
 for p, pairs in (("all", 3), ("pp", 1), ("nn", 0), ("np", 2)):
@@ -101,13 +106,13 @@ check([r[0] for r in rows] == [0.5 * i for i in range(13)] and rows[:10] == full
 norms = {p: float(re.search(r"normalisation 3b corr\s+(\S+)", td3[p][0]).group(1)) for p in td3}
 check(abs(norms["all"] - parts(rel3["all"][0])["3b"][0]) < 1e-5, "3He: three-body norm of all pairs")
 check(norms["nn"] == 0 and abs(norms["pp"] + norms["np"] - norms["all"]) < 1e-5, "3He: three-body norms of the measured pair types")
-_, rows3 = run(td, "3", "2", "He3", "kmax=6", "kstep=0.5", "Pmax=2", "Pstep=1", ending=".kmax6_kstep0.5_Pmax2_Pstep1")
+_, rows3 = run(td, "3", "2", "He3", "kmax=6", "kstep=0.5", "Pmax=2", "Pstep=1", "triplets=no", ending=".kmax6_kstep0.5_Pmax2_Pstep1")
 check([r[:2] for r in rows3] == [[P, 0.5 * i] for P in (0., 1., 2.) for i in range(13)], "tbmd_td: grids of P and k")
 values = {(r[0], r[1]): r[2:] for r in td3["all"][1]}
 check(all(values[r[0], r[1]] == r[2:] for r in rows3 if r[1] < 4.9), "tbmd_td: same values on another grid")
 normalised = {}
 for p, pairs in (("all", 21), ("pp", 3), ("nn", 6), ("np", 12)):  # every pair type is divided by its own norm
-    text, rows = run(td, "7", "3", "Li7", "pairs=" + p, "normalised=yes", "central=vmc", "kstep=0.1", "Pstep=0.1", ending=".vmc_kstep0.1_Pstep0.1_normalised")
+    text, rows = run(td, "7", "3", "Li7", "pairs=" + p, "normalised=yes", "central=vmc", "kstep=0.1", "Pstep=0.1", "triplets=no", ending=".vmc_kstep0.1_Pstep0.1_normalised")
     total = sum(float(re.search("normalisation " + part + r"\s+(\S+)", text).group(1)) for part in ("mf", "2b corr", "3b corr"))
     check(abs(total - pairs) < 1e-4, "7Li %s normalised: the norms add up to %d pairs, %g" % (p, pairs, total))
     integral = float(re.search(r"tot integral is\s+(\S+)", text).group(1))
@@ -117,22 +122,22 @@ add_up(normalised["all"], [normalised[p] for p in ("pp", "nn", "np")], "7Li norm
 
 # parts, multipoles and angles; columns P k mf corr 3b total, then those of the multipoles and angles
 grid = ("kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5")
-_, full = run(td, "7", "3", "Li7", *grid, ending=".kmax2_kstep0.5_Pmax2_Pstep0.5")
-_, three = run(td, "7", "3", "Li7", "parts=3b", *grid, ending="_Pstep0.5_3b")
+_, full = run(td, "7", "3", "Li7", *grid, "triplets=no", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5")
+_, three = run(td, "7", "3", "Li7", "parts=3b", *grid, "triplets=no", ending="_Pstep0.5_3b")
 _, two = run(td, "7", "3", "Li7", "parts=2b", *grid, ending="_Pstep0.5_2b")
 check([r[:2] + [r[4]] for r in full] == three and [r[:4] for r in full] == [r[:4] for r in two], "tbmd_td: parts=2b and parts=3b are the columns of the full file")
 check(all(abs(r[2] + r[3] + r[4] - r[5]) < 1e-4 * r[5] + 1e-12 for r in full), "tbmd_td: total")
-_, wide = run(td, "7", "3", "Li7", *grid, "Kmax=2", "angles=90,0,45", ending="_K2_angles0-45-90")
+_, wide = run(td, "7", "3", "Li7", *grid, "Kmax=2", "angles=90,0,45", "triplets=no", ending="_K2_angles0-45-90")
 check([r[:6] for r in wide] == full and all(len(r) == 6 + 3 + 3 * 4 for r in wide), "tbmd_td: columns of Kmax=2 and three angles")
 for part in (0, 1):  # mean field and two-body part: K = 0, 2 are all multipoles
     for a, legendre in enumerate((1., 0.25, -0.5)):  # P_2(cos theta)
         check(all(abs(r[9 + 4 * a + part] - 0.5 * (r[2 + part] + legendre * r[6 + part])) < 1e-4 * abs(r[2 + part]) + 1e-12 for r in wide), "tbmd_td: angle %d from the multipoles" % a)
-# triplets=yes: columns per correlated pair + spectator after all others, for K = 0, K = 2 and the angles; they add up to the 3b columns
+# triplets=yes (default): columns per correlated pair + spectator after all others, for K = 0, K = 2 and the angles; they add up to the 3b columns
 split = {}
 for p, count in (("all", 6), ("pp", 2), ("nn", 2), ("np", 4)):
     options = ("pairs=" + p, "Kmax=2", "angles=0,45", "normalised=yes")
-    _, plain = run(td, "7", "3", "Li7", *grid, *options)
-    text, rows = run(td, "7", "3", "Li7", *grid, *options, "triplets=yes", ending="_K2_angles0-45_triplets_normalised")
+    _, plain = run(td, "7", "3", "Li7", *grid, *options, "triplets=no")
+    text, rows = run(td, "7", "3", "Li7", *grid, *options, ending="_K2_angles0-45_normalised")
     first = len(plain[0])
     check([r[:first] for r in rows] == plain and all(len(r) == first + 4 * count for r in rows), "tbmd_td triplets %s: columns" % p)
     for quantity, column in enumerate((4, 8, 11, 15)):  # 3b, 3b2, 3b@0, 3b@45
@@ -146,7 +151,7 @@ for p, count in (("all", 6), ("pp", 2), ("nn", 2), ("np", 4)):
 def data(work, *args):
     env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(work, "cache"), OMP_NUM_THREADS="4")
     os.makedirs(env["LCA_CACHE_DIR"], exist_ok=True)
-    out = subprocess.run([td, "7", "3", "Li7", *grid, "Kmax=2", "angles=30", "triplets=yes", "normalised=yes", *args], cwd=work, env=env, stdout=subprocess.PIPE,
+    out = subprocess.run([td, "7", "3", "Li7", *grid, "Kmax=2", "angles=30", *args], cwd=work, env=env, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, universal_newlines=True)
     check(out.returncode == 0, "tbmd_td %s: %s" % (args, out.stdout))
     result = {}
@@ -157,7 +162,7 @@ def data(work, *args):
 
 
 with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
-    each = data(a, "pairs=each")
+    each = data(a)
     for p in ("all", "pp", "nn", "np"):
         single = data(b, "pairs=" + p)
     check(len(each) == 4 and each == single, "tbmd_td: pairs=each writes the files of the four pair types")

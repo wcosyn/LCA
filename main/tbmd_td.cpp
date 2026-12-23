@@ -46,14 +46,16 @@ int main(int argc, char* argv[]) {
     driver::NucleusSpec spec;
     driver::PairRun run;
     run.each_allowed = true;
-    driver::parse_or_fail("tbmd_td A Z name [pairs=all|pp|nn|np|each] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
-                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [angles=0,30,90] [triplets=no|yes]\n"
-                          "        pairs=each: the four files all, pp, nn and np from one calculation;\n"
+    run.sel.pairs = "each";
+    driver::parse_or_fail("tbmd_td A Z name [pairs=each|all|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
+                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [angles=0,30,90] [triplets=yes|no]\n"
+                          "        pairs=each (default): the four files all, pp, nn and np from one calculation;\n"
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
                           "        Kmax=2, 4, ...: adds the multipoles K = 2 ... Kmax of the angle theta between k and P, n2(k,P,theta) = 1/2 sum_K n_K(k,P) P_K(cos theta);\n"
                           "        angles=: adds n2(k,P,theta) at these angles [degrees];\n"
-                          "        triplets=yes: adds the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
-                          "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs", [&] {
+                          "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
+                          "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
+                          "        without it the files of pp, nn and np have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 17);
         spec = driver::parse_nucleus(argv, 1);
         run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "angles", "triplets"}, run);
@@ -69,7 +71,7 @@ int main(int argc, char* argv[]) {
     out.angles = run.angles;
     out.normalised = run.normalised;
     out.two_body = run.two_body;
-    out.triplets = run.triplets;
+    out.triplets = run.triplets && run.three_body;
     const int largest = lca::PairDensity::largest_multipole(*nucleus, run.settings.corr.tensor);
     if (out.Kmax > largest) {
         std::cout << "[tbmd_td] the multipoles K > " << largest << " of the mean field and the two-body part vanish" << std::endl;
@@ -86,6 +88,7 @@ int main(int argc, char* argv[]) {
         if (run.sel.pairs != "each" && run.sel.pairs != names[file]) continue;
         out.type = lca::PairDensity::Type(file);
         out.norm = {{1., 1., 1.}};
+        if (!out.normalised) out.notes = driver::norm_notes(norms, int(file) - 1);
         print_norms(norms, out, run.three_body);
         lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), density, three.get(), out, run.settings, spec.A, spec.Z);
     }

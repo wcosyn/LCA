@@ -34,6 +34,49 @@ class TestRun(unittest.TestCase):
         self.assertAlmostEqual(a.norms["total"], 1.32678)
         self.assertAlmostEqual(a.meta["nu"], 0.443898, places=6)
 
+    def test_tbmd_td_norms(self):
+        with lca.Runner(threads=4) as r:
+            d = r.tbmd_td(7, 3, "Li7", kstep=0.15, Pstep=0.15, Kmax=2, angles="30")
+            he3 = r.tbmd_td(3, 2, "He3", kstep=1, Pstep=1)
+            two = r.tbmd_td(7, 3, "Li7", kstep=1, Pstep=1, parts="2b")
+            deuteron = r.tbmd_td(2, 1, "d", kstep=1, Pstep=1)
+        self.assertEqual(set(d), {"pp", "nn", "np", "all"})
+        counts = {"pp": 3, "nn": 6, "np": 12}
+        for p, count in counts.items():
+            x, i = d[p], d[p].integrals
+            self.assertAlmostEqual(i["mf"], count)
+            self.assertAlmostEqual((i["mf"] + i["corr"] + i["3b"]) / x.pair_norm, count, places=6)
+            self.assertAlmostEqual(sum(t["fraction"] for t in x.triplets.values()), 1., places=7)
+            for t in x.triplets.values():  # every triplet is normalised to its share of the pairs
+                split = sum(i[c] for c in t["columns"])
+                self.assertAlmostEqual((t["fraction"] * (i["mf"] + i["corr"]) + split) / t["norm"], t["fraction"] * count, places=6)
+            for how in ("pair", "triplet"):
+                y = x.normalise(how)
+                self.assertAlmostEqual(y.integral() / count, 1., delta=0.01)
+                for s in ("", "@30"):
+                    np.testing.assert_allclose(y["mf" + s] + y["corr" + s] + y["3b" + s], y["total" + s], rtol=1e-4, atol=1e-9)
+                self.assertRaises(ValueError, y.normalise, how)
+        # pp: written out, C_pp and C_np from the integrals; 1 other proton, 4 neutrons
+        i, t = d["pp"].integrals, d["pp"].triplets
+        self.assertEqual({k: v["columns"] for k, v in t.items()}, {"ppp": ["3b[pp+p]"], "ppn": ["3b[np+p]"]})
+        self.assertAlmostEqual(t["ppp"]["norm"], (0.2 * (3 + i["corr"]) + 2 * i["corr"]) / 0.6, places=6)
+        self.assertAlmostEqual(t["ppn"]["norm"], (0.8 * (3 + i["corr"]) + 2 * d["np"].integrals["corr"]) / 2.4, places=6)
+        y = d["pp"].normalise("triplet")
+        for s in ("", "2", "@30"):
+            np.testing.assert_allclose(y["3b%s[np+p]" % s], d["pp"]["3b%s[np+p]" % s] / t["ppn"]["norm"])
+        total = lca.add_pairs(d[p] for p in counts)
+        for c in d["all"].columns:
+            np.testing.assert_allclose(total[c], d["all"][c], atol=2e-5 * np.abs(d["all"][c]).max())
+        self.assertRaises(ValueError, d["all"].normalise)
+        self.assertEqual(lca.add_pairs(d[p].normalise() for p in counts).normalisation, "pair")
+        self.assertEqual(set(he3["pp"].triplets), {"ppn"})  # there is no third proton
+        self.assertEqual(he3["nn"].normalise("pair").integral(), 0.)
+        self.assertRaises(ValueError, he3["nn"].normalise, "triplet")
+        factor = sum(v["fraction"] / v["norm"] for v in two["np"].triplets.values())
+        np.testing.assert_allclose(two["np"].normalise("triplet")["total"], (two["np"]["mf"] + two["np"]["corr"]) * factor)
+        self.assertRaises(ValueError, deuteron["np"].normalise, "triplet")
+        self.assertGreater(deuteron["np"].normalise("pair").integral(), 0.)
+
     def test_correlations_option(self):
         with lca.Runner(threads=4) as r:
             ch = r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
