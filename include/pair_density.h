@@ -89,19 +89,20 @@ class SpectatorDensity;
 
 /// What write_pair_density() writes
 struct PairOutput {
-    PairDensity::Type type = PairDensity::ALL; ///< pair type
+    PairDensity::Type type = PairDensity::PP; ///< type of the measured pair: PP, NN or NP; the sum of the three is left to the reader (python: lca.add_pairs)
     int Kmax = 0; ///< largest multipole of the columns mf<K>, corr<K>, 3b<K>, even
     std::vector<double> angles; ///< [degrees] angles between k and P with columns of their own
-    std::array<double, 3> norm = {{ 1., 1., 1. }}; ///< the pp, nn and np pairs are divided by these numbers; the sum of all pairs is the sum after the division
+    double norm = 1.; ///< everything is divided by this number
     bool normalised = false; ///< for the file name
     bool two_body = true; ///< write mean field and two-body part
-    bool triplets = false; ///< also write the three-body part split by correlated pair and spectator (SpectatorChannel)
+    bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
+    std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
 };
 
 /**
  * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
  *
- * T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron, 00 for all pairs.
+ * T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron.
  * @param outputdir directory
  * @param name name of the nucleus
  * @param s the settings
@@ -117,7 +118,6 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
  *        every angle mf@<angle>, corr@<angle>, 3b@<angle>, total@<angle> = n2(k, P, theta); the integrals of n2(k, P) at the end.
  *
  * With out.triplets the columns 3b[pp+p], 3b[np+p], ... (correlated pair + spectator) follow, for K = 0, then 3b<K>[...] and 3b@<angle>[...]; they add up to the 3b columns.
- * If all pairs are written they are summed over the type of the measured pair.
  *
  * Without the three-body part its columns are left out, without the two-body part only those of the three-body part are written.
  * @param file name of the file
@@ -127,7 +127,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
  * @param s the settings, for the header
  * @param A mass number
  * @param Z number of protons
- * @throws lca::Error if the file cannot be written or the multipoles of density are not sufficient
+ * @throws lca::Error if out.type is ALL, the file cannot be written or the multipoles of density are not sufficient
  */
 void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z );
 

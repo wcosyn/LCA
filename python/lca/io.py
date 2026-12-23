@@ -337,6 +337,126 @@ def read_kinenergy(path):
     return KinEnergy(rows, header, meta, path)
 
 
+class PairDistribution:
+    """Two-body momentum distribution n2(k, P) of ``tbmd_td`` for one type of the measured pair.
+
+    Attributes: ``P``, ``k`` (grids [fm^-1]); ``columns`` (names as in the file: ``mf``, ``corr``, ``3b``, ``total``, ``3b[np+p]``, ``mf2``, ``total@30``, ...);
+    ``dist["corr"]`` is an array [index of P, index of k]; ``pairs`` ("pp", "nn", "np", or "all" from ``add_pairs``); ``integrals`` (exact integrals of the parts), ``pair_norm`` and
+    ``triplets`` ({"ppn": {"fraction", "norm", "columns"}}) from the header; ``normalisation`` ("none", "pair" or "triplet")."""
+
+    def __init__(self, P, k, values, pairs, integrals, pair_norm, triplets, normalisation, provenance, path=None):
+        self.P, self.k, self.values, self.pairs = P, k, values, pairs
+        self.integrals, self.pair_norm, self.triplets = integrals, pair_norm, triplets
+        self.normalisation, self.provenance, self.path = normalisation, provenance, path
+
+    @property
+    def columns(self):
+        return list(self.values)
+
+    def __getitem__(self, column):
+        return self.values[column]
+
+    def __repr__(self):
+        return "PairDistribution(%s pairs, normalisation %s, %d x %d points (P, k))" % (self.pairs, self.normalisation, len(self.P), len(self.k))
+
+    def integral(self, column="total"):
+        """Integral over k^2 dk P^2 dP on the grid (trapezoid rule)."""
+        return float(_trap(_trap(self.values[column] * self.k ** 2, self.k, axis=1) * self.P ** 2, self.P))
+
+    def _copy(self, values, normalisation):
+        return PairDistribution(self.P, self.k, values, self.pairs, self.integrals, self.pair_norm, self.triplets, normalisation, self.provenance, self.path)
+
+    def normalise(self, how="pair"):
+        """A normalised copy, whose parts together integrate to the number of pairs.
+
+        ``"pair"``: one norm for the measured pair type. ``"triplet"``: one for every charge of the third nucleon (ppp and ppn for measured pp), like the
+        channels of ``obmd``; the mean field and the two-body part are divided over the triplets by the number of possible third nucleons."""
+        if self.normalisation != "none":
+            raise ValueError("already normalised (%s)" % self.normalisation)
+        if self.pair_norm is None:
+            raise ValueError("no norms: normalise the pp, nn and np pairs and add them (add_pairs)")
+        if how == "pair":
+            return self._copy({c: v / self.pair_norm for c, v in self.values.items()}, how)
+        if how != "triplet":
+            raise ValueError("how must be 'pair' or 'triplet'")
+        if not self.triplets:
+            raise ValueError("no such pairs, or no third nucleon")
+        factor = sum(t["fraction"] / t["norm"] for t in self.triplets.values())
+        inverse = {column: 1. / t["norm"] for t in self.triplets.values() for column in t["columns"]}
+        values = {}
+        for column, value in self.values.items():
+            split = re.match(r"3b(.*)\[(.+)\]$", column)
+            if split:  # a channel without a triplet in this nucleus is zero
+                values[column] = value * inverse.get("3b[%s]" % split.group(2), 1.)
+            elif column.startswith(("mf", "corr")):
+                values[column] = value * factor
+        result = {}
+        for column in self.values:  # the sums, in the order of the file
+            part = re.match(r"(3b|total)([^\[]*)$", column)
+            if part is None:
+                result[column] = values[column]
+                continue
+            suffix = part.group(2)
+            channels = [v for c, v in values.items() if c.startswith("3b" + suffix + "[")]
+            has_three = "3b" + suffix in self.values
+            if has_three and not channels:
+                raise ValueError("the norm per triplet needs the columns 3b[...] (written unless triplets=no)")
+            total = sum(channels) if has_three else 0.
+            result[column] = total if part.group(1) == "3b" else values["mf" + suffix] + values["corr" + suffix] + total
+        return self._copy(result, how)
+
+
+def add_pairs(distributions):
+    """The sum of the pp, nn and np distributions (``PairDistribution``, all normalised in the same way) as the distribution of all pairs."""
+    distributions = list(distributions)
+    if sorted(d.pairs for d in distributions) != ["nn", "np", "pp"]:
+        raise ValueError("add_pairs needs the pp, nn and np pairs")
+    first = distributions[0]
+    if any(d.normalisation != first.normalisation for d in distributions):
+        raise ValueError("different normalisations")
+    if any(len(d.P) != len(first.P) or len(d.k) != len(first.k) or not (np.allclose(d.P, first.P) and np.allclose(d.k, first.k)) for d in distributions):
+        raise ValueError("different grids")
+    values = {}
+    for d in distributions:
+        for column, value in d.values.items():
+            values[column] = values[column] + value if column in values else value
+    return PairDistribution(first.P, first.k, values, "all", {}, None, {}, first.normalisation, first.provenance)
+
+
+def read_pair_distribution(path):
+    """Read a ``dens_td.*`` file of ``tbmd_td``."""
+    names, rows, integrals, triplets, pair_norm = None, [], {}, {}, None
+    with open(path) as f:
+        for line in f:
+            if line.startswith("#P"):
+                names = line[1:].split()
+            elif line.startswith("#"):
+                text = line[1:].strip()
+                m = re.match(r"integral (\S+) = (\S+)", text)
+                if m:
+                    integrals[m.group(1)] = float(m.group(2))
+                m = re.match(r"pair norm = (\S+)", text)
+                if m:
+                    pair_norm = float(m.group(1))
+                m = re.match(r"triplet (\S+): fraction = (\S+), norm = (\S+), columns = (.+)", text)
+                if m:
+                    triplets[m.group(1)] = {"fraction": float(m.group(2)), "norm": float(m.group(3)), "columns": m.group(4).split()}
+            elif line.strip():
+                rows.append([float(x) for x in line.split()])
+    code = re.match(r"dens_td\.(11|-1-1|-11|00)\.", os.path.basename(path))
+    if names is None or not rows or code is None:
+        raise ValueError("%s: not a file of tbmd_td" % path)
+    data = np.array(rows)
+    P, k = np.unique(data[:, 0]), np.unique(data[:, 1])
+    if data.shape != (len(P) * len(k), len(names)):
+        raise ValueError("%s: incomplete grid" % path)
+    data = data[np.lexsort((data[:, 1], data[:, 0]))]
+    values = {name: data[:, i + 2].reshape(len(P), len(k)) for i, name in enumerate(names[2:])}
+    provenance = read_header(path)["provenance"]
+    normalisation = "pair" if provenance.get("normalised") == "yes" else "none"
+    return PairDistribution(P, k, values, _PAIRCODES[code.group(1)], integrals, pair_norm, triplets, normalisation, provenance, path)
+
+
 class Pairs:
     """Pair counting of ``pairs`` for one isospin combination (file ``Pairs.<A>.<Z>.<T1>.<T2>``).
 

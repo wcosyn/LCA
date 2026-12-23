@@ -8,6 +8,7 @@
 // pinned below are the values of the current code (the deviation from the norm is truncation:
 // mf +0.09% / +0.09%, correlated -0.7% / -0.6%). Output goes to a temporary directory.
 #include "check.h"
+#include "lca_error.h"
 #include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
@@ -57,9 +58,23 @@ int main(int argc, char** argv) {
     provenance::set("name", which);
     NucleusIso iso(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     const options::PairGrid grid;
-    lca::write_pair_density(lca::pair_density_file(outdir, which, settings, grid, {}, false), lca::PairDensity(iso, settings, grid.k(), grid.P(), 0), nullptr, {}, settings, A, Z);
-    const std::string file = outdir + "/dens_td.00.111." + which + ".2b";
-    const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");
+    const lca::PairDensity density(iso, settings, grid.k(), grid.P(), 0);
+    double imf = 0., icor = 0., itot = 0.; // sum of the files of the pp, nn and np pairs
+    std::string file;
+    for (const auto& type : {std::make_pair(lca::PairDensity::PP, "11"), std::make_pair(lca::PairDensity::NN, "-1-1"), std::make_pair(lca::PairDensity::NP, "-11")}) {
+        lca::PairOutput out;
+        out.type = type.first;
+        lca::write_pair_density(lca::pair_density_file(outdir, which, settings, grid, out, false), density, nullptr, out, settings, A, Z);
+        file = outdir + "/dens_td." + type.second + ".111." + which + ".2b";
+        imf += read_integral(file, "mf");
+        icor += read_integral(file, "cor");
+        itot += read_integral(file, "tot");
+    }
+    lca::PairOutput all;
+    all.type = lca::PairDensity::ALL;
+    bool thrown = false;
+    try { lca::pair_density_file(outdir, which, settings, grid, all, false); } catch (const lca::Error&) { thrown = true; }
+    CHECK(thrown);
 
     {   // the file starts with the provenance block (all "# " lines, so readers that skip comments still work)
         std::ifstream in(file.c_str()); std::string line;

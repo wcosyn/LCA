@@ -13,7 +13,6 @@
 #include <cmath>
 #include <ctime>
 #include <fstream>
-#include <functional>
 #include <map>
 #include <sstream>
 #include <string>
@@ -224,10 +223,10 @@ double PairDensity::at_angle( Type type, Part part, double costheta, size_t iP, 
 }
 
 namespace {
-/// Isospin projections of the two nucleons, 0: both kinds
+/// Isospin projections of the two nucleons
 std::array<int,2> projections( PairDensity::Type type )
 {
-    if( type == PairDensity::ALL ) return {{ 0, 0 }};
+    if( type == PairDensity::ALL ) throw Error( "the files of tbmd_td are for pp, nn or np pairs, not for their sum" );
     return {{ type == PairDensity::PP? 1 : -1, type == PairDensity::NN? -1 : 1 }};
 }
 }
@@ -240,7 +239,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     tag << s.difference( options::Settings() ) << grid.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
-    if( out.triplets ) tag << "_triplets";
+    if( three_body && !out.triplets ) tag << "_notriplets";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }
@@ -251,16 +250,6 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         throw Error( "write_pair_density: the multipoles were calculated up to K = "+std::to_string( density.kmax() )+" only" );
     }
     const std::vector<double> &ks = density.k(), &Ps = density.P();
-    // the sum over the pair types, each divided by its norm
-    const auto sum = [&]( const std::function<double( int )>& value ) {
-        double total= 0.;
-        for( int type= 0; type < 3; type++ ) {
-            if( out.type == PairDensity::ALL || out.type-PairDensity::PP == type ) total+= value( type )/out.norm[type];
-        }
-        return total;
-    };
-    const auto pair_type = []( int type ) { return PairDensity::Type( PairDensity::PP+type ); };
-
     // columns: for every quantity the parts mf, corr, 3b (as far as they are wanted) and, if there are several of them, the total
     std::vector<std::string> suffixes = { "" };
     for( int K= 2; K <= out.Kmax; K+= 2 ) suffixes.push_back( std::to_string( K ) );
@@ -278,20 +267,15 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         if( has_total( i ) ) columns.push_back( "total"+suffixes[i] );
     }
 
-    // the names of the channels of the three-body part and the channels of every name; their columns come after all others
-    std::vector<std::string> split;
-    std::array<int, SpectatorChannel::COUNT> position;
-    position.fill( -1 );
-    for( int c= 0; c < SpectatorChannel::COUNT && out.triplets && three; c++ ) {
-        const SpectatorChannel channel = SpectatorChannel::at( c );
-        if( out.type != PairDensity::ALL && out.type-PairDensity::PP != channel.type() ) continue;
-        const auto known = std::find( split.begin(), split.end(), channel.name() );
-        position[c]= known-split.begin();
-        if( known == split.end() ) split.push_back( channel.name() );
+    // the channels of the three-body part of this pair type; their columns come after all others
+    std::vector<int> channels;
+    for( int c= 0; c < SpectatorChannel::COUNT && three; c++ ) {
+        if( out.type-PairDensity::PP == SpectatorChannel::at( c ).type() ) channels.push_back( c );
     }
+    const std::vector<int> split = out.triplets? channels : std::vector<int>();
     const size_t split_first = columns.size();
     for( const std::string& suffix : suffixes ) {
-        for( const std::string& name : split ) columns.push_back( "3b"+suffix+"["+name+"]" );
+        for( const int c : split ) columns.push_back( "3b"+suffix+"["+SpectatorChannel::at( c ).name()+"]" );
     }
 
     std::vector<double> rows( Ps.size()*ks.size()*columns.size() );
@@ -312,18 +296,13 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
             for( size_t i= 0; i < suffixes.size(); i++ ) {
                 std::array<double, 3> part = {{ 0., 0., 0. }};
                 if( i < multipoles ) {
-                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.get( pair_type( type ), PairDensity::Part( p ), 2*(int)i, iP, ik ); } );
+                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= density.get( out.type, PairDensity::Part( p ), 2*(int)i, iP, ik )/out.norm;
                 } else {
                     const double u = std::cos( out.angles[i-multipoles]*M_PI/180. );
-                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.at_angle( pair_type( type ), PairDensity::Part( p ), u, iP, ik ); } );
+                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= density.at_angle( out.type, PairDensity::Part( p ), u, iP, ik )/out.norm;
                 }
-                for( int c= 0; c < SpectatorChannel::COUNT && three; c++ ) {
-                    const int type = SpectatorChannel::at( c ).type();
-                    if( out.type != PairDensity::ALL && out.type-PairDensity::PP != type ) continue;
-                    const double value = spectator[i][c]/out.norm[type];
-                    part[2]+= value;
-                    if( position[c] >= 0 ) split_column[i*split.size()+position[c]]+= value;
-                }
+                for( const int c : channels ) part[2]+= spectator[i][c]/out.norm;
+                for( size_t c= 0; c < split.size(); c++ ) split_column[i*split.size()+c]= spectator[i][split[c]]/out.norm;
                 if( i == 0 ) first[iP*ks.size()+ik]= part;
                 if( out.two_body ) {
                     *column++= part[0];
@@ -341,14 +320,11 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     char date[80];
     strftime( date, sizeof( date ), "%Y-%m-%d.%X", localtime( &now ) );
     const int t1 = projections( out.type )[0], t2 = projections( out.type )[1];
-    const auto number = [&]( int t ) { return t == 0? A : t == 1? Z : A-Z; };
+    const auto number = [&]( int t ) { return t == 1? Z : A-Z; };
     file << provenance::header() << "# " << date << "\n# P= k1+k2, k = (k1-k2)/2 \n# A= " << A << "\t T1= " << t1 << "\t T2= " << t2 << "\t A1= " << number( t1 ) << "\t A2= " << number( t2 ) << "\n";
     file << "# central = " << s.corr.central << "\t tensor = " << s.corr.tensor << "\t spinisospin = " << s.corr.spinisospin << "\n";
-    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm =";
-    for( int type= 0; type < 3; type++ ) {
-        if( out.type == PairDensity::ALL? out.normalised || type == 0 : out.type-PairDensity::PP == type ) file << " " << out.norm[type];
-    }
-    file << ( out.normalised && out.type == PairDensity::ALL? " (pp, nn, np pairs, each divided by its own norm)\n" : "\n" );
+    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm = " << out.norm << "\n";
+    for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three ) file << "# the three-body part is not included\n";
     if( out.Kmax > 0 || !out.angles.empty() ) {
         file << "# mf, corr, 3b, total: n2(k, P), integrated over the angle theta between k and P = multipole K = 0\n";
@@ -360,14 +336,12 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
     if( !split.empty() ) {
         file << "# 3b[correlated pair + spectator]: parts of 3b. The measured pair is the spectator and one nucleon of the correlated pair; the other one is not measured\n";
-        for( int c= 0; c < SpectatorChannel::COUNT; c++ ) {
-            if( position[c] < 0 ) continue;
+        for( const int c : split ) {
             const SpectatorChannel channel = SpectatorChannel::at( c );
             const auto letter = []( int charge ) { return charge == 0? "p" : "n"; };
             file << "#   3b[" << channel.name() << "]: triplet " << channel.triplet() << ", measured " << PairDensity::names()[1+channel.type()] << " = " << letter( channel.measured )
                  << " of the correlated " << PairDensity::names()[1+channel.correlated()] << " pair and the spectator " << letter( channel.spectator ) << "\n";
         }
-        if( out.type == PairDensity::ALL ) file << "#   a column with two lines is the sum of both\n";
     }
     file << "#P \t k";
     for( const std::string& column : columns ) file << " \t " << column;
@@ -385,7 +359,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     std::ostringstream summary; // the lines of the footer
     if( out.two_body ) summary << "mf integral is " << integral[0] << "\ncor integral is " << integral[1] << "\n";
     if( three ) summary << "cor 3b integral is " << integral[2] << "\n";
-    for( size_t c= 0; c < split.size(); c++ ) summary << "cor 3b[" << split[c] << "] integral is " << split_integral[c] << "\n";
+    for( size_t c= 0; c < split.size(); c++ ) summary << "cor 3b[" << SpectatorChannel::at( split[c] ).name() << "] integral is " << split_integral[c] << "\n";
     summary << "tot integral is " << integral[0]+integral[1]+integral[2] << "\n";
     std::istringstream lines( summary.str() );
     for( std::string line; std::getline( lines, line ); ) file << "# " << line << "\n";

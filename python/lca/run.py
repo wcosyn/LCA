@@ -124,6 +124,14 @@ class Runner:
             raise DriverError("kinenergy: expected one output file in %s, found %s" % (outdir, files))
         return lio.read_kinenergy(os.path.join(outdir, files[0]))
 
+    def tbmd_td(self, A, Z, name, central="hardcore", **options):
+        """Run ``tbmd_td A Z name central=<central> [options]`` (e.g. ``kmax=3, Kmax=2, angles="0,30"``; ``parts``, ``correlations``, ...); return
+        {"pp", "nn", "np": PairDistribution}. Not normalised: use ``PairDistribution.normalise``; ``lca.add_pairs(d.values())`` gives all pairs."""
+        rundir = tempfile.mkdtemp(prefix="tbmd_", dir=self.workdir)
+        self._run("tbmd_td", [A, Z, name, "central=%s" % central] + ["%s=%s" % item for item in options.items()], cwd=rundir)
+        files = [lio.read_pair_distribution(os.path.join(rundir, f)) for f in os.listdir(rundir) if f.startswith("dens_td.")]
+        return {d.pairs: d for d in files}
+
     def pairs(self, A, Z):
         """Run ``pairs A Z`` and return {(T1, T2): Pairs} for the four tables (pp (1, 1), nn (-1, -1), np (-1, 1) and all (0, 0))."""
         self._run("pairs", [A, Z])

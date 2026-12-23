@@ -108,7 +108,7 @@ void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Se
 
 /** @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all. */
 struct PairSelection {
-    std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed): all of them, a file for each
+    std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed, then instead of all): the three types, a file for each
     int nA = -1; ///< relative n of the bra of the correlated pair
     int lA = -1; ///< relative l of the bra of the correlated pair
     int nB = -1; ///< relative n of the ket of the correlated pair
@@ -127,8 +127,8 @@ struct PairRun {
     std::vector<double> angles;  ///< angles between k and P in `tbmd_td` [degrees], ascending
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
-    bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each`
-    bool triplets = false;       ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=yes`)
+    bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
+    bool triplets = true;        ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=no`: not split)
 };
 
 /**
@@ -162,6 +162,10 @@ struct PairNorms {
     std::array<double, 3> two_body;   ///< two-body part: the measured pair is the correlated one
     std::array<double, 3> three_body; ///< three-body part: the measured pair shares one nucleon with the correlated one
     std::array<double, 8> channels;   ///< three-body part per lca::SpectatorChannel (charges of the correlated pair and the spectator)
+    /// share of the mean field and the two-body part per charge of the third nucleon (0 proton, 1 neutron): the possible third nucleons of this charge / (A-2)
+    std::array<std::array<double, 2>, 3> fraction;
+    /// norm per triplet [type][charge of the third nucleon]: (mean field + two-body)*fraction + the channels with this unmeasured nucleon, divided by (mean field)*fraction; 1 if there are none
+    std::array<std::array<double, 2>, 3> triplet;
     /** @brief (mean field + two-body + three-body)/(number of pairs). @param type 0 pp, 1 nn, 2 np @return the norm, 1 if there are no pairs */
     double relative(int type) const { return pairs[type] > 0. ? (pairs[type] + two_body[type] + three_body[type]) / pairs[type] : 1.; }
 };
@@ -177,6 +181,16 @@ struct PairNorms {
  * @throws lca::Error for A < 2
  */
 PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
+
+/**
+ * @brief The header lines of a `tbmd_td` file that is not normalised: exact integrals of the parts, the norms and how to use them (also read by `lca.read_pair_distribution`).
+ *
+ * Two choices: one norm for the measured pair type, or one per triplet (measured pair + third nucleon), like the channels of `obmd`.
+ * @param norms the norms
+ * @param type 0 pp, 1 nn, 2 np
+ * @return the lines, without the leading "# "
+ */
+std::vector<std::string> norm_notes(const PairNorms& norms, int type);
 
 /**
  * @brief Build the nucleus with the selected pair type for the pair-based (two-body) operators.

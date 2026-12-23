@@ -70,7 +70,30 @@ mean field alone; two-body part alone against $\frac12\Delta n$ & all $p$
 \begin{align}\label{eq:tbm_norms}
 \mathcal N_1=1+\frac{2C}A\, ,\qquad\mathcal N_2=1+\frac{(2A-3)\,C}{\frac12A(A-1)}\approx1+\frac{4C}A\, .
 \end{align}
-$^{12}$C (hard core, $C=2.61$): $\mathcal N_1=1.44$, $\mathcal N_2=1.83$. The normalised tail from $n_2$ has the shape of that of \texttt{obmd} but is lower by $\mathcal N_1/\mathcal N_2=0.78$. (These are the norms of the whole nucleus; the output files divide every channel by its own.) This factor and $S$ show the size of what the truncation leaves out.
+In numbers for $^{12}$C (hard core, $C=2.61$), the integrals $\int p^2\mathrm{d}p$ of the terms of Eq.~\eqref{eq:tbm_sum}:
+\begin{center}
+\begin{tabular}{l|ccc|cc}
+ & $n^{\mathrm{mf}}$ & $\Delta n$ & $S/(A-1)$ & sum & norm = sum$/A$\\ \hline
+$n_1$ of \texttt{obmd} & 12 & 5.22 & -- & 17.22 & 1.44\\
+$n_1$ from $n_2$ & 12 & 5.22 & 4.75 & 21.96 & 1.83
+\end{tabular}
+\end{center}
+$n^{\mathrm{mf}}$ and $\Delta n$ are the same functions of $p$ in both, $S$ is the only difference. It lies at small $p$, so before the normalisation the tails are equal. With the integral fixed to $A$, the extra strength at small $p$ lowers the tail: it has the shape of that of \texttt{obmd}, times $\mathcal N_1/\mathcal N_2=0.78$. (These are the norms of the whole nucleus; the output files divide every channel by its own.) No choice of norms removes $S$, so none can make the two agree. $S$ shows the size of what the truncation leaves out.
+
+\emph{Norm per pair or per triplet.} \texttt{obmd} normalises the channels pp and np$_p$ of the protons separately, i.e.\ by the partner. For $n_2$ the analogue is a norm per third nucleon: ppp and ppn for measured pp. A pair has $N_{t}$ minus its own nucleons of charge $t$ as possible third ones, a fraction $f_t$ of $A-2$, and
+\begin{align}\label{eq:tbm_tripletnorm}
+\mathcal N_{t}=\frac{f_{t}\,(\mathcal N^{\mathrm{mf}}+C)+\mathcal N^{\mathrm{3b}}_{t}}{f_{t}\,\mathcal N^{\mathrm{mf}}}\, ,\qquad n_2=\sum_{t}\frac{f_{t}\,(n_2^{\mathrm{mf}}+n_2^{\mathrm{2b}})+n_{2,t}^{\mathrm{3b}}}{\mathcal N_{t}}\, ,
+\end{align}
+with $\mathcal N^{\mathrm{mf}}$ the number of measured pairs, $C$ the norm of their two-body part and $\mathcal N^{\mathrm{3b}}_t$ that of the terms with the unmeasured nucleon $t$. The comparison with $n_1$ does not decide between this and one norm per measured pair. The factor in front of $\Delta n_c$ in the proton tail for $^{12}$C (hard core), as a ratio to the same factor in \texttt{obmd}:
+\begin{center}
+\begin{tabular}{l|cc|cc}
+ & \multicolumn{2}{c|}{$n_1$ with a norm per channel} & \multicolumn{2}{c}{$n_1$ with one norm for the protons}\\
+norm of $n_2$ & pp & np$_p$ & pp & np$_p$\\ \hline
+per measured pair & 0.71 & 0.84 & 0.78 & 0.78\\
+per triplet & 0.76 & 0.81 & 0.83 & 0.75
+\end{tabular}
+\end{center}
+None is 1. The closest pattern is like to like: one norm per pair keeps the np/pp ratio of an $n_1$ with one norm for the protons (exactly, for $N=Z$), a norm per triplet comes closer to the ratio of an $n_1$ with a norm per channel. The deviations are of second order in the correlations ($\Delta n$ times a norm correction), which the LCA leaves out in any case. Without norms Eq.~\eqref{eq:tbm_sum} is the same for both.
 
 \subsection{Check}
 \texttt{test\_pair\_marginal} uses Eq.~\eqref{eq:tbm_M} for the mean field and the two-body part and Eq.~\eqref{eq:tbm_q} for the three-body part, for $^4$He, $^7$Li and $^{12}$C (VMC central function). Relative deviations from \texttt{density\_iso\_ob3} at $p$ up to 4\,fm$^{-1}$:
