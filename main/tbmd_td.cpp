@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     driver::NucleusSpec spec;
     driver::PairRun run;
     driver::parse_or_fail("tbmd_td A Z name [pairs=all|pp|nn|np] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
-                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05]   (no three-body part yet)", [&] {
+                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05]   (no three-body part yet; normalised=yes with pairs=all only)", [&] {
         cli::check_argc(argc, 3, 13);
         spec = driver::parse_nucleus(argv, 1);
         run = driver::parse_pair_run(argv, 4, argc, {"pairs", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "Pmax", "Pstep"});

@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
                           "        [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [qmax=10] [normalised=no|yes] [kmax=4.9] [kstep=0.1]\n"
                           "        nA, lA, nB, lB select the correlated pairs, S, T the pairs whose momentum is measured (default -1: all);\n"
                           "        in the three-body part pairs= selects the triplets (pp: ppp, nn: nnn, np: ppn and pnn), not the measured pair;\n"
-                          "        normalised=yes divides by the norm of the nucleus: all parts of all pairs together integrate to A(A-1)/2", [&] {
+                          "        normalised=yes divides by the norm of the nucleus: all parts of all pairs together integrate to A(A-1)/2 (pairs=all only)", [&] {
         cli::check_argc(argc, 3, 18);
         spec = driver::parse_nucleus(argv, 1);
         run = driver::parse_pair_run(argv, 4, argc, {"pairs", "nA", "lA", "nB", "lB", "S", "T", "central", "a", "b", "correlations", "qmax", "normalised", "kmax", "kstep"}, run);

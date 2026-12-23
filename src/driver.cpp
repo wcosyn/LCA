@@ -78,6 +78,9 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
+    if (run.normalised && sel.pairs != "all") {
+        throw cli::Error("normalised=yes needs pairs=all: every pair type has its own norm, which is not implemented yet");
+    }
     return run;
 }
 

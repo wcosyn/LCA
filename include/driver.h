@@ -131,7 +131,7 @@ struct PairRun {
  * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
- * @throws cli::Error for an unknown key or a bad value (check the grids separately)
+ * @throws cli::Error for an unknown key, a bad value, or `normalised=yes` with one pair type (check the grids separately)
  */
 PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run = PairRun());
 

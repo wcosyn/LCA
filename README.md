@@ -69,7 +69,7 @@ Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agre
 
 Options of the two-body drivers: settings that are not the default are appended to the file name (`dens_rel.00.111.He4.-1-1-1-1.-1-1.vmc_a40_b10`; the correlation switches are the digits `111`: central, tensor, spin-isospin).
 By default the distributions are not divided by the norm. `normalised=yes` divides every column by the norm of the nucleus, 1 + (2A - 3) c with c the correlated norm per pair, so that mean field + two-body + three-body part of all pairs
-integrate to A(A-1)/2; it is one number for the nucleus, also with a selection of pairs, and the same for `tbmd_td`, whose missing three-body part it includes. Limits: `kmax` <= 10 for `tbmd_rel` (its three-body part needs integrals at 2k), 20 for `kmax` and `Pmax` of `tbmd_td`, which has at most 250000 points (P, k).
+integrate to A(A-1)/2; it is one number for the nucleus, only accepted with `pairs=all` (pp, nn and np pairs have different norms, for 7Li up to 4% from this number; not implemented yet), and the same for `tbmd_td`, whose missing three-body part it includes. Limits: `kmax` <= 10 for `tbmd_rel` (its three-body part needs integrals at 2k), 20 for `kmax` and `Pmax` of `tbmd_td`, which has at most 250000 points (P, k).
 `qmax` is the largest multipole of the three-body part; for 12C the default 10 and 16 give the same digits.
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
