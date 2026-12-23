@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #155 (#156 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #156 (#157 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -20,7 +20,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **C. Features**
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the stretch goal in 3, and the open points in 1 and 7. History:
-  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Still open: the three-body part with a selection of S, T or `pairs` beyond 4He, open shells, sd shell.
+  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Selections of S and T of the measured pair in `density_rel` are checked since #157 without correlation functions (`test_measured_spin`, 6Li, exact relation; terms of opposite parity were missing). Still open: the same with correlation functions, sd shell.
   2. (done in #142 for `tbmd_td`) pp / nn / np split by the type of the measured pair in the three-body part, each with its own norm (`driver::pair_norms`). `tbmd_rel` too since #147.
      Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
      operator conserves the charge of its pair, so the spectators can be counted. With C_pp, C_nn, C_np the correlated two-body norms (`pairs=pp|nn|np`, or from the channels of `norm_iso_ob`):
@@ -37,7 +37,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
      The three-nucleon states (`Triplet`, `Threebodycoef`, `density_rel`, `norm_tb`) stay in the repo as the slow reference (owner's decision), driver `tbmd_rel_triplets`.
      **Stretch goal** (owner's interest, there are existing calculations to compare with): S and T of the *measured* pair in the three-body part, i.e. of the spectator and one nucleon of the correlated pair. The new method sums over the
      spin of the measured nucleons and knows their charges only: T needs the exchange term with the charges of nucleons 2 and 3 interchanged, S the spin-exchange operator (1 + sigma2.sigma3)/2 between them, so a one-body operator with spin
-     (rank 1) next to exp(i x p2). Needs a derivation; reference: `density_rel` with `S=`, `T=`.
+     (rank 1) next to exp(i x p2). Needs a derivation; reference: `density_rel` with `S=`, `T=` (correct since #157 only).
   4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); the norm per type of the measured pair is in `tbmd_td`, see item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. (settled in #147) Speed: `tbmd_rel` 16O 29 -> 0.2 s; `density_rel` is only a reference, no further optimisation. The rest in #150: `tbmd_td` 208Pb with the three-body part from over 4 minutes to 39 s, `tbmd_rel` 108Ag 47 -> 8 s.
@@ -70,7 +70,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
 **D. Code health**
 - Done in #128: typed parameters, `Settings` constructors only, `RecMosh` passed by reference (`TODO #20`), correlation functions in namespace `lca` (`TODO #29`), templates instead of `void*` (`TODO #33`), no raw pointers for the shells, clang-tidy findings. Not planned: several libraries (`TODO #1`, no gain while everything is one `libnmd`).
-- Seen in the read-through of #131, not done: (1) done in #134 (`distribution_iso_ob`); (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) done in #135 (`INTEGRATION FAILED` came from a wrong interpolation of the wave function).
+- Seen in the read-through of #131, not done: (1) done in #134 (`distribution_iso_ob`); (2) done in #157 (matrix elements of `norm_tb`, `density_rel`, `density_td` written once); (3) done in #135 (`INTEGRATION FAILED` came from a wrong interpolation of the wave function).
 - Left on purpose: raw pointers in `mainwswf.cpp`; `std::cout` in the drivers is their own result output (README); clang-tidy findings `bugprone-throwing-static-initialization` (static tables), `bugprone-branch-clone` (`density_rel`, `norm_tb`, `wavefunctionp`), `bugprone-assignment-in-if-condition` (`cliargs.h`), `atoi`/`atof` in `mainwswf.cpp`, a float loop counter in `wsexpansion.cpp`.
 - The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
@@ -223,6 +223,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #154 | notebooks `one_body.ipynb`, `wigner.ipynb`, `two_body.ipynb` in `notebooks/` (everything calculated in memory with `lca.Nucleus`), Argonne variational Monte Carlo tables with their citations in `notebooks/vmc_tables/` |
 | #155 | b < 0 allowed in hbar omega (drivers, Python); hbar omega <= 0 is an error of the library (the drivers wrote files with nan and ended with status 0) |
 | #156 | `obmd` split by pair of shells (`lca::ShellPairDensity`, all pairs in one calculation: 48Ca 0.3 s, 208Pb 15 s): `shells=yes\|pairs`, a table of all pairs, n(k) by shell and by pair of shells; `lca.Nucleus.obmd_shells` |
+| #157 | `norm_tb`, `density_rel`, `density_td`: every matrix element written once (templates on the type of the states, `two_body_states.h`), 3650 -> 750 lines, sums unchanged. Found with it: `density_rel` (`tbmd_rel_triplets`) with `S=` or `T=` left out the interference of states of the correlated pair of opposite parity; fixed, `test_measured_spin` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

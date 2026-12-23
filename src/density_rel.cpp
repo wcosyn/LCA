@@ -326,11 +326,11 @@ void density_rel::sum_multipoles( const State& a, const State& b, int S, double 
     if( a.getN123() != b.getN123() || a.getL123() != b.getL123() || a.getML123() != b.getML123() ) return;
     if( S < 0 && ( a.gettwo_ms3() != b.gettwo_ms3() || a.getS12() != b.getS12() ) ) return;
     const int LA= a.getl123(), LB= b.getl123();
-    if( ( LA-LB )%2 ) return; // only possible with a selection of S or T
     for( int q= 0; q <= qmax; q++ ) {
         for( int l= std::abs( LA-q ); l <= LA+q; l++ ) {
             for( int la= std::abs( LB-q ); la <= LB+q; la++ ) {
-                if( ( l-la )%2 ) continue;
+                // i^(LA-LB) i^(l-la): each can be imaginary if S or T of the measured pair is selected (states of (1,2) of opposite parity interfere), the product is real
+                if( ( LA-LB+l-la )%2 ) continue;
                 const double phase= ( LA-LB+l-la )%4 ? -2. : 2.;
                 for( const std::array<int, 2>& lp : partial_waves ) {
                     for( int k= std::max( std::abs( lp[1]-l ), std::abs( lp[0]-la ) ); k <= std::min( lp[1]+l, lp[0]+la ); k++ ) {
