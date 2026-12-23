@@ -70,7 +70,8 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     for (const auto& option : given) {
         const std::string &key = option.first, &value = option.second;
         if (key == "pairs") {
-            cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
+            if (run.each_allowed) cli::parse_choice(value, key, {"all", "pp", "nn", "np", "each"});
+            else cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
             sel.pairs = value;
         } else if (key == "normalised") {
             cli::parse_choice(value, key, {"yes", "no"});

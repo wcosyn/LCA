@@ -108,7 +108,7 @@ void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Se
 
 /** @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all. */
 struct PairSelection {
-    std::string pairs = "all"; ///< pp, nn, np or all
+    std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed): all of them, a file for each
     int nA = -1; ///< relative n of the bra of the correlated pair
     int lA = -1; ///< relative l of the bra of the correlated pair
     int nB = -1; ///< relative n of the ket of the correlated pair
@@ -127,6 +127,7 @@ struct PairRun {
     std::vector<double> angles;  ///< angles between k and P in `tbmd_td` [degrees], ascending
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
+    bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each`
     bool triplets = false;       ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=yes`)
 };
 
