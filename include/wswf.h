@@ -83,7 +83,16 @@ public:
     WSWF(const double ENER0, const double rmatch, int A, int Z, int n, int l, int two_j, int two_t);
     WSWF( const char* path);
     int writeToFile(const char* output, const char* name);
+    /**
+     * @brief Radial wave function u(r) = r R(r), interpolated linearly in the table.
+     * @param r [fm] distance
+     * @return [fm^-1/2] u(r), 0 beyond getRmax()
+     */
     double getRadialWF( double r);
+    /// [fm] End of the table, the wave function is taken as 0 beyond it
+    double getRmax() const {
+        return Rmax;
+    };
     double k2( double r, double energy);
     double dkdr( double r, double energy);
     int getL() {
