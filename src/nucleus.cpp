@@ -465,6 +465,9 @@ void Nucleus::maketripletcoefs()
     }
     lca::logger::debug() << "triplet coefs " << tripletcoefs.size() << endl;
     number_of_tripletcoefs= tripletcoefs.size();
+    for( const auto& item : tripletcoefs ) {
+        tripletcoef_list.push_back( item.second.get() );
+    }
 
 // REMOVE TRIPLETS IF NOT NEEDED
     triplets.clear();
@@ -534,10 +537,7 @@ Tripletcoef* Nucleus::getTripletcoef( int i )
     if( i >= number_of_tripletcoefs ) {
         throw lca::Error("get_Tripletcoefs " + std::to_string(i) + " index out of range");
     }
-    map< string, std::unique_ptr<Tripletcoef> >::iterator it= tripletcoefs.begin();
-    for( int j= 0; j < i; j++)
-        it++;
-    return it->second.get();
+    return tripletcoef_list[i];
 }
 
 

@@ -14,8 +14,8 @@ using std::ofstream;
 #include <iostream>
 using std::endl;
 using std::cerr;
-#include <omp.h>
 #include <iomanip>
+#include <vector>
 
 
 density_rel::density_rel(Nucleus* nucleus, const options::Correlations& corr, double norm, int qmax)
@@ -87,15 +87,15 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 
     lca::logger::debug() << "[density rel] start initialization" << endl;
     // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
-    density_rel_integrand2 ic_obj(  A  ); density_rel_integrand2* ic = &ic_obj;
-    density_rel_integrand2 it_obj(  A  ); density_rel_integrand2* it = &it_obj;
-    density_rel_integrand2 is_obj(  A  ); density_rel_integrand2* is = &is_obj;
-    density_rel_integrand2 icc_obj(  A  ); density_rel_integrand2* icc = &icc_obj;
-    density_rel_integrand2 itt_obj(  A  ); density_rel_integrand2* itt = &itt_obj;
-    density_rel_integrand2 iss_obj(  A  ); density_rel_integrand2* iss = &iss_obj;
-    density_rel_integrand2 ict_obj(  A  ); density_rel_integrand2* ict = &ict_obj;
-    density_rel_integrand2 ics_obj(  A  ); density_rel_integrand2* ics = &ics_obj;
-    density_rel_integrand2 its_obj(  A  ); density_rel_integrand2* its = &its_obj;
+    density_rel_integrand2 ic_obj( nu ); density_rel_integrand2* ic = &ic_obj;
+    density_rel_integrand2 it_obj( nu ); density_rel_integrand2* it = &it_obj;
+    density_rel_integrand2 is_obj( nu ); density_rel_integrand2* is = &is_obj;
+    density_rel_integrand2 icc_obj( nu ); density_rel_integrand2* icc = &icc_obj;
+    density_rel_integrand2 itt_obj( nu ); density_rel_integrand2* itt = &itt_obj;
+    density_rel_integrand2 iss_obj( nu ); density_rel_integrand2* iss = &iss_obj;
+    density_rel_integrand2 ict_obj( nu ); density_rel_integrand2* ict = &ict_obj;
+    density_rel_integrand2 ics_obj( nu ); density_rel_integrand2* ics = &ics_obj;
+    density_rel_integrand2 its_obj( nu ); density_rel_integrand2* its = &its_obj;
 
     dens_rel_params drp = { 0, nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
     lca::logger::debug() << "[density rel] init mf " << endl;
@@ -104,10 +104,9 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     sum_me_corr_coefs( drp );
     lca::logger::debug() << "[density rel] init 3b " << endl;
     sum_me_3b_corr_coefs( drp );
-//     sum_me_3b_corr( drp );
-
-
-
+    for( density_rel_integrand2* i : {ic, it, is, icc, itt, iss, ict, ics, its} ) {
+        i->prepare();
+    }
     lca::logger::debug() << "[density rel] initialization done ... " << endl;
 
     /*
@@ -115,23 +114,16 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
      * So it is time to perform the integrations for all values "k" (or "p" )
      * And write it out to file
      */
-    double integral= 0, integral_mf= 0, integral_3b= 0;
+    struct Row {
+        double k, mf;
+        double two[6], three[6]; // central, tensor, spin-isospin, central-tensor, central-spin-isospin, tensor-spin-isospin
+    };
+    std::vector<Row> rows( 50 );
 
-//#pragma omp parallel for schedule(dynamic, 1)
-    for( int int_k= 0; int_k< 50; int_k++ ) {
-        // k = k1 - k2
-        // But calculation are in  jacobi coord: k = (k1-k2)/sqrt(2)
+    // mean field and two-body part: serial in k, because the switches of the correlation functions are changed (the sums are parallel)
+    for( size_t int_k= 0; int_k< rows.size(); int_k++ ) {
+        // k = |k1 - k2|/2, but the calculations are in Jacobi coordinates: |k1-k2|/sqrt(2)
         double k= int_k* kstep;
-        // A sqrt(2) from transformation to jacobi coord and a sqrt(2), due to
-        // difference in expression (see appendix eq (D.34) vs (D.66) , for ob, factor sqrt(2), for tb_rel, factor 2 )
-
-        // stack objects (destroyed on every exit path, also when an exception is thrown); the pointers below are non-owning aliases
-
-        density_ob_integrand_cf cf0_obj(  A, k*2, lca::no_correlation, nu  ); density_ob_integrand_cf* cf0 = &cf0_obj;
-        density_ob_integrand_cf cfc_obj(  A, k*2, speedy::min_central_fit2_Hard, nu  ); density_ob_integrand_cf* cfc = &cfc_obj;
-        density_ob_integrand_cf cft_obj(  A, k*2, speedy::tensor_fit2, nu  ); density_ob_integrand_cf* cft = &cft_obj;
-        density_ob_integrand_cf cfs_obj(  A, k*2, speedy::spinisospin_fit2, nu  ); density_ob_integrand_cf* cfs = &cfs_obj;
-
         dens_rel_params drp = { k*sqrt(2), nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
         double mf= sum_me( drp );
 
@@ -186,40 +178,49 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         tensor= global_ten;
         spinisospin= global_sis;
 
-        double corr= corr_c+ corr_t+ corr_s+ corr_ct+ corr_cs+ corr_ts;
+        rows[int_k]= { k, mf, { corr_c, corr_t, corr_s, corr_ct, corr_cs, corr_ts }, {} };
+    }
+    lca::logger::debug() << "[density_rel] mean field and two-body part done" << endl;
 
+    #pragma omp parallel for schedule(dynamic, 1)
+    for( int int_k= 0; int_k< (int)rows.size(); int_k++ ) {
+        // chi at the momentum 2k: a sqrt(2) from the Jacobi coordinates and a sqrt(2) between thesis Eq. (D.34) (one-body) and (D.66)
+        const double p= 2*rows[int_k].k;
+        density_ob_integrand_cf cf0( A, p, lca::no_correlation, nu );
+        density_ob_integrand_cf cfc( A, p, lca::min_central_fit_Hard, nu );
+        density_ob_integrand_cf cft( A, p, lca::tensor_fit, nu );
+        density_ob_integrand_cf cfs( A, p, lca::spinisospin_fit, nu );
         // first argument: function of state A (with la), second: of state B (with l); the linear terms are correlated in A
-        double corr_3b_c= ( 2*ic->get( cfc, cf0 )+ icc->get( cfc, cfc ));
-        double corr_3b_t= ( 2*it->get( cft, cf0 )+ itt->get( cft, cft ));
-        double corr_3b_s= ( 2*is->get( cfs, cf0 )+ iss->get( cfs, cfs ));
-        double corr_3b_ct= ( ict->get( cfc, cft ));
-        double corr_3b_cs= ( ics->get( cfc, cfs ));
-        double corr_3b_ts= ( its->get( cft, cfs ));
-        double corr_3b= (corr_3b_c+ corr_3b_t+ corr_3b_s+ corr_3b_ct+ corr_3b_cs+
-                         corr_3b_ts)*3*2/M_PI*8/norm;
-        #pragma omp critical(write)
-        {
-            file << std::scientific << std::setprecision(3);
-            file << std::setw(10) << k;
-            file << "   " << std::setw(10) << mf*sqrt(8);
-            file << "   " << std::setw(10) << corr*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b*sqrt(8);
-            file << "   " << std::setw(10) << (mf+corr+corr_3b)*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_c*sqrt(8)*3*2/M_PI*8/norm+ corr_c*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_t*sqrt(8)*3*2/M_PI*8/norm+ corr_t*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_s*sqrt(8)*3*2/M_PI*8/norm+ corr_s*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_ct*sqrt(8)*3*2/M_PI*8/norm+ corr_ct*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_cs*sqrt(8)*3*2/M_PI*8/norm+ corr_cs*sqrt(8);
-            file << "   " << std::setw(10) << corr_3b_ts*sqrt(8)*3*2/M_PI*8/norm+ corr_ts*sqrt(8);
-            file << endl;
-            integral_mf += kstep*k*k*(mf)*sqrt(8);
-            integral    += kstep*k*k*(corr)*sqrt(8);
-            integral_3b += kstep*k*k*(corr_3b)*sqrt(8);
+        const double three[6]= { 2*ic->get( cfc, cf0 )+ icc->get( cfc, cfc ),
+                                 2*it->get( cft, cf0 )+ itt->get( cft, cft ),
+                                 2*is->get( cfs, cf0 )+ iss->get( cfs, cfs ),
+                                 ict->get( cfc, cft ),
+                                 ics->get( cfc, cfs ),
+                                 its->get( cft, cfs ) };
+        for( int c= 0; c< 6; c++ ) {
+            rows[int_k].three[c]= three[c]*3*2/M_PI*8/norm;
         }
+    }
 
-        if ( !(int_k%10) ) {
-            lca::logger::debug() << "[density_rel] " << k << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
+    double integral= 0, integral_mf= 0, integral_3b= 0;
+    for( const Row& row : rows ) {
+        double corr= 0, corr_3b= 0;
+        for( int c= 0; c< 6; c++ ) {
+            corr+= row.two[c];
+            corr_3b+= row.three[c];
         }
+        file << std::scientific << std::setprecision(3);
+        file << std::setw(10) << row.k;
+        for( double value : { row.mf, corr, corr_3b, row.mf+corr+corr_3b } ) {
+            file << "   " << std::setw(10) << value*sqrt(8);
+        }
+        for( int c= 0; c< 6; c++ ) {
+            file << "   " << std::setw(10) << ( row.two[c]+row.three[c] )*sqrt(8);
+        }
+        file << endl;
+        integral_mf += kstep*row.k*row.k*row.mf*sqrt(8);
+        integral    += kstep*row.k*row.k*corr*sqrt(8);
+        integral_3b += kstep*row.k*row.k*corr_3b*sqrt(8);
     }
 
     file << "# mf integral is " << integral_mf << endl;
@@ -803,7 +804,6 @@ double density_rel::get_me_3b_corr_both( Triplet* triplet, const dens_rel_params
                                     }
                                     //             double integrands= 0;
                                     double val= vali* valj* sum* ifactor;
-                                    #pragma omp critical(add)
                                     {
                                         if( central && mec1 && mec2 ) {
                                             integrand_cc->add( n12A, l12A, n123A, l123A, n12B, l12B, n123B, l123B, l, la, k, mec1* mec2* val );
@@ -1039,7 +1039,6 @@ double density_rel::get_me_3b_corr_left( Triplet* triplet, const dens_rel_params
                                     continue;
                                 }
                                 double val= vali* valj* sum* ifactor;
-                                #pragma omp critical(add)
                                 {
                                     if( central && mec1 ) {
                                         integrand_c->add( n12A, l12A, n123A, l123A, n12B, l12B, n123B, l123B, l, la, k, mec1* val* factor_right );
@@ -1240,7 +1239,6 @@ double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, con
                             continue;
                         }
                         double tval=  val*sum* ifactor;
-                        #pragma omp critical(add)
                         {
                             if( central && mec1 ) {
                                 integrand_c->add( n12A, l12A, n123A, l123A, n12B, l12B, n123B, l123B, l, la, k, mec1* tval* factor_right );
@@ -1425,7 +1423,6 @@ double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, con
                             }
                             //             double integrands= 0;
                             double tval= val* sum* ifactor;
-                            #pragma omp critical(add)
                             {
                                 if( central && mec1 && mec2 ) {
                                     integrand_cc->add( n12A, l12A, n123A, l123A, n12B, l12B, n123B, l123B, l, la, k, mec1* mec2* tval );

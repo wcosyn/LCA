@@ -30,38 +30,13 @@ public:
     /**
      * \brief Constructor
      *
-     * @param A mass number
+     * @param A mass number (not used)
      * @param p [fm^-1] ONMD momentum
      * @param f correlation function
-     * @param pstep [fm^-1] step of the grid in P of the interpolating get_value( ..., double P )
      * @param nu [fm^-2] Nucleus HO parameter
      */
-    density_ob_integrand_cf( int A, double p, double (*f)(double), double nu, double pstep = 0.10 );
+    density_ob_integrand_cf( int A, double p, double (*f)(double), double nu );
     ~density_ob_integrand_cf();
-    /**
-     * @brief calculated chi(P) for certain parameter values at calculated grid points used for interpolation.
-     * 
-     * @param k index spherical Bessel function with the one-body momentum p
-     * @param l index spherical Bessel function with com momentum (la or lb)
-     * @param nA radial wave function HO quantum number n
-     * @param lA radial wave function HO quantum number l
-     * @param intp index of com momentum value (index*0.1 fm^-1)
-     * @return double [fm^{3/2}] result of the chi integral
-     */
-    double get_value( int k, int l, int nA, int lA, int intp );
-    /**
-     * @brief calculated chi(P) for certain parameter values. Linear interpolation of values calculated at fixed steps of \f$ P \f$;
-     * only used by the three-body part of density_rel (density_rel_integrand2).
-     * 
-     * @param k index spherical Bessel function with the one-body momentum p
-     * @param l index spherical Bessel function with com momentum (la or lb)
-     * @param nA radial wave function HO quantum number n
-     * @param lA radial wave function HO quantum number l
-     * @param P [fm^-1] com momentum value
-     * @return double [fm^{3/2}] result of the chi integral
-     */
-    double get_value( int k, int l, int nA, int lA, double P );
-
     /**
      * @brief chi at the nodes of the rule for the integral over the c.m. momentum, P = X_m sqrt(nu) (cached).
      *
@@ -130,16 +105,8 @@ public:
 
 
 private:
-    /// Mass number
-    int A;
-    /// [fm^-1] stepsize for parameter P
-    double pstep;
     /// [fm^-1] fixed parameter p, e.g. the ONMD momentum
     double p;
-    /// [fm^-1] maximum value for parameter P
-    double pmax;
-    /// grid size needed to accomodate value of pmax
-    int max;
     /// [fm^-2] HO parameter
     double nu;
     /// [fm^{-3/2}] HO parameter nu^0.75
@@ -151,23 +118,6 @@ private:
      * \return [] value of the correlation function at r
      */
     double(*f)(double r);
-
-    /** containers that tracks if a integral is already calculated.
-     *
-     *  The key field contains the two bessel function orders: stored as 100k+l
-     *
-     *  The value field contains a two dimensional array (vector)
-     *  powers of \f$ r \f$ along the first dimension (index)
-     *  values for \f$ P \f$ along the second dimension (index) */
-    std::map < int, std::vector < std::vector< bool> > > mapbools;
-    /** container of the calculated (and not yet calculated) integrals.
-     *
-     *  The key field contains the two bessel function orders: stored as 100k+l
-     *
-     *  The value field contains a two dimensional  array (vector)
-     *  powers of \f$ r \f$ along the first dimension (index)
-     *  values for \f$ P \f$ along the second dimension (index) */
-    std::map < int, std::vector < std::vector< double> > > mapintegrals;
 
     /// Integration workspace
     gsl_integration_workspace* w;

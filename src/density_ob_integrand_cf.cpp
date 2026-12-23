@@ -44,12 +44,9 @@ void composite_nodes( const FixedGL& rule, std::vector<double>& nodes, std::vect
 }
 }
 
-density_ob_integrand_cf::density_ob_integrand_cf( int A, double p, double(*f)(double), double nu, double pstep)
-    : A( A ), pstep( pstep ), p(p) , nu(nu), f(f) // in the order of declaration
+density_ob_integrand_cf::density_ob_integrand_cf( int /*A*/, double p, double(*f)(double), double nu )
+    : p( p ), nu( nu ), f( f ) // in the order of declaration
 {
-    //this->f=f;
-    pmax= 10;
-    max= int(pmax/pstep);
     nu75= pow( nu, 0.75 ); // fm^-3/2
 
     w= nullptr; // only the reference version calculate_adaptive() needs it, allocated on first use
@@ -65,97 +62,6 @@ density_ob_integrand_cf::~density_ob_integrand_cf()
         gsl_integration_workspace_free( w );
     }
 
-}
-
-/*
- * k and l are the order of the bessel functions
- * nA, lA, qn of the rel wave function
- */
-double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, int intp )
-{
-
-    if( intp >= pmax/pstep ) {
-        cerr << "P > pmax " << intp << " " << pmax/pstep << endl;
-        return 0;
-    }
-
-
-    /*
-     * The integrals over the bessels function is not analytically possible (I think, or it gets very complicated)
-     * Probably and expansion of higher order bessel functions into sum of lower orders is possible and probably less integrals
-     * need to be calculated.
-     * Make a map with key, the k and l, because every k and l combinations gives a different result.
-     */
-
-    // is safe because never l > 99  :p
-    int key = 100*k+l;
-    map< int, vector< vector< bool > > >::iterator it;
-    map< int, vector< vector<double> > >::iterator it2;
-
-    it= mapbools.find( key );
-    if( it == mapbools.end() ) {
-        mapbools[key] = vector< vector<bool> >( 1, vector< bool >( max, false) );
-        mapintegrals[key] = vector< vector<double> >( 1, vector< double >( max, 0) );
-        it= mapbools.find( key );
-
-    }
-    it2= mapintegrals.find(key);
-
-    vector< vector<bool> >&  values_set= it->second;
-    vector< vector<double> >& values = it2->second;
-
-    int imax = values_set.size()-1;
-    //reserve more memory if needed
-    while ( imax < 2*nA+lA ) {
-        values.emplace_back( max, 0 );
-        values_set.emplace_back( max, false );
-        imax++;
-    }
-
-    /*
-     * The Laguerre polynomial in the WF is expanded in powers of R.
-     * L_{nA}^{lA}(r^2) =  \sum_i^nA C_{nA,lA,i} R^(2i)
-     * where C = lca::laguerre_coeff(nA, lA, i)
-     * Reason: this simplifies the integrals, and there are less integrals to calculate.
-     */
-
-    // calculate all missing powers needed here in one go: they share the table j_l(r P/sqrt(nu))
-    {
-        std::vector<uint> todo;
-        for( int i= 0; i <= nA; i++ ) {
-            if( !values_set.at(lA+2*i).at(intp) ) {
-                todo.push_back( lA+2*i );
-            }
-        }
-        if( !todo.empty() ) {
-            std::vector<double> res = calculate_powers( k, l, todo, pstep*intp );
-            for( size_t j= 0; j < todo.size(); j++ ) {
-                values.at(todo[j]).at(intp)= res[j];
-                values_set.at(todo[j]).at(intp)= true;
-            }
-        }
-    }
-
-    double result= 0;
-
-    for( int i= 0; i <= nA; i++ ) {
-        /*
-         * index= total power of R, R^lA * \sum_i R^(2i)
-         */
-        int index= lA+2*i; 
-        double anli= lca::laguerre_coeff( nA, lA, i ); //[]
-        bool set= values_set.at(index).at(intp);
-        if( set == false ) {
-            double newvalue= calculate_adaptive( k, l, index, pstep*intp );
-            values.at(index).at(intp)= newvalue;
-            values_set.at(index).at(intp)= true;
-            result+= anli* newvalue;
-        } else {
-            result += anli* values.at(index).at(intp);
-        }
-    }
-    double N= lca::ho_norm( nA, lA ) / nu75;  //normalisation + dimension factor of the integrand [fm^{3/2}]
-    return N*result; // [fm^{3/2}] result of the complete chi integral
 }
 
 const std::vector<double>& density_ob_integrand_cf::get_com_values( int k, int l, int nA, int lA )
@@ -186,7 +92,7 @@ const std::vector<double>& density_ob_integrand_cf::get_com_values( int k, int l
         }
     }
     std::vector<double> g( com_x.size(), 0. );
-    const double N= lca::ho_norm( nA, lA ) / nu75; // normalisation + dimension factor [fm^{3/2}], as in get_value
+    const double N= lca::ho_norm( nA, lA ) / nu75; // normalisation + dimension factor [fm^{3/2}]
     for( int i= 0; i <= nA; i++ ) {
         const double c = N*lca::laguerre_coeff( nA, lA, i );
         const std::vector<double>& row = integrals[lA+2*i];
@@ -217,23 +123,6 @@ double density_ob_integrand_cf::evaluate( int k, int l, int nA, int lA, double P
  * k and l are the order of the bessel functions
  * nA, lA, qn of the rel wave function
  */
-double density_ob_integrand_cf::get_value( int k, int l, int nA, int lA, double P)
-{
-//  cout << nA << lA << l << k << endl;
-
-
-    int intp= (int)(floor(P/pstep)); //index in grid
-    //interpolate first order.
-    double y0, y1;
-    y0= get_value( k, l, nA, lA, intp );
-    y1= get_value( k, l, nA, lA, intp+1 );
-    double dy= y1-y0;
-    double dP= P- intp*pstep;
-
-    double res= y0+ dy*dP/pstep;
-    return res;
-
-}
 
 namespace {
 /**

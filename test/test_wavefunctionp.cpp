@@ -1,87 +1,98 @@
-// Test of the momentum-space wave function maps (WavefunctionP / MapWavefunctionP, TODO #43, #45):
-//  - a map used before setA throws lca::Error (the members used to be uninitialised),
-//  - the grid contains the point p = 10 fm^-1, so the interpolation in the last cell does not run towards 0,
-//  - setA with another nucleus and setpstep with another step discard the cached grids (stale values used to be returned),
-//  - concurrent first use of many (n, l, k, p) from several threads gives the serial values (the lookups and the growth
-//    of the nested containers are synchronised).
+// Test of the momentum-space wave functions (MapWavefunctionP):
+//  - lca::Error before setA, for a wrong A, for a Bessel order out of range and for a function without closed form,
+//  - the values are exact at any momentum: compared with a numerical Hankel transform for every correlation function (they used to be
+//    interpolated linearly on a grid of 0.05 fm^-1),
+//  - the table of stored values is keyed on everything the value depends on (another nucleus, another function, colliding places),
+//  - concurrent use from several threads gives the serial values.
 #include "check.h"
 #include "correlation_functions.h"
 #include "lca_error.h"
 #include "wavefunctionp.h"
+#include <gsl/gsl_sf_bessel.h>
+#include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <omp.h>
 #include <vector>
 
+static double some_function(double r) { return r; }
+
+/// sqrt(2/pi) int dr r^2 f(r) R_nl(r) j_k(p r), Simpson rule
+static double numerical(double (*f)(double), double nu, int n, int l, int k, double p) {
+    const int steps = 6000;
+    const double h = 20. / steps;
+    double sum = 0.;
+    for (int i = 1; i < steps; i++) {
+        const double r = i * h;
+        sum += (i % 2 ? 4. : 2.) * r * r * f(r) * lca::uncorrelatedradialwf(n, l, r, nu) * gsl_sf_bessel_jl(k, p * r);
+    }
+    return sum * h / 3. * std::sqrt(2. / M_PI);
+}
+
+template <class F>
+static bool throws(F f) {
+    try { f(); } catch (const lca::Error&) { return true; }
+    return false;
+}
+
 int main() {
-    // 1. before setA
-    {
-        MapWavefunctionP fresh(lca::no_correlation);
-        bool threw = false;
-        try { fresh.get(0, 0, 0, 0.5); } catch (const lca::Error&) { threw = true; }
-        CHECK(threw);
-        threw = false;
-        try { fresh.setA(0, 45., 25.); } catch (const lca::Error&) { threw = true; }
-        CHECK(threw);
-        threw = false;
-        try { fresh.setpstep(-1.); } catch (const lca::Error&) { threw = true; }
-        CHECK(threw);
+    MapWavefunctionP fresh(lca::no_correlation);
+    CHECK(throws([&] { fresh.get(0, 0, 0, 0.5); }));
+    CHECK(throws([&] { fresh.setA(0, 45., 25.); }));
+    fresh.setA(4, 45., 25.);
+    CHECK(throws([&] { fresh.get(0, 0, 3, 0.5); }));
+    CHECK(throws([] { MapWavefunctionP other(some_function); }));
+
+    struct Case { MapWavefunctionP* map; double (*f)(double); };
+    const std::vector<Case> cases = {{&WavefunctionP::mapwfp, lca::no_correlation}, {&WavefunctionP::mapwfcentralp_Hard, lca::min_central_fit_Hard}, {&WavefunctionP::mapwfcentralp_VMC, lca::min_central_fit_VMC}, {&WavefunctionP::mapwftensorp, lca::tensor_fit}, {&WavefunctionP::mapwfspinisospinp, lca::spinisospin_fit}};
+    for (const Case& c : cases) {
+        c.map->setA(12, 45., 25.);
+        double maximum = 0., worst = 0.;
+        for (int n = 0; n <= 2; n++)
+            for (int l = 0; l <= 3; l++)
+                for (int k = std::max(0, l - 2); k <= l + 2; k++) {
+                    if (c.f == lca::no_correlation && k != l) continue;
+                    for (double p : {0., 0.01, 0.975, 2.333, 4.4, 6.93}) { // not on a grid
+                        const double ref = numerical(c.f, c.map->getNu(), n, l, k, p);
+                        maximum = std::max(maximum, std::fabs(ref));
+                        worst = std::max(worst, std::fabs(c.map->get(n, l, k, p) - ref));
+                    }
+                }
+        std::cout << "[test] worst deviation " << worst << ", maximum " << maximum << std::endl;
+        CHECK(maximum > 0.005);
+        CHECK(worst < 1e-8 * maximum);
     }
 
-    // 2. the last grid cell (p in [9.95, 10]) interpolates between two real grid points
-    WavefunctionP::mapwfcentralp_Hard.setA(4, 45., 25.);
-    WavefunctionP::mapwfcentralp_Hard.setpstep(0.05);
-    int tested = 0;
-    for (int l = 0; l <= 1; l++)
-        for (double p : {9.96, 9.98, 9.995}) {
-            const double ref = WavefunctionP::wf_central_Hard_p3(0, l, l, p); // closed form, no grid
-            const double map = WavefunctionP::wf_central_Hard_p(0, l, l, p);
-            CHECK(std::fabs(ref) > 1e-4); // the tail is not negligible for the correlated wave function: the test is not vacuous
-            CHECK_NEAR(map, ref, 0.02 * std::fabs(ref));
-            tested++;
-        }
-    CHECK(tested == 6);
-
-    // 3. a different nucleus: the cached grid of A = 4 must not be reused
+    // another nucleus: a stored value of A = 12 must not be returned
+    const double w12 = WavefunctionP::wf_p(0, 0, 0, 2.);
     WavefunctionP::mapwfp.setA(4, 45., 25.);
-    WavefunctionP::mapwfp.setpstep(0.05);
-    const double nu4 = WavefunctionP::mapwfp.getNu();
-    const double w4 = WavefunctionP::wf_p(0, 0, 0, 2.0); // fills the cache
-    CHECK_NEAR(w4, WavefunctionP::wf_p3(0, 0, 0, 2.0), 1e-3 * std::fabs(w4));
-    WavefunctionP::mapwfp.setA(16, 45., 25.);
-    const double nu16 = WavefunctionP::mapwfp.getNu();
-    CHECK(nu16 < 0.8 * nu4);
-    const double w16 = WavefunctionP::wf_p(0, 0, 0, 2.0);
-    CHECK(std::fabs(w16 - w4) > 0.05 * std::fabs(w4)); // different nu, different value
-    CHECK_NEAR(w16, WavefunctionP::wf_p3(0, 0, 0, 2.0), 1e-3 * std::fabs(w16));
-    // the same nucleus again keeps the cache (same result, nothing recomputed differently)
-    WavefunctionP::mapwfp.setA(16, 45., 25.);
-    CHECK(WavefunctionP::wf_p(0, 0, 0, 2.0) == w16);
+    const double w4 = WavefunctionP::wf_p(0, 0, 0, 2.);
+    CHECK(std::fabs(w12 - w4) > 0.05 * std::fabs(w4));
+    CHECK(w4 == WavefunctionP::mapwfp.calculate(0, 0, 0, 2.));
+    WavefunctionP::mapwfp.setA(12, 45., 25.);
+    CHECK(WavefunctionP::wf_p(0, 0, 0, 2.) == w12);
 
-    // 4. a different step: the grid is rebuilt (before: the new step was ignored)
-    (void)WavefunctionP::wf_p(1, 1, 1, 1.23); // object (1,1) with the step 0.05 is now cached
-    CHECK(WavefunctionP::mapwfp.setpstep(0.05) == 0); // unchanged
-    CHECK(WavefunctionP::mapwfp.setpstep(0.1) == 1);
-    CHECK(WavefunctionP::mapwfp.getpstep() == 0.1);
-    for (double p : {0.35, 1.23, 2.9})
-        CHECK_NEAR(WavefunctionP::wf_p(1, 1, 1, p), WavefunctionP::wf_p3(1, 1, 1, p), 0.02 * std::fabs(WavefunctionP::wf_p3(1, 1, 1, p)) + 1e-6);
-    WavefunctionP::mapwfp.setpstep(0.05);
-
-    // 5. concurrent first use: serial reference from the closed form, then a fresh map hit by 8 threads
-    WavefunctionP::mapwftensorp.setA(12, 45., 25.);
-    WavefunctionP::mapwftensorp.setpstep(0.05);
+    // more keys than places in the table, several threads, every value asked twice
     struct Q { int n, l, k; double p; };
     std::vector<Q> qs;
-    for (int n = 0; n <= 3; n++)
-        for (int l = 0; l <= 3; l++)
-            for (int k = std::max(0, l - 2); k <= l + 2; k++)
-                for (double p : {0.1, 0.55, 1.37, 2.2, 4.1, 7.3}) qs.push_back({n, l, k, p});
-    std::vector<double> par(qs.size(), 0.);
-    omp_set_num_threads(8);
-    #pragma omp parallel for schedule(dynamic, 1)
-    for (int i = 0; i < (int)qs.size(); i++) par[i] = WavefunctionP::wf_tensor_p(qs[i].n, qs[i].l, qs[i].k, qs[i].p);
-    for (size_t i = 0; i < qs.size(); i++) {
-        const double ref = WavefunctionP::wf_tensor_p3(qs[i].n, qs[i].l, qs[i].k, qs[i].p);
-        CHECK_NEAR(par[i], ref, 0.02 * std::fabs(ref) + 1e-6);
+    for (int i = 0; i < 100; i++)
+        for (int n = 0; n <= 2; n++)
+            for (int l = 0; l <= 3; l++)
+                for (int k = std::max(0, l - 2); k <= l + 2; k++) qs.push_back({n, l, k, 0.05 * i});
+    std::vector<double> tensor(2 * qs.size()), central(2 * qs.size());
+    CHECK(2 * qs.size() > 8192);
+    #pragma omp parallel for schedule(dynamic, 16) num_threads(8)
+    for (int i = 0; i < (int)tensor.size(); i++) {
+        const Q& q = qs[i % qs.size()];
+        tensor[i] = WavefunctionP::wf_tensor_p(q.n, q.l, q.k, q.p);
+        central[i] = WavefunctionP::wf_central_Hard_p(q.n, q.l, q.k, q.p);
     }
+    int wrong = 0;
+    for (size_t i = 0; i < tensor.size(); i++) {
+        const Q& q = qs[i % qs.size()];
+        wrong += tensor[i] != WavefunctionP::mapwftensorp.calculate(q.n, q.l, q.k, q.p);
+        wrong += central[i] != WavefunctionP::mapwfcentralp_Hard.calculate(q.n, q.l, q.k, q.p);
+    }
+    CHECK(wrong == 0);
     return test_report();
 }

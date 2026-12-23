@@ -46,20 +46,6 @@ int Tripletcoef::get_number_of_links()
     return number_of_links;
 }
 
-void Tripletcoef::get_links( int i, Tripletcoef** pc, double* val )
-{
-    if( i >= number_of_links ) {
-        throw lca::Error("get_links " + std::to_string(i) + " index out of range");
-    }
-    map< Tripletcoef*, double>::iterator it= links.begin();
-    for( int j= 0; j < i; j++)
-        it++;
-    *pc= it->first;
-    *val = it->second;
-}
-
-
-
 void Tripletcoef::add( Tripletcoef* pc, double val )
 {
     map< Tripletcoef*, double >::iterator it = links.find(pc);

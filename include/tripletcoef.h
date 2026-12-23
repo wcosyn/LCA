@@ -82,7 +82,8 @@ public:
     double get_value() {
         return value;
     };
-    void get_links( int i, Tripletcoef** pc, double* val );
+    /// @return the linked states and the link strengths
+    const std::map< Tripletcoef*, double >& get_links() const { return links; }
 };
 
 #endif //TRIPLETCOEF_H

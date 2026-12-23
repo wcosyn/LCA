@@ -15,8 +15,7 @@
 //    pair with a Gaussian. There are 6 pairs with 4 correlated pairs each that share one nucleon.
 // The Fourier-Bessel transforms are done numerically in this file; only the fitted correlation functions are taken from the library.
 //
-// Tolerances: density_rel writes 4 digits; the wave functions in momentum space are interpolated on a grid of 0.05 fm^-1 (error up to
-// 1.3e-3), the points of the 16O part lie on this grid and agree to 1e-10.
+// Tolerances: density_rel writes 4 digits, density_td 6; the values themselves (16O part) agree to 1e-8.
 #include "check.h"
 #include "density_rel.h"
 #include "density_td.h"
@@ -252,7 +251,7 @@ int main(int argc, char** argv) {
             rel_s.add(k, r[7], both(s));
             rel_cs.add(k, r[9], both(cs) - both(c) - both(s));
         }
-        for (const Deviation* d : {&rel_mf, &rel_2b, &rel_3b, &rel_c, &rel_t, &rel_s, &rel_cs}) d->check(1e-3, 1e-3);
+        for (const Deviation* d : {&rel_mf, &rel_2b, &rel_3b, &rel_c, &rel_t, &rel_s, &rel_cs}) d->check(6e-4, 1e-6);
         density_td(&nucleus, options::Correlations(), 1.).write(dir.c_str(), "He4");
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
         const auto grid = read(dir, "dens_td.");
@@ -262,8 +261,8 @@ int main(int argc, char** argv) {
             td_mf.add(k, r[2], total(4, std::sqrt(2.) * k, P / std::sqrt(2.), false, full));
             td_2b.add(k, r[3], total(4, std::sqrt(2.) * k, P / std::sqrt(2.), true, full));
         }
-        td_mf.check(2e-3, 2e-3);
-        td_2b.check(2e-3, 2e-3);
+        td_mf.check(1e-5, 1e-8);
+        td_2b.check(1e-5, 1e-8);
     } else {
         density_rel rel(&nucleus, options::Correlations(), 1., 10);
         density_td td(&nucleus, options::Correlations(), 1.);
@@ -272,7 +271,7 @@ int main(int argc, char** argv) {
             for (int T = 0; T < 2; T++) {
                 const std::string st = " S=" + std::to_string(S) + " T=" + std::to_string(T);
                 Deviation rel_mf("n2(k) mean field" + st), rel_2b("n2(k) two-body" + st);
-                for (double p : {0., 0.35, 0.7, 1.2, 1.9, 2.8, 4., 5.5}) {
+                for (double p : {0., 0.337, 0.71, 1.2, 1.923, 2.8, 4.04, 5.5}) {
                     dens_rel_params params = {p, all, all, all, all, S, T, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
                     rel_mf.add(p, rel.sum_me(params), two_body(A, p, -1., S, T, false, full));
                     rel_2b.add(p, rel.sum_me_corr_coefs(params), two_body(A, p, -1., S, T, true, full));

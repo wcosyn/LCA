@@ -12,7 +12,7 @@ Partially filled shells go through \texttt{Pair::setfnorm}.
 \item Operators (\texttt{operator\_virtual*}): the abstract classes have \texttt{sum\_me\_pairs}, \texttt{sum\_me\_coefs}, \texttt{sum\_me\_corr} (mean-field and correlated parts).
 The concrete ones are in Table~\ref{tab:operators}.
 \item Correlation functions: \texttt{correlation\_functions.h} (central, hard-core or VMC fit, tensor, spin-isospin), with the power expansion coefficients (\texttt{get\_central\_pow} etc.). \texttt{fitcode} fits the parameters.
-\item Integrals: the \texttt{density\_*\_integrand*} classes do the radial integrals with GSL or a fixed Gauss-Legendre rule, \texttt{speedy.h} holds the interpolation tables, \texttt{threej.h} the stored $3j$ symbols.
+\item Integrals: the \texttt{density\_*\_integrand*} classes do the radial integrals with GSL or a fixed Gauss-Legendre rule, \texttt{speedy.h} holds interpolation tables (used by reference calculations in the tests only), \texttt{threej.h} the stored $3j$ symbols.
 \end{enumerate}
 
 \begin{table}

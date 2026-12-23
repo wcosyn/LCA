@@ -1,7 +1,7 @@
 // Test of the two-body relative momentum distribution (density_rel), same setup as main/tbmd_rel.cpp
 // (all correlations, hard core, hbar*omega = 45 A^-1/3 - 25 A^-2/3, qmax = 10, no selection).
 //
-//   test_tbmd_rel d    (A=2, ~0.3 s)   and   test_tbmd_rel He4   (A=4, ~40 s with 8 threads; dominated by the 3-body part)
+//   test_tbmd_rel d    and   test_tbmd_rel He4   (less than a second)
 //
 // The distribution is normalised to the number of pairs: the integral of each part (mean field, two-body
 // correlated, three-body correlated) must equal the corresponding norm of norm_tb, up to the truncation of
@@ -9,7 +9,8 @@
 //  - the Pair::getCoeff(i, Newcoef**, double*) overload, which used to abort the driver,
 //  - the HO normalisation lca::ho_norm(nu, n, l) of the momentum-space wave functions (a wrong power of nu
 //    makes the mean-field integral come out as nu^(9/2) instead of 1).
-// The numbers pinned below are the values of the current code (the deviations from 1 are grid truncation).
+// The numbers pinned below are the values of the current code (the deviations from 1 are the part above 4.9 fm^-1;
+// the mean field has none).
 // Output goes to a temporary directory.
 #include "check.h"
 #include "provenance.h"
@@ -34,20 +35,15 @@ int main(int argc, char** argv) {
     int A, Z;
     // expected (integral / norm) for mf, 2b, 3b; negative = part absent
     double exp_mf, exp_2b, exp_3b;
-    if (which == "d") { A = 2; Z = 1; exp_mf = 1.0004; exp_2b = 0.99229; exp_3b = -1; }
-    else if (which == "He4") { A = 4; Z = 2; exp_mf = 1.00042; exp_2b = 0.99263; exp_3b = 0.99919; }
+    if (which == "d") { A = 2; Z = 1; exp_mf = 1.; exp_2b = 0.992014; exp_3b = -1; }
+    else if (which == "He4") { A = 4; Z = 2; exp_mf = 1.; exp_2b = 0.992281; exp_3b = 0.999891; }
     else { std::cerr << "unknown nucleus " << which << std::endl; return 2; }
 
     WavefunctionP::mapwfp.setA(A, 45., 25.);
-    WavefunctionP::mapwfp.setpstep(0.05);
     WavefunctionP::mapwfcentralp_Hard.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_Hard.setpstep(0.05);
     WavefunctionP::mapwfcentralp_VMC.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_VMC.setpstep(0.05);
     WavefunctionP::mapwftensorp.setA(A, 45., 25.);
-    WavefunctionP::mapwftensorp.setpstep(0.05);
     WavefunctionP::mapwfspinisospinp.setA(A, 45., 25.);
-    WavefunctionP::mapwfspinisospinp.setpstep(0.05);
 
     char tmpl[] = "/tmp/tbmd_rel_testXXXXXX";
     const std::string outdir = mkdtemp(tmpl);
@@ -84,11 +80,11 @@ int main(int argc, char** argv) {
         CHECK(std::getline(in, line) && line.compare(0, 16, "# provenance: co") == 0);
         CHECK(line.find("test_tbmd_rel") != std::string::npos);
     }
-    CHECK_NEAR(intmf / norm_mf, exp_mf, 2e-4);
-    CHECK_NEAR(int2b / norm_2b, exp_2b, 2e-4);
+    CHECK_NEAR(intmf / norm_mf, exp_mf, 1e-6);
+    CHECK_NEAR(int2b / norm_2b, exp_2b, 1e-5);
     if (exp_3b > 0) {
         CHECK(norm_3b > 0);
-        CHECK_NEAR(int3b / norm_3b, exp_3b, 2e-4);
+        CHECK_NEAR(int3b / norm_3b, exp_3b, 1e-5);
     } else {
         CHECK_NEAR(norm_3b, 0., 1e-12);
         CHECK_NEAR(int3b, 0., 1e-12);

@@ -43,7 +43,7 @@ The integral is done with a composite Gauss-Legendre rule in $X=P/\sqrt\nu$ (\te
 \end{align}
 $\chi$ is computed at the nodes (\texttt{get\_com\_values}) and shared by all terms; the $C_m$ depend on idx only and are cached per thread. For the Wigner distribution the integral factorises into a left and a right integral, each linear in one $\chi$ (the same values), with $C_m=w_mX_m^{\mathrm{idx}+2}e^{-X_m^2/2}j_q(\sqrt2\,rX_m)$, $r$ in units $1/\sqrt\nu$; the results are memoised per $r$ (\texttt{radial\_memo}). The rule is accurate to $10^{-9}$ up to $^{208}$Pb. The adaptive versions (\texttt{calculate\_adaptive}, \texttt{radial\_adaptive}) are kept as references.
 
-Older versions computed $\chi$ on a grid $P_i=i\cdot0.1$ fm$^{-1}$ and interpolated linearly. That limited the files of \texttt{obmd} and \texttt{obwd} to an accuracy of up to 1\% of the maximum of a column (Sec.~\ref{sec:onebody_closed}). The three-body part of \texttt{density\_rel} still uses this interpolation (\texttt{get\_value}).
+Older versions computed $\chi$ on a grid $P_i=i\cdot0.1$ fm$^{-1}$ and interpolated linearly. That limited the files of \texttt{obmd} and \texttt{obwd} to an accuracy of up to 1\% of the maximum of a column (Sec.~\ref{sec:onebody_closed}). The three-body part of \texttt{density\_rel} did the same until \#138; it now uses the rule above with the nodes for $\sqrt3P$, the argument of its $\chi$ (\texttt{test\_rel\_quadrature}: $10^{-10}$ from an adaptive integration). The wave functions of the two-body distributions (thesis Eqs.\ C.6, C.11) are calculated from their closed form at every momentum, no longer interpolated in steps of 0.05\,fm$^{-1}$.
 
 \subsection{What is checked}
 \begin{itemize}

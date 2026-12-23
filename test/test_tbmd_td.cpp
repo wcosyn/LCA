@@ -37,20 +37,15 @@ int main(int argc, char** argv) {
     const std::string which = argv[1];
     int A, Z;
     double exp_mf, exp_cor;
-    if (which == "d") { A = 2; Z = 1; exp_mf = 1.00086; exp_cor = 0.127449; }
-    else if (which == "He4") { A = 4; Z = 2; exp_mf = 6.00561; exp_cor = 0.649271; }
+    if (which == "d") { A = 2; Z = 1; exp_mf = 1.; exp_cor = 0.127359; }
+    else if (which == "He4") { A = 4; Z = 2; exp_mf = 6.; exp_cor = 0.648737; }
     else { std::cerr << "unknown nucleus " << which << std::endl; return 2; }
 
     WavefunctionP::mapwfp.setA(A, 45., 25.);
-    WavefunctionP::mapwfp.setpstep(0.05);
     WavefunctionP::mapwfcentralp_Hard.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_Hard.setpstep(0.05);
     WavefunctionP::mapwfcentralp_VMC.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_VMC.setpstep(0.05);
     WavefunctionP::mapwftensorp.setA(A, 45., 25.);
-    WavefunctionP::mapwftensorp.setpstep(0.05);
     WavefunctionP::mapwfspinisospinp.setA(A, 45., 25.);
-    WavefunctionP::mapwfspinisospinp.setpstep(0.05);
 
     char tmpl[] = "/tmp/tbmd_td_testXXXXXX";
     const std::string outdir = mkdtemp(tmpl);
@@ -75,11 +70,11 @@ int main(int argc, char** argv) {
         CHECK(std::getline(in, line) && line.compare(0, 16, "# provenance: co") == 0);
         CHECK(line.find("test_tbmd_td") != std::string::npos);
     }
-    CHECK_NEAR(imf, exp_mf, 2e-4 * exp_mf);
-    CHECK_NEAR(icor, exp_cor, 2e-3 * exp_cor);
+    CHECK_NEAR(imf, exp_mf, 1e-5 * exp_mf);
+    CHECK_NEAR(icor, exp_cor, 1e-5 * exp_cor);
     CHECK_NEAR(itot, imf + icor, 1e-5 * itot); // the file carries 6 digits
     // consistency with the norms (the grid stops at 4.95 fm^-1)
-    CHECK_NEAR(imf / norm_mf, 1., 2e-3);
+    CHECK_NEAR(imf / norm_mf, 1., 1e-5);
     CHECK_NEAR(icor / norm_2b, 1., 2e-2);
     return test_report();
 }
