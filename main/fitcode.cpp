@@ -33,7 +33,8 @@
 
 namespace {
 
-/// Measured rms charge radius [fm]: Angeli and Marinova, At. Data Nucl. Data Tables 99, 69 (2013)
+/// Measured rms charge radius [fm]: Angeli and Marinova, At. Data Nucl. Data Tables 99, 69 (2013). All values and errors compared with the file
+/// charge_radii.csv of the IAEA database (www-nds.iaea.org/radii, December 2026)
 struct Radius {
     int A, Z;
     double value, error;

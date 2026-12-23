@@ -3,6 +3,7 @@ set( SRC
 	driver.cpp
 	driver_steps.cpp
 	density_iso_ob3.cpp
+	distribution_iso_ob.cpp
 	provenance.cpp
 	options.cpp
 	lca_error.cpp

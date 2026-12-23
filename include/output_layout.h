@@ -5,7 +5,7 @@
  * @brief File names of the drivers' output.
  *
  * Legacy layout (`layout=legacy`, the default until #124, what all older results use): everything in the output directory, the settings encoded in the file
- * name (`dens_iso_ob5.hard1.nu0.3412.00.111.He4.-1-1-1-1`, `wigner_iso_ob2....`), see density_iso_ob3::write.
+ * name (`dens_iso_ob5.hard1.nu0.3412.00.111.He4.-1-1-1-1`, `wigner_iso_ob2....`), see distribution_iso_ob::write.
  *
  * Tree layout (`layout=tree`, default): one directory per run, named by the settings, and readable file names for the channels
  * @code
