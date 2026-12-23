@@ -63,5 +63,12 @@ public:
 
 private:
     WavefunctionP wf; ///< wave functions in momentum space for the settings
+
+    /// @return [fm^3] product of the c.m. wave functions (NA, L) and (NB, L) at P
+    double com( int NA, int NB, int L, double P ) const;
+    /// @return [fm^6] matrix element with the correlation operator on one state only
+    template <class State> double linear( const State& correlated, const State& bare, const dens_td_params& params ) const;
+    /// @return [fm^6] matrix element with the correlation operators on both states
+    template <class State> double quadratic( const State& a, const State& b, const dens_td_params& params ) const;
 };
 #endif // DENS_TD_H

@@ -1,6 +1,7 @@
 #ifndef NORM_TB_H
 #define NORM_TB_H
 #include "operator_virtual.h"
+#include <vector>
 
 
 /**
@@ -81,21 +82,39 @@ public:
     virtual double get_me_3b_corr_both( Triplet* triplet, const norm_tb_params& params) override;
 
     virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val= 1) override;
-//  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val= 1);
     virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val= 1) override;
 
 private:
-    /**
-     * We want to select tagged pairs (=pairs on which the norm_tb operator acts)
-     * with quantum numbers S and T.
-     * However the triplet and tripletcoef spin and isospin quantum numbers are
-     * the spin and isospin quantum numbers of the correlated pair ( =pairs
-     * subject to the correlation operator) and the third particle.
-     * So a transformation is needed, and that is what this function does.
-     */
-    int getTselection( int T12A, int MT12A, int two_t3A, int T12B, int MT12B, int
-                       two_t3B, int T, double* val  );
+    static const int POWERS= 11; ///< number of powers of r in the correlation functions
 
+    /// A function sum_i power[i] x^i exp(-exponent x^2) of x = sqrt(nu) r
+    struct Function {
+        double exponent;           ///< []
+        std::vector<double> power; ///< []
+    };
+    Function linear[CORRELATIONS];                ///< the correlation functions, central with its minus sign: -g_c
+    Function product[CORRELATIONS][CORRELATIONS]; ///< their products
+
+    /**
+     * @brief Radial integral of two oscillator functions with a correlation function or a product of two.
+     * @param nA, lA first oscillator function
+     * @param nB, lB second oscillator function
+     * @param f the function in between
+     * @return [] the integral
+     */
+    static double radial( int nA, int lA, int nB, int lB, const Function& f );
+
+    /// 3 pairs that can be correlated and 2 measured pairs with one of its nucleons, times 2/(A(A-1))
+    double three_body_factor() const { return 3*2*2./A/( A-1 ); }
+
+    /// Two-body matrix element with the correlation operator on one state only
+    template <class State> double linear_me( const State& correlated, const State& bare ) const;
+    /// Two-body matrix element with the correlation operators on both states
+    template <class State> double quadratic_me( const State& a, const State& b ) const;
+    /// Three-body matrix element with the correlation operator on A, average over the two orders of a selection with different A and B
+    template <class State> double three_linear( const State& a, const State& b, const norm_tb_params& params ) const;
+    /// Three-body matrix element with the correlation operators on both states
+    template <class State> double three_quadratic( const State& a, const State& b, const norm_tb_params& params ) const;
 };
 
 
