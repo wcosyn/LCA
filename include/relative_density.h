@@ -53,15 +53,13 @@ public:
     /// @param ik index of k @return the three-body part per correlated pair and spectator [fm^3]
     const SpectatorDensity::Channels& channels( size_t ik ) const { return spectator.at( ik ); }
 
-    static constexpr int TERMS = SpectatorDensity::TERMS; ///< terms of the correlated part: it is quadratic in the correlation operator
-    /// @return the column names of the terms: central, tensor, spiniso, and the interference ce/te, ce/si, te/si
-    static const std::array<std::string, TERMS>& term_names();
+    static constexpr int TERMS = PairTerms::COUNT; ///< terms of the correlated part (PairTerms::names())
     /// @return true if term() was calculated
     bool has_terms() const { return !term_two[0][0].empty(); }
     /**
      * @brief One term of the correlated part; the terms add up to the two-body and to the three-body part. 0 for correlations that are switched off.
      * @param type PP, NN or NP
-     * @param term index in term_names()
+     * @param term index in PairTerms::names()
      * @param ik index of k
      * @param two_body include the two-body part
      * @return [fm^3], with the three-body part if it was calculated

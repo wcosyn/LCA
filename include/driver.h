@@ -128,7 +128,7 @@ struct PairRun {
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
     bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
     bool triplets = true;        ///< three-body part split by correlated pair and spectator (`triplets=no`: not split)
-    bool terms = true;           ///< columns per correlation function in `tbmd_rel` (`terms=no`: without)
+    bool terms = true;           ///< columns per correlation function (`terms=yes|no`; `tbmd_rel` has them by default, `tbmd_td` does not)
 };
 
 /**

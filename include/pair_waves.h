@@ -28,6 +28,26 @@ struct Nodes {
 Nodes gauss_legendre( int n, double a, double b );
 
 /**
+ * @brief Radial oscillator functions R_nl(r) for n = 0 ... nmax, positive at small r, normalised with r^2 dr.
+ * @param nmax largest n
+ * @param l orbital angular momentum
+ * @param r radius (or momentum)
+ * @param nu oscillator parameter, exp(-nu r^2/2)
+ * @param[out] out the values
+ */
+void oscillator(int nmax, int l, double r, double nu, double* out);
+
+/**
+ * @brief Gauss rule for integrals over r^2 dr of products of two polynomials in r^2 with exp(-nu r^2/2) each, exact up to degree 2n-1 in r^2.
+ *
+ * The nodes are the zeros of R_n0; the weights contain exp(nu r^2), so that the rule is used with the functions including their Gaussians.
+ * @param n number of nodes
+ * @param nu oscillator parameter
+ * @return the rule
+ */
+Nodes oscillator_rule(int n, double nu);
+
+/**
  * @brief Spherical Bessel functions of all orders at the nodes of a rule.
  * @param lmax largest order
  * @param q factor in the argument

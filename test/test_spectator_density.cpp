@@ -99,6 +99,38 @@ int main() {
         CHECK_NEAR(types[3][type], density.at_angle(PairDensity::Type(PairDensity::PP + type), 1.1, 1.7, 0.4), 1e-13 * types[3][2]);
     }
 
+    // the terms per correlation function (one pass) against calculations with one and with two functions
+    const std::vector<double> some_k = {0., 0.6, 1.5, 2.6}, some_P = {0., 0.9, 2.2};
+    const lca::SpectatorGrid grid(SpectatorDensity(lithium, standard, 4., lca::StateSelection(), true), some_k, some_P, 2, {30.}, true);
+    const bool sets[SpectatorDensity::TERMS][3] = {{true, false, false}, {false, true, false}, {false, false, true}, {true, true, false}, {true, false, true}, {false, true, true}};
+    std::vector<lca::SpectatorGrid> only;
+    for (const auto& on : sets) only.emplace_back(SpectatorDensity(lithium, {options::Central::HardCore, {on[0], on[1], on[2]}, 45., 25.}, 4.), some_k, some_P);
+    CHECK(grid.has_terms() && !only[0].has_terms());
+    double scale = 0., term_error = 0., largest_term[SpectatorDensity::TERMS] = {};
+    for (size_t iP = 0; iP < some_P.size(); iP++)
+        for (size_t ik = 0; ik < some_k.size(); ik++)
+            for (int c = 0; c < lca::SpectatorChannel::COUNT; c++) {
+                const double value = density.channel_multipoles(some_k[ik], some_P[iP], 2)[1][c];
+                CHECK_NEAR(grid.get(1, iP, ik)[c], value, 1e-7 * std::fabs(density.multipoles(some_k[ik], some_P[iP], 0)[0][2]));
+                CHECK_NEAR(grid.get(2, iP, ik)[c], density.channels_at_angle(some_k[ik], some_P[iP], std::sqrt(0.75))[c], 1e-7 * density.at_angle(PairDensity::ALL, some_k[ik], some_P[iP], std::sqrt(0.75)));
+                double sum = 0.;
+                for (int t = 0; t < SpectatorDensity::TERMS; t++) {
+                    const double term = grid.terms(iP, ik)[t][c];
+                    double reference = only[t].get(0, iP, ik)[c];
+                    if (t > 2) reference -= only[t == 5 ? 1 : 0].get(0, iP, ik)[c] + only[t == 3 ? 1 : 2].get(0, iP, ik)[c];
+                    term_error = std::max(term_error, std::fabs(term - reference));
+                    largest_term[t] = std::max(largest_term[t], std::fabs(term));
+                    sum += term;
+                }
+                scale = std::max(scale, std::fabs(sum));
+                term_error = std::max(term_error, std::fabs(sum - grid.get(0, iP, ik)[c]));
+            }
+    std::cout << "[test] 7Li, terms per correlation function: deviation " << term_error / scale << " of the maximum" << std::endl;
+    CHECK(term_error < 1e-12 * scale);
+    for (double t : largest_term) CHECK(t > 1e-6 * scale);
+    CHECK(throws([&] { lca::SpectatorGrid(density, some_k, some_P, 0, {}, true); }));
+    CHECK(throws([&] { lca::SpectatorGrid(density, {0., 12.}, some_P); }));
+
     // multipoles from the angles, with many angles because of the peak at theta = 0
     gsl_integration_glfixed_table* fine = gsl_integration_glfixed_table_alloc(120);
     for (const std::array<double, 2>& p : std::vector<std::array<double, 2>>{{{0.4, 0.3}}, {{1., 1.9}}, {{2., 3.}}, {{3.1, 0.6}}, {{0., 1.}}, {{1.2, 0.}}, {{1e-4, 1.}}}) {

@@ -152,15 +152,28 @@ $\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}{}_{\mathrm a}\!\braket{\alpha m
 \begin{align}\label{eq:tbs_code}
 G^\lambda_{\alpha\gamma,\beta}(p)=\frac2\pi(-i)^\lambda\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\sum_m(-)^{j_\alpha-m}\begin{pmatrix}j_\alpha&\lambda&j_\gamma\\-m&0&m\end{pmatrix}\Gamma_{\alpha\gamma,\beta}(m;x)\, .
 \end{align}
-$-m$ gives the same as $m$, and $\alpha\leftrightarrow\gamma$ the same contribution to Eq.~\eqref{eq:tbs_exchange}. The integrals over $\kappa$, $K$ and $x$ are Gauss--Legendre rules. The sum over $\beta$ is done for every $x$, then the functions of $p_2$ are tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
+$-m$ gives the same as $m$, and $\alpha\leftrightarrow\gamma$ the same contribution to Eq.~\eqref{eq:tbs_exchange}. The integrals over $\kappa$, $K$ and $x$ are Gauss--Legendre rules (some 400 values of $x$).
 
-Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{208}$Pb over 4\,min (110\,MB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C.
+\emph{Pair states at a few values of $x$.} The relative element depends on $m_j$ only through a $3j$ symbol,
+\begin{align}
+\braket{a\,m_j|\dots|b\,m_j}&=\sum_u(-)^{j_a-m_j}\begin{pmatrix}j_a&u&j_b\\-m_j&0&m_j\end{pmatrix}\,\mathcal D^u_{ab}(x)\, ,\nonumber\\
+\mathcal D^u_{ab}(x)&=\sum_{l'_al'_b}i^{\,l'_a-l'_b-u}(2u+1)\,\braket{(l'_aS)j_a||C_u||(l'_bS)j_b}\,D^u_{al'_a,bl'_b}(x)\, .
+\end{align}
+The sum over $m$ in Eq.~\eqref{eq:tbs_code} is then
+\begin{align}\label{eq:tbs_few}
+\sum_{abu}\mathcal D^u_{ab}(x)\,V^u_{ab}(x)\, ,\qquad V^u_{ab}(x)=e^{-\nu x^2/8}\sum_{n}c^u_{ab,n}\,x^{2n+\pi}\, .
+\end{align}
+$V$ contains the pair states, the c.m.\ matrix and the sums over $m$, $m_\beta$, $m_j$, $M_L$ and the shells $\beta$, but no correlation function. It is a polynomial times a Gaussian, because the c.m.\ functions are oscillator functions. Its degree is at most the number of quanta of the two pair states minus that of $a$ and $b$, its parity $\pi$ is fixed. These are the oscillator functions with $l=0$ or 1 and the parameter $\nu/4$, so $V$ is needed at 2 to 14 values of $x$ to have it everywhere, without approximation. The correlation functions are only in $\mathcal D$. The terms per correlation function share $V$ and cost one more product each.
+
+The functions $F(p_2)$ of shells $\alpha$, $\gamma$ with the same $n$, $l$ and different $j$ belong to the same $R_\alpha(p_3)R_\gamma(p_3)$ and are added. They are tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
+
+Time with 4 threads: \texttt{tbmd\_td} $^{48}$Ca 0.6\,s, $^{108}$Ag 2.2\,s, $^{208}$Pb 39\,s (0.4\,GB); with the terms per correlation function (\texttt{terms=yes}) $^{108}$Ag 6\,s. \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C.
 
 \emph{Only $k$.} \texttt{tbmd\_rel} (\texttt{lca::RelativeDensity}) does this integral. For fixed $\vec k$, $\vec p_2=\vec p_3+2\vec k$ and $\mathrm{d}^3P=8\,\mathrm{d}^3p_3$, so
 \begin{align}
 n_2^{\mathrm{3b}}(k)=8\int_0^\infty\!\mathrm{d}p_3\,p_3^2\int_{-1}^1\!\mathrm{d}u\;n_2^{\mathrm{3b}}(k,P,\theta)\, ,\qquad p_2^2=p_3^2+4k^2+4kp_3u\, ,
 \end{align}
-with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together: the products of the pair states and the c.m.\ matrix are summed first, the relative matrix of every term comes last.
+with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together with the same $V$, Eq.~\eqref{eq:tbs_few}. \texttt{tbmd\_td terms=yes} writes them for $n_2(k,P)$.
 
 \emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. There is no file for all pairs; they are the sum of the three after the normalisation, as in \texttt{obmd}. Without \texttt{normalised=yes} the norms are in the header, also those of Eq.~\eqref{eq:tbm_tripletnorm}.
 

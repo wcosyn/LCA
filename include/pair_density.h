@@ -87,7 +87,41 @@ private:
     std::array<std::vector<double>, 3> values; ///< pp, nn, np
 };
 
-class SpectatorDensity;
+/**
+ * @brief The two-body correlated part of n2(k, P) (K = 0) per correlation function. The correlated part is quadratic in the correlation operator:
+ *        central, tensor, spin-isospin, and the interference of two of them. The terms add up to PairDensity::TWO_BODY.
+ */
+class PairTerms
+{
+public:
+    static constexpr int COUNT = 6; ///< number of terms
+    /// @return the column names: central, tensor, spiniso, and the interference ce/te, ce/si, te/si
+    static const std::array<std::string, COUNT>& names();
+    /**
+     * @brief Calculates the terms, from PairDensity with one and with two correlation functions.
+     * @param nucleus the nucleus
+     * @param s central correlation function, correlations switched on, a and b
+     * @param k [fm^-1] relative momenta
+     * @param P [fm^-1] pair momenta
+     * @param selection selection of pair states by n, l, S, T
+     */
+    PairTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, const StateSelection& selection = StateSelection() );
+    /**
+     * @brief One term, not divided by a norm; 0 for correlations that are switched off.
+     * @param type PP, NN or NP
+     * @param term index in names()
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     */
+    double get( PairDensity::Type type, int term, size_t iP, size_t ik ) const { return values.at( term )[( type-PairDensity::PP )*points+iP*momenta+ik]; }
+
+private:
+    size_t momenta, points; ///< number of k, of (P, k)
+    std::array<std::vector<double>, COUNT> values; ///< [term][type, P, k]
+};
+
+class SpectatorGrid;
 
 /// What write_pair_density() writes
 struct PairOutput {
@@ -98,6 +132,7 @@ struct PairOutput {
     bool normalised = false; ///< for the file name
     bool two_body = true; ///< write mean field and two-body part
     bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
+    bool terms = false; ///< also write the correlated part per correlation function (`tbmd_td`, K = 0)
     StateSelection selection; ///< the selection both parts were calculated with, for the file name and the header
     std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
 };
@@ -125,6 +160,13 @@ std::string pair_header( const PairOutput& out, bool three_body, const options::
  * @return the lines, empty without columns
  */
 std::string channel_header( const std::vector<int>& split );
+/**
+ * @brief Header line that explains the columns central ... te/si.
+ * @param two_body they contain the two-body part
+ * @param three_body they contain the three-body part
+ * @return the line
+ */
+std::string term_header( bool two_body, bool three_body );
 
 /**
  * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
@@ -146,17 +188,20 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
  *
  * With out.triplets the columns 3b[pp+p], 3b[np+p], ... (correlated pair + spectator) follow, for K = 0, then 3b<K>[...] and 3b@<angle>[...]; they add up to the 3b columns.
  *
+ * With terms the columns central, tensor, spiniso, ce/te, ce/si, te/si come last: the correlated part (corr + 3b, K = 0) per correlation function.
+ *
  * Without the three-body part its columns are left out, without the two-body part only those of the three-body part are written.
  * @param file name of the file
  * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for
- * @param three three-body part, or nullptr to leave it out
+ * @param three three-body part on the grid of density with out.Kmax and out.angles, or nullptr to leave it out
  * @param out what is written
  * @param s the settings, for the header
  * @param A mass number
  * @param Z number of protons
- * @throws lca::Error if out.type is ALL, the file cannot be written or the multipoles of density are not sufficient
+ * @param terms the two-body part per correlation function, needed if out.terms is set and the two-body part is written
+ * @throws lca::Error if out.type is ALL, the file cannot be written, the multipoles of density are not sufficient, or three or terms does not have what out asks for
  */
-void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z );
+void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms = nullptr );
 
 }
 #endif

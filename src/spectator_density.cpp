@@ -19,6 +19,7 @@ namespace lca {
 namespace {
 
 const int CORRELATION_TERMS = SpectatorDensity::TERMS;
+const int TERM_FUNCTIONS[CORRELATION_TERMS][2] = { { 0, 0 }, { 1, 1 }, { 2, 2 }, { 0, 1 }, { 0, 2 }, { 1, 2 } }; ///< the correlation functions of the terms
 const int STENCIL = 8; ///< points of the Lagrange interpolation in the table of F(p2)
 
 double sign( int power ) { return power & 1? -1. : 1.; }
@@ -296,80 +297,31 @@ public:
 };
 
 /**
- * The operator exp(i x p2_z) between pair states, p2 = (K - kappa)/sqrt(2): correlated minus uncorrelated. It is a product of a relative and a c.m. matrix, for
- * every S, mj and ML (conserved, because x is along z). The factors i^l of the wave functions in momentum space are included, everything is real.
- *
- * The relative matrix is either the whole one or, with split, those of the CORRELATION_TERMS. For a sum over matrix elements <bra|operator|ket> the products of the states
- * and the c.m. matrix are added first (transform, add), the relative matrices come last (contract): the terms cost little extra.
+ * The c.m. part of the operator exp(i x p2_z), p2 = (K - kappa)/sqrt(2), between pair states, for every S, mj and ML (conserved, because x is along z). The factors
+ * i^L of the wave functions in momentum space are included, everything is real. As a function of x every element is a polynomial times exp(-nu x^2/8).
  */
-class PlaneWave
+class CentreMotion
 {
 public:
-    PlaneWave( const Basis& basis, const Waves& waves, bool split )
-        : basis( basis ), waves( waves ), three( threej::local() ), relative( split? CORRELATION_TERMS : 1 ), split( split )
+    CentreMotion( const Basis& basis, const Waves& waves, double x ) : basis( basis ), matrices( size_t( basis.Emax+1 )*(basis.Emax+1)*(basis.Emax+1) )
     {
-        for( int S= 0; S <= 1; S++ ) {
-            for( int mj= -basis.jmax; mj <= basis.jmax; mj++ ) {
-                const std::vector<Basis::Relative>& list = basis.relative[S][mj+basis.jmax];
-                for( auto& part : relative ) part[S].push_back( std::vector<double>( list.size()*list.size() ) );
-                first[S].push_back( pairs );
-                pairs+= list.size()*list.size();
-                std::map<std::array<int, 3>, int> position;
-                for( size_t i= 0; i < list.size(); i++ ) position[{{ list[i].n, list[i].l, list[i].j }}]= i;
-                index[S].push_back( {} );
-                for( const Waves::Wave& w : waves.waves[S] ) {
-                    const auto found = position.find( {{ w.state.n, w.state.l, w.state.j }} );
-                    index[S].back().push_back( found == position.end()? -1 : found->second );
-                }
-            }
-        }
-        centre.resize( size_t( basis.Emax+1 )*(basis.Emax+1)*(basis.Emax+1) );
-    }
-
-    /// Calculates the matrices for one x
-    void set( double x )
-    {
-        const double q = x/std::sqrt( 2. );
-        bessel_table( waves.umax, q, waves.kappa.x, j_relative );
-        bessel_table( 2*basis.Emax, q, waves.K.x, j_centre );
-        std::vector<double> product( waves.kappa.x.size() );
-        for( int S= 0; S <= 1; S++ ) {
-            for( auto& part : relative ) {
-                for( std::vector<double>& m : part[S] ) std::fill( m.begin(), m.end(), 0. );
-            }
-            for( const Waves::Pair& pair : waves.pairs[S] ) {
-                const Waves::Wave &A = waves.waves[S][pair.a], &B = waves.waves[S][pair.b];
-                const int ja = A.state.j, jb = B.state.j, jlow = std::min( ja, jb );
-                for( size_t part= 0; part < relative.size(); part++ ) {
-                    if( split? !term( A, B, part, product ) : !whole( A, B, product ) ) continue;
-                    for( const std::pair<int, double>& u : pair.u ) {
-                        const double integral = u.second*dot3( product, j_relative[u.first].data() );
-                        for( int mj= -jlow; mj <= jlow; mj++ ) {
-                            const double value = integral*sign( ja-mj )*three.get( 2*ja, 2*u.first, 2*jb, -2*mj, 0, 2*mj );
-                            std::vector<double>& m = relative[part][S][mj+basis.jmax];
-                            const size_t n = basis.relative[S][mj+basis.jmax].size(), ia = index[S][mj+basis.jmax][pair.a], ib = index[S][mj+basis.jmax][pair.b];
-                            m[ia*n+ib]+= value;
-                            if( pair.a != pair.b ) m[ib*n+ia]+= value*sign( A.lp+B.lp ); // transposed: x -> -x
-                        }
-                    }
-                }
-            }
-        }
+        std::vector<std::vector<double>> j;
+        bessel_table( 2*basis.Emax, x/std::sqrt( 2. ), waves.K.x, j );
+        threej::Table& three = threej::local();
         for( int e= 0; e <= basis.Emax; e++ ) {
             for( int f= 0; f <= basis.Emax; f++ ) {
                 for( int ML= 0; ML <= std::min( e, f ); ML++ ) {
                     const std::vector<Basis::Centre> &rows = basis.centre[e][ML], &columns = basis.centre[f][ML];
-                    std::vector<double>& m = centre[position( e, f, ML )];
+                    std::vector<double>& m = matrices[position( e, f, ML )];
                     m.assign( rows.size()*columns.size(), 0. );
                     for( size_t r= 0; r < rows.size(); r++ ) {
                         for( size_t c= 0; c < columns.size(); c++ ) {
                             const int L = rows[r].L, Lp = columns[c].L;
                             const std::vector<double> &a = waves.centre[e].at( L ), &b = waves.centre[f].at( Lp );
                             for( int v= std::abs( L-Lp ); v <= L+Lp; v+= 2 ) {
-                                const std::vector<double>& j = j_centre[v];
                                 double sum= 0.;
                                 #pragma omp simd reduction( + : sum )
-                                for( size_t i= 0; i < a.size(); i++ ) sum+= a[i]*b[i]*j[i];
+                                for( size_t i= 0; i < a.size(); i++ ) sum+= a[i]*b[i]*j[v][i];
                                 m[r*columns.size()+c]+= sum*(2.*v+1.)*sign( (L-Lp+v)/2 )*sign( L-ML )*three.get( 2*L, 2*v, 2*Lp, -2*ML, 0, 2*ML )*reduced( L, v, Lp );
                             }
                         }
@@ -378,105 +330,224 @@ public:
             }
         }
     }
+    /// The matrix [c.m. states of energy e][c.m. states of energy f] for |ML|
+    const std::vector<double>& get( int e, int f, int ML ) const { return matrices[position( e, f, ML )]; }
 
-    /// Number of relative matrices
-    size_t parts() const { return relative.size(); }
-    /// Number of products of a relative bra and a relative ket state with the same S and mj
-    size_t size() const { return pairs; }
+private:
+    size_t position( int e, int f, int ML ) const { return ( size_t( e )*(basis.Emax+1)+f )*(basis.Emax+1)+ML; }
+    const Basis& basis;
+    std::vector<std::vector<double>> matrices;
+};
+
+/// The products of two pair states and a c.m. matrix, summed over the c.m. states: numbers for every pair (bra, ket) of relative states with the same S and mj
+class RelativeProducts
+{
+public:
+    explicit RelativeProducts( const Basis& basis ) : basis( basis )
+    {
+        size_t size= 0;
+        for( int S= 0; S <= 1; S++ ) {
+            for( const auto& list : basis.relative[S] ) {
+                first[S].push_back( size );
+                size+= list.size()*list.size();
+            }
+        }
+        sum.assign( size, 0. );
+    }
+    void clear() { std::fill( sum.begin(), sum.end(), 0. ); }
+    /// The matrix [bra][ket] of the states with this S and mj, basis.relative[S][mj+jmax]
+    const double* matrix( int S, int mj ) const { return sum.data()+first[S][mj+basis.jmax]; }
 
     /**
-     * The c.m. matrix on a pair state, for add().
+     * Adds bra*(c.m. matrix)*ket.
+     * @param bra the state, energy Ebra, projection M
      * @param ket the state, energy E, projection M
-     * @param Ebra energy of the bra
      */
-    void transform( const std::vector<double>& ket, int E, int M, int Ebra )
+    void add( const std::vector<double>& bra, int Ebra, const std::vector<double>& ket, int E, int M, const CentreMotion& centre )
     {
         const Basis::Layout &in = basis.layout( E, M ), &out = basis.layout( Ebra, M );
-        transformed.assign( out.blocks.size(), {} );
-        half.clear();
         size_t begin= 0;
-        for( size_t b= 0; b < out.blocks.size(); b++ ) {
-            const Basis::Block& B = out.blocks[b];
+        for( const Basis::Block& B : out.blocks ) {
             while( begin < in.blocks.size() && ( in.blocks[begin].S < B.S || ( in.blocks[begin].S == B.S && in.blocks[begin].mj < B.mj ) ) ) begin++;
             const std::vector<int>& start = basis.start[B.S][B.mj+basis.jmax];
             size_t end= begin;
             while( end < in.blocks.size() && in.blocks[end].S == B.S && in.blocks[end].mj == B.mj ) end++;
             if( begin == end ) continue;
-            Transformed& T = transformed[b];
-            T.begin= start[in.blocks[begin].e];
-            T.length= start[in.blocks[end-1].e+1]-T.begin;
-            T.offset= half.size();
-            half.resize( half.size()+size_t( B.columns )*T.length, 0. );
+            const int low = start[in.blocks[begin].e], length = start[in.blocks[end-1].e+1]-low;
+            half.assign( size_t( B.columns )*length, 0. );
             for( size_t k= begin; k < end; k++ ) {
                 const Basis::Block& K = in.blocks[k];
-                const std::vector<double>& eps = centre[position( Ebra-B.e, E-K.e, std::abs( B.ML ) )];
+                const std::vector<double>& eps = centre.get( Ebra-B.e, E-K.e, std::abs( B.ML ) );
                 for( int t= 0; t < B.columns; t++ ) {
-                    double* target = half.data()+T.offset+size_t( t )*T.length+start[K.e]-T.begin;
-                    for( int z= 0; z < K.columns; z++ ) axpy( K.rows, eps[t*K.columns+z], ket.data()+K.offset+size_t( z )*K.rows, target );
+                    for( int z= 0; z < K.columns; z++ ) axpy( K.rows, eps[t*K.columns+z], ket.data()+K.offset+size_t( z )*K.rows, half.data()+size_t( t )*length+start[K.e]-low );
                 }
             }
-        }
-    }
-
-    /**
-     * Adds bra*(state of transform()), summed over the c.m. states of the bra.
-     * @param bra the state, energy Ebra, projection M as in transform()
-     * @param sum [in, out] size() numbers
-     */
-    void add( const std::vector<double>& bra, int Ebra, int M, std::vector<double>& sum ) const
-    {
-        const Basis::Layout& out = basis.layout( Ebra, M );
-        for( size_t b= 0; b < out.blocks.size(); b++ ) {
-            const Basis::Block& B = out.blocks[b];
-            const Transformed& T = transformed[b];
-            if( T.length == 0 ) continue;
             const size_t n = basis.relative[B.S][B.mj+basis.jmax].size();
-            double* target = sum.data()+first[B.S][B.mj+basis.jmax]+basis.start[B.S][B.mj+basis.jmax][B.e]*n+T.begin;
+            double* target = sum.data()+first[B.S][B.mj+basis.jmax]+start[B.e]*n+low;
             for( int t= 0; t < B.columns; t++ ) {
-                const double *from = half.data()+T.offset+size_t( t )*T.length, *factor = bra.data()+B.offset+size_t( t )*B.rows;
-                for( int i= 0; i < B.rows; i++ ) axpy( T.length, factor[i], from, target+i*n );
+                for( int i= 0; i < B.rows; i++ ) axpy( length, bra[B.offset+size_t( t )*B.rows+i], half.data()+size_t( t )*length, target+i*n );
             }
         }
     }
 
-    /**
-     * The sum of the matrix elements.
-     * @param part relative matrix
-     * @param sum the products collected by add()
-     * @param Ebra energy of the bras
-     * @param E energy of the kets
-     * @return the parts with T = T' = 0, T = T' = 1 and T != T'
-     */
-    std::array<double, 3> contract( size_t part, const std::vector<double>& sum, int Ebra, int E ) const
-    {
-        std::array<double, 3> result = {{ 0., 0., 0. }};
-        for( int S= 0; S <= 1; S++ ) {
-            for( size_t mj= 0; mj < relative[part][S].size(); mj++ ) {
-                const std::vector<int>& start = basis.start[S][mj];
-                const size_t n = basis.relative[S][mj].size();
-                for( int e= 0; e <= Ebra; e++ ) {
-                    for( int f= 0; f <= E; f++ ) {
-                        double value= 0.;
-                        for( int i= start[e]; i < start[e+1]; i++ ) {
-                            const double *a = sum.data()+first[S][mj]+i*n, *b = relative[part][S][mj].data()+i*n;
-                            #pragma omp simd reduction( + : value )
-                            for( int h= start[f]; h < start[f+1]; h++ ) value+= a[h]*b[h];
-                        }
-                        result[(e+f) & 1? 2 : (e+S+1)%2]+= value; // S is the same, so T changes with the parity of l
-                    }
-                }
-            }
-        }
-        return result;
-    }
-
-private:
-    size_t position( int e, int f, int ML ) const { return ( size_t( e )*(basis.Emax+1)+f )*(basis.Emax+1)+ML; }
     static void axpy( int n, double a, const double* x, double* y )
     {
         #pragma omp simd
         for( int i= 0; i < n; i++ ) y[i]+= a*x[i];
     }
+
+private:
+    const Basis& basis;
+    std::array<std::vector<size_t>, 2> first; ///< [S][mj+jmax]
+    std::vector<double> sum, half;
+};
+
+/**
+ * The relative part of the operator, correlated minus uncorrelated: all different radial integrals. An element between the states a and b (before the correlation operator)
+ * with projection mj is sum_u (-1)^(ja-mj) (ja u jb; -mj 0 mj) D_abu(x), so the pair states are needed only in the sums over mj with this 3j symbol. The integrals are
+ * sorted by the isospin of a and b (0: T = T' = 0, 1: T = T' = 1, 2: T != T') and then by the energy of a and b.
+ */
+class RelativeIntegrals
+{
+public:
+    struct Entry {
+        int u, energy; ///< multipole; quanta of a and b together
+    };
+    /// All multipoles of two states a <= b
+    struct States {
+        int S, a, b, ja, jb, ea, eb; ///< a, b: positions among the states with mj = 0
+        double transposed; ///< sign of the element <b|a> relative to <a|b>, 0 for a = b
+        std::vector<std::pair<int, int>> entries; ///< u and position in entries
+        std::vector<std::array<int, 3>> places; ///< mj and positions of a and b among the states with this mj
+        std::vector<double> threej; ///< [entry*places + place] with the sign
+    };
+    static constexpr int CLASSES = 3;
+
+    RelativeIntegrals( const Basis& basis, const Waves& waves )
+    {
+        // the pairs of waves that belong to the same integral
+        std::map<std::array<int, 4>, std::vector<std::array<int, 2>>> found; // S, a, b, u: pair of waves and its term
+        for( int S= 0; S <= 1; S++ ) {
+            std::vector<int> state; // of every wave
+            for( const Waves::Wave& w : waves.waves[S] ) {
+                const std::vector<Basis::Relative>& list = basis.relative[S][basis.jmax];
+                int i= 0;
+                while( list[i].n != w.state.n || list[i].l != w.state.l || list[i].j != w.state.j ) i++;
+                state.push_back( i );
+            }
+            for( size_t p= 0; p < waves.pairs[S].size(); p++ ) {
+                const Waves::Pair& pair = waves.pairs[S][p];
+                for( size_t k= 0; k < pair.u.size(); k++ ) found[{{ S, state[pair.a], state[pair.b], pair.u[k].first }}].push_back( {{ (int)p, (int)k }} );
+            }
+        }
+        std::vector<std::pair<std::array<int, 2>, std::array<int, 4>>> order; // class and energy first
+        for( const auto& f : found ) {
+            const std::vector<Basis::Relative>& list = basis.relative[f.first[0]][basis.jmax];
+            const Basis::Relative &a = list[f.first[1]], &b = list[f.first[2]];
+            order.push_back( {{{ a.T != b.T? 2 : a.T, a.e+b.e }}, f.first } );
+        }
+        std::sort( order.begin(), order.end() );
+        std::map<std::array<int, 3>, size_t> known;
+        first.fill( 0 );
+        for( std::vector<std::vector<Use>>& u : uses ) u.clear();
+        for( int S= 0; S <= 1; S++ ) uses[S].resize( waves.pairs[S].size() );
+        for( const auto& o : order ) {
+            const int S = o.second[0], ia = o.second[1], ib = o.second[2], u = o.second[3], entry = entries.size();
+            entries.push_back( { u, o.first[1] } );
+            for( int c= o.first[0]+1; c <= CLASSES; c++ ) first[c]= entries.size();
+            for( const std::array<int, 2>& use : found[o.second] ) {
+                const Waves::Pair& pair = waves.pairs[S][use[0]];
+                const double orders = ia == ib && pair.a != pair.b? 2. : 1.; // two partial waves of the same state: both orders belong to the same element
+                uses[S][use[0]].push_back( { u, entry, orders*pair.u[use[1]].second } );
+            }
+            const Basis::Relative &a = basis.relative[S][basis.jmax][ia], &b = basis.relative[S][basis.jmax][ib];
+            const auto position = known.insert( {{{ S, ia, ib }}, states.size() } );
+            if( position.second ) {
+                states.push_back( { S, ia, ib, a.j, b.j, a.e, b.e, ia == ib? 0. : sign( a.l+b.l ), {}, {}, {} } );
+                const int jlow = std::min( a.j, b.j );
+                for( int mj= -jlow; mj <= jlow; mj++ ) {
+                    const std::vector<Basis::Relative>& list = basis.relative[S][mj+basis.jmax];
+                    const auto place = [&]( const Basis::Relative& s ) {
+                        return int( std::find_if( list.begin(), list.end(), [&]( const Basis::Relative& x ) { return x.n == s.n && x.l == s.l && x.j == s.j; } )-list.begin() );
+                    };
+                    states.back().places.push_back( {{ mj, place( a ), place( b ) }} );
+                }
+            }
+            States& s = states[position.first->second];
+            s.entries.push_back( { u, entry } );
+            for( const std::array<int, 3>& place : s.places ) s.threej.push_back( sign( a.j-place[0] )*threej::local().get( 2*a.j, 2*u, 2*b.j, -2*place[0], 0, 2*place[0] ) );
+        }
+    }
+
+    size_t size() const { return entries.size(); }
+
+    /**
+     * Sums the products of pair states over mj.
+     * @param products from pair states with energies Ebra and E
+     * @param[out] out a number for every integral; those that vanish because of the energies are not touched
+     */
+    void project( const Basis& basis, const RelativeProducts& products, int Ebra, int E, std::vector<double>& out ) const
+    {
+        std::vector<double> value;
+        for( const States& s : states ) {
+            const bool direct = s.ea <= Ebra && s.eb <= E, transposed = s.transposed != 0. && s.eb <= Ebra && s.ea <= E;
+            if( !direct && !transposed ) continue;
+            const size_t places = s.places.size();
+            value.resize( places );
+            for( size_t i= 0; i < places; i++ ) {
+                const std::array<int, 3>& p = s.places[i];
+                const double* m = products.matrix( s.S, p[0] );
+                const size_t n = basis.relative[s.S][p[0]+basis.jmax].size();
+                value[i]= m[p[1]*n+p[2]]+s.transposed*m[p[2]*n+p[1]];
+            }
+            for( size_t k= 0; k < s.entries.size(); k++ ) {
+                const double* t = s.threej.data()+k*places;
+                double sum= 0.;
+                #pragma omp simd reduction( + : sum )
+                for( size_t i= 0; i < places; i++ ) sum+= t[i]*value[i];
+                out[s.entries[k].second]= sum;
+            }
+        }
+    }
+
+    /**
+     * The integrals D.
+     * @param waves the wave functions
+     * @param j [x][u] spherical Bessel functions at the nodes of the relative momentum
+     * @param split the terms of the correlated part apart
+     * @return [x][part*size() + integral]
+     */
+    std::vector<std::vector<double>> calculate( const Waves& waves, const std::vector<std::vector<std::vector<double>>>& j, bool split ) const
+    {
+        const size_t parts = split? CORRELATION_TERMS : 1;
+        std::vector<std::vector<double>> D( j.size(), std::vector<double>( parts*size(), 0. ) );
+        #pragma omp parallel
+        {
+            std::vector<double> product( waves.kappa.x.size() );
+            for( int S= 0; S <= 1; S++ ) {
+                #pragma omp for schedule( dynamic, 16 )
+                for( size_t p= 0; p < waves.pairs[S].size(); p++ ) {
+                    const Waves::Wave &A = waves.waves[S][waves.pairs[S][p].a], &B = waves.waves[S][waves.pairs[S][p].b];
+                    for( size_t part= 0; part < parts; part++ ) {
+                        if( split? !term( A, B, part, product ) : !whole( A, B, product ) ) continue;
+                        for( const Use& use : uses[S][p] ) {
+                            for( size_t ix= 0; ix < j.size(); ix++ ) {
+                                const double value = use.factor*dot3( product, j[ix][use.u].data() );
+                                #pragma omp atomic
+                                D[ix][part*size()+use.entry]+= value;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return D;
+    }
+
+    std::vector<Entry> entries;
+    std::array<size_t, CLASSES+1> first; ///< first entry of every class
+
+private:
     /// The product of two waves, correlated minus uncorrelated @return false if it is zero
     static bool whole( const Waves::Wave& A, const Waves::Wave& B, std::vector<double>& product )
     {
@@ -487,8 +558,7 @@ private:
     /// The part of whole() with one correlation function (0-2) or the interference of two (3-5) @return false if it is zero
     static bool term( const Waves::Wave& A, const Waves::Wave& B, size_t part, std::vector<double>& product )
     {
-        static const int functions[CORRELATION_TERMS][2] = { { 0, 0 }, { 1, 1 }, { 2, 2 }, { 0, 1 }, { 0, 2 }, { 1, 2 } };
-        const std::vector<double> &Af = A.correlated[functions[part][0]], &Ag = A.correlated[functions[part][1]], &Bf = B.correlated[functions[part][0]], &Bg = B.correlated[functions[part][1]];
+        const int f = TERM_FUNCTIONS[part][0], g = TERM_FUNCTIONS[part][1];
         std::fill( product.begin(), product.end(), 0. );
         bool found= false;
         const auto add = [&]( const std::vector<double>& a, const std::vector<double>& b ) {
@@ -497,33 +567,22 @@ private:
             #pragma omp simd
             for( size_t i= 0; i < product.size(); i++ ) product[i]+= a[i]*b[i];
         };
-        add( Af, Bg );
-        if( part < 3 ) {
-            add( A.bare, Bf );
-            add( Af, B.bare );
+        add( A.correlated[f], B.correlated[g] );
+        if( f == g ) {
+            add( A.bare, B.correlated[f] );
+            add( A.correlated[f], B.bare );
         } else {
-            add( Ag, Bf );
+            add( A.correlated[g], B.correlated[f] );
         }
         return found;
     }
 
-    /// The states of transform() for one block of the bra: relative kets begin ... begin+length-1, [c.m. state of the block][ket] from offset
-    struct Transformed {
-        int begin = 0, length = 0;
-        size_t offset = 0;
+    struct Use {
+        int u, entry;
+        double factor; ///< see Waves::Pair::u
     };
-    const Basis& basis;
-    const Waves& waves;
-    threej::Table& three;
-    std::vector<std::array<std::vector<std::vector<double>>, 2>> relative; ///< [part][S][mj+jmax]
-    bool split;
-    std::array<std::vector<size_t>, 2> first; ///< [S][mj+jmax]: position in the sums of add()
-    size_t pairs = 0;
-    std::vector<Transformed> transformed;
-    std::array<std::vector<std::vector<int>>, 2> index; ///< [S][mj+jmax][wave]: position in the matrix, -1 for j < |mj|
-    std::vector<std::vector<double>> centre; ///< [position(e, e', |ML|)]
-    std::vector<std::vector<double>> j_relative, j_centre;
-    std::vector<double> half;
+    std::vector<States> states;
+    std::array<std::vector<std::vector<Use>>, 2> uses; ///< [S][pair of waves]
 };
 
 const int CHANNELS = SpectatorChannel::COUNT;
@@ -555,6 +614,7 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
     const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
     const int shells = std::max( filled[0].size(), filled[1].size() );
     const int highest = highest_quanta( filled );
+    std::vector<int> function; // [shell]: index in functions
     for( int i= 0; i < shells; i++ ) {
         const std::array<int, 2> nl = {{ Shell::shells[i].getN(), Shell::shells[i].getL() }};
         const auto known = std::find( functions.begin(), functions.end(), nl );
@@ -579,90 +639,196 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
     const size_t nx = x.x.size();
     const Waves waves( basis, s, nu, selection, gauss_legendre( count( kappamax*xmax/std::sqrt( 2. ), 60 ), 0., kappamax ), gauss_legendre( count( Kmax*xmax/std::sqrt( 2. ), 40 ), 0., Kmax ) );
 
-    // the terms (lambda, alpha <= gamma), with their positions; the exchange term has the factor <alpha||C_lambda||gamma>
-    std::map<std::array<int, 3>, size_t> position;
-    std::vector<double> factor;
+    // The terms (lambda, alpha <= gamma): their positions, and the factor <alpha||C_lambda||gamma> of the exchange term. The spectator functions do not depend on j,
+    // shells with the same n and l are added in one term
+    struct Shells {
+        size_t term;
+        double factor;
+    };
+    std::map<std::array<int, 3>, Shells> position;
+    std::map<std::array<int, 3>, size_t> known_terms;
     for( int al= 0; al < shells; al++ ) {
         for( int ga= al; ga < shells; ga++ ) {
             const int ja = Shell::shells[al].getTwo_j(), jc = Shell::shells[ga].getTwo_j(), la = Shell::shells[al].getL(), lc = Shell::shells[ga].getL();
             for( int lambda= std::abs( ja-jc )/2; lambda <= (ja+jc)/2; lambda++ ) {
                 if( (la+lc+lambda) & 1 ) continue;
                 // -2 (2 lambda+1) i^(lc-la-lambda) <||C||> * 8 pi^2/(4 pi)^2, and the two orders of alpha and gamma
-                factor.push_back( -(2.*lambda+1.)*sign( (lc-la-lambda)/2 )*reduced_spin( la, 1, ja, lambda, lc, jc )*(al == ga? 1. : 2.) );
-                position[{{ lambda, al, ga }}]= terms.size();
-                terms.push_back( { lambda, al, ga, {}, {} } );
+                const double factor = -(2.*lambda+1.)*sign( (lc-la-lambda)/2 )*reduced_spin( la, 1, ja, lambda, lc, jc )*(al == ga? 1. : 2.);
+                const int low = std::min( function[al], function[ga] ), high = std::max( function[al], function[ga] );
+                const auto known = known_terms.insert( {{{ lambda, low, high }}, terms.size() } );
+                if( known.second ) terms.push_back( { lambda, low, high } );
+                position[{{ lambda, al, ga }}]= { known.first->second, factor };
             }
         }
     }
     const int parts = split? TERMS : 1, width = parts*CHANNELS;
     std::vector<double> F( terms.size()*width*nx, 0. ); // [term][part][channel][x]
-    logger::debug() << "[SpectatorDensity] " << terms.size() << " terms, " << nx << " nodes x, " << waves.kappa.x.size() << " relative momenta, " << waves.waves[0].size()+waves.waves[1].size()
-                    << " relative waves, pair states up to " << basis.Emax << " quanta" << std::endl;
 
-    #pragma omp parallel
-    {
-        PlaneWave wave( basis, waves, split );
-        std::vector<std::vector<double>> products( shells, std::vector<double>( wave.size() ) ); // [alpha]
-        #pragma omp for schedule( dynamic, 1 )
-        for( size_t ix= 0; ix < nx; ix++ ) {
-            wave.set( x.x[ix] );
-            for( int be= 0; be < shells; be++ ) {
-                for( int ga= 0; ga < shells; ga++ ) {
-                    // <alpha m, beta|operator|gamma m, beta>, summed over m_beta: [part][alpha][m > 0][T = T' = 0, T = T' = 1, T != T']
-                    const int jc = Shell::shells[ga].getTwo_j(), half = (jc+1)/2, E = quanta( ga )+quanta( be );
-                    std::vector<std::array<double, 3>> element( size_t( parts )*(ga+1)*half, {{ 0., 0., 0. }} );
-                    for( int c= pairs.first[ga]+half; c < pairs.first[ga+1]; c++ ) { // m > 0
-                        const int two_m = pairs.two_m[c];
-                        for( int al= 0; al <= ga; al++ ) std::fill( products[al].begin(), products[al].end(), 0. );
-                        for( int b= pairs.first[be]; b < pairs.first[be+1]; b++ ) {
-                            const int M = (two_m+pairs.two_m[b])/2;
-                            int Ebra= -1;
-                            for( int al= 0; al <= ga; al++ ) {
-                                const int ja = Shell::shells[al].getTwo_j();
-                                if( ja < two_m ) continue;
-                                if( quanta( al )+quanta( be ) != Ebra ) {
-                                    Ebra= quanta( al )+quanta( be );
-                                    wave.transform( pairs.vectors[pairs.index( c, b )], E, M, Ebra );
-                                }
-                                wave.add( pairs.vectors[pairs.index( pairs.first[al]+(ja+two_m)/2, b )], Ebra, M, products[al] );
+    /*
+     * F(x) = sum over the relative integrals of D(x) V(x). V has the sums over all pair states. It is a polynomial times exp(-nu x^2/8), i.e. a finite sum of oscillator
+     * functions with l = 0 (even in x) or 1 (odd) and the parameter nu/4, so the sums over the pair states are needed at a few values of x only.
+     */
+    const RelativeIntegrals integrals( basis, waves );
+    const Nodes few = oscillator_rule( int( accuracy.nodes*(basis.Emax+2) ), 0.25*nu );
+    const int nfew = few.x.size();
+    std::vector<CentreMotion> centre;
+    for( const double q : few.x ) centre.emplace_back( basis, waves, q );
+    std::array<std::vector<double>, 2> at_few, at_x; // oscillator functions [node][n]: at the few nodes with their weights, and at all x
+    for( int odd= 0; odd < 2; odd++ ) {
+        at_few[odd].resize( size_t( nfew )*nfew );
+        at_x[odd].resize( nx*nfew );
+        for( int i= 0; i < nfew; i++ ) {
+            oscillator( nfew-1, odd, few.x[i], 0.25*nu, &at_few[odd][size_t( i )*nfew] );
+            for( int n= 0; n < nfew; n++ ) at_few[odd][size_t( i )*nfew+n]*= few.w[i];
+        }
+        for( size_t i= 0; i < nx; i++ ) oscillator( nfew-1, odd, x.x[i], 0.25*nu, &at_x[odd][i*nfew] );
+    }
+    std::vector<std::array<int, 2>> tasks; // alpha <= gamma, the large ones first
+    for( int ga= shells-1; ga >= 0; ga-- ) {
+        for( int al= ga; al >= 0; al-- ) tasks.push_back( {{ al, ga }} );
+    }
+    logger::debug() << "[SpectatorDensity] " << terms.size() << " terms, " << nx << " nodes x (" << nfew << " for the pair states), " << waves.kappa.x.size() << " relative momenta, "
+                    << waves.waves[0].size()+waves.waves[1].size() << " relative waves, " << integrals.size() << " relative integrals, pair states up to " << basis.Emax << " quanta" << std::endl;
+
+    // the integrals D of all x do not always fit in the memory: a part of the x at a time
+    const size_t together = std::max<size_t>( 40, size_t( 3e7 )/( integrals.size()*parts+1 ) );
+    for( size_t begin= 0; begin < nx; begin+= together ) {
+        const size_t end = std::min( nx, begin+together ), number = end-begin;
+        std::vector<std::vector<std::vector<double>>> j( number );
+        #pragma omp parallel for schedule( static )
+        for( size_t ix= 0; ix < number; ix++ ) bessel_table( waves.umax, x.x[begin+ix]/std::sqrt( 2. ), waves.kappa.x, j[ix] );
+        const std::vector<std::vector<double>> D = integrals.calculate( waves, j, split );
+        j.clear();
+
+        #pragma omp parallel
+        {
+            RelativeProducts products( basis );
+            std::vector<double> projected( integrals.size() );
+            #pragma omp for schedule( dynamic, 1 )
+            for( size_t task= 0; task < tasks.size(); task++ ) {
+                const int al = tasks[task][0], ga = tasks[task][1], ja = Shell::shells[al].getTwo_j(), jc = Shell::shells[ga].getTwo_j(), half = ( std::min( ja, jc )+1 )/2;
+                // the exchange terms: lambda, and the species of alpha (and gamma) and beta, as far as their weights for the shells beta differ
+                std::vector<int> lambdas;
+                for( int lambda= std::abs( ja-jc )/2; lambda <= (ja+jc)/2; lambda++ ) {
+                    if( position.count( {{ lambda, al, ga }} ) ) lambdas.push_back( lambda );
+                }
+                std::vector<std::vector<double>> weights;
+                std::array<int, 4> weights_of; // [ta + 2 tb]
+                for( int species= 0; species < 4; species++ ) {
+                    const int ta = species & 1, tb = species >> 1;
+                    std::vector<double> w( shells, 0. );
+                    for( int be= 0; be < shells; be++ ) {
+                        if( ga < (int)filled[ta].size() && be < (int)filled[tb].size() ) w[be]= weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ ta, ga }} }} );
+                    }
+                    weights_of[species]= std::find( weights.begin(), weights.end(), w )-weights.begin();
+                    if( weights_of[species] == (int)weights.size() ) weights.push_back( w );
+                }
+                const size_t exchange = lambdas.size()*weights.size(), rows = exchange+( al == ga? shells : 0 ); // then the traces for the direct term, for every beta
+                if( rows == 0 ) continue;
+                int highest_beta= 0;
+                for( int be= 0; be < shells; be++ ) highest_beta= std::max( highest_beta, quanta( be ) );
+                const int Etot = quanta( al )+quanta( ga )+2*highest_beta; // energy of bra and ket together
+
+                // coefficients of the oscillator functions n, for those integrals that can have them (their energies come in ascending order)
+                std::array<std::vector<size_t>, RelativeIntegrals::CLASSES> length; // [n]
+                std::array<int, RelativeIntegrals::CLASSES> odd;
+                std::array<std::vector<size_t>, RelativeIntegrals::CLASSES> offset;
+                size_t size= 0;
+                for( int c= 0; c < RelativeIntegrals::CLASSES; c++ ) {
+                    odd[c]= ( Etot+( c == 2 ) ) & 1;
+                    for( int n= 0; 2*n+odd[c] <= Etot; n++ ) {
+                        size_t count= 0;
+                        while( integrals.first[c]+count < integrals.first[c+1] && integrals.entries[integrals.first[c]+count].energy <= Etot-2*n-odd[c] ) count++;
+                        length[c].push_back( count );
+                        offset[c].push_back( size );
+                        size+= count;
+                    }
+                }
+                std::vector<double> V( rows*size, 0. ), values( rows*integrals.size() ), of_lambda( lambdas.size()*integrals.size() );
+                for( int i= 0; i < nfew; i++ ) {
+                    std::fill( values.begin(), values.end(), 0. );
+                    for( int be= 0; be < shells; be++ ) {
+                        const int Ebra = quanta( al )+quanta( be ), E = quanta( ga )+quanta( be );
+                        std::fill( of_lambda.begin(), of_lambda.end(), 0. );
+                        for( int m= 0; m < half; m++ ) {
+                            const int two_m = 2*m+1, a = pairs.first[al]+(ja+two_m)/2, c = pairs.first[ga]+(jc+two_m)/2;
+                            products.clear();
+                            for( int b= pairs.first[be]; b < pairs.first[be+1]; b++ ) {
+                                products.add( pairs.vectors[pairs.index( a, b )], Ebra, pairs.vectors[pairs.index( c, b )], E, (two_m+pairs.two_m[b])/2, centre[i] );
                             }
+                            std::fill( projected.begin(), projected.end(), 0. );
+                            integrals.project( basis, products, Ebra, E, projected );
+                            for( size_t l= 0; l < lambdas.size(); l++ ) { // 2: m and -m
+                                const double w = 2.*sign( (ja-two_m)/2 )*threej::local().get( ja, 2*lambdas[l], jc, -two_m, 0, two_m );
+                                RelativeProducts::axpy( integrals.size(), w, projected.data(), of_lambda.data()+l*integrals.size() );
+                            }
+                            if( al == ga ) RelativeProducts::axpy( integrals.size(), 2., projected.data(), values.data()+( exchange+be )*integrals.size() );
                         }
-                        for( int al= 0; al <= ga; al++ ) {
-                            if( Shell::shells[al].getTwo_j() < two_m ) continue;
-                            for( int part= 0; part < parts; part++ ) element[( size_t( part )*(ga+1)+al )*half+(two_m-1)/2]= wave.contract( part, products[al], quanta( al )+quanta( be ), E );
+                        for( size_t l= 0; l < lambdas.size(); l++ ) {
+                            for( size_t w= 0; w < weights.size(); w++ ) {
+                                if( weights[w][be] != 0. ) RelativeProducts::axpy( integrals.size(), weights[w][be], of_lambda.data()+l*integrals.size(), values.data()+( l*weights.size()+w )*integrals.size() );
+                            }
                         }
                     }
-                    for( int part= 0; part < parts; part++ )
-                    for( int al= 0; al <= ga; al++ ) {
-                        const int ja = Shell::shells[al].getTwo_j();
-                        for( int species= 0; species < 8; species++ ) { // ta (alpha and gamma), tb (beta), t2 (measured nucleon of the correlated pair)
-                            const int ta = species & 1, tb = species >> 1 & 1, t2 = species >> 2, t1 = ta+tb-t2;
-                            if( ga >= (int)filled[ta].size() || be >= (int)filled[tb].size() || ( ta == tb && t2 != ta ) ) continue;
-                            // isospin of the two states and the projector on the charge of nucleon 2
-                            const std::array<double, 3> isospin = ta == tb? std::array<double, 3>{{ 0., 1., 0. }} : std::array<double, 3>{{ 0.25, 0.25, t2 == ta? -0.25 : 0.25 }};
-                            std::vector<double> m( std::min( half, (ja+1)/2 ) );
-                            double trace= 0.;
-                            for( size_t i= 0; i < m.size(); i++ ) {
-                                const std::array<double, 3>& e = element[( size_t( part )*(ga+1)+al )*half+i];
-                                m[i]= 2.*( isospin[0]*e[0]+isospin[1]*e[1]+isospin[2]*e[2] ); // 2: m and -m
-                                trace+= m[i];
+                    for( size_t row= 0; row < rows; row++ ) {
+                        for( int c= 0; c < RelativeIntegrals::CLASSES; c++ ) {
+                            for( size_t n= 0; n < length[c].size() && (int)n < nfew; n++ ) {
+                                RelativeProducts::axpy( length[c][n], at_few[odd[c]][size_t( i )*nfew+n], values.data()+row*integrals.size()+integrals.first[c], V.data()+row*size+offset[c][n] );
                             }
-                            const double w = weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ ta, ga }} }} );
-                            for( int lambda= std::abs( ja-jc )/2; w != 0. && lambda <= (ja+jc)/2; lambda++ ) {
-                                const auto found = position.find( {{ lambda, al, ga }} );
-                                if( found == position.end() ) continue;
-                                double sum= 0.;
-                                for( size_t i= 0; i < m.size(); i++ ) {
-                                    const int two_m = 2*(int)i+1;
-                                    sum+= m[i]*sign( (ja-two_m)/2 )*threej::local().get( ja, 2*lambda, jc, -two_m, 0, two_m );
+                        }
+                    }
+                }
+
+                // the sums over the integrals, in blocks that stay in the cache
+                std::vector<std::array<double, RelativeIntegrals::CLASSES>> result( rows*parts*number, {{ 0., 0., 0. }} );
+                const size_t BLOCK = 512;
+                std::array<double, BLOCK> v;
+                for( int c= 0; c < RelativeIntegrals::CLASSES; c++ ) {
+                    if( length[c].empty() ) continue;
+                    for( size_t start= 0; start < length[c][0]; start+= BLOCK ) {
+                        for( size_t row= 0; row < rows; row++ ) {
+                            for( size_t ix= 0; ix < number; ix++ ) {
+                                const size_t count = std::min( BLOCK, length[c][0]-start );
+                                v.fill( 0. );
+                                for( size_t n= 0; n < length[c].size() && (int)n < nfew; n++ ) {
+                                    if( length[c][n] <= start ) break;
+                                    RelativeProducts::axpy( std::min( BLOCK, length[c][n]-start ), at_x[odd[c]][( begin+ix )*nfew+n], V.data()+row*size+offset[c][n]+start, v.data() );
                                 }
-                                F[(found->second*width+part*CHANNELS+SpectatorChannel{ t1, t2, ta }.index())*nx+ix]+= w*factor[found->second]*sum;
+                                for( int part= 0; part < parts; part++ ) {
+                                    const double* d = D[ix].data()+part*integrals.size()+integrals.first[c]+start;
+                                    double sum= 0.;
+                                    #pragma omp simd reduction( + : sum )
+                                    for( size_t e= 0; e < count; e++ ) sum+= v[e]*d[e];
+                                    result[( row*parts+part )*number+ix][c]+= sum;
+                                }
                             }
-                            if( al != ga ) continue;
-                            for( int t3= 0; t3 < 2; t3++ ) { // direct term: the spectator is in a shell sp
+                        }
+                    }
+                }
+
+                for( int species= 0; species < 8; species++ ) { // ta (alpha and gamma), tb (beta), t2 (measured nucleon of the correlated pair)
+                    const int ta = species & 1, tb = species >> 1 & 1, t2 = species >> 2, t1 = ta+tb-t2;
+                    if( ga >= (int)filled[ta].size() || ( ta == tb && t2 != ta ) ) continue;
+                    // isospin of the two states and the projector on the charge of nucleon 2
+                    const std::array<double, 3> isospin = ta == tb? std::array<double, 3>{{ 0., 1., 0. }} : std::array<double, 3>{{ 0.25, 0.25, t2 == ta? -0.25 : 0.25 }};
+                    const auto add = [&]( size_t row, size_t term, int t3, double w ) {
+                        for( int part= 0; part < parts; part++ ) {
+                            double* target = F.data()+( term*width+part*CHANNELS+SpectatorChannel{ t1, t2, t3 }.index() )*nx+begin;
+                            const std::array<double, 3>* e = result.data()+( row*parts+part )*number;
+                            for( size_t ix= 0; ix < number; ix++ ) target[ix]+= w*( isospin[0]*e[ix][0]+isospin[1]*e[ix][1]+isospin[2]*e[ix][2] );
+                        }
+                    };
+                    #pragma omp critical( spectator_density )
+                    {
+                        for( size_t l= 0; l < lambdas.size(); l++ ) {
+                            const Shells& term = position.at( {{ lambdas[l], al, ga }} );
+                            add( l*weights.size()+weights_of[ta+2*tb], term.term, ta, term.factor );
+                        }
+                        for( int be= 0; al == ga && be < (int)filled[tb].size(); be++ ) { // direct term: the spectator is in a shell sp
+                            for( int t3= 0; t3 < 2; t3++ ) {
                                 for( int sp= 0; sp < (int)filled[t3].size(); sp++ ) {
-                                    const double states = Shell::shells[sp].getTwo_j()+1.;
-                                    F[(position.at( {{ 0, sp, sp }} )*width+part*CHANNELS+SpectatorChannel{ t1, t2, t3 }.index())*nx+ix]+= 0.5*states*trace*weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ t3, sp }} }} );
+                                    const double w = 0.5*( Shell::shells[sp].getTwo_j()+1. )*weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ t3, sp }} }} );
+                                    if( w != 0. ) add( exchange+be, position.at( {{ 0, sp, sp }} ).term, t3, w );
                                 }
                             }
                         }
@@ -674,16 +840,14 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
 
     // F(p2) = 2/pi int x^2 dx j_lambda(p2 x) F(x)
     const size_t points = size_t( std::ceil( pmax/step ) )+STENCIL;
-    int lambda_max= 0;
-    for( const Term& t : terms ) lambda_max= std::max( lambda_max, t.lambda );
-    std::vector<char> present( terms.size()*width );
-    for( size_t i= 0; i < present.size(); i++ ) {
-        Term& t = terms[i/width];
-        for( size_t ix= 0; ix < nx; ix++ ) present[i]= present[i] || std::fabs( F[i*nx+ix] ) > 1e-15;
-        t.table.resize( width );
-        if( t.lambda == 0 && t.alpha == t.gamma ) t.norm[i%width%CHANNELS]+= 2.*F[i*nx+nx-1];
-        if( present[i] ) t.table[i%width].resize( points );
+    for( size_t i= 0; i < terms.size()*width; i++ ) {
+        const Term& t = terms[i/width];
+        const double* f = F.data()+i*nx;
+        if( t.lambda == 0 && t.alpha == t.gamma ) norms[i%width%CHANNELS]+= 2.*f[nx-1];
+        if( std::any_of( f, f+nx, []( double value ) { return std::fabs( value ) > 1e-15; } ) ) columns.push_back( { i/width, int( i%width ) } );
+        lambda_max= std::max( lambda_max, t.lambda );
     }
+    table.resize( points*columns.size() );
     #pragma omp parallel
     {
         std::vector<std::vector<double>> j;
@@ -693,14 +857,11 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
             for( std::vector<double>& values : j ) {
                 for( size_t ix= 0; ix < nx; ix++ ) values[ix]*= 2./M_PI*x.w[ix]*x.x[ix]*x.x[ix];
             }
-            for( size_t i= 0; i < present.size(); i++ ) {
-                if( present[i] ) terms[i/width].table[i%width][ip]= dot3( j[terms[i/width].lambda], F.data()+i*nx );
+            for( size_t c= 0; c < columns.size(); c++ ) {
+                table[ip*columns.size()+c]= dot3( j[terms[columns[c].term].lambda], F.data()+( columns[c].term*width+columns[c].part )*nx );
             }
         }
     }
-    terms.erase( std::remove_if( terms.begin(), terms.end(), []( const Term& t ) {
-        return std::all_of( t.table.begin(), t.table.end(), []( const std::vector<double>& values ) { return values.empty(); } );
-    } ), terms.end() );
 }
 
 SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, double cos23, TermChannels* separate ) const
@@ -710,34 +871,27 @@ SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, doub
     if( p2 > pmax*(1.+1e-12) || p3 > pmax*(1.+1e-12) ) {
         throw Error( "SpectatorDensity: nucleon momentum "+std::to_string( std::max( p2, p3 ) )+" fm^-1 is larger than pmax = "+std::to_string( pmax ) );
     }
-    if( terms.empty() || p3 > range3 ) {
+    if( columns.empty() || p3 > range3 ) {
         return sum;
     }
-    std::vector<double> spectator, legendre( terms.back().lambda+1 );
-    int lambda_max= 0;
-    for( const Term& t : terms ) lambda_max= std::max( lambda_max, t.lambda );
-    legendre.resize( lambda_max+1 );
+    std::vector<double> spectator, legendre( lambda_max+1 ), F( columns.size(), 0. ), angle;
     gsl_sf_legendre_Pl_array( lambda_max, std::max( -1., std::min( 1., cos23 ) ), legendre.data() );
     for( const std::array<int, 2>& nl : functions ) spectator.push_back( bare.calculate( nl[0], nl[1], nl[1], p3 ) );
 
     // Lagrange interpolation in the table, exact at its points
     const double t = p2/step;
     const int first = std::max( 0, int( t )-STENCIL/2+1 );
-    double c[STENCIL];
     for( int i= 0; i < STENCIL; i++ ) {
-        c[i]= 1.;
-        for( int j= 0; j < STENCIL; j++ ) if( j != i ) c[i]*= (t-first-j)/(i-j);
+        double c= 1.;
+        for( int j= 0; j < STENCIL; j++ ) if( j != i ) c*= (t-first-j)/(i-j);
+        RelativeProducts::axpy( columns.size(), c, table.data()+( first+i )*columns.size(), F.data() );
     }
-    for( const Term& term : terms ) {
-        const double angle = legendre[term.lambda]*spectator[function[term.alpha]]*spectator[function[term.gamma]];
-        for( size_t i= 0; i < term.table.size(); i++ ) {
-            const std::vector<double>& table = term.table[i];
-            if( table.empty() ) continue;
-            double F= 0.;
-            for( int k= 0; k < STENCIL; k++ ) F+= c[k]*table[first+k];
-            sum[i%CHANNELS]+= angle*F;
-            if( separate ) (*separate)[i/CHANNELS][i%CHANNELS]+= angle*F;
-        }
+    for( const Term& term : terms ) angle.push_back( legendre[term.lambda]*spectator[term.alpha]*spectator[term.gamma] );
+    for( size_t i= 0; i < columns.size(); i++ ) {
+        const int part = columns[i].part;
+        const double value = angle[columns[i].term]*F[i];
+        sum[part%CHANNELS]+= value;
+        if( separate ) (*separate)[part/CHANNELS][part%CHANNELS]+= value;
     }
     return sum;
 }
@@ -766,16 +920,22 @@ std::vector<std::array<double, 3>> SpectatorDensity::multipoles( double k, doubl
     return result;
 }
 
-std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( double k, double P, int Kmax ) const
+std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( double k, double P, int Kmax, TermChannels* separate ) const
 {
+    if( separate && !split ) {
+        throw Error( "SpectatorDensity: the terms per correlation function were not calculated" );
+    }
+    if( separate ) *separate= TermChannels{};
+    TermChannels at_point;
+    const auto add = []( double w, const Channels& from, Channels& to ) { for( int c= 0; c < CHANNELS; c++ ) to[c]+= w*from[c]; };
     if( Kmax < 0 || (Kmax & 1) ) {
         throw Error( "SpectatorDensity: Kmax must be even and not negative" );
     }
     std::vector<Channels> result( Kmax/2+1, Channels{} );
     const double low = std::fabs( P/2-k ), high = std::min( P/2+k, range3 );
     if( k*P < 1e-12 ) { // no dependence on the angle
-        const Channels n = density( low, low, P/2 > k? 1. : -1. );
-        for( int c= 0; c < CHANNELS; c++ ) result[0][c]= 2.*n[c];
+        add( 2., density( low, low, P/2 > k? 1. : -1., separate? &at_point : nullptr ), result[0] );
+        for( int t= 0; t < TERMS && separate; t++ ) add( 2., at_point[t], (*separate)[t] );
         return result;
     }
     if( low >= high ) {
@@ -786,11 +946,12 @@ std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( do
     std::vector<double> legendre( Kmax+1 );
     for( size_t i= 0; i < unit.x.size(); i++ ) {
         const double p3 = low+(high-low)*unit.x[i], u = std::max( -1., std::min( 1., (P*P/4+k*k-p3*p3)/(k*P) ) ), p2 = std::sqrt( std::max( 0., P*P/4+k*k+k*P*u ) );
-        const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
+        const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0., separate? &at_point : nullptr );
         gsl_sf_legendre_Pl_array( Kmax, u, legendre.data() );
         for( int K= 0; K <= Kmax; K+= 2 ) {
             const double w = (2.*K+1.)*legendre[K]*(high-low)*unit.w[i]*2.*p3/(k*P);
-            for( int c= 0; c < CHANNELS; c++ ) result[K/2][c]+= w*n[c];
+            add( w, n, result[K/2] );
+            for( int t= 0; t < TERMS && separate && K == 0; t++ ) add( w, at_point[t], (*separate)[t] );
         }
     }
     return result;
@@ -833,13 +994,21 @@ double SpectatorDensity::norm( PairDensity::Type type ) const
     return type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP];
 }
 
-SpectatorDensity::Channels SpectatorDensity::channel_norms() const
+SpectatorGrid::SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const std::vector<double>& angles, bool terms )
+    : momenta( k.size() ), quantities( Kmax/2+1+angles.size() ), values( P.size()*k.size()*quantities )
 {
-    Channels sum = {};
-    for( const Term& t : terms ) {
-        for( int c= 0; c < CHANNELS; c++ ) sum[c]+= t.norm[c];
+    if( terms ) separate.resize( P.size()*k.size() );
+    if( values.empty() ) return;
+    // errors are thrown here, not in the parallel region
+    density.channels_at_angle( k.back(), P.back(), 1. );
+    density.channel_multipoles( k.back(), P.back(), Kmax, terms? &separate[0] : nullptr );
+    #pragma omp parallel for schedule( dynamic, 16 )
+    for( size_t i= 0; i < P.size()*k.size(); i++ ) {
+        const double p = P[i/momenta], q = k[i%momenta];
+        const std::vector<SpectatorDensity::Channels> multipoles = density.channel_multipoles( q, p, Kmax, terms? &separate[i] : nullptr );
+        SpectatorDensity::Channels* value = std::copy( multipoles.begin(), multipoles.end(), &values[i*quantities] );
+        for( const double angle : angles ) *value++= density.channels_at_angle( q, p, std::cos( angle*M_PI/180. ) );
     }
-    return sum;
 }
 
 }

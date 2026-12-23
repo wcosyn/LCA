@@ -50,7 +50,7 @@ struct SpectatorChannel {
 class SpectatorDensity
 {
 public:
-    static constexpr int TERMS = 6; ///< terms of the correlated part: central, tensor, spin-isospin, and the interference central-tensor, central-spin-isospin, tensor-spin-isospin
+    static constexpr int TERMS = PairTerms::COUNT; ///< terms of the correlated part: central, tensor, spin-isospin, and the interference central-tensor, central-spin-isospin, tensor-spin-isospin
     /// Limits and step of the numerical integrals; the defaults are accurate to about 1e-9 of the maximum
     struct Accuracy {
         double nodes = 1.; ///< factor for the number of nodes of all integrals
@@ -64,7 +64,7 @@ public:
      * @param pmax [fm^-1] largest momentum of a nucleon that will be asked for: largest k + P/2
      * @param accuracy numerical settings
      * @param selection selection of the states of the correlated pair by n, l, S, T (not of the measured pair)
-     * @param split keep the TERMS apart, for relative(); this takes about twice the time
+     * @param split keep the TERMS apart, for relative(); it takes little extra time
      */
     SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection(), bool split = false );
     /// With the default accuracy
@@ -108,10 +108,11 @@ public:
      * @param k [fm^-1] relative momentum
      * @param P [fm^-1] pair momentum
      * @param Kmax largest multipole, even
+     * @param separate [out] if not null, the values for each of the TERMS for K = 0; they add up to the result
      * @return [fm^6] for every K the values of the channels
-     * @throws lca::Error as multipoles()
+     * @throws lca::Error as multipoles(), or if separate is asked for without split in the constructor
      */
-    std::vector<Channels> channel_multipoles( double k, double P, int Kmax ) const;
+    std::vector<Channels> channel_multipoles( double k, double P, int Kmax, TermChannels* separate = nullptr ) const;
     /**
      * @brief n2(k): the distribution integrated over P and the angle, pairs per k^2 dk.
      * @param k [fm^-1] relative momentum
@@ -135,15 +136,18 @@ public:
      */
     double norm( PairDensity::Type type ) const;
     /// @return the norm of every channel
-    Channels channel_norms() const;
+    const Channels& channel_norms() const { return norms; }
 
 private:
-    /// One term of the sum; the function of p2 for every channel
+    /// One term of the sum over the spectator functions
     struct Term {
         int lambda; ///< multipole of the angle between p2 and p3
-        int alpha, gamma; ///< shells of the spectator functions, alpha <= gamma
-        Channels norm; ///< integral over p2, before the integral over p3
-        std::vector<std::vector<double>> table; ///< [term of the correlated part*COUNT + channel] (all of them together without split): F at p2 = 0, step, 2 step, ...; empty if zero
+        int alpha, gamma; ///< the spectator functions, indices in functions
+    };
+    /// One function F(p2) of the table; those that vanish are left out
+    struct Column {
+        size_t term; ///< index in terms
+        int part; ///< channel, with split: term of the correlated part*COUNT + channel
     };
     /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised); separate: also for each of the TERMS
     Channels density( double p2, double p3, double cos23, TermChannels* separate = nullptr ) const;
@@ -155,8 +159,45 @@ private:
     double range3; ///< [fm^-1] the spectator functions vanish above
     MapWavefunctionP bare; ///< oscillator functions in momentum space
     std::vector<std::array<int, 2>> functions; ///< the different (n, l) of the shells
-    std::vector<size_t> function; ///< [shell]: index in functions
     std::vector<Term> terms;
+    int lambda_max = 0; ///< largest multipole in terms
+    std::vector<Column> columns;
+    std::vector<double> table; ///< [point*columns + column]: F at p2 = 0, step, 2 step, ...
+    Channels norms = {}; ///< the integrals
+};
+
+/// The three-body part on a grid of k and P for all pair types: the values that write_pair_density() writes
+class SpectatorGrid
+{
+public:
+    /**
+     * @brief Calculates the values.
+     * @param density the three-body part
+     * @param k [fm^-1] relative momenta
+     * @param P [fm^-1] pair momenta
+     * @param Kmax largest multipole, even
+     * @param angles [degrees] angles between k and P
+     * @param terms also calculate terms(); density must have been made with split
+     * @throws lca::Error as SpectatorDensity::channel_multipoles()
+     */
+    SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax = 0, const std::vector<double>& angles = {}, bool terms = false );
+    /**
+     * @brief The values of the channels.
+     * @param quantity K/2 for the multipoles 0, 2, ..., Kmax, then the angles
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     */
+    const SpectatorDensity::Channels& get( size_t quantity, size_t iP, size_t ik ) const { return values.at( ( iP*momenta+ik )*quantities+quantity ); }
+    /// @param iP index of P @param ik index of k @return the channels per term of the correlated part for K = 0 [fm^6]
+    const SpectatorDensity::TermChannels& terms( size_t iP, size_t ik ) const { return separate.at( iP*momenta+ik ); }
+    /// @return true if terms() was calculated
+    bool has_terms() const { return !separate.empty(); }
+
+private:
+    size_t momenta, quantities; ///< number of k, of multipoles and angles
+    std::vector<SpectatorDensity::Channels> values; ///< [P, k, quantity]
+    std::vector<SpectatorDensity::TermChannels> separate; ///< [P, k]; empty if not asked for
 };
 
 }
