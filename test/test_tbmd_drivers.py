@@ -6,7 +6,9 @@ usage: test_tbmd_drivers.py <tbmd_rel> <tbmd_td> <data/mosh>
 - the integral of every part agrees with its norm (1%, the k grid is finite);
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
-- tbmd_td and tbmd_rel have the same mean-field and two-body norms and integrals (0.2%).
+- tbmd_td and tbmd_rel have the same mean-field and two-body norms and integrals (0.2%);
+- options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
+  normalised=yes divides everything by one number, after which all parts together integrate to the number of pairs.
 """
 import glob
 import os
@@ -26,14 +28,16 @@ def check(ok, message):
         print("FAILED:", message)
 
 
-def run(exe, *args):
-    """Run a driver in an empty directory; return its output and the rows of the file it writes."""
+def run(exe, *args, ending=None):
+    """Run a driver in an empty directory; return its output and the rows of the file it writes (check the ending of its name)."""
     with tempfile.TemporaryDirectory() as work:
         env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=work, OMP_NUM_THREADS="4")
         out = subprocess.run([exe, *args], cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         check(out.returncode == 0, "%s %s: %s" % (exe, args, out.stdout))
         files = glob.glob(os.path.join(work, "dens_*"))
         check(len(files) == 1, "%s: one output file, found %s" % (args, files))
+        if ending is not None:
+            check(files[0].endswith(ending), "%s: file name %s" % (args, files[0]))
         with open(files[0]) as f:
             rows = [[float(x) for x in line.split()] for line in f if line.strip() and not line.startswith("#")]
     return out.stdout, rows
@@ -80,6 +84,26 @@ for p, pairs in (("all", 3), ("pp", 1), ("nn", 0), ("np", 2)):
         integral = float(re.search(integral_line + r"\s+(\S+)", td3[p][0]).group(1))
         check(abs(norm - r[part][0]) < 1e-5, "3He %s %s: norms of tbmd_td and tbmd_rel" % (p, part))
         check(abs(integral - r[part][1]) < 2e-3 * max(r[part][1], 1e-6), "3He %s %s: integrals %g (tbmd_td) and %g (tbmd_rel)" % (p, part, integral, r[part][1]))
+
+# options
+text, _ = run(rel, "4", "2", "He4", "central=vmc", "correlations=central", "a=40", "b=10", ending=".100.He4.-1-1-1-1.-1-1.vmc_a40_b10")
+vmc = parts(text)
+check(vmc["2b"][0] < 0, "4He: the central VMC correlation alone only suppresses the wave function: %g" % vmc["2b"][0])
+check(abs(vmc["2b"][1] / vmc["2b"][0] - 1) < 0.01, "4He VMC: norm and integral of the two-body part")
+text, rows = run(rel, "4", "2", "He4", "--normalised=yes", ending=".-1-1.normalised")
+norm = float(re.search(r"divided by the norm (\S+)", text).group(1))
+n = parts(text)
+check(abs(sum(v[0] for v in n.values()) - 6) < 1e-4, "4He normalised: the norms add up to 6 pairs")
+check(abs(sum(v[1] for v in n.values()) - 6) < 0.02, "4He normalised: the integrals add up to 6 pairs")
+check(max(abs(a * norm - b) for x, y in zip(rows, full) for a, b in zip(x[1:], y[1:])) < 2e-3 * max(y[4] for y in full), "4He normalised: every column is divided by the norm")
+_, rows = run(rel, "4", "2", "He4", "kmax=6", "kstep=0.5", ending=".kmax6_kstep0.5")
+check([r[0] for r in rows] == [0.5 * i for i in range(13)] and rows[:10] == full[::5], "tbmd_rel: grid of k")
+_, rows3 = run(td, "3", "2", "He3", "kmax=6", "kstep=0.5", "Pmax=2", "Pstep=1", ending=".kmax6_kstep0.5_Pmax2_Pstep1")
+check([r[:2] for r in rows3] == [[P, 0.5 * i] for P in (0., 1., 2.) for i in range(13)], "tbmd_td: grids of P and k")
+values = {(r[0], r[1]): r[2:] for r in td3["all"][1]}
+check(all(values[r[0], r[1]] == r[2:] for r in rows3 if r[1] < 4.9), "tbmd_td: same values on another grid")
+text, rows3 = run(td, "3", "2", "He3", "normalised=yes", "central=vmc", "kmax=1", "Pmax=1", ending=".vmc_kmax1_Pmax1_normalised")
+check(float(re.search(r"normalisation mf\s+(\S+)", text).group(1)) < 3, "tbmd_td: normalised")
 
 print("%d errors" % errors)
 sys.exit(1 if errors else 0)

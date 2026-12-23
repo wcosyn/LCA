@@ -18,14 +18,18 @@ using std::cerr;
 #include <vector>
 
 
-density_rel::density_rel(Nucleus* nucleus, const options::Correlations& corr, double norm, int qmax)
-    : operator_virtual( nucleus, corr, norm ), qmax(qmax)
+density_rel::density_rel(Nucleus* nucleus, const options::Settings& s, double norm)
+    : operator_virtual( nucleus, s, norm ), qmax( s.qmax ), wf( s.central, nu )
 {
     lca::logger::debug() << "[density_rel] rel density operator made" << endl;
 }
 
 void density_rel::write( const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf, double* int2b, double* int3b )
 {
+    if( settings.grid.kmax > K_LIMIT ) {
+        throw lca::Error( "density_rel: kmax must be at most " + std::to_string( (int)K_LIMIT ) + " fm^-1" );
+    }
+    const std::vector<double> ks= settings.grid.k();
     //create File
     int t1= nucleus->getT1();
     int t2= nucleus->getT2();
@@ -34,6 +38,9 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     filename << central << tensor << spinisospin << "."  << name;
     filename << "." << nA << lA << nB << lB;
     filename << "." << S << T;
+    options::Settings standard;
+    standard.qmax= QMAX;
+    filename << options::file_suffix( settings.difference( standard ) + ( norm != 1. ? "_normalised" : "" ) );
     ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(nullptr);
@@ -59,6 +66,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "    tensor = " << tensor;
     file << "    spinisospin = " << spinisospin;
     file << endl;
+    file << "# correlations = " << options::describe( settings.corr, options::name( settings.central ) ) << ", a = " << settings.a << ", b = " << settings.b << ", nu = " << nu << endl;
     file << "# norm = " << norm << endl;
     file << "#  " << std::setw( 6) << "k ";
     file << "   " << std::setw(10) << "mf";
@@ -72,7 +80,8 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << "   " << std::setw(10) << "ce/si";
     file << "   " << std::setw(10) << "te/si ";
     file << endl;
-    double kstep = 0.1;
+    const double kstep = settings.grid.kstep;
+    const int digits = options::grid_precision( ks );
 
     /*
      * The initialization phase sums over all pairs.
@@ -118,12 +127,12 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         double k, mf;
         double two[6], three[6]; // central, tensor, spin-isospin, central-tensor, central-spin-isospin, tensor-spin-isospin
     };
-    std::vector<Row> rows( 50 );
+    std::vector<Row> rows( ks.size() );
 
     // mean field and two-body part: serial in k, because the switches of the correlation functions are changed (the sums are parallel)
     for( size_t int_k= 0; int_k< rows.size(); int_k++ ) {
         // k = |k1 - k2|/2, but the calculations are in Jacobi coordinates: |k1-k2|/sqrt(2)
-        double k= int_k* kstep;
+        double k= ks[int_k];
         dens_rel_params drp = { k*sqrt(2), nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
         double mf= sum_me( drp );
 
@@ -187,7 +196,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
         // chi at the momentum 2k: a sqrt(2) from the Jacobi coordinates and a sqrt(2) between thesis Eq. (D.34) (one-body) and (D.66)
         const double p= 2*rows[int_k].k;
         density_ob_integrand_cf cf0( A, p, lca::no_correlation, nu );
-        density_ob_integrand_cf cfc( A, p, lca::min_central_fit_Hard, nu );
+        density_ob_integrand_cf cfc( A, p, central_type == options::Central::HardCore ? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu );
         density_ob_integrand_cf cft( A, p, lca::tensor_fit, nu );
         density_ob_integrand_cf cfs( A, p, lca::spinisospin_fit, nu );
         // first argument: function of state A (with la), second: of state B (with l); the linear terms are correlated in A
@@ -209,8 +218,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
             corr+= row.two[c];
             corr_3b+= row.three[c];
         }
-        file << std::scientific << std::setprecision(3);
-        file << std::setw(10) << row.k;
+        file << std::scientific << std::setprecision(digits) << std::setw(10) << row.k << std::setprecision(3);
         for( double value : { row.mf, corr, corr_3b, row.mf+corr+corr_3b } ) {
             file << "   " << std::setw(10) << value*sqrt(8);
         }
@@ -287,13 +295,11 @@ double density_rel::get_me( Pair* pair, const dens_rel_params& params )
             if( nA > -1 && nA != coefi->getn() ) continue;
 
             double relwfi, relwfj;
-
-            //  relwfi = WavefunctionP::mapwfp.get( coef1->getn(), l, k );
             // WF( int n, int l , int l1, double k)
             // n,l : HO quantum number
             // l1: spherical bessel function qn
             // k: relative momentum
-            relwfi = WavefunctionP::wf_p( coefi->getn(), l, l, k);
+            relwfi = wf.bare.get( coefi->getn(), l, l, k);
 
             relwfj= relwfi;
 //      }
@@ -302,7 +308,6 @@ double density_rel::get_me( Pair* pair, const dens_rel_params& params )
 //        cout << "Does this ever happens: " << __FILE__ << __LINE__ << endl;
 //        // no because 2ni+li+2Ni+Li == 2nj+lj+2Nj+Lj
 //        // and l,N and L are equal so also n is equal
-//        relwfj = WavefunctionP::wf_p( coefj->getn(), l, l, k);
 //      }
             result+= vali*valj* relwfj*relwfi;
         }
@@ -375,21 +380,21 @@ double density_rel::get_me_corr_left( Pair* pair, const dens_rel_params& params)
             if( nB > -1 && nj != nB ) continue;
             if( lB > -1 && lj != lB ) continue;
 
-            double wfj = WavefunctionP::wf_p( nj, lj, lj, k);
+            double wfj = wf.bare.get( nj, lj, lj, k);
 
             double cen, ten, st;
 
 
             if( central && get_central_me(lj, li, S, j, T, &cen ) ) {
-                double cenwfi = WavefunctionP::wf_central_Hard_p( ni, li, lj, k );
+                double cenwfi = wf.central.get( ni, li, lj, k );
                 result+= val1* val2* wfj*cen*cenwfi;
             }
             if( tensor && get_tensor_me( lj, li, S, j, T,  &ten ) && tensor ) {
-                double tenwfi = WavefunctionP::wf_tensor_p( ni, li, lj, k);
+                double tenwfi = wf.tensor.get( ni, li, lj, k);
                 result+= val1* val2* wfj*ten*tenwfi;
             }
             if( spinisospin && get_spinisospin_me( lj, li, S, j, T, &st ) ) {
-                double stwfi = WavefunctionP::wf_spinisospin_p( ni, li, lj, k );
+                double stwfi = wf.spinisospin.get( ni, li, lj, k );
                 result+= val1* val2* wfj*st*stwfi;
             }
         }
@@ -462,9 +467,7 @@ double density_rel::get_me_corr_right( Pair* pair, const dens_rel_params& params
             if( lA > -1 && li != lA ) continue;
             if( nB > -1 && nj != nB ) continue;
             if( lB > -1 && lj != lB ) continue;
-
-            //  double wfi = WavefunctionP::mapwfp.get( ni, li, k );
-            double wfi = WavefunctionP::wf_p( ni, li, li, k);
+            double wfi = wf.bare.get( ni, li, li, k);
 
             double cen, ten, st;
 
@@ -478,15 +481,15 @@ double density_rel::get_me_corr_right( Pair* pair, const dens_rel_params& params
             //  )
             //  L+ (= this part) should be equal to L (previous part))
             if( central && get_central_me(li, lj, S, j, T, &cen ) ) {
-                double cenwfj = WavefunctionP::wf_central_Hard_p( nj, lj, li, k );
+                double cenwfj = wf.central.get( nj, lj, li, k );
                 result+= val1*val2* wfi*cen*cenwfj;
             }
             if( tensor && get_tensor_me( li, lj, S, j, T, &ten ) ) {
-                double tenwfj = WavefunctionP::wf_tensor_p( nj, lj, li, k);
+                double tenwfj = wf.tensor.get( nj, lj, li, k);
                 result+= val1*val2* wfi*ten*tenwfj;
             }
             if( spinisospin && get_spinisospin_me( li, lj, S, j, T, &st ) ) {
-                double stwfj = WavefunctionP::wf_spinisospin_p( nj, lj, li, k );
+                double stwfj = wf.spinisospin.get( nj, lj, li, k );
                 result+= val1*val2* wfi*st*stwfj;
             }
         }
@@ -585,32 +588,28 @@ double density_rel::get_me_corr_both( Pair* pair, const dens_rel_params& params)
                 double stwfj= 0;
                 if( central && get_central_me( k, li, S, j, T, &ceni ) ) {
                     // li == k
-                    //      cenwfi = WavefunctionP::mapwfcentralp.get( ni, li, k, q );
-                    cenwfi = WavefunctionP::wf_central_Hard_p( ni, li, k, q );
+                    cenwfi = wf.central.get( ni, li, k, q );
                 }
                 if( central && get_central_me( k, lj, S, j, T, &cenj )  ) {
                     // lj == k
-                    //      cenwfj = WavefunctionP::mapwfcentralp.get( nj, lj, k, q );
-                    cenwfj = WavefunctionP::wf_central_Hard_p( nj, lj, k, q );
+                    cenwfj = wf.central.get( nj, lj, k, q );
                 }
 
                 if( spinisospin &&  get_spinisospin_me( k, li, S, j, T, &sti ) ) {
                     // li == k
-                    stwfi = WavefunctionP::wf_spinisospin_p( ni, li, k, q );
+                    stwfi = wf.spinisospin.get( ni, li, k, q );
                 }
                 if( spinisospin &&  get_spinisospin_me( k, lj, S, j, T, &stj )  ) {
                     // lj == k
-                    stwfj = WavefunctionP::wf_spinisospin_p( nj, lj, k, q );
+                    stwfj = wf.spinisospin.get( nj, lj, k, q );
                 }
 
                 if( tensor && get_tensor_me( k,li, S, j, T, &teni ) ) {
-                    //      tenwfi = WavefunctionP::mapwftensorp.get( ni, li, k, q );
-                    tenwfi = WavefunctionP::wf_tensor_p( ni, li, k, q);
+                    tenwfi = wf.tensor.get( ni, li, k, q);
                 }
 
                 if( tensor && get_tensor_me( k, lj, S, j, T, &tenj ) ) {
-                    //     tenwfj = WavefunctionP::mapwftensorp.get( nj, lj, k, q );
-                    tenwfj = WavefunctionP::wf_tensor_p( nj, lj, k, q);
+                    tenwfj = wf.tensor.get( nj, lj, k, q);
                 }
 
                 double product = ( cenj*cenwfj+  tenj* tenwfj+ stj* stwfj )* ( ceni*cenwfi+ teni*tenwfi+ sti* stwfi );
@@ -725,7 +724,7 @@ double density_rel::get_me_3b_corr_both( Triplet* triplet, const dens_rel_params
                 preifactor*= 1;
             }
 
-            for( int q= 0; q < qmax; q++ ) {
+            for( int q= 0; q <= qmax; q++ ) {
                 for( int l= fabs( l123A-q); l <= l123A+q; l++ ) {
                     for( int la= fabs( l123B-q); la <= l123B+q; la++ ) {
                         int ipower= (l-la)%4;
@@ -973,7 +972,7 @@ double density_rel::get_me_3b_corr_left( Triplet* triplet, const dens_rel_params
                 preifactor*= 1;
             }
 
-            for( int q= 0; q < qmax; q++ ) {
+            for( int q= 0; q <= qmax; q++ ) {
                 for( int l= fabs( l123A-q); l <= l123A+q; l++ ) {
                     for( int la= fabs( l123B-q); la <= l123B+q; la++ ) {
                         int ipower= (l-la)%4;
@@ -1174,7 +1173,7 @@ double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, con
         preifactor*= 1;
     }
 
-    for( int q= 0; q < qmax; q++ ) {
+    for( int q= 0; q <= qmax; q++ ) {
         for( int l= fabs( l123A-q); l <= l123A+q; l++ ) {
             for( int la= fabs( l123B-q); la <= l123B+q; la++ ) {
                 int ipower= (l-la)%4;
@@ -1352,7 +1351,7 @@ double density_rel::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, con
         preifactor*= 1;
     }
 
-    for( int q= 0; q < qmax; q++ ) {
+    for( int q= 0; q <= qmax; q++ ) {
         for( int l= fabs( l123A-q); l <= l123A+q; l++ ) {
             for( int la= fabs( l123B-q); la <= l123B+q; la++ ) {
                 int ipower= (l-la)%4;
@@ -1515,25 +1514,21 @@ double density_rel::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const dens_r
     if( lA > -1 && li != lA ) return 0;
     if( nB > -1 && nj != nB ) return 0;
     if( lB > -1 && lj != lB ) return 0;
-
-    //double wfj = WavefunctionP::mapwfp.get( nj, lj, k );
-    double wfj = WavefunctionP::wf_p( nj, lj, lj, k);
+    double wfj = wf.bare.get( nj, lj, lj, k);
 
     double cen, ten, st;
 
 
     if( central && get_central_me(lj, li, S, j, T, &cen ) ) {
-        //    double cenwfi = WavefunctionP::mapwfcentralp.get( ni, li, lj, k );
-        double cenwfi = WavefunctionP::wf_central_Hard_p( ni, li, lj, k );
+        double cenwfi = wf.central.get( ni, li, lj, k );
         result+= val* wfj*cen*cenwfi;
     }
     if( tensor && get_tensor_me( lj, li, S, j, T,  &ten ) && tensor ) {
-        //    double tenwfi = WavefunctionP::mapwftensorp.get( ni, li, lj, k );
-        double tenwfi = WavefunctionP::wf_tensor_p( ni, li, lj, k);
+        double tenwfi = wf.tensor.get( ni, li, lj, k);
         result+= val* wfj*ten*tenwfi;
     }
     if( spinisospin && get_spinisospin_me( lj, li, S, j, T, &st ) ) {
-        double stwfi = WavefunctionP::wf_spinisospin_p( ni, li, lj, k );
+        double stwfi = wf.spinisospin.get( ni, li, lj, k );
         result+= val* wfj*st*stwfi;
     }
     return factor_right* result;
@@ -1591,9 +1586,7 @@ double density_rel::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const dens_
     if( lA > -1 && li != lA ) return 0;
     if( nB > -1 && nj != nB ) return 0;
     if( lB > -1 && lj != lB ) return 0;
-
-    //  double wfi = WavefunctionP::mapwfp.get( ni, li, k );
-    double wfi = WavefunctionP::wf_p( ni, li, li, k);
+    double wfi = wf.bare.get( ni, li, li, k);
 
     double cen, ten, st;
 
@@ -1607,15 +1600,15 @@ double density_rel::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const dens_
     //  )
     //  L+ (= this part) should be equal to L (previous part))
     if( central && get_central_me(li, lj, S, j, T, &cen ) ) {
-        double cenwfj = WavefunctionP::wf_central_Hard_p( nj, lj, li, k );
+        double cenwfj = wf.central.get( nj, lj, li, k );
         result+= val*wfi*cen*cenwfj;
     }
     if( tensor && get_tensor_me( li, lj, S, j, T, &ten ) ) {
-        double tenwfj = WavefunctionP::wf_tensor_p( nj, lj, li, k);
+        double tenwfj = wf.tensor.get( nj, lj, li, k);
         result+= val*wfi*ten*tenwfj;
     }
     if( spinisospin && get_spinisospin_me( li, lj, S, j, T, &st ) ) {
-        double stwfj = WavefunctionP::wf_spinisospin_p( nj, lj, li, k );
+        double stwfj = wf.spinisospin.get( nj, lj, li, k );
         result+= val*wfi*st*stwfj;
     }
     return result;
@@ -1701,30 +1694,28 @@ double density_rel::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const dens_r
         double stwfj= 0;
         if( central && get_central_me( k, li, S, j, T, &ceni ) ) {
             // li == k
-            cenwfi = WavefunctionP::wf_central_Hard_p( ni, li, k, q );
+            cenwfi = wf.central.get( ni, li, k, q );
         }
         if( central && get_central_me( k, lj, S, j, T, &cenj )  ) {
             // lj == k
-            cenwfj = WavefunctionP::wf_central_Hard_p( nj, lj, k, q );
+            cenwfj = wf.central.get( nj, lj, k, q );
         }
 
         if( spinisospin &&  get_spinisospin_me( k, li, S, j, T, &sti ) ) {
             // li == k
-            stwfi = WavefunctionP::wf_spinisospin_p( ni, li, k, q );
+            stwfi = wf.spinisospin.get( ni, li, k, q );
         }
         if( spinisospin &&  get_spinisospin_me( k, lj, S, j, T, &stj )  ) {
             // lj == k
-            stwfj = WavefunctionP::wf_spinisospin_p( nj, lj, k, q );
+            stwfj = wf.spinisospin.get( nj, lj, k, q );
         }
 
         if( tensor && get_tensor_me( k,li, S, j, T, &teni ) ) {
-            //      tenwfi = WavefunctionP::mapwftensorp.get( ni, li, k, q );
-            tenwfi = WavefunctionP::wf_tensor_p( ni, li, k, q);
+            tenwfi = wf.tensor.get( ni, li, k, q);
         }
 
         if( tensor && get_tensor_me( k, lj, S, j, T, &tenj ) ) {
-            //     tenwfj = WavefunctionP::mapwftensorp.get( nj, lj, k, q );
-            tenwfj = WavefunctionP::wf_tensor_p( nj, lj, k, q);
+            tenwfj = wf.tensor.get( nj, lj, k, q);
         }
 
         double product = ( cenj*cenwfj+  tenj* tenwfj+ stj* stwfj )* ( ceni*cenwfi+ teni*tenwfi+ sti* stwfi );

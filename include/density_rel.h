@@ -2,6 +2,7 @@
 #define DENS_REL_H
 #include "operator_virtual.h"
 #include "density_rel_integrand2.h"
+#include "wavefunctionp.h"
 
 
 
@@ -84,18 +85,19 @@ public:
      * \brief Constructor.
      *
      * \param nucleus
-     * @param corr correlations switched on (default all)
-     * \param norm the renormalization factor needed to renormalize
-     * \param qmax max q for summation
+     * @param s central correlation function, correlations switched on, a and b, largest multipole qmax of the three-body part, grid of k
+     * \param norm the distribution is divided by it, see driver::pair_norm()
      */
-    explicit density_rel(Nucleus* nucleus, const options::Correlations& corr = options::Correlations(), double norm=1, int qmax= 3 );
+    explicit density_rel(Nucleus* nucleus, const options::Settings& s, double norm=1 );
+    static constexpr int QMAX = 10; ///< largest multipole q of the three-body part that the driver uses if none is given
+    static constexpr double K_LIMIT = 10.; ///< [fm^-1] largest k: the integrals chi are needed at 2k, their rule was checked up to 20 fm^-1
     /**
      * \brief Destructor
      */
     virtual ~density_rel() {};
 
     /**
-     * \brief Write TNMD to a file.
+     * \brief Write the distribution to `<outputdir>/dens_rel.<T1><T2>.<correlation switches>.<name>.<nA><lA><nB><lB>.<S><T>[.<settings that are not the default>]`.
      *
      * REMARK different pairs: na, la, nb, lb select qn of correlated pairs,
      * S, T selects qn of tagged pairs
@@ -108,7 +110,7 @@ public:
      * \param intmf return integral over mf part
      * \param int2b return integral over 2-body part
      * \param int3b return integral over 3-body part
-     *
+     * \throws lca::Error for a grid beyond K_LIMIT
      */
     void write(const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf = nullptr, double* int2b = nullptr, double* int3b = nullptr);
 
@@ -130,8 +132,8 @@ public:
 
 
 private:
-    /// max q for summation
-    int qmax;
+    int qmax; ///< largest multipole q of the three-body part
+    WavefunctionP wf; ///< wave functions in momentum space for the settings
     /**
      * we want to select tagged pairs (=pairs on which the norm_tb operator acts)
      * with quantum numbers S and T.

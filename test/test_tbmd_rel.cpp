@@ -17,7 +17,6 @@
 #include "nucleusall.h"
 #include "norm_tb.h"
 #include "density_rel.h"
-#include "wavefunctionp.h"
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -39,20 +38,16 @@ int main(int argc, char** argv) {
     else if (which == "He4") { A = 4; Z = 2; exp_mf = 1.; exp_2b = 0.992281; exp_3b = 0.999891; }
     else { std::cerr << "unknown nucleus " << which << std::endl; return 2; }
 
-    WavefunctionP::mapwfp.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_Hard.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_VMC.setA(A, 45., 25.);
-    WavefunctionP::mapwftensorp.setA(A, 45., 25.);
-    WavefunctionP::mapwfspinisospinp.setA(A, 45., 25.);
 
     char tmpl[] = "/tmp/tbmd_rel_testXXXXXX";
     const std::string outdir = mkdtemp(tmpl);
 
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
-    const bool central = true, tensor = true, isospin = true;
+    options::Settings settings; // hard core, all correlations, a = 45, b = 25
+    settings.qmax = density_rel::QMAX;
     const double norm = 1.;
     norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, {central, tensor, isospin});
+    norm_tb nt(&nucleus, settings);
     const double npairs = A * (A - 1) * 0.5;
     const double norm_mf = nt.sum_me(ntp) / norm * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(ntp) / norm * npairs;
@@ -61,7 +56,7 @@ int main(int argc, char** argv) {
         // call-order independence: a fresh nucleus asked for the 3b norm FIRST must agree
         // (getTripletcoef used to test pairsMade, so tripletcoefs were re-accumulated)
         Nucleusall nuc2(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
-        norm_tb nt2(&nuc2, {central, tensor, isospin});
+        norm_tb nt2(&nuc2, settings);
         norm_tb_params ntp2 = {-1, -1, -1, -1, -1, -1};
         const double first_3b = nt2.sum_me_3b_corr_coefs(ntp2) / norm * npairs;
         CHECK_NEAR(first_3b, norm_3b, 1e-9);
@@ -71,7 +66,7 @@ int main(int argc, char** argv) {
 
     double intmf = 0, int2b = 0, int3b = 0;
     provenance::init(argc, argv);
-    density_rel rel(&nucleus, {central, tensor, isospin}, norm, 10);
+    density_rel rel(&nucleus, settings, norm);
     rel.write(outdir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &intmf, &int2b, &int3b);
 
     {   // provenance block at the top of the output file

@@ -6,7 +6,7 @@
 //  - properties of the fitted correlation functions.
 //
 // (lca::ho_norm(nu,n,l) used to carry nu^(l/2+3) instead of nu^(l/2+3/4), so that uncorrelatedradialwf and
-// WavefunctionP::wf_p were normalised to nu^(9/2); fixed together with the tbmd_rel migration, pinned here for nu != 1.)
+// the momentum-space wave functions were normalised to nu^(9/2); fixed together with the tbmd_rel migration, pinned here for nu != 1.)
 #include "check.h"
 #include <algorithm>
 #include "lca_error.h"
@@ -45,10 +45,11 @@ static double norm_integrand(double r, void* q) {
     return r * r * w * w;
 }
 
-// p^2 wf_p(n,l,l,p)^2 for the nu of WavefunctionP::mapwfp
+// p^2 (momentum-space wave function)^2, 12C
 static double wfp_integrand(double pp, void* q) {
     const Params* p = static_cast<Params*>(q);
-    const double w = WavefunctionP::wf_p(p->n, p->l, p->l, pp);
+    static const MapWavefunctionP wf(lca::no_correlation, options::Settings().nu(12));
+    const double w = wf.get(p->n, p->l, p->l, pp);
     return pp * pp * w * w;
 }
 
@@ -168,13 +169,11 @@ int main() {
                 Params p = {n, l, n, nu, 0.};
                 CHECK_NEAR(integrate(norm_integrand, p, 40. / std::sqrt(nu)), 1., 1e-9);
             }
-    // momentum-space wave functions of WavefunctionP (tabulated with step 0.05 and interpolated, hence 5e-3):
-    // int p^2 wf_p^2 dp = 1
-    WavefunctionP::mapwfp.setA(12, 45., 25.);
+    // momentum-space wave functions of MapWavefunctionP: int p^2 wf^2 dp = 1
     for (int n = 0; n <= 1; n++)
         for (int l = 0; l <= 2; l++) {
             Params p = {n, l, n, 0., 0.};
-            CHECK_NEAR(integrate(wfp_integrand, p, 12.), 1., 5e-3);
+            CHECK_NEAR(integrate(wfp_integrand, p, 12.), 1., 1e-9);
         }
 
     // momentum space: sqrt(2/pi) int r^2 j_l(kr) R_{nl}(r;nu) dr = (-1)^n N_{nl} (sum_i a_{nli} k^{l+2i} / nu^i)
@@ -257,10 +256,9 @@ int main() {
     //   sqrt(2/pi) int r^2 j_k(pr) R_nl(r) f_c(r) dr  with f_c = -sum_lambda a_lambda r^lambda exp(-a r^2),
     // is a sum of 1F1((3+2i+k+l+lambda)/2; k+3/2; -p^2/(4 e)) terms (e = nu/2 + a; implemented in MapWavefunctionP::calculate). Compare with a direct numerical integral: this fixes the argument k + 3/2 of the 1F1 and the
     // overall factor sqrt(2/pi) (= 1 / sqrt(pi/2)); the printed thesis form agrees with it (manual/checks/c6_checks.py).
-    WavefunctionP::mapwfcentralp_Hard.setA(12, 45., 25.);
-    WavefunctionP::mapwfcentralp_VMC.setA(12, 45., 25.);
     for (int hard = 0; hard <= 1; hard++) {
-        const double nu = hard ? WavefunctionP::mapwfcentralp_Hard.getNu() : WavefunctionP::mapwfcentralp_VMC.getNu();
+        const double nu = options::Settings().nu(12);
+        const WavefunctionP wf(hard ? options::Central::HardCore : options::Central::VMC, nu);
         for (int n = 0; n <= 2; n++)
             for (int l = 0; l <= 3; l++)
                 for (int k = std::max(0, l - 2); k <= l + 2; k += 1)
@@ -274,7 +272,7 @@ int main() {
                         gsl_integration_qag(&F, 0, 40. / std::sqrt(nu), 1e-13, 1e-12, 4000, 6, w, &num, &err);
                         gsl_integration_workspace_free(w);
                         num *= std::sqrt(2. / M_PI);
-                        const double ana = hard ? WavefunctionP::wf_central_Hard_p(n, l, k, pp) : WavefunctionP::wf_central_VMC_p(n, l, k, pp);
+                        const double ana = wf.central.get(n, l, k, pp);
                         CHECK_NEAR(ana, num, 1e-8 + 1e-7 * std::fabs(num));
                     }
     }

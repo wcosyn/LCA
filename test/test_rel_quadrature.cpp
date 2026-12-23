@@ -21,11 +21,11 @@ int main() {
     double (*const f[4])(double) = {lca::no_correlation, lca::min_central_fit_Hard, lca::tensor_fit, lca::spinisospin_fit};
     for (int A : {4, 16, 40}) {
         const double nu = 938. * (45. * std::pow(A, -1. / 3.) - 25. * std::pow(A, -2. / 3.)) / 197.327 / 197.327;
-        std::vector<std::array<double, 2>> values(qs.size() * 4 * 16);
+        std::vector<std::array<double, 2>> values(qs.size() * 5 * 16);
         #pragma omp parallel for schedule(dynamic, 1) collapse(2)
-        for (int ik = 0; ik < 4; ik++)
+        for (int ik = 0; ik < 5; ik++)
             for (int iq = 0; iq < (int)qs.size(); iq++) {
-                const double k = std::vector<double>{0., 0.7, 2.1, 4.9}[ik];
+                const double k = std::vector<double>{0., 0.7, 2.1, 4.9, 10.}[ik];
                 const Q& q = qs[iq];
                 density_rel_integrand2 integral(nu);
                 integral.add(q.nA, q.lA, q.NA, q.LA, q.nB, q.lB, q.NB, q.LB, q.l, q.la, q.k, 1.);

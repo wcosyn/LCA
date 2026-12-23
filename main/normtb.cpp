@@ -16,20 +16,22 @@ int main(int argc, char* argv[]) {
     driver::start(argc, argv);
     driver::NucleusSpec spec;
     spec.A = 12; spec.Z = 6; spec.name = "norm";
-    driver::parse_or_fail("normtb [A Z]   (default 12C)", [&] {
-        cli::check_argc(argc, 0, 2);
+    driver::PairRun run;
+    driver::parse_or_fail("normtb [A Z [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]]   (default 12C)", [&] {
+        cli::check_argc(argc, 0, 6);
         if (argc == 2) throw cli::Error("give both A and Z");
-        if (argc == 3) {
+        if (argc >= 3) {
             spec.A = cli::parse_int(argv[1], "A", 2, 300);
             spec.Z = cli::parse_int(argv[2], "Z", 0, 300);
             cli::check_nucleus(spec.A, spec.Z);
+            run = driver::parse_pair_run(argv, 3, argc, {"central", "a", "b", "correlations"});
         }
         cli::check_data_dir();
     });
-    driver::begin_pair_run(argc, argv, spec, driver::PairSelection());
+    driver::begin_pair_run(argc, argv, spec, run);
     std::cout << provenance::header(); // stdout only: the lines start with '# ', so the output can be piped to a file
     const std::unique_ptr<Nucleus> nucleus = driver::make_pair_nucleus(spec, "all");
-    norm_tb nt(nucleus.get(), options::Correlations());
+    norm_tb nt(nucleus.get(), run.settings);
     norm_tb_params ntp = {-1, -1, -1, -1, -1, -1}; // nA,lA,nB,lB,S,T
     // norm_tb::sum_me calculates \sum_{a1,a2} \sum_{AB} C_{a1,a2}^{A} C_{a1,a2}^{B} \delta_{AB} * 2/(A*(A-1))
     std::cout << "[normtb] norm_tb::sum_me                 = " << nt.sum_me(ntp) << std::endl;
@@ -37,7 +39,7 @@ int main(int argc, char* argv[]) {
     std::cout << "[normtb] norm_tb::sum_me_3b_corr_coefs   = " << nt.sum_me_3b_corr_coefs(ntp) << std::endl;
 
     const std::unique_ptr<NucleusIso> iso = driver::make_nucleus(spec);
-    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), options::Settings());
+    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), run.settings);
     lca::RelativeSelection nop = {-1, -1, -1, -1};
     const IsoMatrixElement corr = no.sum_me_corr(nop);
     const double ob = corr.getValue(0) + corr.getValue(1) + corr.getValue(2) + corr.getValue(3);

@@ -23,9 +23,9 @@ using std::endl;
  */
 
 template <class Params>
-operator_virtual<Params>::operator_virtual( Nucleus* nucleus, const options::Correlations& corr, double norm )
-    : nucleus( nucleus ), central( corr.central ), tensor( corr.tensor ), spinisospin( corr.spinisospin ), norm( norm ),
-      A( nucleus->getA() ), nu( options::Settings().nu( nucleus->getA() ) ) // a = 45, b = 25 MeV
+operator_virtual<Params>::operator_virtual( Nucleus* nucleus, const options::Settings& s, double norm )
+    : nucleus( nucleus ), settings( s ), central_type( s.central ), central( s.corr.central ), tensor( s.corr.tensor ), spinisospin( s.corr.spinisospin ), norm( norm ),
+      A( nucleus->getA() ), nu( s.nu( nucleus->getA() ) )
 {
 }
 

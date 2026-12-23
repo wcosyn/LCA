@@ -165,6 +165,26 @@ inline options::Correlations parse_correlations(const std::string& s, const std:
  */
 using RunOptions = options::Settings; ///< the parsed run parameters are an options::Settings (central is set by the driver from its own argument)
 /**
+ * @brief Take over the run parameters from the key=value options; other keys are ignored.
+ * @param m the options, from parse_keyvalues()
+ * @param r the parameters, those without option keep their value
+ * @throws Error on a malformed or out-of-range value
+ */
+inline void apply_run_options(const std::map<std::string, std::string>& m, RunOptions& r) {
+    std::map<std::string, std::string>::const_iterator it;
+    if ((it = m.find("central")) != m.end()) r.central = parse_central(it->second);
+    if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
+    if ((it = m.find("b")) != m.end()) r.b = parse_double(it->second, "b", 0., 1e3);
+    if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
+    if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
+    if ((it = m.find("layout")) != m.end()) r.layout = parse_layout(it->second);
+    if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
+    if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);
+    if ((it = m.find("rmax")) != m.end()) r.grid.rmax = parse_double(it->second, "rmax", 1e-3, options::Grid::R_LIMIT);
+    if ((it = m.find("rstep")) != m.end()) r.grid.rstep = parse_double(it->second, "rstep", 1e-3, options::Grid::R_LIMIT);
+}
+
+/**
  * @brief Parse the optional run parameters at the end of a driver command line.
  * @param argv command-line argument vector
  * @param first index of the first optional token (may equal argc: all defaults)
@@ -186,16 +206,7 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout"};
     allowed.insert(allowed.end(), grid_keys.begin(), grid_keys.end());
     const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, allowed);
-    std::map<std::string, std::string>::const_iterator it;
-    if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
-    if ((it = m.find("b")) != m.end()) r.b = parse_double(it->second, "b", 0., 1e3);
-    if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
-    if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
-    if ((it = m.find("layout")) != m.end()) r.layout = parse_layout(it->second);
-    if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
-    if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);
-    if ((it = m.find("rmax")) != m.end()) r.grid.rmax = parse_double(it->second, "rmax", 1e-3, options::Grid::R_LIMIT);
-    if ((it = m.find("rstep")) != m.end()) r.grid.rstep = parse_double(it->second, "rstep", 1e-3, options::Grid::R_LIMIT);
+    apply_run_options(m, r);
     return r;
 }
 

@@ -20,7 +20,7 @@ namespace {
  * @param max largest value
  * @param step step
  * @param limit largest max that is accepted
- * @param name "k" or "r", for the messages
+ * @param name "k", "r" or "P", for the messages
  * @return the values
  * @throws std::invalid_argument for a value out of range or too many points
  */
@@ -44,6 +44,24 @@ std::vector<double> Grid::r(int A) const {
     const std::vector<double> values = equal_steps(rmax > 0. ? rmax : 49. * range / 50., step, R_LIMIT, "r");
     if (values.size() * k().size() > MAX_WIGNER) throw std::invalid_argument("too many points (k, r), at most " + std::to_string(MAX_WIGNER));
     return values;
+}
+
+std::vector<double> PairGrid::k() const { return equal_steps(kmax, kstep, LIMIT, "k"); }
+
+std::vector<double> PairGrid::P() const {
+    const std::vector<double> values = equal_steps(Pmax, Pstep, LIMIT, "P");
+    if (values.size() * k().size() > MAX_POINTS) throw std::invalid_argument("too many points (P, k), at most " + std::to_string(MAX_POINTS));
+    return values;
+}
+
+std::string PairGrid::tag() const {
+    const PairGrid standard;
+    std::ostringstream s;
+    if (kmax != standard.kmax) s << "_kmax" << kmax;
+    if (kstep != standard.kstep) s << "_kstep" << kstep;
+    if (Pmax != standard.Pmax) s << "_Pmax" << Pmax;
+    if (Pstep != standard.Pstep) s << "_Pstep" << Pstep;
+    return s.str();
 }
 
 std::string Grid::tag() const {
@@ -78,6 +96,15 @@ std::string Settings::tag() const {
     else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
     s << "_a" << a << "_b" << b << "_q" << qmax << grid.tag();
     return s.str();
+}
+
+std::string Settings::difference(const Settings& standard) const {
+    std::ostringstream s;
+    if (central != standard.central) s << "_" << name(central);
+    if (a != standard.a) s << "_a" << a;
+    if (b != standard.b) s << "_b" << b;
+    if (qmax != standard.qmax) s << "_q" << qmax;
+    return s.str() + grid.tag();
 }
 
 Correlations parse_correlations(const std::string& s) {
