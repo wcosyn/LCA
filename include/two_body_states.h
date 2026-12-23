@@ -101,7 +101,9 @@ double measured_pair_weight( int TA, int MTA, int two_t3A, int TB, int MTB, int 
 
 /**
  * @brief Isospin factor between two states of a triplet: a delta without selection, else measured_pair_weight().
+ * @param a, b the states
  * @param T isospin of the measured pair, -1: all
+ * @return [] the factor
  */
 template <class State> double isospin_weight( const State& a, const State& b, int T )
 {
