@@ -115,6 +115,23 @@ class Nucleus:
         result = self._nucleus.obmd(s, self.threads, self._selection(selection))
         return self._distributions(result, s, selection, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
 
+    def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
+        """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one
+        calculation: less than a second up to A = 48, about 15 s for 208Pb. ``cut`` (fm^-1): the integrals ``high`` are over k > cut; the other arguments as in ``obmd``."""
+        s = self._settings(central, correlations, a, b, 18, kmax, kstep)
+        result = self._nucleus.obmd_shells(s, self.threads, self._selection(selection), cut)
+        columns = lambda values: dict(zip(("mf",) + lio.COLUMNS[3:], values))
+        def part(values, norm, high):
+            cols = {"mf": values[0], "corr": values[1:].sum(axis=0), "total": values.sum(axis=0)}
+            cols.update(columns(values))
+            sums = [dict(columns(x), corr=sum(x[1:]), total=sum(x)) for x in (norm, high)]
+            return lio.ShellPart(cols, *sums)
+        pairs = {(channel, i, j): part(*rest) for channel, i, j, _, *rest in result["pairs"]}
+        numbers = {(channel, i, j): n for channel, i, j, n, *_ in result["pairs"]}
+        shells = {species + shell: part(*rest) for species, shell, *rest in result["shells"]}
+        header = self._header(s, self._norms(s)["total"])
+        return lio.ShellSplit(result["k"], cut, pairs, numbers, shells, header, dict(self._meta(s), selection=lio.selection_tag(selection)))
+
     def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None, selection=None):
         """Wigner distributions, {channel: Wigner}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20) and r from 0 to ``rmax`` in
         steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50). ``selection`` as in ``obmd``, ``qmax`` has no effect."""

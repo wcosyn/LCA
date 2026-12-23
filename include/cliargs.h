@@ -207,10 +207,12 @@ inline void apply_selection(const std::map<std::string, std::string>& m, lca::St
  * @param argc number of command-line arguments
  * @param grid_keys options for the grids that the driver has: {"kmax", "kstep"} for `obmd`, also "rmax", "rstep" for `obwd`; the others reject them
  * @param[out] selection receives the options nA, lA, nB, lB, S, T; nullptr: the driver does not have them
+ * @param[out] shells receives the option shells=no|yes|pairs; nullptr: the driver does not have it
  * @return the parameters, defaults filled in (check the grids with check_grid())
  * @throws Error on a malformed, unknown, repeated or out-of-range option
  */
-inline RunOptions parse_run_options(char** argv, int first, int argc, const std::vector<std::string>& grid_keys = {}, lca::StateSelection* selection = nullptr) {
+inline RunOptions parse_run_options(char** argv, int first, int argc, const std::vector<std::string>& grid_keys = {}, lca::StateSelection* selection = nullptr,
+                                    std::string* shells = nullptr) {
     RunOptions r;
     if (first >= argc) return r;
     std::string t = argv[first];
@@ -223,8 +225,16 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout"};
     allowed.insert(allowed.end(), grid_keys.begin(), grid_keys.end());
     if (selection) allowed.insert(allowed.end(), {"nA", "lA", "nB", "lB", "S", "T"});
+    if (shells)
+        allowed.push_back("shells");
     const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, allowed);
     apply_run_options(m, r);
+    if (shells && m.count("shells")) {
+        *shells = m.at("shells");
+        parse_choice(*shells, "shells", {"no", "yes", "pairs"});
+        if (*shells != "no" && r.layout == options::Layout::Legacy)
+            throw Error("shells=" + *shells + " needs layout=tree");
+    }
     if (selection) {
         apply_selection(m, *selection);
         if (r.layout == options::Layout::Legacy && (selection->S >= 0 || selection->T >= 0)) throw Error("the file names of layout=legacy have no place for a selection of S and T, use layout=tree");

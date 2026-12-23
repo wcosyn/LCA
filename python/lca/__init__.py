@@ -11,10 +11,12 @@ return the parsed results.
 """
 from .io import (Distribution, Wigner, read_distribution, read_wigner, read_norms, read_rms, RMS_COLUMNS, RMS_COLUMNS_LCA3, read_header, read_provenance_json,
                  parse_filename, parse_tag, find_run, load_channels, CHANNELS,
-                 KinEnergy, read_kinenergy, KIN_COLUMNS, KIN_CHANNELS, Pairs, read_pairs, PairDistribution, read_pair_distribution, add_pairs)
+                 KinEnergy, read_kinenergy, KIN_COLUMNS, KIN_CHANNELS, Pairs, read_pairs, PairDistribution, read_pair_distribution, add_pairs,
+                 ShellPart, ShellSplit, read_shell_table, read_shell_columns)
 from .nucleus import Nucleus
 from .run import Runner, run_obmd, run_obwd, find_root
 
 __all__ = ["Distribution", "Wigner", "read_distribution", "read_wigner", "read_norms", "read_rms", "RMS_COLUMNS", "RMS_COLUMNS_LCA3", "read_header", "read_provenance_json",
            "parse_filename", "parse_tag", "find_run", "load_channels", "CHANNELS",
-           "KinEnergy", "read_kinenergy", "KIN_COLUMNS", "KIN_CHANNELS", "Pairs", "read_pairs", "PairDistribution", "read_pair_distribution", "add_pairs", "Nucleus", "Runner", "run_obmd", "run_obwd", "find_root"]
+           "KinEnergy", "read_kinenergy", "KIN_COLUMNS", "KIN_CHANNELS", "Pairs", "read_pairs", "PairDistribution", "read_pair_distribution", "add_pairs",
+           "ShellPart", "ShellSplit", "read_shell_table", "read_shell_columns", "Nucleus", "Runner", "run_obmd", "run_obwd", "find_root"]

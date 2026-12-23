@@ -48,7 +48,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|none\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|none\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [shells=no\|yes\|pairs]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
 | `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
@@ -92,6 +92,16 @@ The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k,
 **Selection of pair states in `obmd` and `obwd`:** the same options `nA= lA= nB= lB= S= T=`. The seven files then end with the selection (`obmd.pp_lA0_lB0_S1.dat`), a header line
 repeats it, and the norms are those of all states, so parts add up: S = 0 and S = 1 in every channel, T = 0 and T = 1 only in np_p + np_n (each of the two has an interference of T = 0 and 1 with opposite sign). With
 `layout=legacy` only n and l. Python: `selection={"lA": 0, "lB": 0, "S": 1}` in `Nucleus.obmd` / `obwd`, `Runner.obmd` / `obwd` and `load_channels`.
+
+**`obmd` by pair of shells:** `shells=yes` splits the momentum distribution by the shells of the two nucleons before the correlation operator acts (all pairs in one calculation; extra time with 3 threads: 0.3 s for 48Ca,
+2 s for 108Ag, 15 s for 208Pb). A heavy nucleus has hundreds of pairs of shells (12C 10, 48Ca 91, 208Pb 741) and none of them dominates: half of the strength at k > 2 fm^-1 comes from 3, 18 and 127 pairs. So there are three levels:
+- `obmd_shells.dat`: a table with one row per pair of shells: `type` (pp, nn, np), the shells (`n0f7/2`: neutrons, n counts from 0), number of pairs, mean-field and correlated part of the norm (all rows together: A), the integral `high` of k^2 n(k)
+  over k > 2 fm^-1 with its share and the running sum in %, and the terms of `high` per correlation function. The largest `high` comes first.
+- `obmd_shells.all_p.dat`, `obmd_shells.all_n.dat`: n(k) by the shell of the proton (neutron), two columns `mf[p0p3/2] corr[p0p3/2]` per shell (at most 22 shells), which add up to `obmd.all_p.dat` / `obmd.all_n.dat`. After the
+  correlation operator the two nucleons of a pp or nn pair cannot be told apart: half of their correlated part goes to each of the two shells. In np pairs the proton belongs to the proton shell.
+- only with `shells=pairs`: `obmd_shells.<pp|nn|np_p|np_n>.dat`, the same two columns for every pair of shells (`n0f7/2-p0d5/2`; 208Pb: up to 352 pairs in a file, 1.3 MB together), which add up to `obmd.<channel>.dat`.
+
+Selections and momentum grids work as in `obmd`; not with `layout=legacy`. Python: `Nucleus.obmd_shells()`, `lca.read_shell_table`, `lca.read_shell_columns`.
 
 **Selection of the correlated pair** (`tbmd_td`, `tbmd_rel`): `nA= lA=` (bra), `nB= lB=` (ket), `S=`, `T=` keep only these states in all parts, e.g. `lA=0 lB=0 S=1 T=0`. n and l are those of the mean-field state, *before* the correlation operator acts (the tensor operator adds l + 2 and l - 2); S and T are not changed by it. In the mean field and the two-body part the correlated pair is the measured one. In the three-body part it is not: the measured pair is the spectator and one nucleon of the correlated pair, its own S and T cannot be selected (`tbmd_rel_triplets` does that with `S=`, `T=`, slowly).
 
@@ -229,6 +239,11 @@ long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; 
 spin1 = c12.obmd(selection={"S": 1})                # only these pair states (nA, lA, nB, lB, S, T), also in obwd
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
 
+shells = c12.obmd_shells()                          # n(k) by pair of shells, all terms; cut=2.0 (fm^-1) for the integrals "high"
+shells.table()[0]                                   # largest contribution to the high momenta: np n0p3/2 p0p3/2, 28.5%
+shells.pair("np", "0p3/2", "0s1/2")["tensor"]       # n(k) of one pair of shells (np: neutron shell first)
+shells.shells["p0p3/2"]["total"]                    # n(k) of the protons of one shell
+
 rel = c12.tbmd_rel()                                # {"pp", "nn", "np": PairDistribution}: n2(k), k = |k1 - k2|/2
 pp = rel["pp"].normalise("pair")                    # divided by the exact norm of the pp pairs ("triplet": one norm for ppp, one for ppn)
 pp["total"], pp["mf"], pp["3b[np+p]"], pp["tensor"] # arrays [k], the columns of the driver
@@ -240,7 +255,7 @@ for a in (40, 45, 50):                              # every method takes the set
     print(a, c12.radius(a=a, b=25, central="vmc", correlations=["central", "tensor"])["all"]["LCA3"])
 ```
 
-The numbers are those of the drivers `radius`, `kinenergy`, `obmd`, `obwd`, `tbmd_rel` and `tbmd_td`, with full precision instead of the printed digits. Wrong values raise
+The numbers are those of the drivers `radius`, `kinenergy`, `obmd` (`obmd_shells`: `shells=pairs`), `obwd`, `tbmd_rel` and `tbmd_td`, with full precision instead of the printed digits. Wrong values raise
 `ValueError`. In `norms()`, as in the file headers, `p` and `n` are parts of the norm per nucleon (p + n = total); the table `norms.dat` has them multiplied by A/Z and A/N.
 One calculation runs at a time (it uses `threads` OpenMP threads), other Python threads can continue. With `multiprocessing` use the start method `spawn` or `forkserver`.
 Large nuclei need as much memory as the drivers (section 8).

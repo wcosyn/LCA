@@ -36,6 +36,10 @@ const vector< Shell > Shell::shells={
     Shell(0,6,13), //126
  };
 
+std::string Shell::name() const {
+    return std::to_string(n) + std::string("spdfghi").at(l) + std::to_string(two_j) + "/2";
+}
+
 // Also see shell.h
 void Shell::get_shell_max( const int A,  int& shell_max,  int& max )
 {

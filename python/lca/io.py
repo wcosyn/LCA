@@ -351,6 +351,97 @@ def read_kinenergy(path):
     return KinEnergy(rows, header, meta, path)
 
 
+class ShellPart:
+    """The part of the momentum distribution from one pair of shells or one shell: ``part["corr"]`` is n(k) in fm^3, columns ``mf``, ``corr``, ``total`` and the correlated terms as in
+    ``COLUMNS``; ``norm`` and ``high`` are dicts of the same columns with the integrals of k^2 n(k) over all k and over k > cut."""
+
+    def __init__(self, cols, norm, high):
+        self.cols, self.norm, self.high = cols, norm, high
+
+    def __getitem__(self, column):
+        return self.cols[column]
+
+    def __repr__(self):
+        return "ShellPart(%.4g nucleons, %.3g above the cut)" % (self.norm["total"], self.high["total"])
+
+    def _add(self, other):
+        add = lambda x, y: {c: x[c] + y[c] for c in x}
+        return ShellPart(add(self.cols, other.cols), add(self.norm, other.norm), add(self.high, other.high))
+
+
+class ShellSplit:
+    """The momentum distribution split by pairs of shells (``lca.Nucleus.obmd_shells``), every channel divided by its own norm.
+
+    The shells are those of the two nucleons before the correlation operator, "0p3/2" with n from 0. ``k``: momenta; ``cut``: lower limit of the integrals ``high``;
+    ``pairs``: {(channel, shell1, shell2): ShellPart}, channels pp, nn, np_p, np_n, for np shell1 is that of the neutron and shell2 that of the proton; ``shells``: {"p0p3/2": ShellPart}, the
+    protons and neutrons of one shell. The nucleons of a pp or nn pair cannot be told apart after the correlation operator, half of the correlated part goes to
+    each of their shells. Both sets add up to the momentum distribution."""
+
+    def __init__(self, k, cut, pairs, numbers, shells, header, meta=None):
+        self.k, self.cut, self.pairs, self.numbers, self.shells, self.header, self.meta = k, cut, pairs, numbers, shells, header, meta or {}
+
+    def __repr__(self):
+        return "ShellSplit(%s, %d pairs of shells, %d shells, %d points)" % (self.meta.get("name"), len(self.table()), len(self.shells), len(self.k))
+
+    def pair(self, kind, shell1, shell2):
+        """The part of one pair of shells, ``kind`` = pp, nn, np (proton and neutron together, ``shell1`` of the neutron) or np_p, np_n."""
+        if kind == "np":
+            return self.pairs["np_p", shell1, shell2]._add(self.pairs["np_n", shell1, shell2])
+        return self.pairs[kind, shell1, shell2]
+
+    def table(self):
+        """The rows of ``obmd_shells.dat``, the largest contribution to the high momenta first: dicts with ``type`` (pp, nn, np), ``shell1``, ``shell2`` (with the species, "n0p3/2"), ``pairs``
+        (number of pairs), ``mf``, ``corr`` (numbers of nucleons), ``high`` (k > cut), ``share`` and ``sum`` (%), and the correlated terms of ``high``."""
+        rows = []
+        for (channel, i, j), number in self.numbers.items():
+            if channel == "np_n":
+                continue
+            kind = channel[:2]
+            part = self.pair(kind, i, j)
+            row = {"type": kind, "shell1": ("p" if kind == "pp" else "n") + i, "shell2": ("n" if kind == "nn" else "p") + j, "pairs": number,
+                   "mf": part.norm["mf"], "corr": part.norm["corr"], "high": part.high["total"], "share": None, "sum": None}
+            row.update({c: part.high[c] for c in COLUMNS[3:]})
+            rows.append(row)
+        rows.sort(key=lambda row: -np.float32(row["high"]))   # float32: np pairs with interchanged shells are equal up to rounding errors
+        total, running = sum(row["high"] for row in rows), 0.
+        for row in rows:
+            running += row["high"]
+            row["share"], row["sum"] = 100. * row["high"] / total, 100. * running / total
+        return rows
+
+
+def read_shell_table(path):
+    """Read ``obmd_shells.dat`` (``obmd ... shells=yes``): the rows of ``ShellSplit.table()``."""
+    names, rows = ("type", "shell1", "shell2", "pairs", "mf", "corr", "high", "share", "sum") + COLUMNS[3:], []
+    with open(path) as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            words = line.split()
+            if len(words) != len(names):
+                raise ValueError("%s: expected %d columns, found %d" % (path, len(names), len(words)))
+            rows.append(dict(zip(names, words[:3] + [float(x) for x in words[3:]])))
+    return rows
+
+
+def read_shell_columns(path):
+    """Read ``obmd_shells.<channel>.dat``: (k, {"p0p3/2" or "n0p3/2-p0s1/2": {"mf", "corr"}})."""
+    names = None
+    with open(path) as f:
+        for line in f:
+            if line.startswith("# k mf["):
+                names = line.split()[2:]
+                break
+    data = _data(path)
+    if names is None or data.shape[1] != 1 + len(names):
+        raise ValueError("%s: not a file with a column per shell" % path)
+    result = {}
+    for i, name in enumerate(names):
+        column, shell = name[:-1].split("[")
+        result.setdefault(shell, {})[column] = data[:, 1 + i]
+    return data[:, 0], result
+
+
 class PairDistribution:
     """Two-body momentum distribution n2(k, P) of ``tbmd_td`` or n2(k) of ``tbmd_rel`` for one type of the measured pair.
 

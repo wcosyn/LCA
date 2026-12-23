@@ -11,6 +11,7 @@
 #include "driver.h"
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
+#include "one_body_density.h"
 #include "options.h"
 #include "pair_density.h"
 #include "relative_density.h"
@@ -90,6 +91,45 @@ void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Se
 
 /** @brief One-body momentum distributions of all channels (`obmd.<channel>.dat` or the legacy `dens_iso_ob5.*` files); arguments as write_radius(). @param selection only these pair states */
 void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
+
+/** @brief The momentum distribution split by pairs of shells, normalised like `obmd`: every channel divided by its own norm. */
+struct ShellSplit {
+    /** @brief The nucleons of one species that were in one shell before the correlation operator acted. */
+    struct Single {
+        bool proton;                          ///< protons or neutrons
+        int shell;                            ///< index in Shell::shells
+        std::vector<lca::ShellPart::Terms> n; ///< [fm^3] distribution for all momenta
+        lca::ShellPart::Terms norm;           ///< its integral, number of nucleons
+        lca::ShellPart::Terms high;           ///< its integral above the cut
+    };
+    std::vector<double> k;             ///< [fm^-1] momenta
+    double cut;                        ///< [fm^-1] lower limit of the integrals `high`
+    std::vector<lca::ShellPart> pairs; ///< per channel and pair of shells; they add up to the momentum distribution
+    std::vector<Single> shells;        ///< per species and shell, protons first; they add up to it as well
+};
+
+/**
+ * @brief The momentum distribution split by pairs of shells and by shell.
+ *
+ * Single shells: the np part of the protons (neutrons) belongs to the shell of the proton (neutron) of the pair. The two nucleons of a pp or nn pair cannot be told
+ * apart after the correlation operator, so half of their correlated part goes to each of the two shells. The mean field of a shell is that of its nucleons;
+ * with a selection of pair states there is no such number, and it is divided like the correlated part.
+ * @param nuc the nucleus
+ * @param s settings
+ * @param norms from compute_norms() with the same settings
+ * @param k [fm^-1] momenta
+ * @param cut [fm^-1] lower limit of the integrals over the high momenta
+ * @param selection only these pair states
+ * @return the parts
+ */
+ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection = lca::StateSelection());
+
+/**
+ * @brief Writes the split by pairs of shells (tree layout only): the table `obmd_shells.dat`, one row per pair of shells, and `obmd_shells.all_p.dat`, `obmd_shells.all_n.dat` with a
+ * column per shell; arguments as write_obmd().
+ * @param pair_columns also `obmd_shells.<pp|nn|np_p|np_n>.dat` with a column per pair of shells
+ */
+void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection = lca::StateSelection());
 
 /** @brief Wigner distributions of all channels (`obwd.<channel>.dat` or the legacy `wigner_iso_ob2*` files); arguments as write_radius(). @param selection only these pair states */
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());

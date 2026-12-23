@@ -225,6 +225,48 @@ class TestCore(unittest.TestCase):
         d["all"].mf[:] = -1.
         np.testing.assert_array_equal(d["all"].total, before)
 
+    def test_split_by_shells(self):
+        """obmd_shells against obmd (the parts add up), the files of the driver, and exact numbers of the mean field."""
+        n = self.nucleus(7, 3, "Li7")
+        for selection in (None, {"S": 1}):
+            split, whole = n.obmd_shells(selection=selection), n.obmd(selection=selection)
+            for column in lio.COLUMNS:
+                pairs = {ch: sum(part[column] for (channel, _, _), part in split.pairs.items() if channel == ch) for ch in ("pp", "nn", "np_p", "np_n")}
+                pairs["all_p"], pairs["all_n"] = (sum(part[column] for shell, part in split.shells.items() if shell[0] == s) for s in "pn")
+                for ch, values in pairs.items():
+                    np.testing.assert_allclose(values, getattr(whole[ch], column), rtol=1e-9, atol=1e-12, err_msg="%s %s %s" % (ch, column, selection))
+        split = n.obmd_shells()
+        self.assertAlmostEqual(sum(row["mf"] + row["corr"] for row in split.table()), 7., places=9)
+        np.testing.assert_allclose([sum(row["pairs"] for row in split.table() if row["type"] == t) for t in ("pp", "nn", "np")], [3, 6, 12], rtol=1e-12)
+        # mean field of a shell: that of the oscillator, with the weight (Z-1)/(A-1)/norm(pp) + N/(A-1)/norm(np)
+        norms, nu = n.norms()["total"], split.meta["nu"]
+        for name, nucleons, l, like, other, a, b in (("p0s1/2", 2, 0, 2, 4, "pp", "np_p"), ("p0p3/2", 1, 1, 2, 4, "pp", "np_p"), ("n0s1/2", 2, 0, 3, 3, "nn", "np_n"), ("n0p3/2", 2, 1, 3, 3, "nn", "np_n")):
+            x = split.k ** 2 / nu
+            wave = 4. / np.sqrt(np.pi) * nu ** -1.5 * np.exp(-x) * (1. if l == 0 else 2. / 3. * x)
+            np.testing.assert_allclose(split.shells[name]["mf"], nucleons * wave * (like / norms[a] + other / norms[b]) / 6., rtol=1e-9, atol=1e-13, err_msg=name)
+        self.assertGreater(split.shells["p0s1/2"].high["total"], 0.)
+        self.assertLess(n.obmd_shells(cut=3.).table()[0]["high"], split.table()[0]["high"])
+        with self.assertRaises(ValueError):
+            n.obmd_shells(cut=-1.)
+
+        with lca.Runner(threads=2) as r, tempfile.TemporaryDirectory(prefix="lca_shells_") as out:
+            r.obmd(7, 3, "Li7", outdir=out, shells="pairs")
+            run = lca.find_run(out, "Li7")
+            for new, old in zip(split.table(), lca.read_shell_table(os.path.join(run, "obmd_shells.dat"))):
+                for key, value in old.items():
+                    if isinstance(value, str):
+                        self.assertEqual(new[key], value)
+                    else:
+                        self.assertAlmostEqual(new[key], value, delta=6e-4 if key in ("pairs", "share", "sum") else 1e-4 * abs(value) + 1e-12, msg=key)
+            for ch, parts in (("all_p", {k: v for k, v in split.shells.items() if k[0] == "p"}), ("all_n", {k: v for k, v in split.shells.items() if k[0] == "n"}),
+                              ("pp", {"p%s-p%s" % k[1:]: v for k, v in split.pairs.items() if k[0] == "pp"}), ("np_n", {"n%s-p%s" % k[1:]: v for k, v in split.pairs.items() if k[0] == "np_n"})):
+                k, columns = lca.read_shell_columns(os.path.join(run, "obmd_shells.%s.dat" % ch))
+                np.testing.assert_allclose(k, split.k, atol=1e-6)
+                self.assertEqual(set(columns), set(parts))
+                for name, part in parts.items():
+                    for c in ("mf", "corr"):
+                        np.testing.assert_allclose(columns[name][c], part[c], rtol=6e-5, atol=1e-13)
+
     def test_errors(self):
         for A, Z in ((4, 5), (4, -1), (1, 1), (0, 0)):
             with self.assertRaises(ValueError):
