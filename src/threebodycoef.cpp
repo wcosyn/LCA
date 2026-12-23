@@ -96,8 +96,9 @@ double Threebodycoef::stb( int n123, int l123, int N123, int L123, int N12, int 
 {
 
     double result = 0;
-    double betao2 = 0.9553166181245092; // rad
-//	double betao2 = -0.9553166181245092; // rad
+    // tan(beta/2) = sqrt(2) in size. The sign belongs to the coordinates (r12, R12, r3) of the pair brackets: with the other sign every bracket has an
+    // extra factor (-1)^(L12+l123), which spoils the antisymmetry between nucleon 3 and the pair (not visible in norms).
+    const double betao2 = -0.9553166181245092; // rad
     RecMosh& recmosh1 = RecMosh::createRecMosh( n123, l123, N123, L123, input);
     RecMosh& recmosh2 = RecMosh::createRecMosh( N12, L12, n3, l3, input);
     // double intmosh1 = 0;

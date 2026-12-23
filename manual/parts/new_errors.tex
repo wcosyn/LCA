@@ -28,6 +28,7 @@ The code does not use C.6 in the drivers (they integrate (C.3) numerically, \tex
 \begin{itemize}
 \item In the code $\braket{S|\vec\sigma_1\cdot\vec\sigma_2|S'}$ is written as $4S-3$ instead of $2S(S+1)-3$. The same for $S=0,1$.
 \item \texttt{ho\_norm(nu,n,l)} was wrong by a factor $\nu^{9/4}$. This is fixed. The two-body results (\texttt{density\_rel}, \texttt{density\_td}, \texttt{density\_angle}) from before the fix are off by $\nu^{9/2}$ in the mean-field and two-body parts.
+\item The three-body part of \texttt{density\_rel} was wrong for every nucleus beyond $^4$He (sign in the three-nucleon brackets, coupling of the $3j$ symbols, order of the correlation functions; up to 35\% at $k=0$ for $^{12}$C and $^{16}$O, norms unchanged). This is fixed, see Sec.~\ref{sec:twobody_closed}.
 \item The table of norms on p.\ 97 of the thesis (item 4 in the \texttt{TODO}) has not been compared. The code reproduces its own stored tables \texttt{results/norms.dat} (hard core) and \texttt{norms\_VMC.dat} exactly, checked by \texttt{test\_norms}.
 \end{itemize}
 
