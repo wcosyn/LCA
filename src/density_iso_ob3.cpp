@@ -20,8 +20,6 @@ using std::ofstream;
 using std::stringstream;
 #include <iostream>
 using std::endl;
-using std::cout;
-using std::cerr;
 #include <string>
 using std::string;
 using std::to_string;

@@ -1,38 +1,40 @@
 #include "correlation_functions.h"
+#include "lca_error.h"
 
 #include <gsl/gsl_sf_exp.h>
 #include <gsl/gsl_sf_laguerre.h>
 #include <gsl/gsl_errno.h>
 #include <cmath>
 #include <iostream>
+#include <string>
 using std::endl;
 using std::cerr;
 
 namespace lca {
 
-double central_coeff_Hard[] = 
+static const double central_coeff_Hard[] = 
 {1, 0.242591985,-5.659767100, 125.462069938,  -791.088106337, 2320.032495246, -3916.60734015, 4029.447497350, -2493.546793079, 847.209859791, -121.830895978};
 
-double central_coeff_VMC[] =
+static const double central_coeff_VMC[] =
 {0.73544129011098514, 0.052726141236839177, -1.7069164098137324, 7.5468055718744855, -30.383063316463776, 58.542055905733875, -61.772570788117669, 38.555665679557428, -14.332044095186143, 2.9407518589617698, -0.25572423019188556};
 /**
  * The current one, or the new one below, it doesn't really matter for the result.
  * Both give a very similar correlation function and consequently similar results.
  * Pieper
  */
-double tensor_coeff[] =
+static const double tensor_coeff[] =
 //{0,  -0.014304, -0.139964, -0.410951, -0.186267, 2.703380, -3.939645, 2.119636, -0.331102, -0.054190 };
 {0, -0.014792249, -0.128305207, -0.510569507, 0.227251464, 1.708273026, -2.564631204, 1.029697645, 0.128780795, -0.135688620 };
 
 // GFMC
-double tensor_coeff2[] =
+static const double tensor_coeff2[] =
 {0, -0.166624712 ,0.237057069 ,-0.456630017 ,0.765789596 ,-0.870271185 ,0.594274922 ,-0.231458550 ,0.046704675 ,-0.003769111 };
 
 // cluster
-double tensor_coeff3[] =
+static const double tensor_coeff3[] =
 {0,  -0.020291106 , -0.190480061 , -0.345083906 , 1.850543652 , -2.659507605 , 1.884965969 , -0.726801865 , 0.146042246 , -0.012057427 };
 
-double spinisospin_coeff[] =
+static const double spinisospin_coeff[] =
 {0.010367640 ,-0.015011793,0.402817522 ,-6.267727260 ,38.913658454 ,-147.138160991 ,309.698004401 ,-370.982120960 ,236.624583559 ,-64.172341186 };
 
 double get_central_exp(options::Central central)
@@ -207,7 +209,7 @@ double hiGamma( int two_n)
 {
     if( two_n == 2 ) return 1.;
     if( two_n == 1 ) return sqrt(M_PI);
-    if( two_n == 0 ) cerr << "two_n == 0 !" << endl;
+    if( two_n <= 0 ) throw Error("hiGamma: argument " + std::to_string(two_n) + "/2 is not positive"); // the recursion would not end
     return (two_n-2)/2. * hiGamma( two_n-2);
 }
 

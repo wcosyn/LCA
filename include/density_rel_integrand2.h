@@ -21,8 +21,7 @@
  * Similar to density_rel as density_iso_ob_integrand3 to density_iso_ob3.
  * Even the integral to calculate is very similar (but not exact the same).
  * That is why the density_ob_integrand_cf objects are reused, and there doesnt exist a density_rel_integrand_cf class.
- * TODO: Like density_iso_ob_integrand3: in get, instead of deriving the information if the integral from the string key, use a struct (like doi3_struct in density_iso_ob_integrand3)
- * Is faster aswell!!!!
+ * TODO: packed integer keys instead of strings, like density_iso_ob_integrand3 (faster: get() has to read the quantum numbers back from the string)
  */
 class density_rel_integrand2
 {

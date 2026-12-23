@@ -13,9 +13,7 @@
 //#include <gsl/gsl_sf_bessel.h>
 
 #include <iostream>
-using std::cout;
 using std::endl;
-using std::cerr;
 using std::isnan;
 #include <omp.h>
 

@@ -19,7 +19,6 @@ using std::map;
 using std::sqrt;
 using std::pow;
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 #include <omp.h>

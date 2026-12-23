@@ -88,7 +88,7 @@ void WSNucleusNP::n1_p( char* name, double pmin, double pmax )
         check_integraln+= n_dens[i]*i*i*dP*dP*dP;
         check_integralp+= p_dens[i]*i*i*dP*dP*dP;
     }
-    file.close();
+    lca::close_out( file, filename.str() );
     lca::logger::info() << "INTEGRATION CHECK " << getT1() << ":\t" << check_integraln << "/" << getA1() << endl;
     lca::logger::info() << "INTEGRATION CHECK " << getT2() << ":\t" << check_integralp << "/" << getA2() << endl;
 

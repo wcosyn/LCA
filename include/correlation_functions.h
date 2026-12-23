@@ -20,6 +20,7 @@ namespace lca {
  *        Note that you supply twice the value of the argument
  *        you actually intend.
  * @return Returns \f$Gamma(n)\f$.
+ * @throws lca::Error for two_n <= 0
  */
 double hiGamma( int two_n);
 

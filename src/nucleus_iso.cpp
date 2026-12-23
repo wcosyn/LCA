@@ -15,7 +15,6 @@ using std::stringstream;
 #include <fstream>
 using std::ofstream;
 #include <iostream>
-using std::cout;
 using std::endl;
 using std::cerr;
 #include <omp.h>

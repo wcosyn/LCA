@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #129 (#130 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #130 (#131 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -12,9 +12,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
 - (settled, for information) Reference results: 35 nuclei, hard-core and VMC, all quantities including `obwd` for every nucleus, complete with commit `abb9179` (2026-12-22, `~/Calculations/Momdistr/regen_tree/`; timings, checks and comparison in README section 8). Owner's decision: all regenerated files are the reference now, the old files stay as an archive.
-- The k grid of `obmd` / `obwd` (0-4.9 fm^-1, step 0.1) stays as is on purpose (do not extend or make configurable). It only matters when T is computed by integrating the tabulated n(k) (about 6% too low for 4He); the `kinenergy` driver has no k grid, it integrates over the momentum analytically.
 
-- **Reference results, rerun**: a full series with the code after #126 is in `~/Calculations/Momdistr/regen_tree_exact` (35 nuclei, both central correlations, `qmax` = 10). It was not made the reference, because `qmax` = 10 is too low for heavy nuclei (#129). To do after #130: run `obmd` and `obwd` again with `qmax` = 18, in a new directory (the finished-step markers in `regen_tree_exact` do not know about `qmax`), compare, make that series the reference (README section 8, `REFERENCE` in `regenerate.py`).
+- **Reference results, rerun**: a full series with the code after #126 is in `~/Calculations/Momdistr/regen_tree_exact` (35 nuclei, both central correlations, `qmax` = 10). It was not made the reference, because `qmax` = 10 is too low for heavy nuclei (#129). To do: run `obmd` and `obwd` again with `qmax` = 18, in a new directory (the finished-step markers in `regen_tree_exact` do not know about `qmax`), compare, make that series the reference (README section 8, `REFERENCE` in `regenerate.py`).
 
 **B. Correctness checks (small, could change results)**
 - `RecMosh` unitarity loss above pair energy 12 is guarded by a warning (#94); open only: `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
@@ -29,18 +28,22 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   4. Selectable central correlation, correlation operators, a and b like the other drivers (now fixed: hard core, all on, 45, 25); output divided by the norm as an option.
   5. Interpolation (found in #126): the relative and c.m. wave functions (`WavefunctionP::wf_*_p`) are interpolated linearly in steps of 0.05 fm^-1 (1-2e-3 of the maximum without correlation function, 1-4e-4 with one; the exact `wf_*_p3` exist), and chi in the three-body part of `density_rel` in steps of 0.1 fm^-1 inside an adaptive integral: use exact values and a fixed rule.
   6. Speed: `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (parallel over the pairs; 16O: more than 100 s); `density_rel` for 16O takes 73 s, nearly all in the three-body part.
+- **Custom grids for `obmd` / `obwd`** (owner's request, 2026-12-22; the calculations are cheap enough now): options for the largest value and the step of the momentum grid (and of the r grid of `obwd`), in the drivers, `lca_all` and Python. The present grids stay the default (k: 0-4.9 fm^-1, step 0.1; r: 50 points scaled with the radius) and default output must not change. `density_iso_ob3::compute(k)` / `wigner_iso_ob3::compute(k, r)` take any grid already; to do:
+  - options in `options::Settings`, recorded in the provenance; a grid that is not the default must show in the directory name (`Settings::tag()`), otherwise two runs overwrite each other;
+  - the writers take the step from the grid (`result.k[1]`, grid starts at 0) and print k with 4 digits: enough digits for small steps;
+  - check the fixed rule of the chi integrals (`integration::cf_fixed`) at the largest momentum that is allowed (`test_cf_quadrature`), and give an error above it;
+  - test: T from n(k) on a grid up to ~15 fm^-1 against `kinenergy` (with the default grid it is 6% low for 4He, the tail beyond 4.9 fm^-1; `kinenergy` has no grid).
 - Python: bindings done in #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`). Open: pip packaging that includes the library and the data (now the repository must stay in place), the two-body distributions (after they are finished, see above), pair counting, parts per shell pair; the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped.
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
 **D. Code health**
 - Done in #128: typed parameters, `Settings` constructors only, `RecMosh` passed by reference (`TODO #20`), correlation functions in namespace `lca` (`TODO #29`), templates instead of `void*` (`TODO #33`), no raw pointers for the shells, clang-tidy findings. Not planned: several libraries (`TODO #1`, no gain while everything is one `libnmd`).
+- Seen in the read-through of #131, not done: (1) `density_iso_ob3` and `wigner_iso_ob3` share most of their code (`compute`, file header and columns, the seven files, `get_me*`): one common base or writer, best together with the custom grids, which change the same places; (2) `norm_tb`, `density_rel` and `density_td` repeat the same radial sums for left / right / both, pairs / coefficients and central / tensor / spin-isospin (3700 lines): one function per radial integral, together with the work on the two-body distributions; `Nucleus::getTripletcoef(i)` walks a map from the start for every i; (3) `WSexpansion::integrate` prints `INTEGRATION FAILED` and tries again with a lower accuracy, seen in `test_ws_nucleus`; it does not say how accurate the coefficient is in the end.
 - Left on purpose: raw pointers in `mainwswf.cpp`; `std::cout` in the drivers is their own result output (README); clang-tidy findings `bugprone-throwing-static-initialization` (static tables), `bugprone-branch-clone` (`density_rel`, `norm_tb`, `wavefunctionp`), `bugprone-assignment-in-if-condition` (`cliargs.h`), `atoi`/`atof` in `mainwswf.cpp`, a float loop counter in `wsexpansion.cpp`.
 - The rows of the `PairsPerShell.*` tables of `pairs` are in the order in which the threads made the pairs (same rows in every run).
 
 **E. Performance (only if needed)**
-- `obwd` uses the projected sums and a sparse bilinear form on the (k, r) grid since #110 (48Ca 83 -> 5 s with 4 threads, 108Ag 43 s). Memory (#111): 108Ag 0.5 GB, 208Pb 4.0 GB and 5 min (the strengths themselves: 4.5 million of 40 bytes in the mean-field table alone). If it has to go down further: fill and merge the tables in two passes, or store the mean-field, central and spin-isospin tables (same pattern, different factors) once. Ideas not done: a coarser r grid for the Wigner output (50 x 50 points, a format change: not without asking).
-
-- `obmd`: no longer pressing (208Pb with norm, radii and kinetic energy: 76 s and 1.9 GB with 4 threads since #109). Ideas not done: store the `pow_values` sparse or in float; free the `get_grid` tables of the `cf` objects earlier.
+- Nothing pressing since #129 / #130: 208Pb with 4 threads needs 0.42 GB for `obmd` and 0.6 GB for `obwd`, about 13 min for all quantities. Idea not done: a coarser r grid for the Wigner output (see custom grids in C).
 
 **F. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -162,6 +165,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #128 | code health: the operator base classes are templates on their parameter type instead of taking `void*` (a wrong parameter struct is now a compile error), one `lca::RelativeSelection` for norm, radius and kinetic energy; constructors only from `options::Settings` / `options::Correlations`; correlation functions in namespace `lca` with `options::Central` instead of an int; Moshinsky brackets by reference; one shell table instead of three; clang-tidy fixes. Driver output unchanged |
 | #129 | default `qmax` 18 instead of 10 (208Pb `obmd` was 2.5% off at the maximum; found by comparing the mean field of all 35 nuclei with the closed form, now `test_heavy_mean_field`); `obwd` treats the multipoles q in slices, so memory no longer grows with `qmax` (208Pb: ~0.6 GB instead of 4.4 GB, ~10 min) |
 | #130 | `obmd` memory: the orders k of the Bessel function with the one-body momentum are done in slices of four (independent terms, no chi integral is needed twice), and only the non-zero powers of the c.m. momentum are stored; 108Ag 675 -> 176 MB, 208Pb 3.0 -> 0.42 GB (135 -> 103 s, 4 threads); printed digits unchanged |
+| #131 | read-through: `test_projected_links` no longer compares numbers of table entries (failed now and then: an entry that cancels is exactly zero or not, depending on the threads); `density_rel`, `density_td`, `pairs` and the Woods-Saxon writer notice a full disk (`lca::close_out`); `hiGamma` throws for arguments <= 0 (endless recursion before); correlation-function coefficients constant and local to their file; to-do item for custom grids; performance notes in `CLAUDE.md` shortened to the present state |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

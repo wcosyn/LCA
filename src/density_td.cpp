@@ -10,7 +10,6 @@ using std::stringstream;
 #include <fstream>
 using std::ofstream;
 #include <iostream>
-using std::cout;
 using std::endl;
 
 density_td::density_td(Nucleus* nucleus, const options::Correlations& corr, double norm)
@@ -85,7 +84,7 @@ void density_td::write( const char* outputdir, const char* name )
     file << "# mf integral is " << integral_mf << endl;
     file << "# cor integral is " << integral << endl;
     file << "# tot integral is " << integral+ integral_mf << endl;
-    file.close();
+    lca::close_out( file, filename.str() );
     lca::logger::info() << "written to file " << filename.str().c_str() << endl;
     lca::logger::info() << "mf integral is " << integral_mf << endl;
     lca::logger::info() << "cor integral is " << integral << endl;
