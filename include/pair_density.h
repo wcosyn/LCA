@@ -103,6 +103,30 @@ struct PairOutput {
 };
 
 /**
+ * @brief Isospin projections of the two nucleons, for the file names.
+ * @param type PP, NN or NP
+ * @return 1 proton, -1 neutron
+ * @throws lca::Error for ALL
+ */
+std::array<int, 2> pair_projections( PairDensity::Type type );
+/**
+ * @brief First lines of the files of `tbmd_td` and `tbmd_rel`: provenance, nucleus, settings, selection, out.notes.
+ * @param out what is written
+ * @param three_body the three-body part is included
+ * @param s the settings
+ * @param A mass number
+ * @param Z number of protons
+ * @return the lines
+ */
+std::string pair_header( const PairOutput& out, bool three_body, const options::Settings& s, int A, int Z );
+/**
+ * @brief Header lines that explain the columns 3b[correlated pair + spectator].
+ * @param split indices of the SpectatorChannel of the columns
+ * @return the lines, empty without columns
+ */
+std::string channel_header( const std::vector<int>& split );
+
+/**
  * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
  *
  * T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron.

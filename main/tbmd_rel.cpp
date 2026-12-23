@@ -1,15 +1,14 @@
 /**
  * @file tbmd_rel.cpp
- * @brief Relative two-nucleon momentum distribution n2(k12) (density_rel): mean-field, two-body and three-body part.
+ * @brief Relative two-nucleon momentum distribution n2(k) per type of the measured pair (lca::RelativeDensity): mean field, two-body and three-body part.
  *
- * The integral of every part is printed next to the corresponding norm of norm_tb (number of pairs for the mean field), they should agree up to the
- * k grid. The distribution is divided by the LCA norm (driver::pair_norm) with normalised=yes only.
+ * It is the distribution of tbmd_td integrated over P and the angle, with the same norms and selections. tbmd_rel_triplets is the former calculation with
+ * three-nucleon states.
  */
 #include "cliargs.h"
 #include "density_rel.h"
 #include "driver.h"
-#include "norm_tb.h"
-#include "provenance.h"
+#include "relative_density.h"
 #include <iostream>
 #include <memory>
 
@@ -17,46 +16,47 @@ int main(int argc, char* argv[]) {
     driver::start(argc, argv);
     driver::NucleusSpec spec;
     driver::PairRun run;
-    run.settings.qmax = density_rel::QMAX;
-    driver::parse_or_fail("tbmd_rel A Z name [pairs=all|pp|nn|np] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
-                          "        [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [qmax=10] [normalised=no|yes] [kmax=4.9] [kstep=0.1] [parts=all|2b|3b]\n"
-                          "        nA, lA, nB, lB select the correlated pairs, S, T the pairs whose momentum is measured (default -1: all);\n"
-                          "        in the three-body part pairs= selects the triplets (pp: ppp, nn: nnn, np: ppn and pnn), not the measured pair;\n"
-                          "        normalised=yes divides by the norm of the nucleus: all parts of all pairs together integrate to A(A-1)/2 (pairs=all only);\n"
-                          "        parts=2b: without the three-body part (much faster), parts=3b: the three-body part only", [&] {
-        cli::check_argc(argc, 3, 19);
+    run.each_allowed = true;
+    run.sel.pairs = "each";
+    driver::parse_or_fail("tbmd_rel A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
+                          "        [normalised=no|yes] [kmax=4.9] [kstep=0.1] [triplets=yes|no] [terms=yes|no] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
+                          "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
+                          "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
+                          "        nA=, lA=, nB=, lB=, S=, T=: only these states of the correlated pair (n, l of bra and ket before the correlation operator acts);\n"
+                          "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
+                          "        terms=no: leaves out the columns per correlation function, which take most of the time;\n"
+                          "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
+                          "        without it the files have the norms and how to apply them in the header", [&] {
+        cli::check_argc(argc, 3, 21);
         spec = driver::parse_nucleus(argv, 1);
-        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "nA", "lA", "nB", "lB", "S", "T", "central", "a", "b", "correlations", "qmax", "normalised", "kmax", "kstep", "parts"}, run);
-        if (run.normalised && run.sel.pairs != "all") throw cli::Error("normalised=yes needs pairs=all: pairs= selects triplets in the three-body part, use tbmd_td for the norm per pair type");
+        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "triplets", "terms"}, run);
         if (run.settings.grid.kmax > density_rel::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)density_rel::K_LIMIT));
         cli::check_grid(run.settings.grid, spec.A, false);
         cli::check_data_dir();
     });
     driver::begin_pair_run(argc, argv, spec, run);
-    provenance::set("qmax", run.settings.qmax);
-    const driver::PairSelection& sel = run.sel;
-    const double norm = run.normalised ? driver::pair_norm(spec, run.settings) : 1.;
-    if (run.normalised) std::cout << "[tbmd_rel] divided by the norm " << norm << std::endl;
+    const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec);
+    lca::PairOutput out; // the type is set for every file
+    out.normalised = run.normalised;
+    out.two_body = run.two_body;
+    out.triplets = run.triplets && run.three_body;
+    out.selection = run.sel;
+    const driver::PairNorms norms = driver::pair_norms(spec, run.settings);
+    // with a selection the file has less than all pairs; it is divided by the norm of all of them
+    const driver::PairNorms in_file = run.sel.any() ? driver::selected_integrals(spec, run.settings, run.sel) : norms;
 
-    const std::unique_ptr<Nucleus> nucleus = driver::make_pair_nucleus(spec, sel.pairs);
-    const double npairs = spec.A * (spec.A - 1) * 0.5 / norm;
-    norm_tb nt(nucleus.get(), run.settings);
-    norm_tb_params ntp = {sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T};
-    const double norm_mf = run.two_body ? nt.sum_me(ntp) * npairs : 0.;
-    const double norm_2b = run.two_body ? nt.sum_me_corr_coefs(ntp) * npairs : 0.;
-    const double norm_3b = run.three_body ? nt.sum_me_3b_corr_coefs(ntp) * npairs : 0.;
-    std::cout << "[tbmd_rel] selected normalisation mf\t" << norm_mf << std::endl;
-    std::cout << "[tbmd_rel] selected normalisation 2b corr\t" << norm_2b << std::endl;
-    std::cout << "[tbmd_rel] selected normalisation 3b corr\t" << norm_3b << std::endl;
-    std::cout << "[tbmd_rel] total \t" << norm_mf + norm_2b + norm_3b << std::endl;
+    const std::vector<double> ks = run.settings.grid.k();
+    const lca::RelativeDensity density(*nucleus, run.settings, ks, run.three_body, run.sel);
+    std::unique_ptr<lca::CorrelationTerms> terms;
+    if (run.terms) terms = std::make_unique<lca::CorrelationTerms>(*nucleus, run.settings, ks, run.two_body, run.three_body, run.sel);
 
-    double intmf, int2b, int3b;
-    density_rel rel(nucleus.get(), run.settings, norm);
-    rel.write(".", spec.name.c_str(), sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T, &intmf, &int2b, &int3b, run.two_body, run.three_body);
-
-    std::cout << "[tbmd_rel]   \tnorm\t\tintegral\tintegral/norm" << std::endl;
-    if (run.two_body) std::cout << "[tbmd_rel] mf\t" << norm_mf << "\t\t" << intmf << "\t" << intmf / norm_mf << std::endl;
-    if (run.two_body) std::cout << "[tbmd_rel] 2b\t" << norm_2b << "\t" << int2b << "\t" << int2b / norm_2b << std::endl;
-    if (run.three_body) std::cout << "[tbmd_rel] 3b\t" << norm_3b << "\t" << int3b << "\t" << int3b / norm_3b << std::endl;
+    for (int type = 0; type < 3; type++) {
+        out.type = lca::PairDensity::Type(lca::PairDensity::PP + type);
+        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[out.type]) continue;
+        if (out.normalised) out.norm = norms.relative(type);
+        else out.notes = driver::norm_notes(norms, type, run.sel.any() ? &in_file : nullptr);
+        driver::print_pair_norms("tbmd_rel", in_file, out, run.three_body);
+        lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), density, run.three_body, terms.get(), out, run.settings, spec.A, spec.Z);
+    }
     return 0;
 }

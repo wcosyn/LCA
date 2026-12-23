@@ -471,6 +471,17 @@ std::array<double, 2> by_isospin( const Basis::Layout& layout, const std::vector
 
 const int CHANNELS = SpectatorChannel::COUNT;
 
+/// Largest number of oscillator quanta of the occupied shells
+int highest_quanta( const Occupation& filled )
+{
+    int highest= 0;
+    for( size_t i= 0; i < std::max( filled[0].size(), filled[1].size() ); i++ ) highest= std::max( highest, quanta( i ) );
+    return highest;
+}
+
+/// [fm^-1] the oscillator functions of the spectator vanish above this momentum
+double spectator_range( double nu, int highest ) { return std::sqrt( nu )*(std::sqrt( 2.*highest+3. )+6.); }
+
 /// Add the channels of a pair type (index 0 pp, 1 nn, 2 np)
 std::array<double, 3> by_type( const SpectatorDensity::Channels& values )
 {
@@ -486,16 +497,15 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
 {
     const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
     const int shells = std::max( filled[0].size(), filled[1].size() );
-    int highest= 0;
+    const int highest = highest_quanta( filled );
     for( int i= 0; i < shells; i++ ) {
-        highest= std::max( highest, quanta( i ) );
         const std::array<int, 2> nl = {{ Shell::shells[i].getN(), Shell::shells[i].getL() }};
         const auto known = std::find( functions.begin(), functions.end(), nl );
         function.push_back( known-functions.begin() );
         if( known == functions.end() ) functions.push_back( nl );
     }
     const double root = std::sqrt( nu ), edge = std::sqrt( 4.*highest+3. ); // edge: classical limit of the largest momentum of a pair state / root
-    range3= root*(std::sqrt( 2.*highest+3. )+6.);
+    range3= spectator_range( nu, highest );
     if( nucleus.getA() < 3 || !( s.corr.central || s.corr.tensor || s.corr.spinisospin ) ) {
         return;
     }
@@ -722,6 +732,28 @@ std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( do
         }
     }
     return result;
+}
+
+double SpectatorDensity::largest_momentum( const NucleusIso& nucleus, const options::Settings& s, double k )
+{
+    const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
+    return 2.*k+spectator_range( s.nu( nucleus.getA() ), highest_quanta( filled ) );
+}
+
+SpectatorDensity::Channels SpectatorDensity::relative( double k ) const
+{
+    // p2 = p3+2k, so for fixed k the integral over P is 8 times the one over p3, which the spectator functions limit
+    static const Nodes unit = gauss_legendre( 48, 0., 1. );
+    Channels sum = {};
+    for( size_t i= 0; i < unit.x.size(); i++ ) {
+        const double p3 = range3*unit.x[i];
+        for( size_t j= 0; j < unit.x.size(); j++ ) {
+            const double u = 2.*unit.x[j]-1., p2 = std::sqrt( std::max( 0., p3*p3+4.*k*k+4.*k*p3*u ) );
+            const Channels n = density( p2, p3, p2 > 0.? (p3+2.*k*u)/p2 : 0. );
+            for( int c= 0; c < CHANNELS; c++ ) sum[c]+= 8.*p3*p3*range3*unit.w[i]*2.*unit.w[j]*n[c];
+        }
+    }
+    return sum;
 }
 
 double SpectatorDensity::norm( PairDensity::Type type ) const

@@ -225,18 +225,15 @@ double PairDensity::at_angle( Type type, Part part, double costheta, size_t iP, 
     return sum;
 }
 
-namespace {
-/// Isospin projections of the two nucleons
-std::array<int,2> projections( PairDensity::Type type )
+std::array<int,2> pair_projections( PairDensity::Type type )
 {
-    if( type == PairDensity::ALL ) throw Error( "the files of tbmd_td are for pp, nn or np pairs, not for their sum" );
+    if( type == PairDensity::ALL ) throw Error( "the files of the two-body drivers are for pp, nn or np pairs, not for their sum" );
     return {{ type == PairDensity::PP? 1 : -1, type == PairDensity::NN? -1 : 1 }};
-}
 }
 
 std::string pair_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const options::PairGrid& grid, const PairOutput& out, bool three_body )
 {
-    const std::array<int,2> t = projections( out.type );
+    const std::array<int,2> t = pair_projections( out.type );
     const auto digit = []( bool on ) { return on? "1" : "0"; };
     std::ostringstream tag;
     tag << s.difference( options::Settings() ) << grid.tag() << out.selection.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
@@ -245,6 +242,42 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     if( three_body && !out.triplets ) tag << "_notriplets";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
+}
+
+std::string pair_header( const PairOutput& out, bool three_body, const options::Settings& s, int A, int Z )
+{
+    std::ostringstream file;
+    const time_t now = time( nullptr );
+    char date[80];
+    strftime( date, sizeof( date ), "%Y-%m-%d.%X", localtime( &now ) );
+    const int t1 = pair_projections( out.type )[0], t2 = pair_projections( out.type )[1];
+    const auto number = [&]( int t ) { return t == 1? Z : A-Z; };
+    file << provenance::header() << "# " << date << "\n# P= k1+k2, k = (k1-k2)/2 \n# A= " << A << "\t T1= " << t1 << "\t T2= " << t2 << "\t A1= " << number( t1 ) << "\t A2= " << number( t2 ) << "\n";
+    file << "# central = " << s.corr.central << "\t tensor = " << s.corr.tensor << "\t spinisospin = " << s.corr.spinisospin << "\n";
+    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm = " << out.norm << "\n";
+    if( out.selection.any() ) {
+        file << "# selection of the correlated pair:" << out.selection.describe() << " (nA, lA: relative state of the bra, nB, lB: of the ket, both before the correlation operator acts)\n";
+        if( three_body ) file << "# in the three-body part these are not the quantum numbers of the measured pair\n";
+        if( three_body && out.selection.T >= 0 ) file << "# T = 0 and T = 1 do not add up to all T in the three-body part: the interference of the correlated np pairs is missing (its integral is 0)\n";
+    }
+    for( const std::string& line : out.notes ) file << "# " << line << "\n";
+    if( !three_body ) file << "# the three-body part is not included\n";
+    return file.str();
+}
+
+std::string channel_header( const std::vector<int>& split )
+{
+    std::ostringstream file;
+    if( !split.empty() ) {
+        file << "# 3b[correlated pair + spectator]: parts of 3b. The measured pair is the spectator and one nucleon of the correlated pair; the other one is not measured\n";
+        for( const int c : split ) {
+            const SpectatorChannel channel = SpectatorChannel::at( c );
+            const auto letter = []( int charge ) { return charge == 0? "p" : "n"; };
+            file << "#   3b[" << channel.name() << "]: triplet " << channel.triplet() << ", measured " << PairDensity::names()[1+channel.type()] << " = " << letter( channel.measured )
+                 << " of the correlated " << PairDensity::names()[1+channel.correlated()] << " pair and the spectator " << letter( channel.spectator ) << "\n";
+        }
+    }
+    return file.str();
 }
 
 void write_pair_density( const std::string& name, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z )
@@ -319,21 +352,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
 
     std::ofstream file;
     open_out( file, name );
-    const time_t now = time( nullptr );
-    char date[80];
-    strftime( date, sizeof( date ), "%Y-%m-%d.%X", localtime( &now ) );
-    const int t1 = projections( out.type )[0], t2 = projections( out.type )[1];
-    const auto number = [&]( int t ) { return t == 1? Z : A-Z; };
-    file << provenance::header() << "# " << date << "\n# P= k1+k2, k = (k1-k2)/2 \n# A= " << A << "\t T1= " << t1 << "\t T2= " << t2 << "\t A1= " << number( t1 ) << "\t A2= " << number( t2 ) << "\n";
-    file << "# central = " << s.corr.central << "\t tensor = " << s.corr.tensor << "\t spinisospin = " << s.corr.spinisospin << "\n";
-    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm = " << out.norm << "\n";
-    if( out.selection.any() ) {
-        file << "# selection of the correlated pair:" << out.selection.describe() << " (nA, lA: relative state of the bra, nB, lB: of the ket, both before the correlation operator acts)\n";
-        if( three ) file << "# in the three-body part these are not the quantum numbers of the measured pair\n";
-        if( three && out.selection.T >= 0 ) file << "# T = 0 and T = 1 do not add up to all T in the three-body part: the interference of the correlated np pairs is missing (its integral is 0)\n";
-    }
-    for( const std::string& line : out.notes ) file << "# " << line << "\n";
-    if( !three ) file << "# the three-body part is not included\n";
+    file << pair_header( out, three != nullptr, s, A, Z );
     if( out.Kmax > 0 || !out.angles.empty() ) {
         file << "# mf, corr, 3b, total: n2(k, P), integrated over the angle theta between k and P = multipole K = 0\n";
         file << "# n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta) pairs per k^2 dk P^2 dP dcos(theta)\n";
@@ -342,15 +361,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         file << "# mf<K>, corr<K>, 3b<K>: multipoles n_K. " << ( three? "The sum over K does not end for the three-body part (use angles=)\n" : "\n" );
     }
     if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
-    if( !split.empty() ) {
-        file << "# 3b[correlated pair + spectator]: parts of 3b. The measured pair is the spectator and one nucleon of the correlated pair; the other one is not measured\n";
-        for( const int c : split ) {
-            const SpectatorChannel channel = SpectatorChannel::at( c );
-            const auto letter = []( int charge ) { return charge == 0? "p" : "n"; };
-            file << "#   3b[" << channel.name() << "]: triplet " << channel.triplet() << ", measured " << PairDensity::names()[1+channel.type()] << " = " << letter( channel.measured )
-                 << " of the correlated " << PairDensity::names()[1+channel.correlated()] << " pair and the spectator " << letter( channel.spectator ) << "\n";
-        }
-    }
+    file << channel_header( split );
     file << "#P \t k";
     for( const std::string& column : columns ) file << " \t " << column;
     file << "\n";

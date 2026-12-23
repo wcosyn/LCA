@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Test of the two-body drivers tbmd_rel and tbmd_td and their selection options, 4He and 3He.
+"""Test of the two-body drivers tbmd_rel, tbmd_td and tbmd_rel_triplets (slow reference) and their selection options, 4He and 3He.
 
-usage: test_tbmd_drivers.py <tbmd_rel> <tbmd_td> <data/mosh>
+usage: test_tbmd_drivers.py <tbmd_rel_triplets> <tbmd_rel> <tbmd_td> <data/mosh>
 
 - the integral of every part agrees with its norm (1%, the k grid is finite);
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
-- tbmd_td and tbmd_rel have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
+- tbmd_td and tbmd_rel_triplets have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
 - the selections of the correlated pair in tbmd_td (values: test_state_selection);
+- tbmd_rel: the same columns as tbmd_rel_triplets and the sum over P of tbmd_td, options and file names;
 - options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
   normalised=yes divides everything by one number, after which all parts together integrate to the number of pairs.
 """
@@ -18,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 
-rel, td, mosh = [os.path.abspath(p) for p in sys.argv[1:4]]
+rel, new, td, mosh = [os.path.abspath(p) for p in sys.argv[1:5]]  # rel: the slow reference
 errors = 0
 
 
@@ -31,7 +32,7 @@ def check(ok, message):
 
 def run(exe, *args, ending=None):
     """Run a driver in an empty directory; return its output and the rows of the file it writes (check the ending of its name).
-    tbmd_td without pairs= writes three files (pp, nn, np): their sum, with the P, k of the first."""
+    tbmd_td and tbmd_rel without pairs= write three files (pp, nn, np): their sum, with the P, k of the first."""
     if exe == td:  # the defaults are pairs=each (tested below) and triplets=yes
         if ending is not None and "triplets=no" in args:
             ending = re.sub("(_normalised)?$", r"_notriplets\1", ending, count=1)
@@ -40,7 +41,7 @@ def run(exe, *args, ending=None):
         out = subprocess.run([exe, *args], cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         check(out.returncode == 0, "%s %s: %s" % (exe, args, out.stdout))
         files = glob.glob(os.path.join(work, "dens_*"))
-        count = 3 if exe == td and not any(a.startswith("pairs=") for a in args) else 1
+        count = 3 if exe in (td, new) and not any(a.startswith("pairs=") for a in args) else 1
         check(len(files) == count, "%s: %d output file(s), found %s" % (args, count, files))
         tables = []
         for name in files:
@@ -48,7 +49,8 @@ def run(exe, *args, ending=None):
                 check(name.endswith(ending), "%s: file name %s" % (args, name))
             with open(name) as f:
                 tables.append([[float(x) for x in line.split()] for line in f if line.strip() and not line.startswith("#")])
-        rows = tables[0] if count == 1 else [list(r[0][:2]) + [sum(x) for x in zip(*(t[2:] for t in r))] for r in zip(*tables)]
+        first = 2 if exe == td else 1  # P, k or k
+        rows = tables[0] if count == 1 else [list(r[0][:first]) + [sum(x) for x in zip(*(t[first:] for t in r))] for r in zip(*tables)]
     return out.stdout, rows
 
 
@@ -58,8 +60,8 @@ def found(pattern, text):
 
 
 def parts(text):
-    """{part: (norm, integral)} of the summary of tbmd_rel."""
-    return {m[0]: (float(m[1]), float(m[2])) for m in re.findall(r"\[tbmd_rel\] (mf|2b|3b)\t+(\S+)\t+(\S+)\t", text)}
+    """{part: (norm, integral)} of the summary of tbmd_rel_triplets."""
+    return {m[0]: (float(m[1]), float(m[2])) for m in re.findall(r"\[tbmd_rel_triplets\] (mf|2b|3b)\t+(\S+)\t+(\S+)\t", text)}
 
 
 def add_up(full, selections, what, coordinates=1):
@@ -88,7 +90,7 @@ check(abs(parts(runs[1, 0][0])["mf"][0] - 3) < 1e-6 and abs(parts(runs[0, 1][0])
 
 rel3 = {p: run(rel, "3", "2", "He3", "pairs=" + p) for p in ("all", "pp", "nn", "np")}
 td3 = {p: run(td, "3", "2", "He3", *(["pairs=" + p] if p != "all" else []), "triplets=no") for p in ("all", "pp", "nn", "np")}
-for name, runs3, coordinates in (("tbmd_rel", rel3, 1), ("tbmd_td", td3, 2)):
+for name, runs3, coordinates in (("tbmd_rel_triplets", rel3, 1), ("tbmd_td", td3, 2)):
     add_up(runs3["all"][1], [runs3[p][1] for p in ("pp", "nn", "np")], name + " 3He, pair types", coordinates)
 for p, pairs in (("all", 3), ("pp", 1), ("nn", 0), ("np", 2)):
     r = parts(rel3[p][0])
@@ -96,8 +98,8 @@ for p, pairs in (("all", 3), ("pp", 1), ("nn", 0), ("np", 2)):
     for part, norm_line, integral_line in (("mf", "normalisation mf", "mf integral is"), ("2b", "normalisation 2b corr", "cor integral is")):
         norm = found(norm_line, td3[p][0])
         integral = found(integral_line, td3[p][0])
-        check(abs(norm - r[part][0]) < 1e-5, "3He %s %s: norms of tbmd_td and tbmd_rel" % (p, part))
-        check(abs(integral - r[part][1]) < 2e-3 * max(r[part][1], 1e-6), "3He %s %s: integrals %g (tbmd_td) and %g (tbmd_rel)" % (p, part, integral, r[part][1]))
+        check(abs(norm - r[part][0]) < 1e-5, "3He %s %s: norms of tbmd_td and tbmd_rel_triplets" % (p, part))
+        check(abs(integral - r[part][1]) < 2e-3 * max(r[part][1], 1e-6), "3He %s %s: integrals %g (tbmd_td) and %g (tbmd_rel_triplets)" % (p, part, integral, r[part][1]))
 
 # options
 text, _ = run(rel, "4", "2", "He4", "central=vmc", "correlations=central", "a=40", "b=10", ending=".100.He4.-1-1-1-1.-1-1.vmc_a40_b10")
@@ -111,7 +113,7 @@ check(abs(sum(v[0] for v in n.values()) - 6) < 1e-4, "4He normalised: the norms 
 check(abs(sum(v[1] for v in n.values()) - 6) < 0.02, "4He normalised: the integrals add up to 6 pairs")
 check(max(abs(a * norm - b) for x, y in zip(rows, full) for a, b in zip(x[1:], y[1:])) < 2e-3 * max(y[4] for y in full), "4He normalised: every column is divided by the norm")
 _, rows = run(rel, "4", "2", "He4", "kmax=6", "kstep=0.5", ending=".kmax6_kstep0.5")
-check([r[0] for r in rows] == [0.5 * i for i in range(13)] and rows[:10] == full[::5], "tbmd_rel: grid of k")
+check([r[0] for r in rows] == [0.5 * i for i in range(13)] and rows[:10] == full[::5], "tbmd_rel_triplets: grid of k")
 norms = {p: found("normalisation 3b corr", td3[p][0]) for p in td3}
 check(abs(norms["all"] - parts(rel3["all"][0])["3b"][0]) < 1e-5, "3He: three-body norm of all pairs")
 check(norms["nn"] == 0 and abs(norms["pp"] + norms["np"] - norms["all"]) < 1e-5, "3He: three-body norms of the measured pair types")
@@ -174,7 +176,7 @@ with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
         single = data(b, "pairs=" + p)
     check(len(each) == 3 and each == single, "tbmd_td: pairs=each writes the files of the three pair types")
 
-# selection of the correlated pair: names, sums, printed norms and integrals; without the three-body part S, T, n, l mean the same in tbmd_rel
+# selection of the correlated pair: names, sums, printed norms and integrals; without the three-body part S, T, n, l mean the same in tbmd_rel_triplets
 grid7 = (*grid, "triplets=no")
 _, all7 = run(td, "7", "3", "Li7", *grid7)
 add_up(all7, [run(td, "7", "3", "Li7", *grid7, "S=%d" % s, ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_S%d" % s)[1] for s in (0, 1)], "tbmd_td 7Li, S", 2)
@@ -200,14 +202,37 @@ check(abs(sel_norm[0][2] / sel_plain[0][2] - all_norm[0][2] / all_plain[0][2]) <
 _, r2 = run(rel, "4", "2", "He4", "parts=2b", ending=".2b")
 _, r3 = run(rel, "4", "2", "He4", "parts=3b", ending=".3b")
 _, r4 = run(rel, "4", "2", "He4")
-add_up(r4, [r2, r3], "tbmd_rel: parts=2b and parts=3b")
-check(all(r[3] == 0 for r in r2) and all(r[1] == r[2] == 0 for r in r3), "tbmd_rel: the other parts are 0")
+add_up(r4, [r2, r3], "tbmd_rel_triplets: parts=2b and parts=3b")
+check(all(r[3] == 0 for r in r2) and all(r[1] == r[2] == 0 for r in r3), "tbmd_rel_triplets: the other parts are 0")
 
 _, plain = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "parts=2b")
 text, angle = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "Kmax=8", "parts=2b", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_2b_K2")
 check("multipoles K > 2 of the mean field and the two-body part vanish" in text, "tbmd_td: Kmax reduced to the largest multipole")
 check([r[:5] for r in angle] == plain and all(len(r) == 7 for r in angle), "tbmd_td: Kmax adds the columns mf2, corr2 only")
 check(all(r[5] == r[6] == 0 for r in angle if r[0] * r[1] == 0) and any(abs(r[5]) > 1e-3 * r[2] for r in angle), "tbmd_td: K = 2 vanishes at k = 0 and P = 0 and nowhere else")
+
+# tbmd_rel: columns k mf corr 3b total [3b per channel] central ... te/si
+_, table = run(new, "4", "2", "He4", "triplets=no", ending=".111.He4.notriplets")  # 7Li in test_state_selection
+_, reference = run(rel, "4", "2", "He4")
+check(len(table) == 50 and all(len(r) == 11 for r in table), "tbmd_rel: rows and columns")
+for c in range(1, 11):
+    size = max(abs(r[c]) for r in reference)
+    check(all(abs(x[c] - y[c]) < 6e-4 * size + 3e-6 for x, y in zip(table, reference)), "tbmd_rel: column %d against tbmd_rel_triplets" % c)
+grid = ("kstep=0.7", "Pstep=0.1", "Pmax=9", "kmax=2.1")
+for p, count in (("pp", 2), ("np", 4)):
+    options = ("pairs=" + p, "normalised=yes", "lA=0", "S=1", "central=vmc")
+    text, one = run(new, "7", "3", "Li7", *options, "kstep=0.7", "kmax=2.1", "terms=no", ending=".vmc_kmax2.1_kstep0.7_lA0_S1_noterms_normalised")
+    _, two = run(td, "7", "3", "Li7", *options, *grid)
+    check(all(len(r) == 5 + count for r in one), "tbmd_rel %s: columns" % p)
+    for i, row in enumerate(one):
+        for c in range(1, len(row)):
+            total = sum(0.1 * r[0] ** 2 * r[c + 1] for r in two if abs(r[1] - row[0]) < 1e-6)
+            check(abs(total - row[c]) < 1e-4 * abs(row[4]), "tbmd_rel %s: k = %g column %d: %g, sum over P %g" % (p, row[0], c, row[c], total))
+_, r2 = run(new, "4", "2", "He4", "pairs=np", "parts=2b", ending=".He4.2b")
+_, r3 = run(new, "4", "2", "He4", "pairs=np", "parts=3b", ending=".He4.3b")
+_, r4 = run(new, "4", "2", "He4", "pairs=np")
+check([r[:3] for r in r2] == [r[:3] for r in r4] and [r[1:6] for r in r3] == [[r[3]] + r[5:9] for r in r4], "tbmd_rel: parts=2b and parts=3b are the columns of the full file")
+check(all(abs(a[4 + t] + b[6 + t] - c[9 + t]) < 1e-5 * r4[0][9 + t] + 1e-9 for a, b, c in zip(r2, r3, r4) for t in (0, 2)), "tbmd_rel: terms of the parts")
 
 print("%d errors" % errors)
 sys.exit(1 if errors else 0)

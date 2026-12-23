@@ -338,10 +338,10 @@ def read_kinenergy(path):
 
 
 class PairDistribution:
-    """Two-body momentum distribution n2(k, P) of ``tbmd_td`` for one type of the measured pair.
+    """Two-body momentum distribution n2(k, P) of ``tbmd_td`` or n2(k) of ``tbmd_rel`` for one type of the measured pair.
 
     Attributes: ``P``, ``k`` (grids [fm^-1]); ``columns`` (names as in the file: ``mf``, ``corr``, ``3b``, ``total``, ``3b[np+p]``, ``mf2``, ``total@30``, ...);
-    ``dist["corr"]`` is an array [index of P, index of k]; ``pairs`` ("pp", "nn", "np", or "all" from ``add_pairs``); ``integrals`` (exact integrals of the parts), ``pair_norm`` and
+    ``dist["corr"]`` is an array [index of P, index of k], for ``tbmd_rel`` [index of k] and ``P`` is None; ``pairs`` ("pp", "nn", "np", or "all" from ``add_pairs``); ``integrals`` (exact integrals of the parts), ``pair_norm`` and
     ``triplets`` ({"ppn": {"fraction", "norm", "columns"}}) from the header; ``normalisation`` ("none", "pair" or "triplet")."""
 
     def __init__(self, P, k, values, pairs, integrals, pair_norm, triplets, normalisation, provenance, path=None):
@@ -362,10 +362,14 @@ class PairDistribution:
         return self.values[column]
 
     def __repr__(self):
+        if self.P is None:
+            return "PairDistribution(%s pairs, normalisation %s, %d points k)" % (self.pairs, self.normalisation, len(self.k))
         return "PairDistribution(%s pairs, normalisation %s, %d x %d points (P, k))" % (self.pairs, self.normalisation, len(self.P), len(self.k))
 
     def integral(self, column="total"):
-        """Integral over k^2 dk P^2 dP on the grid (trapezoid rule)."""
+        """Integral over k^2 dk P^2 dP (``tbmd_rel``: k^2 dk) on the grid (trapezoid rule)."""
+        if self.P is None:
+            return float(_trap(self.values[column] * self.k ** 2, self.k))
         return float(_trap(_trap(self.values[column] * self.k ** 2, self.k, axis=1) * self.P ** 2, self.P))
 
     def _copy(self, values, normalisation):
@@ -375,7 +379,8 @@ class PairDistribution:
         """A normalised copy, whose parts together integrate to the number of pairs (with a selection of states: divided by the norm of all states).
 
         ``"pair"``: one norm for the measured pair type. ``"triplet"``: one for every charge of the third nucleon (ppp and ppn for measured pp), like the
-        channels of ``obmd``; the mean field and the two-body part are divided over the triplets by the number of possible third nucleons."""
+        channels of ``obmd``; the mean field and the two-body part are divided over the triplets by the number of possible third nucleons. The columns
+        of ``tbmd_rel`` per correlation function (``central`` ... ``te/si``) are not split by triplet, they are left out then."""
         if self.normalisation != "none":
             raise ValueError("already normalised (%s)" % self.normalisation)
         if self.pair_norm is None:
@@ -399,7 +404,8 @@ class PairDistribution:
         for column in self.values:  # the sums, in the order of the file
             part = re.match(r"(3b|total)([^\[]*)$", column)
             if part is None:
-                result[column] = values[column]
+                if column in values:
+                    result[column] = values[column]
                 continue
             suffix = part.group(2)
             channels = [v for c, v in values.items() if c.startswith("3b" + suffix + "[")]
@@ -421,8 +427,10 @@ def add_pairs(distributions):
         raise ValueError("different normalisations")
     if any(d.selection != first.selection for d in distributions):
         raise ValueError("different selections of the correlated pair")
-    if any(len(d.P) != len(first.P) or len(d.k) != len(first.k) or not (np.allclose(d.P, first.P) and np.allclose(d.k, first.k)) for d in distributions):
-        raise ValueError("different grids")
+    for d in distributions:
+        for x, y in ((d.P, first.P), (d.k, first.k)):
+            if (x is None) != (y is None) or (x is not None and (len(x) != len(y) or not np.allclose(x, y))):
+                raise ValueError("different grids")
     values = {}
     for d in distributions:
         for column, value in d.values.items():
@@ -431,11 +439,11 @@ def add_pairs(distributions):
 
 
 def read_pair_distribution(path):
-    """Read a ``dens_td.*`` file of ``tbmd_td``."""
+    """Read a ``dens_td.*`` file of ``tbmd_td`` or a ``dens_rel.*`` file of ``tbmd_rel`` (not of ``tbmd_rel_triplets``)."""
     names, rows, integrals, triplets, pair_norm = None, [], {}, {}, None
     with open(path) as f:
         for line in f:
-            if line.startswith("#P"):
+            if line.startswith(("#P", "#k")):
                 names = line[1:].split()
             elif line.startswith("#"):
                 text = line[1:].strip()
@@ -450,17 +458,20 @@ def read_pair_distribution(path):
                     triplets[m.group(1)] = {"fraction": float(m.group(2)), "norm": float(m.group(3)), "columns": m.group(4).split()}
             elif line.strip():
                 rows.append([float(x) for x in line.split()])
-    code = re.match(r"dens_td\.(11|-1-1|-11|00)\.", os.path.basename(path))
+    code = re.match(r"dens_(?:td|rel)\.(11|-1-1|-11|00)\.", os.path.basename(path))
     if names is None or not rows or code is None:
-        raise ValueError("%s: not a file of tbmd_td" % path)
+        raise ValueError("%s: not a file of tbmd_td or tbmd_rel" % path)
     data = np.array(rows)
+    provenance = read_header(path)["provenance"]
+    normalisation = "pair" if provenance.get("normalised") == "yes" else "none"
+    if names[0] == "k":
+        values = {name: data[:, i + 1] for i, name in enumerate(names[1:])}
+        return PairDistribution(None, data[:, 0], values, _PAIRCODES[code.group(1)], integrals, pair_norm, triplets, normalisation, provenance, path)
     P, k = np.unique(data[:, 0]), np.unique(data[:, 1])
     if data.shape != (len(P) * len(k), len(names)):
         raise ValueError("%s: incomplete grid" % path)
     data = data[np.lexsort((data[:, 1], data[:, 0]))]
     values = {name: data[:, i + 2].reshape(len(P), len(k)) for i, name in enumerate(names[2:])}
-    provenance = read_header(path)["provenance"]
-    normalisation = "pair" if provenance.get("normalised") == "yes" else "none"
     return PairDistribution(P, k, values, _PAIRCODES[code.group(1)], integrals, pair_norm, triplets, normalisation, provenance, path)
 
 

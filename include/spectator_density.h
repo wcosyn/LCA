@@ -109,6 +109,21 @@ public:
      */
     std::vector<Channels> channel_multipoles( double k, double P, int Kmax ) const;
     /**
+     * @brief n2(k): the distribution integrated over P and the angle, pairs per k^2 dk.
+     * @param k [fm^-1] relative momentum
+     * @return [fm^3] the values of the channels
+     * @throws lca::Error if largest_momentum( k ) is larger than pmax
+     */
+    Channels relative( double k ) const;
+    /**
+     * @brief The pmax that relative() needs.
+     * @param nucleus the nucleus
+     * @param s the settings (a and b)
+     * @param k [fm^-1] the largest relative momentum
+     * @return [fm^-1] 2k plus the largest momentum of the spectator
+     */
+    static double largest_momentum( const NucleusIso& nucleus, const options::Settings& s, double k );
+    /**
      * @brief Integral of the distribution over k and P.
      * @param type pp, nn, np or all pairs
      * @return the norm of the three-body part
