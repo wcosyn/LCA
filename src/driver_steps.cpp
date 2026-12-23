@@ -7,12 +7,16 @@
 #include "norm_iso_ob.h"
 #include "output_layout.h"
 #include "provenance.h"
+#include "paths.h"
 #include "rms_iso_ob.h"
+#include "shell.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
+#include <map>
+#include <utility>
 #include <sstream>
 
 namespace driver {
@@ -144,6 +148,158 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     else dob3.write(outputdir, spec.name, mf, corr, selection.nA, selection.lA, selection.nB, selection.lB); // the old names have only n and l
     provenance::write_json(layout::json_stem("obmd", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obmd] momentum distributions of " << spec.name << " written to " << outputdir << std::endl;
+}
+
+namespace {
+typedef lca::ShellPart::Terms Terms;
+
+/** @brief sum += factor*x for the mean field and the correlated terms, with a factor for each. */
+void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
+    sum.mf += mean_field * x.mf;
+    for (int t = 0; t < lca::ShellPart::TERMS; t++)
+        sum.terms[t] += correlated * x.terms[t];
+}
+} // namespace
+
+ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
+    const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
+    ShellSplit result;
+    result.k = k;
+    result.cut = cut;
+    result.pairs = lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection).parts();
+    std::map<std::pair<bool, int>, ShellSplit::Single> shells; // neutrons (true) after protons
+    for (lca::ShellPart& part : result.pairs) {
+        const double norm = norms.total.getValue(part.channel);
+        for (Terms& x : part.n)
+            x.scale(1. / norm / (A - 1), 1. / norm);
+        part.norm.scale(1. / norm / (A - 1), 1. / norm);
+        part.high.scale(1. / norm / (A - 1), 1. / norm);
+
+        const auto to = [&](bool neutron, int shell, double mean_field, double correlated) {
+            const Terms zero{0., {}};
+            ShellSplit::Single& single = shells.insert({{neutron, shell}, {!neutron, shell, std::vector<Terms>(k.size(), zero), zero, zero}}).first->second;
+            for (size_t i = 0; i < k.size(); i++)
+                add(single.n[i], part.n[i], mean_field, correlated);
+            add(single.norm, part.norm, mean_field, correlated);
+            add(single.high, part.high, mean_field, correlated);
+        };
+        if (part.channel < 2) {
+            const double mean_field = selection.any() || N == 0 || Z == 0 ? 0.5 : 0.; // otherwise from the np pairs
+            to(part.channel == 1, part.i1, mean_field, 0.5);
+            to(part.channel == 1, part.i2, mean_field, 0.5);
+        } else {
+            // The mean field of all protons in this shell is that of their np pairs times (Z-1)/N for the pp pairs, apart from the norms
+            const bool neutron = part.channel == 3;
+            const int same = neutron ? N : Z, other = neutron ? Z : N;
+            const double like = selection.any() || same < 2 ? 0. : (same - 1.) / other * norm / norms.total.getValue(neutron ? 1 : 0);
+            to(neutron, neutron ? part.i1 : part.i2, 1. + like, 1.);
+        }
+    }
+    for (auto& shell : shells)
+        result.shells.push_back(std::move(shell.second));
+    return result;
+}
+
+void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection) {
+    const double cut = 2.;
+    const ShellSplit split = compute_shell_split(nuc, s, norms, s.grid.k(), cut, selection);
+    if (selection.any())
+        provenance::set("selection", selection.describe().substr(1));
+    record_grid("momentum grid", "fm^-1", s.grid.k());
+    const std::string stem = layout::json_stem("obmd_shells", outputdir, spec.name, s, selection);
+    const char* const terms = "central tensor spin/iso ce/te ce/si te/si";
+    const auto name = [](const lca::ShellPart& part, bool first) { // with the species
+        const bool proton = part.channel == 0 || (part.channel > 1 && !first);
+        return (proton ? "p" : "n") + Shell::shells[first ? part.i1 : part.i2].name();
+    };
+
+    // table: one row per pair of shells, np with the proton and the neutron together
+    struct Row {
+        std::string type, first, second;
+        double pairs;
+        Terms norm, high;
+    };
+    std::vector<Row> rows;
+    std::map<std::pair<int, int>, size_t> np;
+    double high = 0., all = 0.;
+    for (const lca::ShellPart& part : split.pairs) {
+        if (part.channel == 3) {
+            Row& row = rows[np.at({part.i1, part.i2})];
+            add(row.norm, part.norm, 1., 1.);
+            add(row.high, part.high, 1., 1.);
+        } else {
+            if (part.channel == 2)
+                np[{part.i1, part.i2}] = rows.size();
+            rows.push_back({part.channel == 0 ? "pp" : part.channel == 1 ? "nn"
+                                                                         : "np",
+                            name(part, true), name(part, false), part.pairs, part.norm, part.high});
+        }
+        high += part.high.mf + part.high.corr();
+        all += part.norm.mf + part.norm.corr();
+    }
+    // float: np pairs with interchanged shells are equal up to rounding errors, they stay in the order of the shells
+    std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return float(a.high.mf + a.high.corr()) > float(b.high.mf + b.high.corr()); });
+    std::ofstream out;
+    lca::open_out(out, stem + ".dat");
+    out << provenance::header()
+        << "# One-body momentum distribution by pair of shells (of the two nucleons before the correlation operator), n counts from 0, every channel divided by its own norm.\n"
+        << "# pairs: number of pairs; mf, corr: integral of k^2 n(k) over all k, the parts of the mean field and of the correlations (together they add up to the number of nucleons);\n"
+        << "# high: the same integral for k > " << cut << " fm^-1, mf + corr; share: its part of all pairs of shells [%], the rows are in this order; sum: of the shares up to this row [%];\n"
+        << "# " << terms << ": the correlated part of high per correlation function\n"
+        << "# sum of all rows: " << std::setprecision(8) << all << " (mf + corr), " << high << " (high)\n"
+        << "# type shell1 shell2 pairs mf corr high share sum " << terms << "\n";
+    double sum = 0.;
+    for (const Row& row : rows) {
+        const double h = row.high.mf + row.high.corr();
+        sum += h;
+        out << row.type << "  " << std::left << std::setw(7) << row.first << " " << std::setw(7) << row.second << std::right << std::fixed << std::setprecision(3) << std::setw(9) << row.pairs
+            << std::scientific << std::setprecision(4) << " " << std::setw(12) << row.norm.mf << " " << std::setw(12) << row.norm.corr() << " " << std::setw(12) << h
+            << std::fixed << std::setprecision(3) << std::setw(9) << 100. * h / high << std::setw(9) << 100. * sum / high << std::scientific << std::setprecision(4);
+        for (double t : row.high.terms)
+            out << " " << std::setw(12) << t;
+        out << "\n";
+    }
+    lca::close_out(out, stem + ".dat");
+
+    // files with columns: momentum, then mean field and correlated part of every entry
+    const std::vector<std::string> files = layout::tree_files("obmd_shells", outputdir, spec.name, s, selection);
+    const int digits = options::grid_precision(split.k);
+    typedef std::pair<std::string, const std::vector<Terms>*> Column;
+    const auto write_columns = [&](const std::string& file, const std::string& what, const std::vector<Column>& columns) {
+        std::ofstream f;
+        lca::open_out(f, file);
+        f << provenance::header() << "# " << what << "\n# k [fm^-1], then the mean field mf and the correlated part corr of n(k) [fm^3]; n counts from 0\n# k";
+        for (const Column& c : columns)
+            f << " mf[" << c.first << "] corr[" << c.first << "]";
+        f << "\n"
+          << std::scientific;
+        for (size_t i = 0; i < split.k.size(); i++) {
+            f << std::setprecision(digits) << split.k[i] << std::setprecision(4);
+            for (const Column& c : columns)
+                f << " " << (*c.second)[i].mf << " " << (*c.second)[i].corr();
+            f << "\n";
+        }
+        lca::close_out(f, file);
+    };
+    for (bool proton : {true, false}) {
+        std::vector<Column> columns;
+        for (const ShellSplit::Single& single : split.shells)
+            if (single.proton == proton)
+                columns.push_back({(proton ? "p" : "n") + Shell::shells[single.shell].name(), &single.n});
+        const std::string who = proton ? "protons" : "neutrons";
+        write_columns(files[proton ? 4 : 5], "Momentum distribution of the " + who + " by shell (before the correlation operator); the columns add up to obmd." + layout::channels()[proton ? 4 : 5] + (selection.any() ? ". pp and nn pairs: half for each of the two shells" : ". Correlated part of pp and nn pairs: half for each of the two shells"), columns);
+    }
+    for (int channel = 0; pair_columns && channel < 4; channel++) {
+        std::vector<Column> columns;
+        for (const lca::ShellPart& part : split.pairs)
+            if (part.channel == channel)
+                columns.push_back({name(part, true) + "-" + name(part, false), &part.n});
+        write_columns(files[channel], "Momentum distribution of the channel " + layout::channels()[channel] + " by pair of shells (before the correlation operator); the columns add up to obmd." + layout::channels()[channel], columns);
+    }
+    provenance::write_json(stem);
+    lca::logger::info() << "[obmd] " << rows.size() << " pairs of shells written to " << stem << ".dat" << std::endl;
+    for (size_t i = 0; i < std::min<size_t>(5, rows.size()); i++)
+        lca::logger::info() << "       " << rows[i].type << " " << rows[i].first << " " << rows[i].second << "  " << std::setprecision(3) << 100. * (rows[i].high.mf + rows[i].high.corr()) / high << "% of k > " << cut << " fm^-1" << std::endl;
 }
 
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection) {

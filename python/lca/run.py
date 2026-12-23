@@ -77,16 +77,17 @@ class Runner:
             raise ValueError("a selection of pair states needs layout='tree'")
         return ["%s=%d" % item for item in sorted((selection or {}).items())]
 
-    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout="tree", kmax=None, kstep=None, selection=None):
+    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout="tree", kmax=None, kstep=None, selection=None, shells=None):
         """Run ``obmd A Z name all iso <central> <outdir> [options]`` and return {channel: Distribution}.
 
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
         (a=45, b=25, qmax=18, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h).
         ``kmax``, ``kstep``: the momentum grid (default 4.9 and 0.1 fm^-1).
-        ``selection``: only these pair states, e.g. ``{"lA": 0, "lB": 0, "S": 1}`` (keys nA, lA, nB, lB, S, T; needs ``layout="tree"``)."""
+        ``selection``: only these pair states, e.g. ``{"lA": 0, "lB": 0, "S": 1}`` (keys nA, lA, nB, lB, S, T; needs ``layout="tree"``).
+        ``shells``: "yes" or "pairs", also write the split by pairs of shells (into the run directory below ``outdir``; ``read_shell_table``, ``read_shell_columns``)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
-        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep) + self._selection(selection, layout))
+        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep) + self._selection(selection, layout) + (["shells=" + shells] if shells else []))
         if layout == "tree":
             outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, kmax, kstep))
         return lio.load_channels(outdir, "dens", name, selection)

@@ -1,6 +1,7 @@
 #ifndef SHELL_H
 #define SHELL_H
 
+#include <string>
 #include <vector>
 
 
@@ -31,6 +32,8 @@ public:
     int getTwo_j() const{
         return two_j;
     };
+    /// @return the name, e.g. "0p3/2" (n counts from 0)
+    std::string name() const;
     /**
      * @brief Checks if two Shell objects are equal
      * 

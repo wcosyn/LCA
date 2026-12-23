@@ -12,8 +12,10 @@
 #include "nucleus_iso.h"
 #include "ob_distribution.h"
 #include "options.h"
+#include "output_layout.h"
 #include "paths.h"
 #include "provenance.h"
+#include "shell.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <array>
@@ -161,6 +163,47 @@ public:
             density.select(selected);
             return density.compute(s.grid.k());
         }));
+    }
+
+    /**
+     * @brief The momentum distribution split by pairs of shells and by shell (driver::compute_shell_split).
+     * @param s the settings @param threads number of OpenMP threads @param selection nA, lA, nB, lB, S, T @param cut [fm^-1] lower limit of the integrals `high`
+     * @return {"k", "pairs", "shells"}: lists of (channel, shell, shell, number of pairs, columns, norm, high) and (species, shell, columns, norm, high); the
+     *         columns are an array [mf and the six correlated terms][k], norm and high have the same seven numbers
+     */
+    py::dict obmd_shells(const options::Settings& s, int threads, const std::vector<int>& selection, double cut) {
+        check(s);
+        check_range(cut, "cut", 0., options::Grid::K_LIMIT);
+        const lca::StateSelection selected = to_selection(selection);
+        const driver::ShellSplit split = run(threads, [&] { return driver::compute_shell_split(*nucleus, s, driver::compute_norms(*nucleus, s), s.grid.k(), cut, selected); });
+        typedef lca::ShellPart::Terms Terms;
+        const auto numbers = [](const Terms& t) {
+            py::list l;
+            l.append(t.mf);
+            for (double x : t.terms)
+                l.append(x);
+            return l;
+        };
+        const auto columns = [](const std::vector<Terms>& n) {
+            py::array_t<double> a({(std::size_t)lca::ShellPart::TERMS + 1, n.size()});
+            auto v = a.mutable_unchecked<2>();
+            for (std::size_t i = 0; i < n.size(); i++) {
+                v(0, i) = n[i].mf;
+                for (int t = 0; t < lca::ShellPart::TERMS; t++)
+                    v(t + 1, i) = n[i].terms[t];
+            }
+            return a;
+        };
+        py::list pairs, shells;
+        for (const lca::ShellPart& x : split.pairs)
+            pairs.append(py::make_tuple(layout::channels()[x.channel], Shell::shells[x.i1].name(), Shell::shells[x.i2].name(), x.pairs, columns(x.n), numbers(x.norm), numbers(x.high)));
+        for (const driver::ShellSplit::Single& x : split.shells)
+            shells.append(py::make_tuple(x.proton ? "p" : "n", Shell::shells[x.shell].name(), columns(x.n), numbers(x.norm), numbers(x.high)));
+        py::dict d;
+        d["k"] = py::array_t<double>(split.k.size(), split.k.data());
+        d["pairs"] = pairs;
+        d["shells"] = shells;
+        return d;
     }
 
     /// @return the Wigner distribution, see to_dict()
@@ -346,6 +389,7 @@ PYBIND11_MODULE(_core, m) {
         .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
+        .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }

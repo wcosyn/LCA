@@ -1,6 +1,6 @@
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_spectator_density test_pair_marginal test_one_body_density test_wigner_fourier)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_spectator_density test_pair_marginal test_one_body_density test_shell_pair_density test_wigner_fourier)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -161,6 +161,9 @@ cli_bad_arg_test(obmd_negative_a obmd 4 2 He4 all iso 1 /tmp -45 25)
 cli_bad_arg_test(radius_hbaromega_negative radius 4 2 He4 hardcore /tmp a=1 b=25)
 cli_bad_arg_test(tbmd_td_hbaromega_negative tbmd_td 4 2 He4 a=1 b=25)
 cli_bad_arg_test(obmd_bad_name obmd 4 2 ../He4 all iso 1 /tmp)
+cli_bad_arg_test(obmd_bad_shells obmd 4 2 He4 all iso hardcore /tmp shells=all)
+cli_bad_arg_test(obmd_shells_legacy obmd 4 2 He4 all iso hardcore /tmp shells=yes layout=legacy)
+cli_bad_arg_test(radius_shells radius 4 2 He4 hardcore /tmp shells=yes)
 cli_bad_arg_test(obmd_unknown_option obmd 4 2 He4 all iso hardcore /tmp foo=1)
 cli_bad_arg_test(obmd_tensor_without_central obmd 4 2 He4 all iso hardcore /tmp correlations=tensor)
 cli_bad_arg_test(obmd_bad_qmax obmd 4 2 He4 all iso hardcore /tmp qmax=0)
