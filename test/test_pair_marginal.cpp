@@ -6,7 +6,8 @@
 //  - mean field: M = (A-1)/2 times the mean field of the channel;
 //  - two-body part: M = Delta/2 (np: the sum of np_p and np_n);
 //  - three-body part, for every correlated pair and spectator: M = [ spectators * Delta + S ]/2. S is the momentum distribution of the spectator, which
-//    the one-body calculation does not have. It vanishes at large p like the mean field; for 4He it is the 0s function squared times the norm.
+//    the one-body calculation does not have. It vanishes at large p like the mean field, so M is known there. At small p: S = c_s R_0s^2 + c_p R_0p^2 for these
+//    nuclei, and c_s + c_p is the norm of the term. For 4He c_p = 0; otherwise c_s and c_p follow from two momenta, and their sum and a third momentum are tested.
 // The two calculations share the correlation functions and the brackets; the integrals and the sums over angular momenta and isospin are different.
 #include "check.h"
 #include "density_iso_ob3.h"
@@ -74,7 +75,7 @@ static SpectatorDensity::Channels marginal(const SpectatorDensity& density, doub
     SpectatorDensity::Channels M = {};
     Rule qs, us;
     qs.add(40, 0., std::min(p, qmax));
-    if (qmax > p) qs.add(40, p, qmax);
+    if (qmax > p) qs.add(60, p, qmax);
     us.add(32, -1., 1.);
     for (size_t i = 0; i < qs.x.size(); i++)
         for (size_t j = 0; j < us.x.size(); j++) {
@@ -103,9 +104,14 @@ int main() {
         const ObDistribution one = density_iso_ob3(&nucleus, IsoMatrixElement(1., 1., 1., 1.), c.s).compute(ps);
         // channel pp, nn, np_p, np_n of the correlated part, and its maximum
         const auto delta = [&](int channel, size_t i) { return one.values[channel][ObDistribution::CORR][i]; };
-        const SpectatorDensity density(nucleus, c.s, 16.);
+        const SpectatorDensity density(nucleus, c.s, 24.); // the hard core has 1e-5 of the norm above 12 fm^-1
         const SpectatorDensity::Channels norms = density.channel_norms();
-        double worst[3] = {0., 0., 0.};
+        double worst[3] = {0., 0., 0.}, worst_low = 0.;
+        std::vector<SpectatorDensity::Channels> S; // at the small momenta, for A > 4
+        const auto spectators_of = [&](const SpectatorChannel& ch) { return (ch.spectator == 0 ? c.Z : c.A - c.Z) - (ch.partner == ch.spectator) - (ch.measured == ch.spectator); };
+        const auto channel_of = [](const SpectatorChannel& ch) { return ch.partner == ch.measured ? ch.measured : 2 + ch.measured; }; // pp, nn, np_p, np_n: nucleon 2 is measured
+        const auto R2s = [&](double p) { return 4. / std::sqrt(M_PI) * std::pow(nu, -1.5) * std::exp(-p * p / nu); }; // 0s function squared
+        const auto R2p = [&](double p) { return 2. / 3. * p * p / nu * R2s(p); };
         for (size_t i = 0; i < ps.size(); i++) {
             const double p = ps[i];
             const auto pair = marginal(nucleus, c.s, p);
@@ -117,23 +123,36 @@ int main() {
                 if (p < 2.) worst[0] = std::max(worst[0], std::fabs(pair[0][type] / mf - 1.)); // it vanishes above
                 worst[1] = std::max(worst[1], std::fabs(pair[1][type] / corr - 1.));
             }
-            if (c.A > 4 && p < 2.5) continue; // the distribution of the spectator is not known independently
-            const SpectatorDensity::Channels three = marginal(density, p, 12.);
+            const SpectatorDensity::Channels three = marginal(density, p, 20.);
+            if (c.A > 4 && p < 2.5) {
+                S.emplace_back();
+                for (int n = 0; n < SpectatorChannel::COUNT; n++) S.back()[n] = 2. * three[n] - spectators_of(SpectatorChannel::at(n)) * delta(channel_of(SpectatorChannel::at(n)), i);
+                continue;
+            }
             for (int n = 0; n < SpectatorChannel::COUNT; n++) {
                 const SpectatorChannel ch = SpectatorChannel::at(n);
-                const int spectators = (ch.spectator == 0 ? c.Z : c.A - c.Z) - (ch.partner == ch.spectator) - (ch.measured == ch.spectator);
-                const int channel = ch.partner == ch.measured ? ch.measured : 2 + ch.measured; // pp, nn, np_p, np_n: nucleon 2 is measured
-                const double s0 = c.A == 4 ? 4. / std::sqrt(M_PI) * std::pow(nu, -1.5) * std::exp(-p * p / nu) : 0.; // 0s function squared
-                const double expected = 0.5 * (spectators * delta(channel, i) + norms[n] * s0);
+                const int spectators = spectators_of(ch);
+                const double expected = 0.5 * (spectators * delta(channel_of(ch), i) + (c.A == 4 ? norms[n] * R2s(p) : 0.)); // A > 4: S vanishes at these p
                 if (spectators == 0) CHECK(std::fabs(three[n]) < 1e-12);
                 else worst[2] = std::max(worst[2], std::fabs(three[n] / expected - 1.));
             }
+        }
+        if (!S.empty()) {
+            const double a = R2s(ps[0]), b = R2p(ps[0]), d = R2s(ps[1]), e = R2p(ps[1]);
+            for (int n = 0; n < SpectatorChannel::COUNT; n++) {
+                const double cs = (S[0][n] * e - S[1][n] * b) / (a * e - b * d), cp = (S[1][n] * a - S[0][n] * d) / (a * e - b * d);
+                const double third = cs * R2s(ps[2]) + cp * R2p(ps[2]), size = std::fabs(cs) * R2s(ps[2]) + std::fabs(cp) * R2p(ps[2]);
+                worst_low = std::max(worst_low, std::fabs(cs + cp - norms[n]) / (std::fabs(cs) + std::fabs(cp)));
+                worst_low = std::max(worst_low, std::fabs(S[2][n] - third) / size);
+            }
+            std::cout << "[test] A = " << c.A << ", spectators at small p: deviation of the norm and of the value at " << ps[2] << " fm^-1: " << worst_low << std::endl;
+            CHECK(worst_low < 1e-6);
         }
         std::cout << "[test] A = " << c.A << ", one-body distribution from the two-body one, largest relative deviation: mean field " << worst[0] << ", two-body part " << worst[1]
                   << ", three-body part " << worst[2] << std::endl;
         CHECK(worst[0] < 1e-8);
         CHECK(worst[1] < 1e-8);
-        CHECK(worst[2] < 3e-5); // the tables of SpectatorDensity are accurate to 1e-9 of the maximum, the value at 4 fm^-1 is much smaller
+        CHECK(worst[2] < 1e-5); // relative to the value itself, which is small at 4 fm^-1
     }
     return test_report();
 }
