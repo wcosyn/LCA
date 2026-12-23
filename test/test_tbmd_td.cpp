@@ -11,7 +11,8 @@
 #include "provenance.h"
 #include "nucleusall.h"
 #include "norm_tb.h"
-#include "density_td.h"
+#include "nucleus_iso.h"
+#include "pair_density.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -54,8 +55,9 @@ int main(int argc, char** argv) {
 
     provenance::init(argc, argv);
     provenance::set("name", which);
-    density_td td(&nucleus, settings, 1.);
-    td.write(outdir.c_str(), which.c_str());
+    NucleusIso iso(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
+    const options::PairGrid grid;
+    lca::write_pair_density(lca::pair_density_file(outdir, which, lca::PairDensity::ALL, settings, grid, 0, false), lca::PairDensity(iso, settings, grid.k(), grid.P(), 0), lca::PairDensity::ALL, settings, A, Z, 1.);
     const std::string file = outdir + "/dens_td.00.111." + which;
     const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");
 

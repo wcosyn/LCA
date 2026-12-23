@@ -1,5 +1,7 @@
 // Test: shape of the three-body part of n2(k) (density_rel) for p-shell nuclei against an independent calculation.
 //
+// Also n2(k, P, theta), mean field and two-body part (lca::PairDensity), from the same amplitudes at a point.
+//
 //   test_tbmd_threebody He4 | C12 | O16 [vmc|hardcore] [print]   (vmc: VMC central correlation, a = 40, b = 10)
 //
 // The nuclei are Slater determinants of closed j shells with N = Z (4He: 0s, 12C: 0s 0p3/2, 16O: 0s 0p). The pair 12 is correlated, the
@@ -20,7 +22,9 @@
 #include "correlation_functions.h"
 #include "density_rel.h"
 #include "driver.h"
+#include "nucleus_iso.h"
 #include "nucleusall.h"
+#include "pair_density.h"
 #include "provenance.h"
 #include "threebodycoef.h"
 #include <gsl/gsl_integration.h>
@@ -259,6 +263,46 @@ static Columns two_body(int A, double kappa) {
     return c;
 }
 
+/// Pairs per k^2 dk P^2 dP dcos(theta), mean field [0] and two-body part [1], with kappa = sqrt(2) k along z and K = P/sqrt(2) in the xz plane
+static std::array<double, 2> at_angle(int A, double k, double P, double theta) {
+    const auto orb = orbitals(A);
+    const Vec K = {P / std::sqrt(2.) * std::sin(theta), 0., P / std::sqrt(2.) * std::cos(theta)};
+    std::vector<PairAmplitude> V;
+    for (int x = 0; x < TERMS; x++) V.push_back(pair_amplitude(orb, relative(Term(x), {0., 0., std::sqrt(2.) * k}), K));
+    const auto product = [&](int x, int y) {
+        const auto s = direct_exchange(V[x], V[y], orb.size());
+        const int m = tau_power(x) + tau_power(y);
+        return (s[0] * isospin_trace(m, {0, 1, 2}) - s[1] * isospin_trace(m, {1, 0, 2})).real() / 2.; // the third isospin is a spectator
+    };
+    const double w = 0.5 * 4. * M_PI * 2. * M_PI; // unordered pairs, directions of kappa, azimuth of K
+    Columns c{};
+    add_columns(c, w, product);
+    double corr = 0.;
+    for (double value : c) corr += value;
+    return {w * product(BARE, BARE), corr};
+}
+
+/// lca::PairDensity (multipoles in the angle between k and P) against at_angle()
+static void check_angle(int A, const std::string& cache) {
+    NucleusIso iso(DATA_MOSH_DIR, cache, A, A / 2);
+    const std::vector<double> ks = {0.25, 0.9, 1.8, 3.2}, Ps = {0.3, 0.9, 1.9};
+    const lca::PairDensity density(iso, settings, ks, Ps, lca::PairDensity::largest_multipole(iso, true));
+    for (const lca::PairDensity::Part part : {lca::PairDensity::MF, lca::PairDensity::TWO_BODY}) {
+        double worst = 0., maximum = 0., anisotropy = 0.;
+        for (size_t iP = 0; iP < Ps.size(); iP++)
+            for (size_t ik = 0; ik < ks.size(); ik++)
+                for (double theta : {0., 0.6, 1.1, 1.5}) {
+                    const double reference = at_angle(A, ks[ik], Ps[iP], theta)[part], value = density.at_angle(lca::PairDensity::ALL, part, std::cos(theta), iP, ik);
+                    maximum = std::max(maximum, std::fabs(reference));
+                    worst = std::max(worst, std::fabs(value - reference));
+                    anisotropy = std::max(anisotropy, std::fabs(reference - 0.5 * density.get(lca::PairDensity::ALL, part, 0, iP, ik)));
+                }
+        std::cout << "[test] n2(k,P,theta) " << (part ? "two-body part" : "mean field") << ": deviation " << worst / maximum << " of the maximum, dependence on the angle " << anisotropy / maximum << std::endl;
+        CHECK(worst < 1e-7 * maximum);
+        CHECK((anisotropy > 1e-3 * maximum) == (A > 4));
+    }
+}
+
 /// Three-body part in s = |p2 - p3|/sqrt(2); the volume element is s^2 ds
 static Columns three_body(int A, double s, int points) {
     const auto orb = orbitals(A);
@@ -350,6 +394,7 @@ int main(int argc, char** argv) {
     check_brackets();
     char name[] = "/tmp/lca_tbmd_threebody_XXXXXX";
     const std::string dir = mkdtemp(name);
+    check_angle(A, dir);
     Nucleusall nucleus(DATA_MOSH_DIR, dir, A, A / 2);
     double mf, b2, b3;
     density_rel(&nucleus, settings, 1.).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);

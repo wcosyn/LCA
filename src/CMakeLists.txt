@@ -31,6 +31,7 @@ set( SRC
 	operator_virtual_iso_ob.cpp
 	paircoef.cpp
 	pair.cpp
+	pair_density.cpp
 	log.cpp
 	paths.cpp
 	recmosh.cpp

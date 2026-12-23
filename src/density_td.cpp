@@ -1,14 +1,7 @@
-#include "lca_error.h"
 #include "log.h"
-#include "provenance.h"
 #include "density_td.h"
 #include "wavefunctionp.h"
 
-#include <omp.h>
-#include <sstream>
-using std::stringstream;
-#include <fstream>
-using std::ofstream;
 #include <iostream>
 using std::endl;
 
@@ -16,75 +9,6 @@ density_td::density_td(Nucleus* nucleus, const options::Settings& s, double norm
     : operator_virtual( nucleus, s, norm ), wf( s.central, nu )
 {
     lca::logger::debug() << "td density operator made" << endl;
-
-}
-
-void density_td::write( const char* outputdir, const char* name, const options::PairGrid& grid )
-{
-    const std::vector<double> ks= grid.k(), Ps= grid.P();
-    int t1= nucleus->getT1();
-    int t2= nucleus->getT2();
-    stringstream filename;
-    filename << outputdir << "/dens_td." << t1 << t2 << ".";
-    filename << central << tensor << spinisospin << "."  << name;
-    filename << options::file_suffix( settings.difference( options::Settings() ) + grid.tag() + ( norm != 1. ? "_normalised" : "" ) );
-    ofstream file; lca::open_out( file, filename.str() );
-
-    time_t now = time(nullptr);
-    struct tm tstruct;
-    char buf[80];
-    tstruct = *localtime(&now);
-    strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
-
-    file << provenance::header();
-    file << "# " <<  buf << endl;
-    file << "# P= k1+k2, k = (k1-k2)/2 " << endl;
-    file << "# A= " << nucleus->getA();
-    file << "\t T1= " << t1;
-    file << "\t T2= " << t2;
-    file << "\t A1= " << nucleus->getA1();
-    file << "\t A2= " << nucleus->getA2() << endl;
-    file << "# central = " << central;
-    file << "\t tensor = " << tensor;
-    file << "\t spinisospin = " << spinisospin;
-    file << endl;
-    file << "# correlations = " << options::describe( settings.corr, options::name( settings.central ) ) << ", a = " << settings.a << ", b = " << settings.b << ", nu = " << nu << endl;
-    file << "# norm = " << norm << endl;
-    file << "#P \t k \t mf \t corr \t total" << endl;
-
-    double integral= 0, integral_mf= 0;
-
-    const double dP= grid.Pstep, dk= grid.kstep;
-    for( double P : Ps ) {
-        for( double k : ks ) {
-            dens_td_params params = { k*sqrt(2), P/sqrt(2) };
-            double mf= sum_me( params );
-            double corr= sum_me_corr( params );
-            {
-                // No factor for the change of variables to p = sqrt(2) k, Q = P / sqrt(2): p^2 dp Q^2 dQ = k^2 dk P^2 dP
-                // (n2(k) in density_rel does need a factor sqrt(8)); checked in test_tbmd_shape
-                file << P;
-                file << "\t" << k;
-                file << "\t" << mf;
-                file << "\t" << corr;
-                file << "\t" << mf+corr;
-                file << endl;
-                //      if( P==0 ) integral_0 += 0.05*k*k*(mf+corr);
-                integral_mf += dk*k*k*dP*P*P*(mf);
-                integral += dk*k*k*dP*P*P*(corr);
-            }
-        }
-        file << endl;
-        // file << endl;
-    }
-    file << "# mf integral is " << integral_mf << endl;
-    file << "# cor integral is " << integral << endl;
-    file << "# tot integral is " << integral+ integral_mf << endl;
-    lca::close_out( file, filename.str() );
-    lca::logger::info() << "written to file " << filename.str().c_str() << endl;
-    lca::logger::info() << "mf integral is " << integral_mf << endl;
-    lca::logger::info() << "cor integral is " << integral << endl;
-    lca::logger::info() << "tot integral is " << integral+ integral_mf << endl;
 
 }
 

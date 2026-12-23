@@ -1,6 +1,6 @@
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -199,6 +199,7 @@ cli_bad_arg_test(tbmd_rel_normalised_pp tbmd_rel 4 2 He4 pairs=pp normalised=yes
 cli_bad_arg_test(tbmd_td_normalised_np tbmd_td 4 2 He4 normalised=yes pairs=np)
 set_tests_properties(cli_tbmd_rel_normalised_pp cli_tbmd_td_normalised_np PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\].*needs pairs=all")
 cli_bad_arg_test(tbmd_td_noargs tbmd_td)
+cli_bad_arg_test(tbmd_td_odd_multipole tbmd_td 4 2 He4 Kmax=3)
 cli_bad_arg_test(tbmd_td_too_many_points tbmd_td 4 2 He4 kstep=0.005 Pstep=0.005)
 cli_bad_arg_test(tbmd_td_bad_central tbmd_td 4 2 He4 central=foo)
 cli_bad_arg_test(tbmd_td_no_selection tbmd_td 4 2 He4 S=1)

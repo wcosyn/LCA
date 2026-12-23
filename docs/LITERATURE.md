@@ -53,7 +53,7 @@ Reaction-theory papers of the Ghent group (knockout factorization, FSI, transpar
 | LCA matrix elements | 2.2.2, App. D | Matrix elements, One body operators on coupled states | `norm_iso_ob`, `density_*_integrand*`, `isolinkstrength.h` |
 | Correlation functions | App. C | Definitions | `correlation_functions.h`, `fitcode` |
 | Momentum distribution | 3.4 | One body momentum distribution | `density_iso_ob3`, `density_ob_integrand_cf` |
-| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Two-body operators | `density_rel`, `density_td`, `norm_tb` |
+| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Two-body operators | `density_rel`, `density_td`, `lca::PairDensity`, `norm_tb` |
 | Wigner, rms, kinetic energy | not in thesis | not in manual, handwritten notes | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
 
 Gaps worth closing: the Wigner/rms/kinetic-energy derivations exist only as
