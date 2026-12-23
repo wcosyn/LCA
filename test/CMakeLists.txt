@@ -81,6 +81,11 @@ set_tests_properties(test_tbmd_rel_d test_tbmd_rel_He4 PROPERTIES ENVIRONMENT "O
 
 # density_td (n2(k,P)): integrals of the mf / correlated parts vs norm_tb
 # selection of the states of the correlated pair: against the three-nucleon states, and sums of the selections
+add_executable(test_wigner_density test_wigner_density.cpp)
+target_link_libraries(test_wigner_density ${LIBS} nmd)
+target_compile_definitions(test_wigner_density PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_wigner_density COMMAND test_wigner_density light)
+add_test(NAME test_wigner_density_marginal COMMAND test_wigner_density marginal)
 add_executable(test_state_selection test_state_selection.cpp)
 target_link_libraries(test_state_selection ${LIBS} nmd)
 target_compile_definitions(test_state_selection PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")

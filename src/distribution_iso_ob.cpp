@@ -48,7 +48,7 @@ struct Traits<wigner_iso_ob_integrand3> {
     typedef wigner_iso_ob_integrand3 Integrand;
     static constexpr const char* PREFIX = "wigner_iso_ob2"; ///< start of the historical file names
     static constexpr const char* NORM_LABEL = "# norms ";
-    static constexpr const char* QMAX_NOTE = "";
+    static constexpr const char* QMAX_NOTE = " (not used, no sum over multipoles is cut off)";
     static Integrand table(int A, double nu) { return Integrand(A, nu); }
     static lca::MultipoleRange range(int first, int last, int /*qmax*/) { return {first, last, true}; }
     static int all(int qmax) { return qmax; }

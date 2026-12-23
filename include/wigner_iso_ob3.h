@@ -14,7 +14,7 @@ typedef distribution_ob_params<wigner_iso_ob_integrand3> wigner_ob_params;
  * \brief calculates the one-nucleon wigner distribution w_1(p,r), outputs all relevant isospin combinations at once
  *
  * - See LCA manual for information about the formulas, appendix D3 of PhD Vanhalst is also relevant since the derivation has many similarities.
- * - The distribution averaged over the angle between r and k is a sum over the multipoles q
+ * - compute() uses lca::WignerDensity (a Fourier integral, no sum that is cut off); compute_multipoles() is the older calculation as a sum over the multipoles q
  * - Matrix elements, sums and output files: distribution_iso_ob
  */
 class wigner_iso_ob3 : public distribution_iso_ob<wigner_iso_ob_integrand3> {
@@ -41,7 +41,20 @@ public:
     lca::ObDistribution compute(const std::vector<double>& k, const std::vector<double>& r, int nA = -1, int lA = -1, int nB = -1, int lB = -1);
 
     /**
-     * @brief Sets how many multipoles q compute() treats at once; the result does not depend on it, memory use and time do.
+     * @brief The same distributions as a sum over multipoles up to qmax (manual, eq:wigner_master). Reference for compute(): other radial integrals and other
+     * angular sums, but slower for all nuclei (208Pb: 10 minutes).
+     * @param k [fm^-1] momenta
+     * @param r [fm] positions
+     * @param nA see compute(); the same for lA, nB, lB
+     * @param lA see nA
+     * @param nB see nA
+     * @param lB see nA
+     * @return see compute()
+     */
+    lca::ObDistribution compute_multipoles(const std::vector<double>& k, const std::vector<double>& r, int nA = -1, int lA = -1, int nB = -1, int lB = -1);
+
+    /**
+     * @brief Sets how many multipoles q compute_multipoles() treats at once; the result does not depend on it, memory use and time do.
      * @param width number of multipoles, 0: automatic_slice() (the default)
      */
     void set_slice(int width) { slice_width = width; }
@@ -56,7 +69,7 @@ protected:
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) override;
 
 private:
-    /// Number of multipoles that compute() treats at once, 0: automatic_slice()
+    /// Number of multipoles that compute_multipoles() treats at once, 0: automatic_slice()
     int slice_width = 0;
 };
 
