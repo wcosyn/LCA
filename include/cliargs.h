@@ -175,7 +175,8 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
     std::map<std::string, std::string>::const_iterator it;
     if ((it = m.find("central")) != m.end()) r.central = parse_central(it->second);
     if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
-    if ((it = m.find("b")) != m.end()) r.b = parse_double(it->second, "b", 0., 1e3);
+    if ((it = m.find("b")) != m.end())
+        r.b = parse_double(it->second, "b", -1e3, 1e3);
     if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
     if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
     if ((it = m.find("layout")) != m.end()) r.layout = parse_layout(it->second);
@@ -216,7 +217,7 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     if (t.find('=') == std::string::npos) { // legacy: a b
         if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=, layout=)");
         r.a = parse_double(argv[first], "a", 1e-6, 1e3);
-        r.b = parse_double(argv[first + 1], "b", 0., 1e3);
+        r.b = parse_double(argv[first + 1], "b", -1e3, 1e3);
         return r;
     }
     std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout"};

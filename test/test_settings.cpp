@@ -42,6 +42,22 @@ int main() {
     CHECK_NEAR(d.nu(4), 938. * hw / 197.327 / 197.327, 1e-14);
     CHECK(d.hard() && d.qmax == 18 && d.corr.central && d.corr.tensor && d.corr.spinisospin);
 
+    // b may be negative (the fitted set softfitcorr is), hbar omega not
+    d.b = -0.3632;
+    CHECK_NEAR(d.nu(4), 938. * (45. * std::pow(4., -1. / 3.) + 0.3632 * std::pow(4., -2. / 3.)) / 197.327 / 197.327, 1e-14);
+    CHECK(d.tag() == "hardcore_all_a45_b-0.3632");
+    for (double b : {91., 1000.}) { // hbar omega = 0 for A = 8 and b = 2 a = 90
+        options::Settings z;
+        z.b = b;
+        bool thrown = false;
+        try {
+            z.nu(8);
+        } catch (const lca::Error&) {
+            thrown = true;
+        }
+        CHECK(thrown);
+    }
+
     const int nuclei[2][2] = {{4, 2}, {9, 4}};
     for (int in = 0; in < 2; in++) {
         const int A = nuclei[in][0], Z = nuclei[in][1], N = A - Z;

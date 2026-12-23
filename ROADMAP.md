@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #153 (#154 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #154 (#155 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -63,7 +63,6 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
      tables saved so far (4He, 9Be, 12C; the (q, Q) ones are integrated over the angle) give the numbers of pairs with these factors, so no rescaling. First look, hard core, n2(k): within about 15% below
      k = 1 fm^-1 except in the steep fall, 0.5-1.05 times the VMC values above it, np/pp ratio within about 20% at every k. Single nucleons: (2 pi)^-3 int d^3k rho = number of nucleons, so n(k) = rho / (2 pi^2); tables saved for 4He, 9Be, 12C, 16O, 40Ca (16O gives 7.988).
      The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm.
-- Drivers and Python reject b < 0 in hbar omega = a A^(-1/3) - b A^(-2/3), but our own fitted set `softfitcorr` has b = -0.36 (compatible with 0). Allow it as long as hbar omega stays positive for the nucleus.
 - **`obmd` split by pair of shells** (owner's question; not an option yet). The link strengths are additive in the pairs of shells, so the library can do it: `NucleusIso::set_projected_links()` with `lca::ProjectedLinks` of a part of
   `lca::shell_pairs(A, Z)` (`test_shell_pair_setup` checks that norm, radius and kinetic energy add up). To do: an option in the drivers and in Python, a table with the norm of every pair of shells, all pairs in one run with the integrals shared.
 - **Density rho(r)** per channel and correlation function: the case x = 0 of the same formula, as cheap as `obmd` (finite sum over one multipole). Not in the code now, only the radii are.
@@ -223,6 +222,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #152 | new reference results `regen_tree_2026-12-23` with the two-body distributions: steps `tbmd_td`, `tbmd_rel` (with `terms=yes`) and the optional `tbmd_angles` in `regenerate.py`; no `qmax` in the names of the run directories (`Settings::tag()`; the Python reader still reads the old names); one set of 35 nuclei takes 44 min, 9 min of it one-body. README section 8 (checks, timings), docs up to date |
 | #153 | two-body distributions in the Python bindings (`lca.Nucleus.tbmd_rel`, `tbmd_td`, any grids, selections); drivers and bindings share `driver::compute_tbmd_td/rel`; `correlations=none` (mean field with norm 1); `pair_numbers()` for pair counting |
 | #154 | notebooks `one_body.ipynb`, `wigner.ipynb`, `two_body.ipynb` in `notebooks/` (everything calculated in memory with `lca.Nucleus`), Argonne variational Monte Carlo tables with their citations in `notebooks/vmc_tables/` |
+| #155 | b < 0 allowed in hbar omega (drivers, Python); hbar omega <= 0 is an error of the library (the drivers wrote files with nan and ended with status 0) |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

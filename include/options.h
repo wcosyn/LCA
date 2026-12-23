@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include "lca_error.h"
 
 namespace options {
 
@@ -99,7 +100,7 @@ struct Settings {
     Central central = Central::HardCore; ///< central correlation function
     Correlations corr;                   ///< correlation operators switched on
     double a = 45.;                      ///< HO-parameter fit constant a [MeV]: hbar omega = a A^(-1/3) - b A^(-2/3)
-    double b = 25.;                      ///< HO-parameter fit constant b [MeV]
+    double b = 25.;                      ///< HO-parameter fit constant b [MeV], may be negative
     int qmax = 18;                       ///< largest multipole q (manual, thesis Eq. D.37), only for compute_multipoles() of `density_iso_ob3` / `wigner_iso_ob3`, the reference calculations
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
     Grid grid = Grid();                  ///< grids of `obmd` / `obwd`; in tag() if they are not the default
@@ -110,9 +111,12 @@ struct Settings {
      * @brief HO parameter nu of a nucleus, nu = 938 hbar omega / (197.327)^2 [fm^-2].
      * @param A mass number
      * @return nu in fm^-2
+     * @throws lca::Error if hbar omega is not positive for this nucleus (b may be negative)
      */
     double nu(int A) const {
         const double hbaromega = a * std::pow(double(A), -1. / 3.) - b * std::pow(double(A), -2. / 3.); // MeV
+        if (!(hbaromega > 0.))
+            throw lca::Error("hbar omega = a A^(-1/3) - b A^(-2/3) = " + std::to_string(hbaromega) + " MeV for A = " + std::to_string(A) + ", it must be positive");
         return 938. * hbaromega / 197.327 / 197.327;
     }
     /**
