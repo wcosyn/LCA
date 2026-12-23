@@ -26,7 +26,7 @@ class Nucleus:
 
     All methods take the settings of the drivers: ``central`` (``"hardcore"`` or ``"vmc"``), ``correlations`` (``"all"`` or some of
     ``central``, ``tensor``, ``spinisospin``, as text or list), ``a`` and ``b`` (MeV; hbar omega = a A^(-1/3) - b A^(-2/3)); ``obmd`` and
-    ``obwd`` also ``qmax``. Wrong values raise ``ValueError``.
+    ``obwd`` also ``qmax`` and the grids. Wrong values raise ``ValueError``.
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
@@ -42,10 +42,15 @@ class Nucleus:
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
 
     @staticmethod
-    def _settings(central="hardcore", correlations="all", a=45., b=25., qmax=18):
+    def _settings(central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
         if not isinstance(correlations, str):
             correlations = ",".join(correlations)
-        return _core.Settings(central, correlations, a, b, qmax)
+        s = _core.Settings(central, correlations, a, b, qmax)
+        for name, value in (("rmax", rmax), ("rstep", rstep)):
+            if value is not None and not value > 0:
+                raise ValueError("%s must be positive (None: default)" % name)
+        s.set_grid(kmax, kstep, rmax or 0., rstep or 0.)
+        return s
 
     def _header(self, s, norms=None):
         """The information that the readers take from the header of a file."""
@@ -59,6 +64,7 @@ class Nucleus:
     def _meta(self, s, channel=None):
         meta = {"name": self.name, "A": self.A, "Z": self.Z, "tag": s.tag(), "hard": s.hard, "central": s.central, "tensor": s.tensor,
                 "spinisospin": s.spinisospin, "a": s.a, "b": s.b, "qmax": s.qmax, "nu": s.nu(self.A)}
+        meta.update(lio.parse_tag(s.tag()))   # also the grids
         if channel:
             meta["channel"] = channel
         return meta
@@ -87,15 +93,16 @@ class Nucleus:
         header = self._header(s, self._norms(s)["total"])
         return {ch: make(dict(zip(lio.COLUMNS, columns)), header, self._meta(s, ch)) for ch, columns in zip(lio.CHANNELS, result["values"])}
 
-    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18):
-        """One-body momentum distributions, {channel: Distribution}, on the k grid of the driver (0 to 4.9 fm^-1)."""
-        s = self._settings(central, correlations, a, b, qmax)
+    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1):
+        """One-body momentum distributions, {channel: Distribution}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20)."""
+        s = self._settings(central, correlations, a, b, qmax, kmax, kstep)
         result = self._nucleus.obmd(s, self.threads)
         return self._distributions(result, s, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
 
-    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18):
-        """Wigner distributions, {channel: Wigner}, on the (k, r) grid of the driver."""
-        s = self._settings(central, correlations, a, b, qmax)
+    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
+        """Wigner distributions, {channel: Wigner}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20) and r from 0 to ``rmax`` in
+        steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50)."""
+        s = self._settings(central, correlations, a, b, qmax, kmax, kstep, rmax, rstep)
         result = self._nucleus.obwd(s, self.threads)
         return self._distributions(result, s, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))
 

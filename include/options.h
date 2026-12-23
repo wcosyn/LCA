@@ -8,6 +8,7 @@
  * Parsing accepts the names and, for backward compatibility, the old numeric forms.
  */
 #include <cmath>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,44 @@ struct Correlations {
 };
 
 /**
+ * @brief Grids of the output of `obmd` (momentum k) and `obwd` (k and radius r). Both start at 0 and have equal steps.
+ *
+ * The limits are the range in which the fixed integration rules were checked (`test_custom_grid`): the error for k <= 20 fm^-1 is below 1e-13 of the
+ * largest n(k), for r <= 20 fm below 1e-13 of the largest W; it grows fast for larger r.
+ */
+struct Grid {
+    static constexpr double K_LIMIT = 20.;            ///< largest momentum that is accepted [fm^-1]
+    static constexpr double R_LIMIT = 20.;            ///< largest radius that is accepted [fm]
+    static constexpr std::size_t MAX_POINTS = 2001;   ///< largest number of points of one grid
+    static constexpr std::size_t MAX_WIGNER = 250000; ///< largest number of points (k, r)
+    double kmax = 4.9; ///< largest momentum [fm^-1] (rounded down to a multiple of kstep)
+    double kstep = 0.1; ///< step of the momentum [fm^-1]
+    double rmax = 0.;  ///< largest radius [fm], 0: 49/50 of 2.5 A^(1/3)
+    double rstep = 0.; ///< step of the radius [fm], 0: 2.5 A^(1/3)/50
+
+    /** @brief The momenta. @return [fm^-1] values from 0 to kmax @throws std::invalid_argument for a value out of range or too many points */
+    std::vector<double> k() const;
+    /**
+     * @brief The radii.
+     * @param A mass number
+     * @return [fm] values from 0 to rmax
+     * @throws std::invalid_argument for a value out of range or too many points (also of the two grids together)
+     */
+    std::vector<double> r(int A) const;
+    /** @brief Whether the radii are those of the default. @return true if neither rmax nor rstep is set */
+    bool default_r() const { return rmax == 0. && rstep == 0.; }
+    /** @brief The settings that differ from the default, for directory names, e.g. "_kmax15_kstep0.05"; empty for the default grids. @return the text */
+    std::string tag() const;
+};
+
+/**
+ * @brief Digits after the point that are needed to write a grid in scientific notation.
+ * @param values the grid, equal steps
+ * @return at least 3 (the format of the files), more if neighbouring values need it: every value is then written to 1e-3 of the step
+ */
+int grid_precision(const std::vector<double>& values);
+
+/**
  * @brief All settings that define a calculation besides the nucleus: one object that is built by the driver and passed on.
  *
  * It replaces the (a, b, hard, central, tensor, spinisospin, qmax) argument lists of the operator classes and of the drivers:
@@ -46,6 +85,7 @@ struct Settings {
     double b = 25.;                      ///< HO-parameter fit constant b [MeV]
     int qmax = 18;                       ///< largest multipole q in `obmd` / `obwd` (manual, thesis Eq. D.37); 10 was too low for A > 100 (208Pb: 2.5%)
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
+    Grid grid = Grid();                  ///< grids of `obmd` / `obwd`; in tag() if they are not the default
 
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
     bool hard() const { return central == Central::HardCore; }
@@ -59,7 +99,7 @@ struct Settings {
         return 938. * hbaromega / 197.327 / 197.327;
     }
     /**
-     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q18" (correlations: all, or the letters c, t, s).
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25_q18" (correlations: all, or the letters c, t, s; Grid::tag() is appended).
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;

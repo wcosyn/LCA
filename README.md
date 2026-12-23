@@ -48,12 +48,12 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
-| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
-| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
+| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=all\|pp\|nn\|np] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | relative two-nucleon momentum distribution, `dens_rel.*` in the cwd: mean-field, two-body and three-body part; prints the norm and the integral of each part, which should agree. `nA` ... `lB` select the correlated pairs, `S`, `T` the pairs whose momentum is measured |
 | `tbmd_td` | `tbmd_td A Z name [pairs=all\|pp\|nn\|np]` | the same as a function of the relative momentum k and the pair momentum P, `dens_td.*` in the cwd; mean-field and two-body part only |
 | `normtb` | `normtb [A Z]` | norms of the two-body operator (mean field, two-body, three-body) and the one-body norm, on stdout; default 12C |
@@ -70,6 +70,11 @@ Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agre
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
 `qmax` is the largest multipole q in the sums of `obmd` and `obwd` (Eq. D.37 of the thesis, which is incomplete, see the manual). The default 18 is converged for all nuclei up to 208Pb (compared with the exact mean field: 3e-5 of the maximum); the default was 10 before #129, too low for A > 100 (section 8). The other quantities do not depend on it.
+
+**Grids.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
+50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
+default is added to the directory name (`_kmax15_kstep0.05`), and more digits of k and r are printed if the step needs them. The time grows with the number of points. Example: for 4He the
+kinetic energy per proton from n(k) is 26.2 MeV with the default grid and 27.758 MeV with `kmax=15`; `kinenergy`, which has no grid, gives 27.759 MeV.
 
 Example (with 8 threads: 4He about 0.1 s for `obmd` (0.1 s for `obwd`); 12C about 0.2 s for `obmd`, 0.3 s for `obwd`; 40Ca about 0.6 s for `obmd`, 1.1 s for `obwd`):
 
@@ -90,11 +95,11 @@ One directory per run, named by the settings (`layout=tree`, the default since #
 <outputdir>/<name>/<tag>/obmd.provenance.json
 ```
 
-with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>`, e.g. `He4/vmc_all_a45_b25_q18`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
+with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>_q<qmax>` (plus the grid if it is not the default, e.g. `_kmax15`), e.g. `He4/vmc_all_a45_b25_q18`, and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
 
 **Legacy layout** (`layout=legacy`, for scripts that expect the old names; same file content): `dens_iso_ob5.hard<0|1>.nu<nu>.<pairs>.<ctv>.<name>.-1-1-1-1[.p|.n]` and `wigner_iso_ob2.hard...` with `<pairs>` =
 `11` (pp), `-1-1` (nn), `-11` (np), `00` (all pairs), suffix `.p`/`.n` = proton/neutron momentum distribution of that pair
-type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). These are the names of all older results. Drawbacks: `a`, `b` and `qmax` are not in the name (runs differing only in those overwrite each other) and that the channel is a digit code.
+type, `<ctv>` = central/tensor/spin-isospin flags (`111` = all on). These are the names of all older results. Drawbacks: `a`, `b`, `qmax` and the grids are not in the name (runs differing only in those overwrite each other) and that the channel is a digit code.
 
 Each file starts with `#` comment lines: timestamp, **provenance** (full command line, resolved parameters, git
 commit / branch / clean-or-dirty of the compiled code, build, host, threads), the correlation operators, and the norms
@@ -158,7 +163,8 @@ c12 = lca.Nucleus(12, 6, "C12", threads=4)          # the pair data are kept: fu
 c12.radius()                                        # {"all", "p", "n"} -> {"IPM": 2.458, "LCA3": 2.342} (fm)
 c12.kinenergy()["all"]["T_LCA"]                     # 31.5 (MeV per nucleon)
 c12.norms()["total"]["total"]                       # 1.4349
-mom = c12.obmd()                                    # {channel: Distribution}, on the k grid of the driver
+mom = c12.obmd()                                    # {channel: Distribution}, on the default k grid
+long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; for obwd also rmax, rstep
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
 
 for a in (40, 45, 50):                              # every method takes the settings of the drivers
@@ -332,8 +338,8 @@ the Wigner files over k. The same integration of the regenerated `obwd` files gi
 | | 48Ca p / n | 29.5 / 28.7 | 29.49 / 28.77 | 29.95 / 29.13 |
 
 - The three models of the table with fitted oscillator parameters agree as well (12 values, <= 0.1 MeV; 40Ca with VMC 28.0 instead of 27.8, the old files also give 28.0).
-- **Cutoff:** the k grid of `obmd` / `obwd` ends at 4.9 fm^-1. The tail beyond it carries about 6% (hard core) or 1.5% (VMC) of the kinetic energy, so the correlated values
-  of the paper are values up to about 5 fm^-1. For the full T use `kinenergy`, which integrates analytically.
+- **Cutoff:** the default k grid of `obmd` / `obwd` ends at 4.9 fm^-1. The tail beyond it carries about 6% (hard core) or 1.5% (VMC) of the kinetic energy, so the correlated values
+  of the paper are values up to about 5 fm^-1. For the full T use `kinenergy`, which integrates analytically, or a longer grid (`kmax`).
 - The radii of the table are reproduced too (48Ca neutron skin 0.216 fm for the hard core). They come from the Wigner files, so the error fixed in #107 did not affect them.
 - The integral in the footer of the `obmd` files is that of k^2 n(k) (the number of nucleons), a check of the normalisation, not the kinetic energy.
 

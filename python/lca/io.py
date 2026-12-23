@@ -33,28 +33,34 @@ _NAME_RE = re.compile(
 
 #: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
 _TREE_RE = re.compile(r"^(?P<kind>obmd|obwd)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?:\.shell(?P<shell>-?\d+_-?\d+_-?\d+_-?\d+))?\.dat$")
-_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+)_q(?P<qmax>\d+)$")
+_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+)_q(?P<qmax>\d+)"
+                     r"(?:_kmax(?P<kmax>[0-9.eE+-]+))?(?:_kstep(?P<kstep>[0-9.eE+-]+))?(?:_rmax(?P<rmax>[0-9.eE+-]+))?(?:_rstep(?P<rstep>[0-9.eE+-]+))?$")
 
 
 def parse_tag(tag):
-    """Settings encoded in the directory name ``<central>_<correlations>_a<a>_b<b>_q<qmax>`` of the tree layout
-    (``options::Settings::tag()``): dict with hard, central, tensor, spinisospin, a, b, qmax."""
+    """Settings encoded in the directory name ``<central>_<correlations>_a<a>_b<b>_q<qmax>[_kmax<>][_kstep<>][_rmax<>][_rstep<>]`` of the tree
+    layout (``options::Settings::tag()``): dict with hard, central, tensor, spinisospin, a, b, qmax, kmax, kstep, rmax, rstep
+    (grids that are not in the name: the default; rmax, rstep: None, they depend on A)."""
     m = _TAG_RE.match(tag)
     if not m:
         raise ValueError("not a settings tag: %s" % tag)
     d = m.groupdict()
     corr = {"all": "cts", "none": ""}.get(d["corr"], d["corr"])
     return {"hard": d["central"] == "hardcore", "central": "c" in corr, "tensor": "t" in corr, "spinisospin": "s" in corr,
-            "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"])}
+            "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"]),
+            "kmax": float(d["kmax"] or 4.9), "kstep": float(d["kstep"] or 0.1),
+            "rmax": float(d["rmax"]) if d["rmax"] else None, "rstep": float(d["rstep"]) if d["rstep"] else None}
 
 
-def make_tag(central="hardcore", a=None, b=None, qmax=None, correlations=None):
+def make_tag(central="hardcore", a=None, b=None, qmax=None, correlations=None, kmax=None, kstep=None, rmax=None, rstep=None):
     """The directory name of the tree layout for the settings of a driver (the inverse of ``parse_tag``; None = default of the drivers)."""
     central = {"hard": "hardcore", "1": "hardcore", "soft": "vmc", "0": "vmc"}.get(str(central), central)
     names = correlations.split(",") if isinstance(correlations, str) else list(correlations or ["all"])
     letters = "".join(c[0] for c in ("central", "tensor", "spinisospin") if c in names)
     corr = "all" if "all" in names or letters == "cts" else letters or "none"
-    return "%s_%s_a%g_b%g_q%d" % (central, corr, 45 if a is None else a, 25 if b is None else b, 18 if qmax is None else qmax)
+    grid = "".join("_%s%g" % (name, value) for name, value, standard in (("kmax", kmax, 4.9), ("kstep", kstep, 0.1), ("rmax", rmax, None), ("rstep", rstep, None))
+                   if value is not None and value != standard)
+    return "%s_%s_a%g_b%g_q%d%s" % (central, corr, 45 if a is None else a, 25 if b is None else b, 18 if qmax is None else qmax, grid)
 
 
 def parse_filename(path):

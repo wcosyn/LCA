@@ -29,7 +29,7 @@ using std::to_string;
 #include <cassert> // for testing purposes
 
 density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
-    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax )
+    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax ), grid( s.grid )
 {
     lca::logger::debug() << "[Density_ob3] ob density operator made" << endl;
 }
@@ -74,15 +74,6 @@ void density_iso_ob3::write(const string& outputdir, const string& name, double&
 
     std::vector<std::string> fn = {filenamepp.str(), filenamenn.str(), filenamenpp.str(), filenamenpn.str(), filenamep.str(), filenamen.str(), filenameall.str()};
     write_files(fn, intmf, intcorr, nA, lA, nB, lB);
-}
-
-std::vector<double> density_iso_ob3::standard_k()
-{
-    std::vector<double> k( 50 );
-    for( size_t i= 0; i < k.size(); i++ ) {
-        k[i]= i*0.10;
-    }
-    return k;
 }
 
 lca::ObDistribution density_iso_ob3::compute( const std::vector<double>& momenta, int nA, int lA, int nB, int lB )
@@ -192,16 +183,17 @@ void density_iso_ob3::write_files(const std::vector<std::string>& fn, double& in
         *file << "   " << std::setw(10) << "te/si ";
         *file << endl;
     }
-    const lca::ObDistribution result = compute( standard_k(), nA, lA, nB, lB );
+    const lca::ObDistribution result = compute( grid.k(), nA, lA, nB, lB );
     typedef lca::ObDistribution D;
     const double kstep= result.k[1]; // the grid starts at 0
+    const int kdigits= options::grid_precision( result.k );
     for( int i= 0; i < 7; i++ ) {
         std::ostream& out = *(files[i]);
         out << std::scientific << std::setprecision(3);
         double integrals[2] = { 0., 0. }; // sums over the grid: mf, corr
         for( size_t point= 0; point < result.k.size(); point++ ) {
             const double k= result.k[point];
-            out << std::setw(10) << k;
+            out << std::setprecision( kdigits ) << std::setw(10) << k << std::setprecision(3);
             for( int c= 0; c < D::COLUMNS; c++ ) {
                 out << "   " << std::setw(10) << result.values[i][c][point];
             }

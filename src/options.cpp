@@ -1,4 +1,6 @@
 #include "options.h"
+#include <iomanip>
+#include <cmath>
 #include <stdexcept>
 #include <sstream>
 
@@ -12,13 +14,69 @@ std::string describe(const Correlations& c, const std::string& central_type) {
     return s.empty() ? "none" : s;
 }
 
+namespace {
+/**
+ * @brief Values 0, step, 2 step, ... up to max.
+ * @param max largest value
+ * @param step step
+ * @param limit largest max that is accepted
+ * @param name "k" or "r", for the messages
+ * @return the values
+ * @throws std::invalid_argument for a value out of range or too many points
+ */
+std::vector<double> equal_steps(double max, double step, double limit, const std::string& name) {
+    if (!(max > 0. && max <= limit)) throw std::invalid_argument(name + "max must be larger than 0 and at most " + std::to_string((int)limit));
+    if (!(step > 0. && step <= max)) throw std::invalid_argument(name + "step must be larger than 0 and at most " + name + "max");
+    const double steps = std::floor(max / step + 1e-6); // the small number: max is meant to be a multiple of step
+    if (steps + 1. > (double)Grid::MAX_POINTS) throw std::invalid_argument("too many points in the " + name + " grid, at most " + std::to_string(Grid::MAX_POINTS));
+    std::vector<double> values((std::size_t)steps + 1);
+    for (std::size_t i = 0; i < values.size(); i++) values[i] = i * step;
+    return values;
+}
+}
+
+std::vector<double> Grid::k() const { return equal_steps(kmax, kstep, K_LIMIT, "k"); }
+
+std::vector<double> Grid::r(int A) const {
+    if (!(rmax >= 0. && rstep >= 0.)) throw std::invalid_argument("rmax and rstep must be positive");
+    const double range = 2.5 * std::pow(A, 1. / 3.); // [fm], well outside of the nucleus
+    const double step = rstep > 0. ? rstep : range / 50.;
+    const std::vector<double> values = equal_steps(rmax > 0. ? rmax : 49. * range / 50., step, R_LIMIT, "r");
+    if (values.size() * k().size() > MAX_WIGNER) throw std::invalid_argument("too many points (k, r), at most " + std::to_string(MAX_WIGNER));
+    return values;
+}
+
+std::string Grid::tag() const {
+    const Grid standard;
+    std::ostringstream s;
+    if (kmax != standard.kmax) s << "_kmax" << kmax;
+    if (kstep != standard.kstep) s << "_kstep" << kstep;
+    if (rmax != standard.rmax) s << "_rmax" << rmax;
+    if (rstep != standard.rstep) s << "_rstep" << rstep;
+    return s.str();
+}
+
+int grid_precision(const std::vector<double>& values) {
+    int digits = 3;
+    if (values.size() < 2) return digits;
+    const double tolerance = 1e-3 * (values[1] - values[0]);
+    for (double x : values) {
+        for (; digits < 12; digits++) {
+            std::ostringstream s;
+            s << std::scientific << std::setprecision(digits) << x;
+            if (std::fabs(std::stod(s.str()) - x) <= tolerance) break;
+        }
+    }
+    return digits;
+}
+
 std::string Settings::tag() const {
     std::ostringstream s;
     s << name(central) << "_";
     if (corr.central && corr.tensor && corr.spinisospin) s << "all";
     else if (!corr.central && !corr.tensor && !corr.spinisospin) s << "none";
     else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
-    s << "_a" << a << "_b" << b << "_q" << qmax;
+    s << "_a" << a << "_b" << b << "_q" << qmax << grid.tag();
     return s.str();
 }
 

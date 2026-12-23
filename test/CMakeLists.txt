@@ -1,6 +1,6 @@
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_flat_key_map test_radial_memo test_selection_header test_legacy_reference)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -138,6 +138,12 @@ cli_bad_arg_test(obmd_tensor_without_central obmd 4 2 He4 all iso hardcore /tmp 
 cli_bad_arg_test(obmd_bad_qmax obmd 4 2 He4 all iso hardcore /tmp qmax=0)
 cli_bad_arg_test(obmd_removed_mode obmd 4 2 He4 p np hardcore /tmp)
 set_tests_properties(cli_obmd_removed_mode PROPERTIES PASS_REGULAR_EXPRESSION "\\[Error\\].*legacy-final")
+cli_bad_arg_test(obmd_kmax_too_large obmd 4 2 He4 all iso hardcore /tmp kmax=21)
+cli_bad_arg_test(obmd_kstep_larger_than_kmax obmd 4 2 He4 all iso hardcore /tmp kmax=1 kstep=2)
+cli_bad_arg_test(obmd_no_r_grid obmd 4 2 He4 all iso hardcore /tmp rmax=5)
+cli_bad_arg_test(kinenergy_no_grid kinenergy 4 2 He4 hardcore /tmp kmax=10)
+cli_bad_arg_test(obwd_too_many_points obwd 4 2 He4 hardcore kstep=0.01 rmax=10 rstep=0.01)
+cli_bad_arg_test(lca_all_kmax_not_a_number lca_all 4 2 He4 hardcore /tmp kmax=big)
 cli_bad_arg_test(obwd_bad_correlations obwd 4 2 He4 vmc correlations=foo)
 cli_bad_arg_test(kinenergy_noargs kinenergy)
 cli_bad_arg_test(radius_noargs radius)

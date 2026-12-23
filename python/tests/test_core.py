@@ -76,6 +76,31 @@ class TestCore(unittest.TestCase):
                 for column in ("IPM", "LCA3"):
                     self.assertAlmostEqual(radii[s][column], row[s + column], delta=2e-4, msg="%d %s %s" % (A, s, column))
 
+    def test_grids(self):
+        """A grid that is not the default: directory name, digits of the files, values, compared with the drivers."""
+        n = self.nucleus(4, 2)
+        with lca.Runner(threads=2) as r:
+            grid = dict(kmax=1., kstep=0.0125)
+            mom, ref = n.obmd(**grid)["all"], r.obmd(4, 2, "He4", **grid)["all"]
+            self.assertEqual(ref.meta["tag"], "hardcore_all_a45_b25_q18_kmax1_kstep0.0125")
+            self.assertEqual((ref.meta["kmax"], ref.meta["kstep"], ref.meta["rmax"]), (1., 0.0125, None))
+            self.assertEqual(mom.meta["tag"], ref.meta["tag"])
+            self.assertEqual(ref.provenance["momentum grid"], "81 points from 0 to 1 fm^-1, step 0.0125")
+            np.testing.assert_allclose(ref.k, np.arange(81) * 0.0125, atol=1e-5)
+            np.testing.assert_allclose(mom.total, ref.total, rtol=6e-4)
+            grid = dict(kmax=1., kstep=0.5, rmax=1., rstep=0.0125)
+            w, ref = n.obwd(**grid)["all"], r.obwd(4, 2, "He4", **grid)["all"]
+            self.assertEqual(ref.columns["total"].shape, (3, 81))
+            np.testing.assert_allclose(ref.r, np.arange(81) * 0.0125, atol=1e-5)
+            np.testing.assert_allclose(w.columns["total"], ref.columns["total"], atol=6e-4 * w.columns["total"].max())
+        for bad in (dict(kmax=21.), dict(kmax=0.), dict(kstep=0.), dict(kstep=float("nan"))):
+            for method in (n.obmd, n.obwd):
+                with self.assertRaises(ValueError, msg=str(bad)):
+                    method(**bad)
+        for bad in (dict(rmax=0.), dict(rstep=-1.), dict(rmax=25.), dict(kstep=0.01, rmax=10., rstep=0.01)):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                n.obwd(**bad)
+
     def test_no_state_between_calculations(self):
         """The same numbers, whatever was calculated before with this or another nucleus."""
         fresh = self.nucleus(4, 2).obmd()["all"]

@@ -16,6 +16,15 @@
 
 namespace driver {
 
+namespace {
+/** @brief Record a grid in the provenance. @param key name of the entry @param unit unit of the values @param values the grid, at least two points */
+void record_grid(const std::string& key, const std::string& unit, const std::vector<double>& values) {
+    std::ostringstream s;
+    s << values.size() << " points from 0 to " << values.back() << " " << unit << ", step " << values[1];
+    provenance::set(key, s.str());
+}
+}
+
 Norms compute_norms(NucleusIso& nuc, const options::Settings& s) {
     norm_iso_ob no(&nuc, pair_weights(nuc.getA(), nuc.getZ()), s);
     lca::RelativeSelection nob = {-1, -1, -1, -1};
@@ -125,6 +134,7 @@ void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Se
 
 void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
     density_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
+    record_grid("momentum grid", "fm^-1", s.grid.k());
     /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
      * note that this equation is incorrect/incomplete, see manual
      */
@@ -136,6 +146,8 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
 }
 
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
+    record_grid("momentum grid", "fm^-1", s.grid.k());
+    record_grid("radius grid", "fm", s.grid.r(spec.A));
     wigner_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings (s.qmax: see write_obmd)
     double mf, corr;
     if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obwd", outputdir, spec.name, s), mf, corr);
