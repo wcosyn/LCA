@@ -21,7 +21,9 @@
 #include "density_td.h"
 #include "correlation_functions.h"
 #include "driver.h"
+#include "nucleus_iso.h"
 #include "nucleusall.h"
+#include "pair_density.h"
 #include "provenance.h"
 #include <gsl/gsl_sf_bessel.h>
 #include <array>
@@ -261,7 +263,9 @@ int main(int argc, char** argv) {
             rel_cs.add(k, r[9], both(cs) - both(c) - both(s));
         }
         for (const Deviation* d : {&rel_mf, &rel_2b, &rel_3b, &rel_c, &rel_t, &rel_s, &rel_cs}) d->check(6e-4, 1e-6);
-        density_td(&nucleus, settings, norm).write(dir.c_str(), "He4");
+        NucleusIso iso(DATA_MOSH_DIR, dir, A, A / 2);
+        const options::PairGrid pair_grid;
+        lca::write_pair_density(lca::pair_density_file(dir, which, lca::PairDensity::ALL, settings, pair_grid, 0, norm != 1.), lca::PairDensity(iso, settings, pair_grid.k(), pair_grid.P(), 0), lca::PairDensity::ALL, settings, A, A / 2, norm);
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
         const auto grid = read(dir, "dens_td.");
         CHECK(grid.size() == 10000);

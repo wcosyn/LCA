@@ -105,5 +105,11 @@ check(all(values[r[0], r[1]] == r[2:] for r in rows3 if r[1] < 4.9), "tbmd_td: s
 text, rows3 = run(td, "3", "2", "He3", "normalised=yes", "central=vmc", "kmax=1", "Pmax=1", ending=".vmc_kmax1_Pmax1_normalised")
 check(float(re.search(r"normalisation mf\s+(\S+)", text).group(1)) < 3, "tbmd_td: normalised")
 
+_, plain = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5")
+text, angle = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "Kmax=8", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_K2")
+check("multipoles K > 2 vanish" in text, "tbmd_td: Kmax reduced to the largest multipole")
+check([r[:5] for r in angle] == plain and all(len(r) == 7 for r in angle), "tbmd_td: Kmax adds the columns mf2, corr2 only")
+check(all(r[5] == r[6] == 0 for r in angle if r[0] * r[1] == 0) and any(abs(r[5]) > 1e-3 * r[2] for r in angle), "tbmd_td: K = 2 vanishes at k = 0 and P = 0 and nowhere else")
+
 print("%d errors" % errors)
 sys.exit(1 if errors else 0)

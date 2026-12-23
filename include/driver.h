@@ -121,6 +121,7 @@ struct PairRun {
     options::Settings settings;  ///< central correlation, correlations, a, b, qmax, grid of `tbmd_rel`
     options::PairGrid grid;      ///< grids of `tbmd_td`
     bool normalised = false;     ///< divide by pair_norm()
+    int Kmax = 0;                ///< largest multipole of the angle in `tbmd_td`, even
 };
 
 /**
@@ -128,7 +129,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key, a bad value, or `normalised=yes` with one pair type (check the grids separately)

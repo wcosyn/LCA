@@ -1,0 +1,115 @@
+/**
+ * @file pair_density.h
+ * @brief Two-nucleon momentum distribution n2(k, P, theta) as multipoles in the angle between k and P (manual, section "Angle between the relative and the pair momentum").
+ *
+ * k = (k1 - k2)/2, P = k1 + k2. The number of pairs per k^2 dk P^2 dP dcos(theta), summed over spin, is
+ *   n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta),   K = 0, 2, 4, ...
+ * n_0 is n2(k, P), the distribution integrated over the angle. The sum ends: K is at most twice the largest c.m. orbital momentum, the largest relative one
+ * and the largest j of the pair states.
+ * Mean field and two-body part (the measured pair is the correlated one); the three-body part is not implemented.
+ *
+ * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
+ * pass. The class density_td does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.
+ */
+#ifndef PAIR_DENSITY_H
+#define PAIR_DENSITY_H
+
+#include "nucleus_iso.h"
+#include "options.h"
+#include <array>
+#include <string>
+#include <vector>
+
+namespace lca {
+
+/// The multipoles n_K(k, P) of one nucleus on a grid
+class PairDensity
+{
+public:
+    /// Type of the pair, in the order of names()
+    enum Type { ALL, PP, NN, NP };
+    /// The parts that are calculated
+    enum Part { MF, TWO_BODY };
+    /// @return "all", "pp", "nn", "np"
+    static const std::vector<std::string>& names();
+
+    /**
+     * @brief Calculates the multipoles.
+     * @param nucleus the nucleus
+     * @param s central correlation function, correlations switched on, a and b (grid and qmax are not used)
+     * @param k [fm^-1] relative momenta |k1 - k2|/2
+     * @param P [fm^-1] pair momenta |k1 + k2|
+     * @param Kmax largest multipole, even; multipoles above largest_multipole() vanish
+     * @throws lca::Error for a negative or odd Kmax
+     */
+    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax );
+
+    /**
+     * @brief n_K(k, P), not divided by a norm.
+     * @param type pp, nn, np or all pairs
+     * @param part mean field or two-body correlated part
+     * @param K multipole, 0, 2, ..., Kmax
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     */
+    double get( Type type, Part part, int K, size_t iP, size_t ik ) const;
+    /**
+     * @brief n2(k, P, theta) = 1/2 sum_K n_K P_K(cos theta).
+     * @param type pp, nn, np or all pairs
+     * @param part mean field or two-body correlated part
+     * @param costheta cosine of the angle between k and P
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     */
+    double at_angle( Type type, Part part, double costheta, size_t iP, size_t ik ) const;
+    /// @return the relative momenta [fm^-1]
+    const std::vector<double>& k() const { return ks; }
+    /// @return the pair momenta [fm^-1]
+    const std::vector<double>& P() const { return Ps; }
+    /// @return the Kmax that was asked for
+    int kmax() const { return Kmax; }
+    /**
+     * @brief The largest K that does not vanish for reasons of angular momentum.
+     * @param nucleus the nucleus
+     * @param tensor true if the tensor correlation is on (it raises the relative orbital momentum by 2)
+     * @return the multipole
+     */
+    static int largest_multipole( const NucleusIso& nucleus, bool tensor );
+
+private:
+    size_t index( Part part, int K, size_t iP, size_t ik ) const { return ((size_t( part )*(Kmax/2+1)+K/2)*Ps.size()+iP)*ks.size()+ik; }
+    std::vector<double> ks, Ps;
+    int Kmax;
+    std::array<std::vector<double>, 3> values; ///< pp, nn, np
+};
+
+/**
+ * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
+ * @param outputdir directory
+ * @param name name of the nucleus
+ * @param type pair type (T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron, 00 for all pairs)
+ * @param s the settings
+ * @param grid the grids of k and P
+ * @param Kmax largest multipole
+ * @param normalised divided by a norm
+ * @return the name
+ */
+std::string pair_density_file( const std::string& outputdir, const std::string& name, PairDensity::Type type, const options::Settings& s, const options::PairGrid& grid, int Kmax, bool normalised );
+
+/**
+ * @brief Writes one pair type to a file: P, k, the columns mf, corr, total of n_0 = n2(k, P), and mf<K>, corr<K> for K = 2, 4, ...; the integrals of n_0 at the end.
+ * @param file name of the file
+ * @param density the multipoles
+ * @param type pair type
+ * @param s the settings, for the header
+ * @param A mass number
+ * @param Z number of protons
+ * @param norm everything is divided by it
+ * @throws lca::Error if the file cannot be written
+ */
+void write_pair_density( const std::string& file, const PairDensity& density, PairDensity::Type type, const options::Settings& s, int A, int Z, double norm );
+
+}
+#endif

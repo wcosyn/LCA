@@ -23,9 +23,8 @@ struct dens_td_params {
 /**
  * \brief Calculates the two-dimensional two-nucleon momentum distribution \f$ n_2(k_{12}, P_{12}) \f$
  *
- * TODO:
- * - optimize: every (k, P) point is a full sum over all pairs (16O: about 0.05 s per point on one core, 10^4 points)
- * - implement 3-body terms
+ * Mean field and two-body part as a sum over all pairs for every (k, P). Slow: `tbmd_td` uses lca::PairDensity, which has this as its K = 0 term and is
+ * tested against it (`test_pair_density`).
  */
 
 class density_td : public operator_virtual<dens_td_params>
@@ -44,17 +43,6 @@ public:
      * \brief Destructor
      */
     virtual ~density_td() {};
-
-    /**
-     * \brief Write the distribution to `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
-     *
-     * \param outputdir outputdir
-     * \param name name of the nucleus
-     * \param grid the values of k and P
-     * \throws std::invalid_argument for a grid out of range
-     */
-    void write( const char* outputdir , const char* name, const options::PairGrid& grid = options::PairGrid() );
-
 
     virtual double get_me( Pair* pair, const dens_td_params& params ) override;
 
