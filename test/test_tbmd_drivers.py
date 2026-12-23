@@ -6,7 +6,7 @@ usage: test_tbmd_drivers.py <tbmd_rel> <tbmd_td> <data/mosh>
 - the integral of every part agrees with its norm (1%, the k grid is finite);
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
-- tbmd_td and tbmd_rel have the same mean-field and two-body norms and integrals (0.2%);
+- tbmd_td and tbmd_rel have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
 - options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
   normalised=yes divides everything by one number, after which all parts together integrate to the number of pairs.
 """
@@ -98,16 +98,44 @@ check(abs(sum(v[1] for v in n.values()) - 6) < 0.02, "4He normalised: the integr
 check(max(abs(a * norm - b) for x, y in zip(rows, full) for a, b in zip(x[1:], y[1:])) < 2e-3 * max(y[4] for y in full), "4He normalised: every column is divided by the norm")
 _, rows = run(rel, "4", "2", "He4", "kmax=6", "kstep=0.5", ending=".kmax6_kstep0.5")
 check([r[0] for r in rows] == [0.5 * i for i in range(13)] and rows[:10] == full[::5], "tbmd_rel: grid of k")
+norms = {p: float(re.search(r"normalisation 3b corr\s+(\S+)", td3[p][0]).group(1)) for p in td3}
+check(abs(norms["all"] - parts(rel3["all"][0])["3b"][0]) < 1e-5, "3He: three-body norm of all pairs")
+check(norms["nn"] == 0 and abs(norms["pp"] + norms["np"] - norms["all"]) < 1e-5, "3He: three-body norms of the measured pair types")
 _, rows3 = run(td, "3", "2", "He3", "kmax=6", "kstep=0.5", "Pmax=2", "Pstep=1", ending=".kmax6_kstep0.5_Pmax2_Pstep1")
 check([r[:2] for r in rows3] == [[P, 0.5 * i] for P in (0., 1., 2.) for i in range(13)], "tbmd_td: grids of P and k")
 values = {(r[0], r[1]): r[2:] for r in td3["all"][1]}
 check(all(values[r[0], r[1]] == r[2:] for r in rows3 if r[1] < 4.9), "tbmd_td: same values on another grid")
-text, rows3 = run(td, "3", "2", "He3", "normalised=yes", "central=vmc", "kmax=1", "Pmax=1", ending=".vmc_kmax1_Pmax1_normalised")
-check(float(re.search(r"normalisation mf\s+(\S+)", text).group(1)) < 3, "tbmd_td: normalised")
+normalised = {}
+for p, pairs in (("all", 21), ("pp", 3), ("nn", 6), ("np", 12)):  # every pair type is divided by its own norm
+    text, rows = run(td, "7", "3", "Li7", "pairs=" + p, "normalised=yes", "central=vmc", "kstep=0.1", "Pstep=0.1", ending=".vmc_kstep0.1_Pstep0.1_normalised")
+    total = sum(float(re.search("normalisation " + part + r"\s+(\S+)", text).group(1)) for part in ("mf", "2b corr", "3b corr"))
+    check(abs(total - pairs) < 1e-4, "7Li %s normalised: the norms add up to %d pairs, %g" % (p, pairs, total))
+    integral = float(re.search(r"tot integral is\s+(\S+)", text).group(1))
+    check(abs(integral / pairs - 1) < 0.01, "7Li %s normalised: integral %g" % (p, integral))
+    normalised[p] = rows
+add_up(normalised["all"], [normalised[p] for p in ("pp", "nn", "np")], "7Li normalised, pair types", 2)
 
-_, plain = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5")
-text, angle = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "Kmax=8", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_K2")
-check("multipoles K > 2 vanish" in text, "tbmd_td: Kmax reduced to the largest multipole")
+# parts, multipoles and angles; columns P k mf corr 3b total, then those of the multipoles and angles
+grid = ("kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5")
+_, full = run(td, "7", "3", "Li7", *grid, ending=".kmax2_kstep0.5_Pmax2_Pstep0.5")
+_, three = run(td, "7", "3", "Li7", "parts=3b", *grid, ending="_Pstep0.5_3b")
+_, two = run(td, "7", "3", "Li7", "parts=2b", *grid, ending="_Pstep0.5_2b")
+check([r[:2] + [r[4]] for r in full] == three and [r[:4] for r in full] == [r[:4] for r in two], "tbmd_td: parts=2b and parts=3b are the columns of the full file")
+check(all(abs(r[2] + r[3] + r[4] - r[5]) < 1e-4 * r[5] + 1e-12 for r in full), "tbmd_td: total")
+_, wide = run(td, "7", "3", "Li7", *grid, "Kmax=2", "angles=90,0,45", ending="_K2_angles0-45-90")
+check([r[:6] for r in wide] == full and all(len(r) == 6 + 3 + 3 * 4 for r in wide), "tbmd_td: columns of Kmax=2 and three angles")
+for part in (0, 1):  # mean field and two-body part: K = 0, 2 are all multipoles
+    for a, legendre in enumerate((1., 0.25, -0.5)):  # P_2(cos theta)
+        check(all(abs(r[9 + 4 * a + part] - 0.5 * (r[2 + part] + legendre * r[6 + part])) < 1e-4 * abs(r[2 + part]) + 1e-12 for r in wide), "tbmd_td: angle %d from the multipoles" % a)
+_, r2 = run(rel, "4", "2", "He4", "parts=2b", ending=".2b")
+_, r3 = run(rel, "4", "2", "He4", "parts=3b", ending=".3b")
+_, r4 = run(rel, "4", "2", "He4")
+add_up(r4, [r2, r3], "tbmd_rel: parts=2b and parts=3b")
+check(all(r[3] == 0 for r in r2) and all(r[1] == r[2] == 0 for r in r3), "tbmd_rel: the other parts are 0")
+
+_, plain = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "parts=2b")
+text, angle = run(td, "7", "3", "Li7", "kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "Kmax=8", "parts=2b", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_2b_K2")
+check("multipoles K > 2 of the mean field and the two-body part vanish" in text, "tbmd_td: Kmax reduced to the largest multipole")
 check([r[:5] for r in angle] == plain and all(len(r) == 7 for r in angle), "tbmd_td: Kmax adds the columns mf2, corr2 only")
 check(all(r[5] == r[6] == 0 for r in angle if r[0] * r[1] == 0) and any(abs(r[5]) > 1e-3 * r[2] for r in angle), "tbmd_td: K = 2 vanishes at k = 0 and P = 0 and nowhere else")
 

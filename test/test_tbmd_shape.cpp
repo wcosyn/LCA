@@ -265,7 +265,10 @@ int main(int argc, char** argv) {
         for (const Deviation* d : {&rel_mf, &rel_2b, &rel_3b, &rel_c, &rel_t, &rel_s, &rel_cs}) d->check(6e-4, 1e-6);
         NucleusIso iso(DATA_MOSH_DIR, dir, A, A / 2);
         const options::PairGrid pair_grid;
-        lca::write_pair_density(lca::pair_density_file(dir, which, lca::PairDensity::ALL, settings, pair_grid, 0, norm != 1.), lca::PairDensity(iso, settings, pair_grid.k(), pair_grid.P(), 0), lca::PairDensity::ALL, settings, A, A / 2, norm);
+        lca::PairOutput out;
+        out.norm = {{norm, norm, norm}};
+        out.normalised = norm != 1.;
+        lca::write_pair_density(lca::pair_density_file(dir, which, settings, pair_grid, out, false), lca::PairDensity(iso, settings, pair_grid.k(), pair_grid.P(), 0), nullptr, out, settings, A, A / 2);
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body");
         const auto grid = read(dir, "dens_td.");
         CHECK(grid.size() == 10000);

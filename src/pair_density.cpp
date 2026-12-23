@@ -3,6 +3,7 @@
 #include "log.h"
 #include "projected_links.h"
 #include "provenance.h"
+#include "spectator_density.h"
 #include "tensor_me.h"
 #include "threej.h"
 #include "wavefunctionp.h"
@@ -12,7 +13,10 @@
 #include <cmath>
 #include <ctime>
 #include <fstream>
+#include <functional>
 #include <map>
+#include <sstream>
+#include <string>
 #include <tuple>
 
 namespace lca {
@@ -228,55 +232,125 @@ std::array<int,2> projections( PairDensity::Type type )
 }
 }
 
-std::string pair_density_file( const std::string& outputdir, const std::string& name, PairDensity::Type type, const options::Settings& s, const options::PairGrid& grid, int Kmax, bool normalised )
+std::string pair_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const options::PairGrid& grid, const PairOutput& out, bool three_body )
 {
-    const std::array<int,2> t = projections( type );
+    const std::array<int,2> t = projections( out.type );
     const auto digit = []( bool on ) { return on? "1" : "0"; };
-    return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name
-           +options::file_suffix( s.difference( options::Settings() )+grid.tag()+(Kmax > 0? "_K"+std::to_string( Kmax ) : "")+(normalised? "_normalised" : "") );
+    std::ostringstream tag;
+    tag << s.difference( options::Settings() ) << grid.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
+    if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
+    for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
+    if( out.normalised ) tag << "_normalised";
+    return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }
 
-void write_pair_density( const std::string& name, const PairDensity& density, PairDensity::Type type, const options::Settings& s, int A, int Z, double norm )
+void write_pair_density( const std::string& name, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z )
 {
+    if( density.kmax() < out.Kmax ) {
+        throw Error( "write_pair_density: the multipoles were calculated up to K = "+std::to_string( density.kmax() )+" only" );
+    }
+    const std::vector<double> &ks = density.k(), &Ps = density.P();
+    // the sum over the pair types, each divided by its norm
+    const auto sum = [&]( const std::function<double( int )>& value ) {
+        double total= 0.;
+        for( int type= 0; type < 3; type++ ) {
+            if( out.type == PairDensity::ALL || out.type-PairDensity::PP == type ) total+= value( type )/out.norm[type];
+        }
+        return total;
+    };
+    const auto pair_type = []( int type ) { return PairDensity::Type( PairDensity::PP+type ); };
+
+    // columns: for every quantity the parts mf, corr, 3b (as far as they are wanted) and, if there are several of them, the total
+    std::vector<std::string> suffixes = { "" };
+    for( int K= 2; K <= out.Kmax; K+= 2 ) suffixes.push_back( std::to_string( K ) );
+    for( const double angle : out.angles ) {
+        std::ostringstream text;
+        text << "@" << angle;
+        suffixes.push_back( text.str() );
+    }
+    const size_t multipoles = out.Kmax/2+1;
+    const auto has_total = [&]( size_t quantity ) { return out.two_body && ( quantity == 0 || quantity >= multipoles ); };
+    std::vector<std::string> columns;
+    for( size_t i= 0; i < suffixes.size(); i++ ) {
+        if( out.two_body ) columns.insert( columns.end(), { "mf"+suffixes[i], "corr"+suffixes[i] } );
+        if( three ) columns.push_back( "3b"+suffixes[i] );
+        if( has_total( i ) ) columns.push_back( "total"+suffixes[i] );
+    }
+
+    std::vector<double> rows( Ps.size()*ks.size()*columns.size() );
+    std::array<double, 3> integral = {{ 0., 0., 0. }}; // mf, corr, 3b
+    const double cell = (ks.size() > 1? ks[1]-ks[0] : 0.)*(Ps.size() > 1? Ps[1]-Ps[0] : 0.);
+    std::vector<std::array<double, 3>> first( Ps.size()*ks.size() ); // parts of n2(k, P)
+    #pragma omp parallel for collapse( 2 ) schedule( dynamic, 16 )
+    for( size_t iP= 0; iP < Ps.size(); iP++ ) {
+        for( size_t ik= 0; ik < ks.size(); ik++ ) {
+            double* column = rows.data()+(iP*ks.size()+ik)*columns.size();
+            std::vector<std::array<double, 3>> spectator;
+            if( three ) spectator= three->multipoles( ks[ik], Ps[iP], out.Kmax );
+            for( size_t i= 0; i < suffixes.size(); i++ ) {
+                std::array<double, 3> part = {{ 0., 0., 0. }};
+                if( i < multipoles ) {
+                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.get( pair_type( type ), PairDensity::Part( p ), 2*(int)i, iP, ik ); } );
+                    if( three ) part[2]= sum( [&]( int type ) { return spectator[i][type]; } );
+                } else {
+                    const double u = std::cos( out.angles[i-multipoles]*M_PI/180. );
+                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.at_angle( pair_type( type ), PairDensity::Part( p ), u, iP, ik ); } );
+                    if( three ) part[2]= sum( [&]( int type ) { return three->at_angle( pair_type( type ), ks[ik], Ps[iP], u ); } );
+                }
+                if( i == 0 ) first[iP*ks.size()+ik]= part;
+                if( out.two_body ) {
+                    *column++= part[0];
+                    *column++= part[1];
+                }
+                if( three ) *column++= part[2];
+                if( has_total( i ) ) *column++= part[0]+part[1]+part[2];
+            }
+        }
+    }
+
     std::ofstream file;
     open_out( file, name );
     const time_t now = time( nullptr );
     char date[80];
     strftime( date, sizeof( date ), "%Y-%m-%d.%X", localtime( &now ) );
-    const int t1 = projections( type )[0], t2 = projections( type )[1];
+    const int t1 = projections( out.type )[0], t2 = projections( out.type )[1];
     const auto number = [&]( int t ) { return t == 0? A : t == 1? Z : A-Z; };
     file << provenance::header() << "# " << date << "\n# P= k1+k2, k = (k1-k2)/2 \n# A= " << A << "\t T1= " << t1 << "\t T2= " << t2 << "\t A1= " << number( t1 ) << "\t A2= " << number( t2 ) << "\n";
     file << "# central = " << s.corr.central << "\t tensor = " << s.corr.tensor << "\t spinisospin = " << s.corr.spinisospin << "\n";
-    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm = " << norm << "\n";
-    if( density.kmax() > 0 ) {
-        file << "# mf, corr, total: n2(k, P), integrated over the angle theta between k and P = multipole K = 0; mf<K>, corr<K>: multipoles n_K\n";
+    file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm =";
+    for( int type= 0; type < 3; type++ ) {
+        if( out.type == PairDensity::ALL? out.normalised || type == 0 : out.type-PairDensity::PP == type ) file << " " << out.norm[type];
+    }
+    file << ( out.normalised && out.type == PairDensity::ALL? " (pp, nn, np pairs, each divided by its own norm)\n" : "\n" );
+    if( !three ) file << "# the three-body part is not included\n";
+    if( out.Kmax > 0 || !out.angles.empty() ) {
+        file << "# mf, corr, 3b, total: n2(k, P), integrated over the angle theta between k and P = multipole K = 0\n";
         file << "# n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta) pairs per k^2 dk P^2 dP dcos(theta)\n";
     }
-    file << "#P \t k \t mf \t corr \t total";
-    for( int K= 2; K <= density.kmax(); K+= 2 ) {
-        file << " \t mf" << K << " \t corr" << K;
+    if( out.Kmax > 0 ) {
+        file << "# mf<K>, corr<K>, 3b<K>: multipoles n_K. " << ( three? "The sum over K does not end for the three-body part (use angles=)\n" : "\n" );
     }
+    if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
+    file << "#P \t k";
+    for( const std::string& column : columns ) file << " \t " << column;
     file << "\n";
-    const std::vector<double> &ks = density.k(), &Ps = density.P();
-    const double cell = (ks.size() > 1? ks[1]-ks[0] : 0.)*(Ps.size() > 1? Ps[1]-Ps[0] : 0.);
-    double integral_mf= 0., integral= 0.;
     for( size_t iP= 0; iP < Ps.size(); iP++ ) {
         for( size_t ik= 0; ik < ks.size(); ik++ ) {
-            const double mf = density.get( type, PairDensity::MF, 0, iP, ik )/norm, corr = density.get( type, PairDensity::TWO_BODY, 0, iP, ik )/norm;
-            file << Ps[iP] << "\t" << ks[ik] << "\t" << mf << "\t" << corr << "\t" << mf+corr;
-            for( int K= 2; K <= density.kmax(); K+= 2 ) {
-                file << "\t" << density.get( type, PairDensity::MF, K, iP, ik )/norm << "\t" << density.get( type, PairDensity::TWO_BODY, K, iP, ik )/norm;
-            }
+            file << Ps[iP] << "\t" << ks[ik];
+            for( size_t c= 0; c < columns.size(); c++ ) file << "\t" << rows[(iP*ks.size()+ik)*columns.size()+c];
             file << "\n";
-            const double volume = cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP];
-            integral_mf+= volume*mf;
-            integral+= volume*corr;
+            for( int p= 0; p < 3; p++ ) integral[p]+= cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP]*first[iP*ks.size()+ik][p];
         }
         file << "\n";
     }
-    file << "# mf integral is " << integral_mf << "\n# cor integral is " << integral << "\n# tot integral is " << integral+integral_mf << "\n";
+    std::ostringstream summary; // the lines of the footer
+    if( out.two_body ) summary << "mf integral is " << integral[0] << "\ncor integral is " << integral[1] << "\n";
+    if( three ) summary << "cor 3b integral is " << integral[2] << "\n";
+    summary << "tot integral is " << integral[0]+integral[1]+integral[2] << "\n";
+    std::istringstream lines( summary.str() );
+    for( std::string line; std::getline( lines, line ); ) file << "# " << line << "\n";
     close_out( file, name );
-    logger::info() << "written to file " << name << "\nmf integral is " << integral_mf << "\ncor integral is " << integral << "\ntot integral is " << integral+integral_mf << std::endl;
+    logger::info() << "written to file " << name << "\n" << summary.str() << std::flush;
 }
 
 }

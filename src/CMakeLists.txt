@@ -37,6 +37,7 @@ set( SRC
 	recmosh.cpp
 	rms_iso_ob.cpp
 	shell.cpp
+	spectator_density.cpp
 	speedy.cpp
 	threebodycoef.cpp
 	threej.cpp

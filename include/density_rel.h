@@ -110,9 +110,11 @@ public:
      * \param intmf return integral over mf part
      * \param int2b return integral over 2-body part
      * \param int3b return integral over 3-body part
+     * \param two_body calculate the mean field and the two-body part (otherwise 0 in the file)
+     * \param three_body calculate the three-body part (otherwise 0 in the file); it takes most of the time
      * \throws lca::Error for a grid beyond K_LIMIT
      */
-    void write(const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf = nullptr, double* int2b = nullptr, double* int3b = nullptr);
+    void write(const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf = nullptr, double* int2b = nullptr, double* int3b = nullptr, bool two_body = true, bool three_body = true);
 
     virtual double get_me( Pair* pair, const dens_rel_params& params ) override;
     virtual double get_me_corr_left( Pair* pair, const dens_rel_params& params) override;

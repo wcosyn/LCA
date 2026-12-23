@@ -17,6 +17,7 @@
 #include <vector>
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
+#include "shell.h"
 
 namespace lca {
 
@@ -141,6 +142,26 @@ private:
     std::vector<State> state_list;
     std::vector<Link> link_list;
 };
+
+/// The pair states without projections of oscillator energy E = 2n+l+2N+L, with the position of their first J in a flat array over (state, J)
+struct EnergyShell {
+    std::vector<ProjectedLinks::State> states; ///< all antisymmetric states (l+S+T odd)
+    std::vector<size_t> offset; ///< position of J = |j-L| of every state
+    size_t size; ///< length of the flat array
+
+    /// @param E number of oscillator quanta of the two nucleons
+    explicit EnergyShell( int E );
+};
+
+/**
+ * @brief Overlaps R_J(state) of the pair states with the coupled, antisymmetrised state (|s1 s2; J M> - |s2 s1; J M>)/sqrt(2), without the isospin factor.
+ * @param energy the pair states with the energy of the two shells
+ * @param s1 shell of the first nucleon
+ * @param s2 shell of the second nucleon
+ * @param path directory of the Moshinsky brackets
+ * @return the values, at the positions energy.offset[state]+J-|j-L|; for s1 = s2 the norm is sqrt(2) or 0
+ */
+std::vector<double> pair_overlaps( const EnergyShell& energy, const Shell& s1, const Shell& s2, const std::string& path );
 
 /// The multipoles q of a sum: min <= q <= max, summed over or kept apart, and the part of the orders k that is wanted
 struct MultipoleRange {

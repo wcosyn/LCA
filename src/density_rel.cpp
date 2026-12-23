@@ -24,7 +24,7 @@ density_rel::density_rel(Nucleus* nucleus, const options::Settings& s, double no
     lca::logger::debug() << "[density_rel] rel density operator made" << endl;
 }
 
-void density_rel::write( const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf, double* int2b, double* int3b )
+void density_rel::write( const char* outputdir, const char* name, int nA, int lA, int nB, int lB, int S, int T, double* intmf, double* int2b, double* int3b, bool two_body, bool three_body )
 {
     if( settings.grid.kmax > K_LIMIT ) {
         throw lca::Error( "density_rel: kmax must be at most " + std::to_string( (int)K_LIMIT ) + " fm^-1" );
@@ -40,7 +40,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     filename << "." << S << T;
     options::Settings standard;
     standard.qmax= QMAX;
-    filename << options::file_suffix( settings.difference( standard ) + ( norm != 1. ? "_normalised" : "" ) );
+    filename << options::file_suffix( settings.difference( standard ) + ( two_body ? "" : "_3b" ) + ( three_body ? "" : "_2b" ) + ( norm != 1. ? "_normalised" : "" ) );
     ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(nullptr);
@@ -68,6 +68,8 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     file << endl;
     file << "# correlations = " << options::describe( settings.corr, options::name( settings.central ) ) << ", a = " << settings.a << ", b = " << settings.b << ", nu = " << nu << endl;
     file << "# norm = " << norm << endl;
+    if( !two_body ) file << "# parts = 3b: mean field and two-body part not calculated (0)" << endl;
+    if( !three_body ) file << "# parts = 2b: three-body part not calculated (0), also not in the columns per correlation function" << endl;
     file << "#  " << std::setw( 6) << "k ";
     file << "   " << std::setw(10) << "mf";
     file << "   " << std::setw(10) << "corr";
@@ -110,9 +112,9 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     lca::logger::debug() << "[density rel] init mf " << endl;
     sum_me( drp );
     lca::logger::debug() << "[density rel] init 2b " << endl;
-    sum_me_corr_coefs( drp );
+    if( two_body ) sum_me_corr_coefs( drp );
     lca::logger::debug() << "[density rel] init 3b " << endl;
-    sum_me_3b_corr_coefs( drp );
+    if( three_body ) sum_me_3b_corr_coefs( drp );
     for( density_rel_integrand2* i : {ic, it, is, icc, itt, iss, ict, ics, its} ) {
         i->prepare();
     }
@@ -133,6 +135,8 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     for( size_t int_k= 0; int_k< rows.size(); int_k++ ) {
         // k = |k1 - k2|/2, but the calculations are in Jacobi coordinates: |k1-k2|/sqrt(2)
         double k= ks[int_k];
+        rows[int_k]= { k, 0., {}, {} };
+        if( !two_body ) continue;
         dens_rel_params drp = { k*sqrt(2), nA, lA, nB, lB, S, T, ic, it, is, icc, ict, ics, itt, its, iss };
         double mf= sum_me( drp );
 
@@ -193,6 +197,7 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
 
     #pragma omp parallel for schedule(dynamic, 1)
     for( int int_k= 0; int_k< (int)rows.size(); int_k++ ) {
+        if( !three_body ) continue;
         // chi at the momentum 2k: a sqrt(2) from the Jacobi coordinates and a sqrt(2) between thesis Eq. (D.34) (one-body) and (D.66)
         const double p= 2*rows[int_k].k;
         density_ob_integrand_cf cf0( A, p, lca::no_correlation, nu );

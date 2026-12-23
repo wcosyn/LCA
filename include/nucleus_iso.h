@@ -59,6 +59,8 @@ public:
     int getZ() const{
             return Z;
     }
+    /// @return directory of the Moshinsky brackets
+    const std::string& getInputdir() const { return inputdir; }
     /**
      * \brief Get neutron number
      */

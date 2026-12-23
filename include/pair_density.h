@@ -6,7 +6,7 @@
  *   n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta),   K = 0, 2, 4, ...
  * n_0 is n2(k, P), the distribution integrated over the angle. The sum ends: K is at most twice the largest c.m. orbital momentum, the largest relative one
  * and the largest j of the pair states.
- * Mean field and two-body part (the measured pair is the correlated one); the three-body part is not implemented.
+ * Mean field and two-body part (the measured pair is the correlated one). The three-body part is in lca::SpectatorDensity (spectator_density.h).
  *
  * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
  * pass. The class density_td does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.
@@ -85,31 +85,47 @@ private:
     std::array<std::vector<double>, 3> values; ///< pp, nn, np
 };
 
-/**
- * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
- * @param outputdir directory
- * @param name name of the nucleus
- * @param type pair type (T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron, 00 for all pairs)
- * @param s the settings
- * @param grid the grids of k and P
- * @param Kmax largest multipole
- * @param normalised divided by a norm
- * @return the name
- */
-std::string pair_density_file( const std::string& outputdir, const std::string& name, PairDensity::Type type, const options::Settings& s, const options::PairGrid& grid, int Kmax, bool normalised );
+class SpectatorDensity;
+
+/// What write_pair_density() writes
+struct PairOutput {
+    PairDensity::Type type = PairDensity::ALL; ///< pair type
+    int Kmax = 0; ///< largest multipole of the columns mf<K>, corr<K>, 3b<K>, even
+    std::vector<double> angles; ///< [degrees] angles between k and P with columns of their own
+    std::array<double, 3> norm = {{ 1., 1., 1. }}; ///< the pp, nn and np pairs are divided by these numbers; the sum of all pairs is the sum after the division
+    bool normalised = false; ///< for the file name
+    bool two_body = true; ///< write mean field and two-body part
+};
 
 /**
- * @brief Writes one pair type to a file: P, k, the columns mf, corr, total of n_0 = n2(k, P), and mf<K>, corr<K> for K = 2, 4, ...; the integrals of n_0 at the end.
+ * @brief Name of the file of `tbmd_td`: `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
+ *
+ * T1, T2: isospin projections of the nucleons, 1 proton, -1 neutron, 00 for all pairs.
+ * @param outputdir directory
+ * @param name name of the nucleus
+ * @param s the settings
+ * @param grid the grids of k and P
+ * @param out what is written
+ * @param three_body the three-body part is included
+ * @return the name
+ */
+std::string pair_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const options::PairGrid& grid, const PairOutput& out, bool three_body );
+
+/**
+ * @brief Writes one pair type to a file: P, k, the columns mf, corr, 3b, total of n2(k, P) (integrated over the angle); for K = 2, 4, ... mf<K>, corr<K>, 3b<K>; for
+ *        every angle mf@<angle>, corr@<angle>, 3b@<angle>, total@<angle> = n2(k, P, theta); the integrals of n2(k, P) at the end.
+ *
+ * Without the three-body part its columns are left out, without the two-body part only those of the three-body part are written.
  * @param file name of the file
- * @param density the multipoles
- * @param type pair type
+ * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for
+ * @param three three-body part, or nullptr to leave it out
+ * @param out what is written
  * @param s the settings, for the header
  * @param A mass number
  * @param Z number of protons
- * @param norm everything is divided by it
- * @throws lca::Error if the file cannot be written
+ * @throws lca::Error if the file cannot be written or the multipoles of density are not sufficient
  */
-void write_pair_density( const std::string& file, const PairDensity& density, PairDensity::Type type, const options::Settings& s, int A, int Z, double norm );
+void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorDensity* three, const PairOutput& out, const options::Settings& s, int A, int Z );
 
 }
 #endif
