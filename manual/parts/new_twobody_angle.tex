@@ -16,7 +16,8 @@ P_K(\cos\theta)=\sum_Q(-)^Q\,C_{KQ}(\hat k)\,C_{K-Q}(\hat P)\, .
 \end{align}
 It does not act on the spin. As in Sec.~\ref{sec:msum}, the spin is moved out with the recoupling coefficients $X=\braket{[(l'S)jL]\mathcal J|[(l'L)\Lambda S]\mathcal J}$ (\texttt{lca::recoupling}). With $l'_a$, $l'_b$ the orbital momenta after the correlation operator,
 \begin{align}\label{eq:tba_master}
-&n_K(k,P)=(2K+1)\sum_{ab}\delta_{S_aS_b}\delta_{T_aT_b}\sum_{l'_al'_b}i^{\,l'_a+L_a-l'_b-L_b}\;\phi_{a,l'_a}(k)\,\phi_{b,l'_b}(k)\,\Pi_{N_aL_a}(\tfrac{P}{\sqrt2})\,\Pi_{N_bL_b}(\tfrac{P}{\sqrt2})\sum_{\mathcal J}s_{\mathcal J}(a,b)\,A_{\mathcal J}\, ,\\
+&n_K(k,P)=(2K+1)\sum_{ab}\delta_{S_aS_b}\delta_{T_aT_b}\sum_{l'_al'_b}i^{\,l'_a+L_a-l'_b-L_b}\;\phi_{a,l'_a}(k)\,\phi_{b,l'_b}(k)\nonumber\\
+&\hspace{6em}\times\Pi_{N_aL_a}(\tfrac{P}{\sqrt2})\,\Pi_{N_bL_b}(\tfrac{P}{\sqrt2})\sum_{\mathcal J}s_{\mathcal J}(a,b)\,A_{\mathcal J}\, ,\\
 &A_{\mathcal J}=\sum_\Lambda X_aX_b\,(-)^{l'_b+L_a+\Lambda}\begin{Bmatrix}\Lambda&L_a&l'_a\\K&l'_b&L_b\end{Bmatrix}\braket{l'_a||C_K||l'_b}\braket{L_a||C_K||L_b}\, ,\nonumber\\
 &\braket{l||C_K||l'}=(-)^l\sqrt{(2l+1)(2l'+1)}\begin{pmatrix}l&K&l'\\0&0&0\end{pmatrix}\, .\nonumber
 \end{align}
