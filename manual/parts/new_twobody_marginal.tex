@@ -1,0 +1,87 @@
+\section{One-body distribution from the two-body one}
+\label{sec:twobody_marginal}
+Integrating a two-body density over one of the nucleons gives the one-body density. Here: what this needs, and what it gives in the LCA. It is a check of \texttt{tbmd\_td} against \texttt{obmd}.
+
+\subsection{Three variables are enough}
+The full density $n(\vec p_1,\vec p_2)$ has six variables. The code does not calculate it: it sums over spin and averages over the orientation of the nucleus. What is left cannot depend on the three angles that rotate $\vec p_1$ and $\vec p_2$ together, only on the shape of the pair: $p_1$, $p_2$ and the angle between them, or equivalently $k$, $P$ and $\theta$,
+\begin{align}\label{eq:tbm_p}
+p_{1,2}^2=k^2+\frac{P^2}4\pm kP\cos\theta\, .
+\end{align}
+The one-body distribution is averaged over the direction of $\vec p_1$ as well, so nothing that it needs is lost. $n_2(k,P,\theta)$ (three variables) gives $n_1(p)$ exactly, for every $p$.
+
+Let $M(p)$ be the number of pairs per $p^2\mathrm{d}p$ with nucleon 1 at $p$. Then $p^2M(p)$ is the integral of $n_2$ with $\delta(p_1-p)$, and Eq.~\eqref{eq:tbm_p} gives $\mathrm{d}p_1=\frac{kP}{2p_1}\mathrm{d}\cos\theta$:
+\begin{align}\label{eq:tbm_M}
+M(p)=\frac2p\int\!\!\int\mathrm{d}k\,\mathrm{d}P\;kP\;n_2(k,P,\theta)\, ,\qquad \cos\theta=\frac{p^2-k^2-\frac{P^2}4}{kP}\, ,\qquad 2|k-p|\leq P\leq2(k+p)\, .
+\end{align}
+The limits are $|\cos\theta|\leq1$. Because the Jacobian from $(\vec p_1,\vec p_2)$ to $(\vec k,\vec P)$ is 1, the same with the momentum $q$ of nucleon 2 and the angle $\theta_{12}$ between $\vec p_1$ and $\vec p_2$ is
+\begin{align}\label{eq:tbm_q}
+M(p)=\int_0^\infty\!\mathrm{d}q\,q^2\int_{-1}^1\!\mathrm{d}\cos\theta_{12}\;n_2(k,P,\theta)\, .
+\end{align}
+$\int p^2\mathrm{d}p\,M(p)$ is the number of pairs. $n_2$ is symmetric in $\theta\to\pi-\theta$, so for np pairs $M$ is the average of the case that nucleon 1 is the proton and the case that it is the neutron.
+
+\subsection{With fewer variables}
+\begin{itemize}
+\item $n_2(k,P)$, integrated over $\theta$, does not give $n_1(p)$: $k$ and $P$ alone leave $p_1$ anywhere between $|k-\frac P2|$ and $k+\frac P2$. Only the mean square survives, because $\cos\theta$ drops out of $p_1^2+p_2^2=2k^2+\frac{P^2}2$:
+\begin{align}\label{eq:tbm_p2}
+\int\!\!\int\mathrm{d}k\,k^2\,\mathrm{d}P\,P^2\Big(2k^2+\frac{P^2}2\Big)n_2(k,P)=2\int\mathrm{d}p\,p^4M(p)\, ,
+\end{align}
+the kinetic energy up to a factor.
+\item $n_2(k)$ gives $\braket{k^2}$ only; for $\braket{p^2}$ one also needs $\braket{P^2}$.
+\end{itemize}
+From a file this needs the angular dependence: for the mean field and the two-body part all multipoles $K$ (they end, Sec.~\ref{sec:twobody_angle}), for the three-body part enough angles.
+
+\subsection{What it gives in the LCA}
+\label{ssec:tbm_lca}
+Two statements must be kept apart. (i) $\frac2{A-1}M(p)$ is the one-body distribution that belongs to $n_2$, exactly and for every $p$. (ii) It is the $n_1$ of \texttt{obmd} only at large $p$.
+
+For an exact wave function (ii) would hold for all $p$, both come from the same $|\Psi|^2$. In the LCA the one-body and the two-body operator are expanded separately, each up to one correlated pair, and the two truncations do not keep the same terms.
+
+\emph{The parts.} $\Delta n_c(p)$ is the correlated part of the one-body distribution of channel $c$ = pp, nn, np$_p$, np$_n$ (the \texttt{corr} column of \texttt{obmd} times the norm of the channel), $n^{\mathrm{mf}}_c$ its mean field, and $\Delta n_{np}=\Delta n_{np_p}+\Delta n_{np_n}$.
+\begin{align}
+\text{mean field:}&\quad M=\frac{A-1}2\,n_c^{\mathrm{mf}}\, ,\qquad\text{two-body part:}\quad M=\frac12\,\Delta n_c\, ,\label{eq:tbm_mf}\\
+\text{three-body part:}&\quad M_{t_1t_2t_3}=\frac12\big[N_{\mathrm{sp}}\,\Delta n_{t_1t_2}(p)+S_{t_1t_2t_3}(p)\big]\, .\label{eq:tbm_3b}
+\end{align}
+$A-1$ is the number of partners of a nucleon in the mean field, $\frac12$ the average over the two nucleons. In the two-body part the measured pair is the correlated one. In the three-body part nucleons 1 and 2 are correlated and 2 and 3 are measured (charges $t_1,t_2,t_3$), with two cases:
+\begin{itemize}
+\item The nucleon at $p$ is the correlated one (2). The integral over the spectator is an overlap of orbitals, so the exchange term leaves only $\alpha=\gamma$ and removes the nucleons that are in the pair already. What remains is $\Delta n$ times the number of possible spectators, $N_{\mathrm{sp}}=N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}$.
+\item The nucleon at $p$ is the spectator (3). $S$ is the momentum distribution of the nucleons outside the pair. It consists of orbitals only,
+\begin{align}\label{eq:tbm_S}
+S(p)=\sum_{\alpha\gamma}c_{\alpha\gamma}R_\alpha(p)R_\gamma(p)\, ,\qquad\int\mathrm{d}p\,p^2S(p)=\sum_\alpha c_{\alpha\alpha}\, ,
+\end{align}
+with $(l_\alpha,j_\alpha)=(l_\gamma,j_\gamma)$. The integral is the norm of the term.
+\end{itemize}
+
+\emph{The sum.} Added over the charges ($\sum N_{\mathrm{sp}}=A-2$), not divided by norms:
+\begin{align}\label{eq:tbm_sum}
+\frac2{A-1}M(p)=n^{\mathrm{mf}}(p)+\Delta n(p)+\frac{S(p)}{A-1}=n_1(p)+\frac{S(p)}{A-1}\;\longrightarrow\;n_1(p)\qquad(p^2\gg\nu)\, .
+\end{align}
+$S$ is the difference between the truncations. The one-body operator counts a correlated pair only through its own two nucleons; the change of the others is left out and only accounted for by the norm. The two-body operator measures a spectator explicitly. At small $p$ the term is not small: its integral is $2C\frac{A-2}{A-1}$ with $C=C_{pp}+C_{nn}+C_{np}$, that of $\Delta n$ is $2C$. At large $p$ it falls like $e^{-p^2/\nu}$ and can be neglected above 3\,fm$^{-1}$, where $\Delta n$ has its tail. There the two-body part alone gives $\frac1{A-1}\Delta n$, the three-body part the other $\frac{A-2}{A-1}$.
+\begin{center}
+\begin{tabular}{l|l}
+relation & valid for\\ \hline
+$\frac2{A-1}M(p)$ is the $n_1$ of this $n_2$ & all $p$, exact\\
+it equals $n_1$ of a separate calculation, exact wave function & all $p$\\
+it equals $n_1$ of \texttt{obmd} (LCA), not divided by norms & large $p$\\
+mean field alone; two-body part alone against $\frac12\Delta n$ & all $p$
+\end{tabular}
+\end{center}
+
+\emph{Norms.} After division by the norms the tails differ by a factor, because the truncated expansions have different norms,
+\begin{align}\label{eq:tbm_norms}
+\mathcal N_1=1+\frac{2C}A\, ,\qquad\mathcal N_2=1+\frac{(2A-3)\,C}{\frac12A(A-1)}\approx1+\frac{4C}A\, .
+\end{align}
+$^{12}$C (hard core, $C=2.61$): $\mathcal N_1=1.44$, $\mathcal N_2=1.83$. The normalised tail from $n_2$ has the shape of that of \texttt{obmd} but is lower by $\mathcal N_1/\mathcal N_2=0.78$. (These are the norms of the whole nucleus; the output files divide every channel by its own.) This factor and $S$ show the size of what the truncation leaves out.
+
+\subsection{Check}
+\texttt{test\_pair\_marginal} uses Eq.~\eqref{eq:tbm_M} for the mean field and the two-body part and Eq.~\eqref{eq:tbm_q} for the three-body part, for $^4$He, $^7$Li and $^{12}$C (VMC central function). Relative deviations from \texttt{density\_iso\_ob3} at $p$ up to 4\,fm$^{-1}$:
+\begin{center}
+\begin{tabular}{l|c}
+mean field ($p\leq1.6$\,fm$^{-1}$), pp, nn, np & $2\cdot10^{-11}$\\
+two-body part, pp, nn, np & $5\cdot10^{-10}$\\
+three-body part, each of the 8 choices of $t_1t_2t_3$; $p\geq3$\,fm$^{-1}$, $^4$He at all $p$ & $3\cdot10^{-6}$\\
+$S$ for $^7$Li and $^{12}$C, $p\leq1.6$\,fm$^{-1}$ (see below) & $2\cdot10^{-8}$
+\end{tabular}
+\end{center}
+At small $p$ the three-body part contains $S$, which \texttt{obmd} does not have. For $^4$He it is $R_{0s}^2$ times the norm. For $^7$Li and $^{12}$C Eq.~\eqref{eq:tbm_S} leaves $S=c_sR_{0s}^2+c_pR_{0p}^2$: $c_s$ and $c_p$ are taken from $2M-N_{\mathrm{sp}}\Delta n$ at two momenta; then $c_s+c_p$ must be the norm and the value at a third momentum must follow. So the three-body part is tested at small $p$ as well.
+
+The $3\cdot10^{-6}$ is the accuracy of the tables of \texttt{SpectatorDensity} ($10^{-9}$ of the maximum) relative to the small value at 4\,fm$^{-1}$. The integral over $q$ goes up to 20\,fm$^{-1}$; with the hard core $10^{-5}$ of the norm lies above 12\,fm$^{-1}$. Both sides use the same correlation functions and brackets; the radial integrals and the sums over angular momentum and isospin are independent. It tests the dependence on $\theta$, the relative normalisation of the parts and the charges: with the wrong sign of the $T\neq T'$ interference all norms are still right, but $^7$Li is off by 2\%.

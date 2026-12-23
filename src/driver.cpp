@@ -10,6 +10,7 @@
 #include "nucleuspp.h"
 #include "paths.h"
 #include "provenance.h"
+#include "spectator_density.h"
 #include <algorithm>
 #include <sstream>
 #include <map>
@@ -87,12 +88,16 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             cli::parse_choice(value, key, {"all", "2b", "3b"});
             run.two_body = value != "3b";
             run.three_body = value != "2b";
+        } else if (key == "triplets") {
+            cli::parse_choice(value, key, {"yes", "no"});
+            run.triplets = value == "yes";
         } else if (numbers.count(key)) {
             *numbers.at(key) = cli::parse_int(value, key, -1, key == "S" || key == "T" ? 1 : 30);
         } else if (momenta.count(key)) {
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
+    if (run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
 }
 
@@ -107,9 +112,13 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
     PairNorms n;
     n.pairs = {{0.5 * Z * (Z - 1.), 0.5 * N * (N - 1.), N * Z}};
     n.two_body = {{pp, nn, np}};
-    n.three_body = {{2. * (Z - 2.) * pp + (Z - 1.) * np, 2. * (N - 2.) * nn + (N - 1.) * np, 2. * N * pp + 2. * Z * nn + (A - 2.) * np}};
-    for (int type = 0; type < 2; type++)
-        if (n.pairs[type] == 0.) n.three_body[type] = 0.; // Z = 0 or N = 0: the other factor vanishes as well
+    n.three_body = {{0., 0., 0.}};
+    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
+        const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
+        const double spectators = std::max(0., (c.spectator == 0 ? Z : N) - (c.partner == c.spectator) - (c.measured == c.spectator));
+        n.channels[i] = spectators * (c.partner == c.measured ? 2. : 1.) * n.two_body[c.correlated()];
+        n.three_body[c.type()] += n.channels[i];
+    }
     return n;
 }
 
@@ -139,6 +148,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     provenance::set("normalised", run.normalised ? "yes" : "no");
     if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");
+    if (run.triplets) provenance::set("triplets", "yes");
 }
 
 } // namespace driver

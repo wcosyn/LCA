@@ -127,6 +127,7 @@ struct PairRun {
     std::vector<double> angles;  ///< angles between k and P in `tbmd_td` [degrees], ascending
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
+    bool triplets = false;       ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=yes`)
 };
 
 /**
@@ -134,7 +135,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax angles parts`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax angles parts triplets`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)
@@ -159,6 +160,7 @@ struct PairNorms {
     std::array<double, 3> pairs;      ///< number of pairs = norm of the mean field
     std::array<double, 3> two_body;   ///< two-body part: the measured pair is the correlated one
     std::array<double, 3> three_body; ///< three-body part: the measured pair shares one nucleon with the correlated one
+    std::array<double, 8> channels;   ///< three-body part per lca::SpectatorChannel (charges of the correlated pair and the spectator)
     /** @brief (mean field + two-body + three-body)/(number of pairs). @param type 0 pp, 1 nn, 2 np @return the norm, 1 if there are no pairs */
     double relative(int type) const { return pairs[type] > 0. ? (pairs[type] + two_body[type] + three_body[type]) / pairs[type] : 1.; }
 };
@@ -167,7 +169,7 @@ struct PairNorms {
  * @brief The norms of the two-body distributions per type of the measured pair (manual, eq:tbs_norms), from the correlated norms of `norm_iso_ob`.
  *
  * With C the norm of the correlated two-body part, the three-body parts are pp: 2(Z-2) C_pp + (Z-1) C_np, nn: 2(N-2) C_nn + (N-1) C_np,
- * np: 2N C_pp + 2Z C_nn + (A-2) C_np. They add up to 2(A-2)(C_pp + C_nn + C_np), as in pair_norm().
+ * np: 2N C_pp + 2Z C_nn + (A-2) C_np. In every channel it is (number of possible spectators) times 2 C_pp, 2 C_nn (each of the two nucleons can be the measured one) or C_np. They add up to 2(A-2)(C_pp + C_nn + C_np), as in pair_norm().
  * @param spec A and Z
  * @param s the settings
  * @return the norms

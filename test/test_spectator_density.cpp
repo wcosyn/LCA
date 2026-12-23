@@ -55,6 +55,11 @@ int main() {
             CHECK_NEAR(density.norm(PairDensity::Type(PairDensity::PP + type)), norms.three_body[type], 4e-7 * (norms.three_body[0] + norms.three_body[1] + norms.three_body[2]));
             sum += norms.two_body[type];
         }
+        // the norms per correlated pair and spectator, e.g. measured pp: 2(Z-2) C_pp from pp + p and (Z-1) C_np from np + p
+        const SpectatorDensity::Channels split = density.channel_norms();
+        for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) CHECK_NEAR(split[i], norms.channels[i], 4e-7 * (norms.three_body[0] + norms.three_body[1] + norms.three_body[2]));
+        CHECK_NEAR(norms.channels[0], c.Z > 2 ? 2. * (c.Z - 2) * norms.two_body[0] : 0., 1e-10 * sum);
+        CHECK_NEAR(norms.channels[1], (c.Z - 1) * norms.two_body[2], 1e-10 * sum);
         CHECK_NEAR(density.norm(PairDensity::ALL), 2. * (c.A - 2) * sum, 2e-7 * 2. * c.A * sum);
     }
 
@@ -76,6 +81,22 @@ int main() {
         const double norm = density.norm(PairDensity::Type(PairDensity::PP + type));
         std::cout << "[test] 7Li " << PairDensity::names()[type + 1] << ": norm " << norm << ", integral up to 8 fm^-1 / norm " << integral[type] / norm << std::endl;
         CHECK_NEAR(integral[type] / norm, 1., 2e-3);
+    }
+
+    // the channels add up to the pair types
+    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) CHECK(lca::SpectatorChannel::at(i).index() == i);
+    CHECK(lca::SpectatorChannel::at(0).name() == "pp+p" && lca::SpectatorChannel::at(1).name() == "np+p" && lca::SpectatorChannel::at(2).name() == "np+p" && lca::SpectatorChannel::at(4).name() == "pp+n");
+    CHECK(lca::SpectatorChannel::at(0).triplet() == "ppp" && lca::SpectatorChannel::at(1).triplet() == "ppn" && lca::SpectatorChannel::at(5).triplet() == "pnn" && lca::SpectatorChannel::at(7).triplet() == "nnn");
+    const std::vector<SpectatorDensity::Channels> split = density.channel_multipoles(1.1, 1.7, 4);
+    const SpectatorDensity::Channels angle = density.channels_at_angle(1.1, 1.7, 0.4);
+    double types[4][3] = {};
+    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
+        for (int K = 0; K < 3; K++) types[K][lca::SpectatorChannel::at(i).type()] += split[K][i];
+        types[3][lca::SpectatorChannel::at(i).type()] += angle[i];
+    }
+    for (int type = 0; type < 3; type++) {
+        for (int K = 0; K < 3; K++) CHECK_NEAR(types[K][type], density.multipoles(1.1, 1.7, 4)[K][type], 1e-13 * types[0][2]);
+        CHECK_NEAR(types[3][type], density.at_angle(PairDensity::Type(PairDensity::PP + type), 1.1, 1.7, 0.4), 1e-13 * types[3][2]);
     }
 
     // multipoles from the angles, with many angles because of the peak at theta = 0
