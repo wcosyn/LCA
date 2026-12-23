@@ -13,6 +13,7 @@
 #include "nucleus.h"
 #include "nucleus_iso.h"
 #include "options.h"
+#include "relative_selection.h"
 #include <array>
 #include <memory>
 #include <string>
@@ -106,15 +107,12 @@ void record_run(const NucleusSpec& spec, const options::Settings& s);
  */
 void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Settings& s);
 
-/** @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all. */
-struct PairSelection {
+/**
+ * @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all: n, l of the correlated pair, S and T of the correlated pair in `tbmd_td` and of
+ *        the measured pair in `tbmd_rel` (the same thing except in the three-body part).
+ */
+struct PairSelection : lca::StateSelection {
     std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed, then instead of all): the three types, a file for each
-    int nA = -1; ///< relative n of the bra of the correlated pair
-    int lA = -1; ///< relative l of the bra of the correlated pair
-    int nB = -1; ///< relative n of the ket of the correlated pair
-    int lB = -1; ///< relative l of the ket of the correlated pair
-    int S = -1;  ///< total spin of the tagged pair (the one the operator acts on)
-    int T = -1;  ///< total isospin of the tagged pair
 };
 
 /** @brief What a two-body driver (`tbmd_rel`, `tbmd_td`, `normtb`) calculates, from its command line. */
@@ -183,14 +181,26 @@ struct PairNorms {
 PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
 
 /**
+ * @brief The integrals of the distributions with a selection of the states of the correlated pair; the relations of pair_norms() hold for every selection.
+ * @param spec A and Z
+ * @param s the settings
+ * @param selection the selection
+ * @return pairs = integral of the mean field, two_body, three_body, channels. They are not normalised by relative() but by that of the whole nucleus; fraction and
+ *         triplet are not set
+ * @throws lca::Error for A < 2
+ */
+PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s, const lca::StateSelection& selection);
+
+/**
  * @brief The header lines of a `tbmd_td` file that is not normalised: exact integrals of the parts, the norms and how to use them (also read by `lca.read_pair_distribution`).
  *
  * Two choices: one norm for the measured pair type, or one per triplet (measured pair + third nucleon), like the channels of `obmd`.
  * @param norms the norms
  * @param type 0 pp, 1 nn, 2 np
+ * @param selected the integrals if only a selection of states is in the file (selected_integrals()); the norms stay those of all states
  * @return the lines, without the leading "# "
  */
-std::vector<std::string> norm_notes(const PairNorms& norms, int type);
+std::vector<std::string> norm_notes(const PairNorms& norms, int type, const PairNorms* selected = nullptr);
 
 /**
  * @brief Build the nucleus with the selected pair type for the pair-based (two-body) operators.

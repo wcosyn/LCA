@@ -17,6 +17,7 @@
 #include <vector>
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
+#include "relative_selection.h"
 #include "shell.h"
 
 namespace lca {
@@ -132,6 +133,13 @@ public:
      * @param nucleus the nucleus, its pair states and links are read (they are made without coefficients below 0.007)
      */
     explicit ProjectedLinks( const NucleusIso& nucleus );
+
+    /**
+     * @brief The strengths of the selected pairs of states only (times StateSelection::weight).
+     * @param all the strengths
+     * @param selection the selection
+     */
+    ProjectedLinks( const ProjectedLinks& all, const StateSelection& selection );
 
     /// @return the states without projections
     const std::vector<State>& states() const { return state_list; }

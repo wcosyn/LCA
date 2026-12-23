@@ -7,6 +7,7 @@ usage: test_tbmd_drivers.py <tbmd_rel> <tbmd_td> <data/mosh>
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
 - tbmd_td and tbmd_rel have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
+- the selections of the correlated pair in tbmd_td (values: test_state_selection);
 - options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
   normalised=yes divides everything by one number, after which all parts together integrate to the number of pairs.
 """
@@ -172,6 +173,29 @@ with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
     for p in ("pp", "nn", "np"):
         single = data(b, "pairs=" + p)
     check(len(each) == 3 and each == single, "tbmd_td: pairs=each writes the files of the three pair types")
+
+# selection of the correlated pair: names, sums, printed norms and integrals; without the three-body part S, T, n, l mean the same in tbmd_rel
+grid7 = (*grid, "triplets=no")
+_, all7 = run(td, "7", "3", "Li7", *grid7)
+add_up(all7, [run(td, "7", "3", "Li7", *grid7, "S=%d" % s, ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_S%d" % s)[1] for s in (0, 1)], "tbmd_td 7Li, S", 2)
+chosen = ("nA=0", "lA=1", "lB=1", "T=1")
+text, _ = run(td, "7", "3", "Li7", *chosen, "parts=2b", ending="._nA0_lA1_lB1_T1_2b".replace("._", "."))
+ref, _ = run(rel, "7", "3", "Li7", *chosen, "parts=2b")
+for part, norm_line, integral_line in (("mf", "normalisation mf", "mf integral is"), ("2b", "normalisation 2b corr", "cor integral is")):
+    norm, integral = parts(ref)[part]
+    check(norm != 0 and abs(found(norm_line, text) / norm - 1) < 1e-4, "7Li selection, %s: norm" % part)
+    check(abs(found(integral_line, text) / integral - 1) < 5e-3, "7Li selection, %s: integral" % part)
+chosen = ("nA=0", "nB=1", "lB=0")  # bra and ket different
+text, _ = run(td, "7", "3", "Li7", *grid7, *chosen)
+ref, _ = run(rel, "7", "3", "Li7", *chosen, "kstep=1")
+for part, norm_line in (("2b", "normalisation 2b corr"), ("3b", "normalisation 3b corr")):
+    norm = parts(ref)[part][0]
+    check(abs(norm) > 1e-5 and abs(found(norm_line, text) / norm - 1) < 1e-3, "7Li bra and ket different, %s: norm %g and %g" % (part, found(norm_line, text), norm))
+_, sel_norm = run(td, "7", "3", "Li7", *grid7, "pairs=pp", "S=0", "normalised=yes", ending="_S0_normalised")
+_, sel_plain = run(td, "7", "3", "Li7", *grid7, "pairs=pp", "S=0")
+_, all_norm = run(td, "7", "3", "Li7", *grid7, "pairs=pp", "normalised=yes")
+_, all_plain = run(td, "7", "3", "Li7", *grid7, "pairs=pp")
+check(abs(sel_norm[0][2] / sel_plain[0][2] - all_norm[0][2] / all_plain[0][2]) < 1e-4, "tbmd_td: a selection is divided by the norm of all states")
 
 _, r2 = run(rel, "4", "2", "He4", "parts=2b", ending=".2b")
 _, r3 = run(rel, "4", "2", "He4", "parts=3b", ending=".3b")

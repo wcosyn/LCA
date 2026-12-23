@@ -16,6 +16,14 @@ using std::endl;
 using std::cerr;
 #include <iomanip>
 #include <vector>
+#include "relative_selection.h"
+
+namespace {
+/// Relative state of the correlated pair for lca::StateSelection::weight
+struct Relative {
+    int n, l, S, T;
+};
+}
 
 
 density_rel::density_rel(Nucleus* nucleus, const options::Settings& s, double norm)
@@ -247,9 +255,9 @@ void density_rel::write( const char* outputdir, const char* name, int nA, int lA
     lca::logger::info() << "[density_rel] corr integral is " << integral << endl;
     lca::logger::info() << "[density_rel] corr 3b integral is " << integral_3b << endl;
     lca::logger::info() << "[density_rel] total integral is " << integral+ integral_mf+ integral_3b << endl;
-    *intmf= integral_mf;
-    *int2b= integral;
-    *int3b= integral_3b;
+    if( intmf ) *intmf= integral_mf;
+    if( int2b ) *int2b= integral;
+    if( int3b ) *int3b= integral_3b;
 }
 
 
@@ -921,31 +929,9 @@ double density_rel::get_me_3b_corr_left( Triplet* triplet, const dens_rel_params
 
             // This is necessary because in operator_virtual, the function
             // sum_me_3b_corr has the sum 2*get_me_3b_corr_left instead of left+right
-            double factor_right= 1;
-            if( nA == nB && lA == lB ) {
-                if( nA > -1 && n12A != nA ) continue;
-                if( lA > -1 && l12A != lA ) continue;
-                if( nB > -1 && n12B != nB ) continue;
-                if( lB > -1 && l12B != lB ) continue;
-            } else {
-                factor_right*= 0.5;
-                if( nA > -1 && n12A != nA ) {
-                    if( nB > -1 && n12A != nB )
-                        continue;
-                }
-                if( lA > -1 && l12A != lA ) {
-                    if( lB > -1 && l12A != lB )
-                        continue;
-                }
-                if( nB > -1 && n12B != nB ) {
-                    if( nA > -1 && n12B != nA )
-                        continue;
-                }
-                if( lB > -1 && l12B != lB ) {
-                    if( lA > -1 && l12B != lA )
-                        continue;
-                }
-            }
+            // both orders of A and B, averaged
+            const double factor_right= lca::StateSelection{ nA, lA, nB, lB, -1, -1 }.weight( Relative{ n12A, l12A, 0, 0 }, Relative{ n12B, l12B, 0, 0 } );
+            if( factor_right == 0. ) continue;
 
 
 
@@ -1124,31 +1110,9 @@ double density_rel::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, con
 
     // This is what it is because in operator_virtual, the function
     // sum_me_3b_corr has the sum 2*get_me_3b_corr_left instead of left+right
-    double factor_right= 1;
-    if( nA == nB && lA == lB ) {
-        if( nA > -1 && n12A != nA ) return 0;
-        if( lA > -1 && l12A != lA ) return 0;
-        if( nB > -1 && n12B != nB ) return 0;
-        if( lB > -1 && l12B != lB ) return 0;
-    } else {
-        factor_right*= 0.5;
-        if( nA > -1 && n12A != nA ) {
-            if( nB > -1 && n12A != nB )
-                return 0;
-        }
-        if( lA > -1 && l12A != lA ) {
-            if( lB > -1 && l12A != lB )
-                return 0;
-        }
-        if( nB > -1 && n12B != nB ) {
-            if( nA > -1 && n12B != nA )
-                return 0;
-        }
-        if( lB > -1 && l12B != lB ) {
-            if( lA > -1 && l12B != lA )
-                return 0;
-        }
-    }
+    // both orders of A and B, averaged
+    const double factor_right= lca::StateSelection{ nA, lA, nB, lB, -1, -1 }.weight( Relative{ n12A, l12A, 0, 0 }, Relative{ n12B, l12B, 0, 0 } );
+    if( factor_right == 0. ) return 0;
 
     int j12A= tc1->getj12();
     int j12B= tc2->getj12();

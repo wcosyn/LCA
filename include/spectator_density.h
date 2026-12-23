@@ -62,10 +62,12 @@ public:
      * @param s central correlation function, correlations switched on, a and b
      * @param pmax [fm^-1] largest momentum of a nucleon that will be asked for: largest k + P/2
      * @param accuracy numerical settings
+     * @param selection selection of the states of the correlated pair by n, l, S, T (not of the measured pair)
      */
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy );
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection() );
     /// With the default accuracy
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax ) : SpectatorDensity( nucleus, s, pmax, Accuracy() ) {}
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection() )
+        : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection ) {}
 
     /**
      * @brief n2(k, P, theta), symmetrised in theta -> pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.

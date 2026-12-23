@@ -106,7 +106,7 @@ int PairDensity::largest_multipole( const NucleusIso& nucleus, bool tensor )
     return largest-(largest & 1);
 }
 
-PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax )
+PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection )
     : ks( k ), Ps( P ), Kmax( Kmax )
 {
     if( Kmax < 0 || (Kmax & 1) ) {
@@ -134,6 +134,9 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         if( a.T != b.T || ((a.L-b.L) & 1) ) {
             continue; // T = 0 with 1 is the difference of the two orders of an np pair (odd K), it cancels in their sum
         }
+        if( selection.weight( a, b ) == 0. ) {
+            continue;
+        }
         std::array<int,4> key = {{ a.N, a.L, b.N, b.L }};
         if( std::make_pair( a.N, a.L ) > std::make_pair( b.N, b.L ) ) {
             key= {{ b.N, b.L, a.N, a.L }};
@@ -152,7 +155,7 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         for( const ProjectedLinks::Link* link : groups[g].second ) {
             const State& a = states[link->a];
             const State& b = states[link->b];
-            const double order = link->a == link->b? 1. : 2.; // (a,b) and (b,a)
+            const double order = ( link->a == link->b? 1. : 2. )*selection.weight( a, b ); // (a,b) and (b,a)
             for( const Wave& A : waves[link->a] ) {
                 for( const Wave& B : waves[link->b] ) {
                     for( int K= std::max( std::abs( A.lp-B.lp ), std::abs( a.L-b.L ) ); K <= std::min( std::min( Kmax, a.j+b.j ), std::min( A.lp+B.lp, a.L+b.L ) ); K+= 2 ) {
@@ -236,7 +239,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     const std::array<int,2> t = projections( out.type );
     const auto digit = []( bool on ) { return on? "1" : "0"; };
     std::ostringstream tag;
-    tag << s.difference( options::Settings() ) << grid.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
+    tag << s.difference( options::Settings() ) << grid.tag() << out.selection.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
     if( three_body && !out.triplets ) tag << "_notriplets";
@@ -324,6 +327,11 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     file << provenance::header() << "# " << date << "\n# P= k1+k2, k = (k1-k2)/2 \n# A= " << A << "\t T1= " << t1 << "\t T2= " << t2 << "\t A1= " << number( t1 ) << "\t A2= " << number( t2 ) << "\n";
     file << "# central = " << s.corr.central << "\t tensor = " << s.corr.tensor << "\t spinisospin = " << s.corr.spinisospin << "\n";
     file << "# correlations = " << options::describe( s.corr, options::name( s.central ) ) << ", a = " << s.a << ", b = " << s.b << ", nu = " << s.nu( A ) << "\n# norm = " << out.norm << "\n";
+    if( out.selection.any() ) {
+        file << "# selection of the correlated pair:" << out.selection.describe() << " (nA, lA: relative state of the bra, nB, lB: of the ket, both before the correlation operator acts)\n";
+        if( three ) file << "# in the three-body part these are not the quantum numbers of the measured pair\n";
+        if( three && out.selection.T >= 0 ) file << "# T = 0 and T = 1 do not add up to all T in the three-body part: the interference of the correlated np pairs is missing (its integral is 0)\n";
+    }
     for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three ) file << "# the three-body part is not included\n";
     if( out.Kmax > 0 || !out.angles.empty() ) {

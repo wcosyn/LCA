@@ -3,6 +3,14 @@
 
 #include "correlation_functions.h"
 #include <iostream>
+#include "relative_selection.h"
+
+namespace {
+/// Relative state of the correlated pair for lca::StateSelection::weight
+struct Relative {
+    int n, l, S, T;
+};
+}
 using std::endl;
 
 norm_tb::norm_tb(Nucleus* nucleus, const options::Settings& s)
@@ -23,8 +31,6 @@ double norm_tb::get_me( Pair* pair, const norm_tb_params& params )
     int Ss= params.S;
     int Ts= params.T;
 
-    if( nA != nB || lA!=lB )
-        return 0;
     double result= 0;
     for( int c1= 0; c1 < pair->get_number_of_coeff(); c1++ ) {
         Newcoef* coef1;
@@ -48,9 +54,11 @@ double norm_tb::get_me( Pair* pair, const norm_tb_params& params )
             if( coef1->getN()  != coef2->getN()  ) continue;
             if( coef1->getL()  != coef2->getL()  ) continue;
             if( coef1->getML() != coef2->getML() ) continue;
-            // selection of nA,lA,S,T (nA==nB,lA==lB through delta above)
+            // selection of nA, lA, nB, lB (-1: all), S, T; bra and ket have the same n and l through the delta above
             if( nA > -1 && coef1->getn() != nA ) continue;
             if( lA > -1 && coef1->getl() != lA ) continue;
+            if( nB > -1 && coef2->getn() != nB ) continue;
+            if( lB > -1 && coef2->getl() != lB ) continue;
             if( Ss > -1 && coef1->getS() != Ss ) continue;
             if( Ts > -1 && coef1->getT() != Ts ) continue;
             result+= val1* val2* 2./A/(A-1);
@@ -509,31 +517,9 @@ double norm_tb::get_me_3b_corr_left( Triplet* triplet, const norm_tb_params& par
               continue;
             }
             */
-            double factor_right= 1;
-            if( nA == nB && lA == lB ) {
-                if( nA > -1 && n12A != nA ) continue;
-                if( lA > -1 && l12A != lA ) continue;
-                if( nB > -1 && n12B != nB ) continue;
-                if( lB > -1 && l12B != lB ) continue;
-            } else {
-                factor_right*= 0.5;
-                if( nA > -1 && n12A != nA ) {
-                    if( nB > -1 && n12A != nB )
-                        continue;
-                }
-                if( lA > -1 && l12A != lA ) {
-                    if( lB > -1 && l12A != lB )
-                        continue;
-                }
-                if( nB > -1 && n12B != nB ) {
-                    if( nA > -1 && n12B != nA )
-                        continue;
-                }
-                if( lB > -1 && l12B != lB ) {
-                    if( lA > -1 && l12B != lA )
-                        continue;
-                }
-            }
+            // both orders of A and B, averaged
+            const double factor_right= lca::StateSelection{ nA, lA, nB, lB, -1, -1 }.weight( Relative{ n12A, l12A, 0, 0 }, Relative{ n12B, l12B, 0, 0 } );
+            if( factor_right == 0. ) continue;
             /*
             int two_ms3= coefi->gettwo_ms3();
             int two_t3= coefi->gettwo_t3();
@@ -874,31 +860,9 @@ double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const n
     int l12A= tc1->getl12();
     int l12B= tc2->getl12();
 
-    double factor_right= 1;
-    if( nA == nB && lA == lB ) {
-        if( nA > -1 && n12A != nA ) return 0;
-        if( lA > -1 && l12A != lA ) return 0;
-        if( nB > -1 && n12B != nB ) return 0;
-        if( lB > -1 && l12B != lB ) return 0;
-    } else {
-        factor_right*= 0.5;
-        if( nA > -1 && n12A != nA ) {
-            if( nB > -1 && n12A != nB )
-                return 0;
-        }
-        if( lA > -1 && l12A != lA ) {
-            if( lB > -1 && l12A != lB )
-                return 0;
-        }
-        if( nB > -1 && n12B != nB ) {
-            if( nA > -1 && n12B != nA )
-                return 0;
-        }
-        if( lB > -1 && l12B != lB ) {
-            if( lA > -1 && l12B != lA )
-                return 0;
-        }
-    }
+    // both orders of A and B, averaged
+    const double factor_right= lca::StateSelection{ nA, lA, nB, lB, -1, -1 }.weight( Relative{ n12A, l12A, 0, 0 }, Relative{ n12B, l12B, 0, 0 } );
+    if( factor_right == 0. ) return 0;
     int S12A= tc1->getS12();
     int T12A= tc1->getT12();
     int j12A= tc1->getj12();
