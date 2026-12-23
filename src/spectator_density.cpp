@@ -2,13 +2,11 @@
 #include "lca_error.h"
 #include "correlation_functions.h"
 #include "log.h"
+#include "pair_waves.h"
 #include "projected_links.h"
 #include "shell.h"
-#include "sphbessel.h"
 #include "tensor_me.h"
 #include "threej.h"
-#include <gsl/gsl_integration.h>
-#include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_coupling.h>
 #include <gsl/gsl_sf_legendre.h>
 #include <algorithm>
@@ -23,21 +21,6 @@ namespace {
 const int CORRELATION_TERMS = SpectatorDensity::TERMS;
 const int STENCIL = 8; ///< points of the Lagrange interpolation in the table of F(p2)
 
-struct Nodes {
-    std::vector<double> x, w;
-};
-
-Nodes gauss_legendre( int n, double a, double b )
-{
-    Nodes r = { std::vector<double>( n ), std::vector<double>( n ) };
-    gsl_integration_glfixed_table* table = gsl_integration_glfixed_table_alloc( n );
-    for( int i= 0; i < n; i++ ) {
-        gsl_integration_glfixed_point( a, b, i, &r.x[i], &r.w[i], table );
-    }
-    gsl_integration_glfixed_table_free( table );
-    return r;
-}
-
 double sign( int power ) { return power & 1? -1. : 1.; }
 
 double dot3( const std::vector<double>& a, const double* b )
@@ -46,28 +29,6 @@ double dot3( const std::vector<double>& a, const double* b )
     #pragma omp simd reduction( + : sum )
     for( size_t i= 0; i < a.size(); i++ ) sum+= a[i]*b[i];
     return sum;
-}
-
-/// table[l][i] = j_l(q x_i) for l = 0 ... lmax
-void bessel_table( int lmax, double q, const std::vector<double>& x, std::vector<std::vector<double>>& table )
-{
-    table.resize( lmax+1 );
-    for( std::vector<double>& t : table ) t.resize( x.size() );
-    std::vector<double> all( lmax+1 );
-    for( size_t i= 0; i < x.size(); i++ ) {
-        if( lmax <= 12 ) {
-            for( int l= 0; l <= lmax; l++ ) table[l][i]= sph_bessel_jl( l, q*x[i] );
-        } else {
-            gsl_sf_bessel_jl_steed_array( lmax, q*x[i], all.data() );
-            for( int l= 0; l <= lmax; l++ ) table[l][i]= all[l];
-        }
-    }
-}
-
-/// <l||C_K||lp>
-double reduced( int l, int K, int lp )
-{
-    return sign( l )*std::sqrt( (2.*l+1.)*(2.*lp+1.) )*threej::local().get( 2*l, 2*K, 2*lp, 0, 0, 0 );
 }
 
 /// <(l s)j||C_K||(lp s)jp>

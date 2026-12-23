@@ -5,7 +5,6 @@
 #include "cliargs.h"
 #include "driver.h"
 #include "driver_steps.h"
-#include "integration_params.h"
 #include "nucleus_iso.h"
 #include "paths.h"
 #include "provenance.h"
@@ -13,17 +12,19 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1]\n"
+    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
+        "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection;\n"
         "       (all isospin channels are computed in one run; the arguments `p|n|all iso` have no effect and are kept so that existing scripts work;\n"
         "        hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
         "        two numbers `a b` are accepted instead of the key=value options; run from a directory such that ../data/mosh resolves;\n"
         "        writes <outputdir>/<name>/<settings>/obmd.<channel>.dat; layout=legacy: the old names <outputdir>/dens_iso_ob5.*, see include/output_layout.h)";
     cli::RunOptions run;
     driver::NucleusSpec spec;
+    lca::StateSelection selection;
     std::string nucleon, pairs, outputdir;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 7, 14);
+        cli::check_argc(argc, 7, 20);
         spec = driver::parse_nucleus(argv, 1);
         nucleon = argv[4];
         cli::parse_choice(nucleon, "nucleon type (4th argument)", {"n", "all", "p"});
@@ -33,7 +34,7 @@ int main(int argc, char* argv[]) {
         cli::parse_choice(pairs, "pair type (5th argument)", {"iso"});
         const options::Central central = cli::parse_central(argv[6]);
         outputdir = argv[7];
-        run = cli::parse_run_options(argv, 8, argc, {"kmax", "kstep"});
+        run = cli::parse_run_options(argv, 8, argc, {"kmax", "kstep"}, &selection);
         cli::check_grid(run.grid, spec.A, false);
         run.central = central;
         cli::check_dir(outputdir, "output directory");
@@ -42,10 +43,8 @@ int main(int argc, char* argv[]) {
     driver::begin_run(argc, argv, spec, run);
     provenance::set("nucleon type", nucleon);
     provenance::set("pair type", pairs);
-    provenance::set("radial integral", integration::describe(integration::com_fixed));
-    provenance::set("correlation function integrals", integration::describe_cf());
     provenance::set("output directory", outputdir);
 
     NucleusIso nuc(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z);
-    driver::write_obmd(nuc, spec, run, driver::compute_norms(nuc, run), outputdir);
+    driver::write_obmd(nuc, spec, run, driver::compute_norms(nuc, run), outputdir, selection);
 }

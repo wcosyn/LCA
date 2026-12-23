@@ -14,10 +14,11 @@
  * <outdir>/<name>/<tag>/obmd.provenance.json      (obwd.provenance.json)
  * @endcode
  * with `<tag>` = options::Settings::tag() and `<channel>` one of channels() (pp, nn, np_p, np_n, all_p, all_n, all; the
- * same names as `lca.CHANNELS` in the Python wrapper). A run restricted to one pair of shells (nA, lA, nB, lB != -1) gets
- * `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. The content of the files is the same in both layouts.
+ * same names as `lca.CHANNELS` in the Python wrapper). A run with a selection of pair states has it
+ * at the end of the name, `obmd.pp_nA0_lA0_S1.dat` (lca::StateSelection::tag()). The content of the files is the same in both layouts.
  */
 #include "options.h"
+#include "relative_selection.h"
 #include <string>
 #include <vector>
 
@@ -42,14 +43,11 @@ std::string run_dir(const std::string& outdir, const std::string& name, const op
  * @param outdir top output directory
  * @param name nucleus name
  * @param s run settings
- * @param nA shell quantum numbers of the pair restriction (-1: all)
- * @param lA see nA
- * @param nB see nA
- * @param lB see nA
+ * @param selection selection of the pair states
  * @return the file names, in the order of channels()
  */
 std::vector<std::string> tree_files(const std::string& program, const std::string& outdir, const std::string& name, const options::Settings& s,
-                                    int nA = -1, int lA = -1, int nB = -1, int lB = -1);
+                                    const lca::StateSelection& selection = lca::StateSelection());
 
 /**
  * @brief Path stem of the JSON provenance file of a run: `<run_dir>/<program>` in the tree layout (the writer appends .provenance.json),
@@ -58,9 +56,11 @@ std::vector<std::string> tree_files(const std::string& program, const std::strin
  * @param outdir top output directory
  * @param name nucleus name
  * @param s run settings
+ * @param selection selection of the pair states, added to the name of the program
  * @return the stem
  */
-std::string json_stem(const std::string& program, const std::string& outdir, const std::string& name, const options::Settings& s);
+std::string json_stem(const std::string& program, const std::string& outdir, const std::string& name, const options::Settings& s,
+                      const lca::StateSelection& selection = lca::StateSelection());
 
 }
 #endif

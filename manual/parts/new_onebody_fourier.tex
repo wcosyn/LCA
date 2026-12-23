@@ -1,0 +1,163 @@
+\section{One-body distributions as a Fourier integral}
+\label{sec:ob_fourier}
+A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The last part does the same for the Wigner distribution; \texttt{obwd} still uses Eq.~\eqref{eq:wigner_master}.
+
+The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]\mathcal JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{\mathcal J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
+
+\subsection{Where the sum over $q$ comes from}
+Relative and c.m.\ momentum are $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ and $\vec K=(\vec p_1+\vec p_2)/\sqrt2$ (oscillator coordinates, so $\vec K=\vec P_{12}$ of Sec.~\ref{sec:ob_mom_distr_derivation}). At fixed $\vec p_1=\vec p$ they are not independent,
+\begin{align}\label{eq:obf_shift}
+\vec\kappa=\sqrt2\,\vec p-\vec K\, .
+\end{align}
+The old derivation keeps $\vec p$ fixed and integrates over $\vec K$. The relative wave functions of bra and ket then depend on $|\sqrt2\vec p-\vec K|$, thus on the angle between $\vec p$ and $\vec K$, and are expanded in it:
+\begin{align}
+\phi(|\sqrt2\vec p-\vec K|)\quad\to\quad\chi(p,K)=\int\mathrm dr\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2pr)\,j_{l_a}(Kr)\,,\qquad k,\;l_a=0,1,2,\dots
+\end{align}
+A shifted function has all multipoles. The 3j symbols connect them: $l_a$ and $l$ (the same on the other side) lie within $L$ of $q$, and $k$ within $l'$ of $l_a$, but nothing limits $q$. That sum is cut at \texttt{qmax}. How many $q$ are needed depends on the overlap in $K$, in practice on $p$ and on the size of the nucleus: 10 was good to $10^{-4}$ for $^{48}$Ca and wrong by 2.5\% for $^{208}$Pb.
+
+\subsection{Factorisation}
+Write the $\delta$ function as a Fourier integral over a vector $\vec x$,
+\begin{align}\label{eq:obf_delta}
+\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac1{(2\pi)^3}\int\mathrm d^3x\;e^{-i\vec x\cdot\vec p}\;e^{i\vec x\cdot\hat{\vec p}_1}\,,\qquad
+e^{i\vec x\cdot\hat{\vec p}_1}=e^{i\vec x\cdot\hat{\vec K}/\sqrt2}\;e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}\, .
+\end{align}
+$\hat{\vec K}$ and $\hat{\vec\kappa}$ commute, so for fixed $\vec x$ the operator is a product of one operator on the relative and one on the c.m.\ motion. The constraint \eqref{eq:obf_shift} has become the integral over $\vec x$. No wave function is shifted.
+
+The distribution is averaged over the direction of $\vec p$, which gives $j_0(px)$ and leaves the average over the direction of $\vec x$. Expand both exponentials in spherical harmonics ($C_{u\mu}=\sqrt{4\pi/(2u+1)}\,Y_{u\mu}$). The average keeps equal multipoles only:
+\begin{align}\label{eq:obf_average}
+\int\frac{\mathrm d\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}=\sum_{u=0}^\infty(-)^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\,P_u(\cos\theta_{\kappa K})\,,\qquad P_u=C_u(\hat\kappa)\cdot C_u(\hat K)\, .
+\end{align}
+This is the addition theorem of $j_0(|\vec K+\vec\kappa|x/\sqrt2)$. The difference with $\chi$: here a multipole operator $C_u$ acts between two states with definite orbital angular momentum, $\braket{l'_a||C_u||l'_b}$ and $\braket{L_a||C_u||L_b}$. The triangle rules end the sum,
+\begin{align}\label{eq:obf_rules}
+\boxed{\;\max(|l'_a-l'_b|,|L_a-L_b|)\;\le\;u\;\le\;\min(l'_a+l'_b,\;L_a+L_b,\;j_a+j_b)\;}
+\end{align}
+with $u+l'_a+l'_b$ and $u+L_a+L_b$ even.
+For $^4$He only $u=0$ is left. For $^{12}$C $u\le2$, for $^{48}$Ca $u\le6$, for $^{208}$Pb $u\le12$.
+
+\subsection{Result}
+With the radial functions $\Pi_{NL}(K)$ and the relative functions after the correlation operator,
+\begin{align}\label{eq:obf_phi}
+\phi_{a,l'}(\kappa)=\delta_{l'l}\Pi_{nl}(\kappa)+\sum_{f=c,t,s}\braket{(l'S)j|\hat O_f|(lS)j}\sqrt{\tfrac2\pi}\int\mathrm dr\,r^2f(r)R_{nl}(r)j_{l'}(\kappa r)\qquad(l'=l,\,l\pm2)\, ,
+\end{align}
+define two one-dimensional integrals:
+\begin{align}\label{eq:obf_DE}
+D^u_{al'_a,bl'_b}(x)&=\int_0^\infty\mathrm d\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\big[\phi_{a,l'_a}\phi_{b,l'_b}-\delta_{l'_al_a}\delta_{l'_bl_b}\Pi_{n_al_a}\Pi_{n_bl_b}\big](\kappa)\, ,\nonumber\\
+E^u_{ab}(x)&=\int_0^\infty\mathrm dK\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_aL_a}(K)\Pi_{N_bL_b}(K)\, .
+\end{align}
+Then the correlated part, normalised as in the output files ($\int p^2\mathrm dp\,n(p)$ is a number of nucleons) but not yet divided by the norm, is
+\begin{align}\label{eq:obf_result}
+&\boxed{\;n^{\mathrm{corr}}(p)=2\cdot\frac2\pi\int_0^\infty\mathrm dx\,x^2\,j_0(px)\,F(x)\;}\nonumber\\
+&F(x)=\sum_{ab}\sum_{l'_al'_b}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\mathcal A^{u\mathcal J}_{al'_a,bl'_b}\Big]D^u_{al'_a,bl'_b}(x)\,E^u_{ab}(x)\, ,
+\end{align}
+\begin{align}\label{eq:obf_angular}
+\mathcal A^{u\mathcal J}=(2u+1)\,i^{\,l'_a+L_a-l'_b-L_b}\braket{l'_a||C_u||l'_b}\braket{L_a||C_u||L_b}\sum_\Lambda(-)^{l'_b+L_a+\Lambda}X^a_{\Lambda\mathcal J}X^b_{\Lambda\mathcal J}\sixj{\Lambda,L_a,l'_a,u,l'_b,L_b}\, .
+\end{align}
+The first factor 2 is $\hat O(1)+\hat O(2)$, both nucleons contribute the same. $X$ is the recoupling coefficient of Eq.~\eqref{eq:msum_g}. $\mathcal A$ is the angular factor of the two-body distribution $n_2(k,P,\theta)$ (Sec.~\ref{sec:twobody_angle}), the code uses the same function (\texttt{lca::angular}). $S_a=S_b$. The mean field is Eq.~\eqref{eq:obf_result} with the subtracted product only, divided by $A-1$: every nucleon is in $A-1$ pairs.
+
+\emph{Norm.} $\int p^2\mathrm dp$ of Eq.~\eqref{eq:obf_result} is $2F(0)$, where only $u=0$ and equal quantum numbers survive: the norm integrals.
+
+\emph{Isospin.} pp, nn, np$_p$ and np$_n$ have their own $s^{ab}_{\mathcal J}$. For $T_a=T_b$ antisymmetry ($l+S+T$ odd) makes $l'_a-l'_b$ and hence $u$ even. For np pairs there are also links between $T=0$ and $T=1$. They have odd $u$ and opposite signs for the proton and the neutron: with nucleon 2 instead of 1, $\vec p_2=(\vec K-\vec\kappa)/\sqrt2$ and the factor $(-)^u$ in Eq.~\eqref{eq:obf_average} is absent. So the only difference between proton and neutron distributions of np pairs sits in odd $u$, and vanishes at $x=0$: it changes the shape, not the norm.
+
+\emph{Terms per correlation function.} $\phi\phi$ minus $\Pi\Pi$ is a sum of products of the four parts of Eq.~\eqref{eq:obf_phi}. The columns central, tensor, spin-isospin and their interference are these products in $D^u$. Everything else is shared.
+
+\emph{Selections.} \texttt{nA= lA= nB= lB= S= T=} keep the terms of the sum over $a,b$ with these quantum numbers ($a$ bra, $b$ ket, before the correlation operator, as in Sec.~\ref{ssec:tbs_selection}). $l'$ and $u$ are summed. For $a\ne b$ the average of $(a,b)$ and $(b,a)$ is taken. The parts with $S=0$ and $S=1$ add up to the total. Those with $T=0$ and $T=1$ do in the sum np$_p$+np$_n$, but not in each of them, because of the interference.
+
+\subsection{Old and new side by side}
+\begin{center}
+\begin{tabular}{p{0.2\textwidth}|p{0.36\textwidth}|p{0.36\textwidth}}
+ & old, Eq.~\eqref{eq:ob_master} & new, Eq.~\eqref{eq:obf_result}\\ \hline
+held fixed & $\vec p$; integral over $K$ & $x$; integral over $x$ at the end\\
+relative functions & bra and ket separately, shifted: $\chi^{l'\!,k,l_a}(p,K)$ & product of bra and ket, not shifted: $D^u(x)$\\
+c.m.\ functions & inside the integral over $K$ with two $\chi$ & own integral $E^u(x)$\\
+sums over multipoles & $q$ (infinite), $l$, $l_a$, $k$ & $u$ (finite)\\
+grid in $p$ & all integrals again for every $p$ & only $j_0(px)$: more points cost nothing\\
+columns per correlation function & a table of strengths per pair of functions & six products, one loop over $\kappa$\\
+parameter & \texttt{qmax} & none
+\end{tabular}
+\end{center}
+Unchanged: pair states, Moshinsky brackets, link strengths, correlation functions, norms, output files. \texttt{qmax} is still accepted by \texttt{obmd} and is part of the directory name, because \texttt{obwd} needs it, but it has no effect.
+
+The two are also independent as calculations: other radial integrals and other angular sums. The old one is kept as \texttt{density\_iso\_ob3::compute\_multipoles()} for the tests.
+
+\subsection{Numerical points}
+\begin{itemize}
+\item $E^u$ is a polynomial times $e^{-\nu x^2/8}$, so $x\lesssim16/\sqrt\nu$ is enough, plus a bit for high shells. $K$ is limited by the oscillator functions and $\kappa=|\sqrt2\vec p-\vec K|$ by that and the largest $p$. The hard core gives a long tail in $\kappa$, but the part beyond $\sqrt2p_{\max}+K_{\max}$ cannot contribute at $p\le p_{\max}$. The number of Gauss--Legendre nodes follows from the highest frequency.
+\item \emph{Mean field at large $p$.} It falls off like $e^{-p^2/\nu}$, and an integral over $x$ gives rounding noise of $10^{-16}$ of the maximum instead. But the mean-field $F(x)$ is a polynomial in $x^2$ times $e^{-\nu x^2/4}$, i.e.\ a finite sum of $l=0$ oscillator functions with parameter $\nu/2$. Their transforms are oscillator functions again:
+\begin{align}
+F(x)=\sum_mc_mR_{m0}(x)\quad\Rightarrow\quad n^{\mathrm{mf}}(p)\propto\sum_mc_m\Pi_{m0}(p)\, .
+\end{align}
+The code projects on them. For $^{40}$Ca the result equals the closed form at $p=6$\,fm$^{-1}$ to $10^{-15}$ of a value of $3\cdot10^{-53}$\,fm$^3$.
+\item The Gauss--Legendre tables of GSL are accurate to only $10^{-10}$ for numbers of nodes without a stored table. \texttt{lca::gauss\_legendre} computes the nodes to full precision.
+\end{itemize}
+
+\subsection{Checks and cost}
+\begin{itemize}
+\item \texttt{test\_one\_body\_density}: every channel and column against the old calculation, for $^4$He, $^7$Li and $^{18}$O, both central functions, single correlations and selections: $2\cdot10^{-10}$ of the column maximum or better. With finer rules the result changes by $3\cdot10^{-13}$. A wrong sign of odd $u$ changes the np channels by 20\%.
+\item The files are identical in all printed digits to the reference results for $^4$He, $^{12}$C, $^{48}$Ca, $^{108}$Ag and $^{208}$Pb. Only the mean field of heavy nuclei differs, $3\cdot10^{-4}$ of the maximum for $^{208}$Pb: the error of \texttt{qmax}=18 in the old one.
+\item The other tests of \texttt{obmd} (closed-shell formulas of Sec.~\ref{sec:onebody_closed}, kinetic energy, marginals of Sec.~\ref{sec:twobody_marginal}) now test the new calculation.
+\end{itemize}
+Whole \texttt{obmd} run, 4 threads:
+\begin{center}
+\begin{tabular}{l|ccccc}
+ & $^4$He & $^{12}$C & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
+old [s] & 0.3 & 0.9 & 3.0 & 14.6 & 97\\
+new [s] & 0.02 & 0.03 & 0.2 & 0.8 & 4.3
+\end{tabular}
+\end{center}
+The memory for $^{208}$Pb goes from 420 to 90\,MB. The time is the integral over $\kappa$ for every $x$ and pair of relative states.
+
+\subsection{The same for the Wigner distribution}
+\label{ssec:obf_wigner}
+\emph{Status: derivation, with a numerical check for the simplest case. Not used by \texttt{obwd}.}
+
+The Wigner distribution of Eq.~\eqref{eq:wigner_def_p} is the expectation value of
+\begin{align}\label{eq:obf_weyl}
+\hat w(\vec p,\vec r)=\frac1{(2\pi)^6}\int\mathrm d^3x\,\mathrm d^3y\;e^{-i(\vec x\cdot\vec p+\vec y\cdot\vec r)}\;e^{i(\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1)}\, .
+\end{align}
+$\vec y$ does for the position what $\vec x$ does for the momentum. With $\hat{\vec p}_1=(\hat{\vec K}+\hat{\vec\kappa})/\sqrt2$, $\hat{\vec r}_1=(\hat{\vec R}+\hat{\vec\rho})/\sqrt2$ ($\vec\rho=\vec r_{12}$, $\vec R=\vec R_{12}$) the operator is again a product of a relative and a c.m.\ operator, now both with two vectors $\vec\xi=\vec x/\sqrt2$ and $\vec\eta=\vec y/\sqrt2$:
+\begin{align}\label{eq:obf_weyl_product}
+e^{i(\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1)}=e^{i(\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho})}\;e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}\, .
+\end{align}
+In the convention of the output (integrated over both directions, one factor 2 for the two nucleons not included)
+\begin{align}\label{eq:obf_w}
+w(p,r)=\frac4{\pi^2}\int_0^\infty\!\!\mathrm dx\,x^2j_0(px)\int_0^\infty\!\!\mathrm dy\,y^2j_0(ry)\;\bar F(x,y)\, ,
+\end{align}
+with $\bar F$ the expectation value of Eq.~\eqref{eq:obf_weyl_product} averaged over the directions of $\vec x$ and of $\vec y$ \emph{independently}. $\int r^2\mathrm dr$ sets $y=0$ and gives $n(p)$, Eq.~\eqref{eq:obf_result}. $\int p^2\mathrm dp$ sets $x=0$ and gives the density $\rho(r)$ in the same way, with one multipole $u$.
+
+\emph{Multipoles.} Expand each factor in $\big[C_a(\hat\xi)\otimes C_b(\hat\eta)\big]_K$, with operators $O^{(ab)K}(\xi,\eta)$. The averages keep the same $a$, $b$, $K$ in both:
+\begin{align}\label{eq:obf_abK}
+\bar F=\sum_{abK}\frac{(-)^{a+b-K}}{(2a+1)(2b+1)}\Big\langle O^{(ab)K}_{\mathrm{rel}}(\xi,\eta)\cdot O^{(ab)K}_{\mathrm{cm}}(\xi,\eta)\Big\rangle\, .
+\end{align}
+For $\eta=0$: $b=0$, $a=K=u$ and Eq.~\eqref{eq:obf_average} is back. $K$ is limited by the triangle rules as $u$ was. $a$ and $b$ are not: two directions can couple any $a$ and $b\approx a$ to a small $K$. This is where $q$ of Eq.~\eqref{eq:wigner_master} comes from, and at first sight the sum is infinite again.
+
+It is not, because the c.m.\ functions are oscillator functions. In coordinate space
+\begin{align}
+\braket{NLM|e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}|N'L'M'}=\int\mathrm d^3R\;\phi^*_{NLM}(\vec R-\tfrac{\vec\xi}2)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N'L'M'}(\vec R+\tfrac{\vec\xi}2)\, .
+\end{align}
+The two Gaussians give $e^{-\nu R^2-\nu\xi^2/4}$: the term $\vec R\cdot\vec\xi$ cancels. Completing the square with $\vec\eta$ gives
+\begin{align}\label{eq:obf_poly}
+\boxed{\;\braket{NLM|e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}|N'L'M'}=e^{-(\nu\xi^2+\eta^2/\nu)/4}\times\text{polynomial in }\vec\xi,\vec\eta\;}
+\end{align}
+The degree of the polynomial is at most $\mathcal N=2N+L+2N'+L'$.
+The Gaussian does not depend on the angle between $\vec\xi$ and $\vec\eta$. A polynomial of degree $\mathcal N$ has $a+b\le\mathcal N$ only. So the sum \eqref{eq:obf_abK} is finite and exact, and \texttt{qmax} would disappear here too. The relative factor has all $a$, $b$ because of the correlation functions, but only those of the c.m.\ factor are needed.
+
+\emph{Example.} For $N=L=N'=L'=0$ (every pair of $^4$He) only $a=b=K=0$ remains,
+\begin{align}
+\bar F(x,y)=s\;e^{-(\nu x^2+y^2/\nu)/8}\int_0^\infty\!\!\mathrm d\rho\,\rho^2\,j_0\Big(\frac{y\rho}{\sqrt2}\Big)\,\frac12\int_{-1}^1\!\!\mathrm dc\;\phi_a\big(|\vec\rho-\tfrac{\vec\xi}2|\big)\,\phi_b\big(|\vec\rho+\tfrac{\vec\xi}2|\big)\,P_{l'}(\cos\gamma)\, ,
+\end{align}
+$c=\cos\theta_{\rho\xi}$, $\gamma$ the angle between the two arguments, $l'_a=l'_b=l'$. For the pp pair of $^4$He with the central correlation ($l'=0$) this double Fourier integral agrees with \texttt{obwd} at 16 points $(p,r)$ up to 3\,fm$^{-1}$, 3\,fm to $10^{-7}$ of the largest value (\texttt{test\_wigner\_fourier}).
+
+\emph{Old and new.} The old formula separates bra and ket (two $\chi$, two c.m.\ integrals with $j_q$), is a bilinear form for every $q$, and needs all $q$ up to \texttt{qmax}. The new one separates relative and c.m.\ motion and needs $a+b\le\mathcal N$. It has one more continuous variable than for $n(p)$, and the relative factor is a two-dimensional integral (over $\rho$ and $c$) for every $x$ and $(a,b,K)$, with a Hankel transform to $y$.
+
+\emph{Cost.} The number of combinations (c.m.\ pair, $a$, $b$, $K$), without using parity:
+\begin{center}
+\begin{tabular}{l|ccccc}
+ & $^4$He & $^{12}$C & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
+c.m.\ pairs & 1 & 8 & 119 & 393 & 1403\\
+with $(a,b,K)$ & 1 & 56 & 6818 & 49872 & 468239\\
+relative pairs & 2 & 20 & 546 & 2008 & 6852
+\end{tabular}
+\end{center}
+For light nuclei this is little work. For $^{208}$Pb the relative factors would have to be summed over the c.m.\ pairs first, as is done for the three-body part in Sec.~\ref{ssec:tbs_code}. Whether it is faster than the present 10 minutes is open. The certain gain is that there is no cut-off, and an independent check of \texttt{obwd}.
+
+\emph{Selections} work as for $n(p)$: they restrict $a$, $b$ in the sum over links and do not touch the integrals. \texttt{obwd} has the same options now.

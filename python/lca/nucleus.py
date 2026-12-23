@@ -89,22 +89,36 @@ class Nucleus:
         rows = self._nucleus.kinenergy(s, self.threads)
         return lio.KinEnergy({ch: dict(zip(lio.KIN_COLUMNS, r)) for ch, r in zip(lio.KIN_CHANNELS, rows)}, self._header(s), self._meta(s))
 
-    def _distributions(self, result, s, make):
+    @staticmethod
+    def _selection(selection):
+        """The numbers nA, lA, nB, lB, S, T (-1: all)."""
+        lio.selection_tag(selection)  # checks the names
+        numbers = [int((selection or {}).get(key, -1)) for key in lio.SELECTION_KEYS]
+        if max(numbers[4:]) > 1:
+            raise ValueError("S and T are 0 or 1")
+        return numbers
+
+    def _distributions(self, result, s, selection, make):
         header = self._header(s, self._norms(s)["total"])
-        return {ch: make(dict(zip(lio.COLUMNS, columns)), header, self._meta(s, ch)) for ch, columns in zip(lio.CHANNELS, result["values"])}
+        tag = lio.selection_tag(selection)
+        if tag:
+            header["provenance"]["selection"] = tag[1:].replace("_", " ")
+        return {ch: make(dict(zip(lio.COLUMNS, columns)), header, dict(self._meta(s, ch), selection=tag)) for ch, columns in zip(lio.CHANNELS, result["values"])}
 
-    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1):
-        """One-body momentum distributions, {channel: Distribution}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20)."""
+    def obmd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, selection=None):
+        """One-body momentum distributions, {channel: Distribution}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20).
+        ``selection``: only these pair states, e.g. ``{"lA": 0, "lB": 0, "S": 1}`` (keys nA, lA of the bra, nB, lB of the ket, S, T; before the
+        correlation operator acts). The norms stay those of all states. ``qmax`` has no effect here, it is kept for scripts."""
         s = self._settings(central, correlations, a, b, qmax, kmax, kstep)
-        result = self._nucleus.obmd(s, self.threads)
-        return self._distributions(result, s, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
+        result = self._nucleus.obmd(s, self.threads, self._selection(selection))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
 
-    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
+    def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None, selection=None):
         """Wigner distributions, {channel: Wigner}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20) and r from 0 to ``rmax`` in
-        steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50)."""
+        steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50). ``selection`` as in ``obmd``."""
         s = self._settings(central, correlations, a, b, qmax, kmax, kstep, rmax, rstep)
-        result = self._nucleus.obwd(s, self.threads)
-        return self._distributions(result, s, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))
+        result = self._nucleus.obwd(s, self.threads, self._selection(selection))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))
 
     def __repr__(self):
         return "Nucleus(A=%d, Z=%d, name=%r)" % (self.A, self.Z, self.name)

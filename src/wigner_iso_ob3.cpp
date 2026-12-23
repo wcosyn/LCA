@@ -15,8 +15,9 @@ int wigner_iso_ob3::automatic_slice(size_t links) {
 }
 
 lca::ObDistribution wigner_iso_ob3::compute(const std::vector<double>& k, const std::vector<double>& r, int nA, int lA, int nB, int lB) {
+    check_selection(nA, lA, nB, lB);
     // The multipole q is the order of the Bessel function with r, the same on both sides, so the distribution is a sum of independent terms in it
-    const int width = slice_width > 0 ? slice_width : automatic_slice(nucleus->projected_links().links().size());
+    const int width = slice_width > 0 ? slice_width : automatic_slice(links().links().size());
     const double factor = 32. / M_PI / M_PI;
     return sum_slices(k, r, nA, lA, nB, lB, qmax, width, factor, false); // the files have the mean field without the norm of the correlated state
 }

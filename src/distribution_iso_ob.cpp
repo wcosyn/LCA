@@ -32,6 +32,7 @@ struct Traits<density_iso_ob_integrand3> {
     typedef density_iso_ob_integrand3 Integrand;
     static constexpr const char* PREFIX = "dens_iso_ob5"; ///< start of the historical file names
     static constexpr const char* NORM_LABEL = "# norm = ";
+    static constexpr const char* QMAX_NOTE = " (not used, no sum over multipoles is cut off)";
     static Integrand table(int /*A*/, double nu) { return Integrand(nu); }
     static lca::MultipoleRange range(int first, int last, int qmax) { return {0, qmax, false, first, last}; }
     static int all(int /*qmax*/) { return std::numeric_limits<int>::max(); }
@@ -47,6 +48,7 @@ struct Traits<wigner_iso_ob_integrand3> {
     typedef wigner_iso_ob_integrand3 Integrand;
     static constexpr const char* PREFIX = "wigner_iso_ob2"; ///< start of the historical file names
     static constexpr const char* NORM_LABEL = "# norms ";
+    static constexpr const char* QMAX_NOTE = "";
     static Integrand table(int A, double nu) { return Integrand(A, nu); }
     static lca::MultipoleRange range(int first, int last, int /*qmax*/) { return {first, last, true}; }
     static int all(int qmax) { return qmax; }
@@ -74,6 +76,17 @@ std::string timestamp(time_t now) {
 template <class Integrand>
 distribution_iso_ob<Integrand>::distribution_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
     : operator_virtual_iso_ob<Params>(nucleus, norm, s), qmax(s.qmax), grid(s.grid) {
+}
+
+template <class Integrand>
+void distribution_iso_ob<Integrand>::select(const lca::StateSelection& wanted) {
+    selection = wanted;
+    selected_links = wanted.any() ? std::make_shared<const lca::ProjectedLinks>(nucleus->projected_links(), wanted) : nullptr;
+}
+
+template <class Integrand>
+void distribution_iso_ob<Integrand>::check_selection(int nA, int lA, int nB, int lB) const {
+    if (selection.any() && (nA >= 0 || lA >= 0 || nB >= 0 || lB >= 0)) throw lca::Error("one-body distribution: give the selection either to select() or as arguments nA, lA, nB, lB");
 }
 
 template <class Integrand>
@@ -108,9 +121,11 @@ void distribution_iso_ob<Integrand>::write_files(const std::vector<std::string>&
         out << "# " << timestamp(now) << "\n"
             << provenance::header()
             << "# omp_get_max_threads = " << omp_get_max_threads() << "\n"
-            << "# qmax = " << qmax << "\n"
-            << "# nAlA = " << nA << lA << "\n"
-            << "# nBlB = " << nB << lB << "\n"
+            << "# qmax = " << qmax << Traits<Integrand>::QMAX_NOTE << "\n"
+            << "# nAlA = " << std::max(nA, selection.nA) << std::max(lA, selection.lA) << "\n"
+            << "# nBlB = " << std::max(nB, selection.nB) << std::max(lB, selection.lB) << "\n";
+        if (selection.any()) out << "# selection of the pair states:" << selection.describe() << " (A bra, B ket, before the correlation operator; the norms are those of all states)\n";
+        out
             << "# A = " << mass << "  Z = " << Z << "# central = " << bcentral << "    tensor = " << tensor << "    spinisospin = " << spinisospin << "\n"
             << "# correlations = " << options::describe(options::Correlations(bcentral, tensor, spinisospin), options::name(central_type)) << "\n"
             << Traits<Integrand>::NORM_LABEL;
@@ -219,7 +234,7 @@ void distribution_iso_ob<Integrand>::fill_projected(Params& dop, int first, int 
     // in the order of lca::Term
     Integrand* const tables[] = {dop.i0, dop.ic, dop.it, dop.is, dop.icc, dop.ict, dop.itt, dop.iss, dop.ics, dop.ist};
     typedef lca::ProjectedLinks::State State;
-    lca::project_strengths(nucleus->projected_links(), Traits<Integrand>::range(first, last, qmax), {bcentral, tensor, spinisospin}, {dop.nA, dop.lA, dop.nB, dop.lB},
+    lca::project_strengths(links(), Traits<Integrand>::range(first, last, qmax), {bcentral, tensor, spinisospin}, {dop.nA, dop.lA, dop.nB, dop.lB},
                            [&](lca::Term term, const State& a, const State& b, int lb, int la, int k, int q, const IsoMatrixElement& val) {
                                Traits<Integrand>::add(*tables[(int)term], a.n, a.l, a.N, a.L, b.n, b.l, b.N, b.L, lb, la, k, q, val);
                            });

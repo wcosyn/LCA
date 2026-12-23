@@ -132,27 +132,29 @@ void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Se
     lca::logger::info() << "written " << file << std::endl;
 }
 
-void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
+void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection) {
     density_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
+    if (s.layout == options::Layout::Tree) dob3.select(selection);
+    if (selection.any()) provenance::set("selection", selection.describe().substr(1));
     record_grid("momentum grid", "fm^-1", s.grid.k());
-    /* qmax is the maximum value of q in the sum in Eq. D.37 in Maartens thesis
-     * note that this equation is incorrect/incomplete, see manual
-     */
+    provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative and c.m. momentum (lca::OneBodyDensity)");
     double mf, corr;
-    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, spec.name, s), mf, corr);
-    else dob3.write(outputdir, spec.name, mf, corr, -1, -1, -1, -1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
-    provenance::write_json(layout::json_stem("obmd", outputdir, spec.name, s));
+    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, spec.name, s, selection), mf, corr);
+    else dob3.write(outputdir, spec.name, mf, corr, selection.nA, selection.lA, selection.nB, selection.lB); // the old names have only n and l
+    provenance::write_json(layout::json_stem("obmd", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obmd] momentum distributions of " << spec.name << " written to " << outputdir << std::endl;
 }
 
-void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
+void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection) {
     record_grid("momentum grid", "fm^-1", s.grid.k());
     record_grid("radius grid", "fm", s.grid.r(spec.A));
-    wigner_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings (s.qmax: see write_obmd)
+    wigner_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings (s.qmax: largest q in the sum of Eq. D.37 of the thesis, which is incomplete, see the manual)
+    if (s.layout == options::Layout::Tree) dob3.select(selection);
+    if (selection.any()) provenance::set("selection", selection.describe().substr(1));
     double mf, corr;
-    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obwd", outputdir, spec.name, s), mf, corr);
-    else dob3.write(outputdir, spec.name, mf, corr, -1, -1, -1, -1); // outputdir, outputname, nA,lA,nB,lB,t,mean field integral,corr integral
-    provenance::write_json(layout::json_stem("obwd", outputdir, spec.name, s));
+    if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obwd", outputdir, spec.name, s, selection), mf, corr);
+    else dob3.write(outputdir, spec.name, mf, corr, selection.nA, selection.lA, selection.nB, selection.lB); // the old names have only n and l
+    provenance::write_json(layout::json_stem("obwd", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obwd] Wigner distributions of " << spec.name << " written to " << outputdir << " ("
                         << (s.layout == options::Layout::Tree ? "tree layout: " + outputdir + "/" + spec.name + "/" + s.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
 }

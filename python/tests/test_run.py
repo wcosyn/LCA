@@ -240,8 +240,29 @@ class TestRun(unittest.TestCase):
     def test_obmd_records_integration_settings(self):
         with lca.Runner(threads=2) as r:
             a = r.obmd(4, 2, "He4", "hardcore")["all"]
-        self.assertIn("composite gauss-legendre upper 9 panel 1 order 10", a.provenance["radial integral"])
-        self.assertIn("composite gauss-legendre upper 12 panel 0.25 order 12", a.provenance["correlation function integrals"])
+            w = r.obwd(4, 2, "He4", "hardcore", qmax=3)["all"]
+        self.assertIn("OneBodyDensity", a.provenance["integrals"])
+        self.assertIn("composite gauss-legendre upper 9 panel 1 order 10", w.provenance["radial integral"])
+        self.assertIn("composite gauss-legendre upper 12 panel 0.25 order 12", w.provenance["correlation function integrals"])
+
+    def test_selection(self):
+        """Pair states S = 0 and S = 1 add up to all of them (S is conserved), for obmd and obwd."""
+        with lca.Runner(threads=2) as r:
+            for run, options in ((r.obmd, {}), (r.obwd, {"qmax": 3, "kstep": 1., "rstep": 1., "rmax": 4.})):
+                full = run(7, 3, "Li7", "hardcore", **options)
+                parts = [run(7, 3, "Li7", "hardcore", selection={"S": S}, **options) for S in (0, 1)]
+                self.assertEqual(sorted(parts[0]), sorted(lca.CHANNELS))
+                self.assertEqual(parts[1]["pp"].meta["selection"], "_S1")
+                self.assertEqual(parts[1]["pp"].norms, full["pp"].norms)
+                for ch in lca.CHANNELS:
+                    for col in ("mf", "corr", "total"):
+                        total = getattr(full[ch], col)
+                        np.testing.assert_allclose(sum(getattr(p[ch], col) for p in parts), total, atol=2e-3 * abs(total).max())
+                    self.assertGreater(abs(parts[1][ch].corr).max(), 0.)
+            with self.assertRaises(ValueError):
+                r.obmd(7, 3, "Li7", selection={"S": 1}, layout="legacy")
+            with self.assertRaises(ValueError):
+                r.obmd(7, 3, "Li7", selection={"J": 1})
 
 
 if __name__ == "__main__":

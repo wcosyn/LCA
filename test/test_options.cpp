@@ -83,7 +83,11 @@ int main() {
         const std::string top = "/tmp/test_options_layout";
         std::vector<std::string> f = layout::tree_files("obmd", top, "He4", s);
         CHECK(f.size() == 7 && f[0] == top + "/He4/vmc_all_a45_b25_q18/obmd.pp.dat" && f[2].substr(f[2].rfind('/')) == "/obmd.np_p.dat" && f[6].substr(f[6].rfind('/')) == "/obmd.all.dat");
-        CHECK(layout::tree_files("obwd", top, "He4", s, 1, 0, 1, 0)[3] == top + "/He4/vmc_all_a45_b25_q18/obwd.np_n.shell1_0_1_0.dat");
+        lca::StateSelection selected;
+        selected.nA = 1;
+        selected.lA = 0;
+        selected.S = 1;
+        CHECK(layout::tree_files("obwd", top, "He4", s, selected)[3] == top + "/He4/vmc_all_a45_b25_q18/obwd.np_n_nA1_lA0_S1.dat");
         CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/He4/vmc_all_a45_b25_q18/obmd");
         s.layout = Layout::Legacy;
         CHECK(layout::json_stem("obmd", top, "He4", s) == top + "/obmd.He4.vmc_all_a45_b25_q18");

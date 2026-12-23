@@ -1,8 +1,8 @@
 #include "relative_density.h"
 #include "lca_error.h"
 #include "log.h"
+#include "pair_waves.h"
 #include "projected_links.h"
-#include <gsl/gsl_integration.h>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -18,10 +18,8 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
     for( const ProjectedLinks::State& state : nucleus.projected_links().states() ) highest= std::max( highest, 2*state.N+state.L );
     const double Pmax = std::sqrt( 2.*s.nu( nucleus.getA() ) )*(std::sqrt( 2.*highest+3. )+7.);
     const int nodes = 40+2*highest;
-    std::vector<double> Ps( nodes ), weights( nodes );
-    gsl_integration_glfixed_table* rule = gsl_integration_glfixed_table_alloc( nodes );
-    for( int i= 0; i < nodes; i++ ) gsl_integration_glfixed_point( 0., Pmax, i, &Ps[i], &weights[i], rule );
-    gsl_integration_glfixed_table_free( rule );
+    const Nodes rule = gauss_legendre( nodes, 0., Pmax );
+    const std::vector<double> &Ps = rule.x, &weights = rule.w;
     typedef std::array<std::vector<double>, 3> Types;
     const auto integrated = [&]( const PairDensity& density, PairDensity::Part part ) {
         Types sum;

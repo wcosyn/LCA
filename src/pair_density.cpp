@@ -1,13 +1,11 @@
 #include "pair_density.h"
 #include "lca_error.h"
 #include "log.h"
+#include "pair_waves.h"
 #include "projected_links.h"
 #include "provenance.h"
 #include "spectator_density.h"
-#include "tensor_me.h"
-#include "threej.h"
 #include "wavefunctionp.h"
-#include <gsl/gsl_sf_coupling.h>
 #include <gsl/gsl_sf_legendre.h>
 #include <algorithm>
 #include <cmath>
@@ -22,68 +20,6 @@ namespace lca {
 
 namespace {
 typedef ProjectedLinks::State State;
-
-/// Relative wave function of a pair state in one partial wave lp: without and with the correlation operator, for all k
-struct Wave {
-    int lp; ///< orbital angular momentum after the correlation operator
-    std::vector<double> bare; ///< empty if lp is not that of the state
-    std::vector<double> full; ///< including the correlation operator
-};
-
-/// The partial waves of one pair state; the correlation operator conserves S, j and T
-std::vector<Wave> partial_waves( const State& a, const WavefunctionP& wf, const options::Correlations& on, const std::vector<double>& ks )
-{
-    std::vector<Wave> waves;
-    for( int lp= a.l < 2? a.l : a.l-2; lp <= a.l+2; lp+= 2 ) {
-        const bool same = lp == a.l;
-        double tensor= 0.;
-        if( on.tensor && !tensor_me( lp, a.l, a.S, a.j, a.T, tensor ) ) {
-            tensor= 0.;
-        }
-        if( !same && tensor == 0. ) {
-            continue;
-        }
-        const double spinisospin = same && on.spinisospin? (4*a.S-3)*(4*a.T-3) : 0.;
-        Wave w = { lp, {}, std::vector<double>( ks.size() ) };
-        for( size_t i= 0; i < ks.size(); i++ ) {
-            const double p = ks[i]*std::sqrt( 2. ); // momentum of the oscillator coordinate (r1-r2)/sqrt(2)
-            const double bare = same? wf.bare.get( a.n, a.l, lp, p ) : 0.;
-            if( same ) {
-                w.bare.push_back( bare );
-            }
-            w.full[i]= bare;
-            if( same && on.central ) w.full[i]+= wf.central.get( a.n, a.l, lp, p );
-            if( tensor != 0. ) w.full[i]+= tensor*wf.tensor.get( a.n, a.l, lp, p );
-            if( spinisospin != 0. ) w.full[i]+= spinisospin*wf.spinisospin.get( a.n, a.l, lp, p );
-        }
-        waves.push_back( std::move( w ) );
-    }
-    return waves;
-}
-
-/// Reduced matrix element <l||C_K||lp> of the spherical harmonics sqrt(4pi/(2K+1)) Y_K
-double reduced( int l, int K, int lp )
-{
-    return (l & 1? -1. : 1.)*std::sqrt( (2.*l+1.)*(2.*lp+1.) )*threej::local().get( 2*l, 2*K, 2*lp, 0, 0, 0 );
-}
-
-/// (2K+1) i^(lA+LA-lB-LB) <((lA S)jA LA)J| P_K(cos theta) |((lB S)jB LB)J>, theta = angle between the relative and the c.m. momentum
-double angular( int K, int S, int lA, int jA, int LA, int lB, int jB, int LB, int J )
-{
-    const double radial = reduced( lA, K, lB )*reduced( LA, K, LB );
-    if( radial == 0. ) {
-        return 0.;
-    }
-    double sum= 0.;
-    for( int Lambda= std::max( std::abs( lA-LA ), std::abs( lB-LB ) ); Lambda <= std::min( lA+LA, lB+LB ); Lambda++ ) {
-        const double six = gsl_sf_coupling_6j( 2*Lambda, 2*LA, 2*lA, 2*K, 2*lB, 2*LB );
-        if( six != 0. ) {
-            sum+= ((lB+LA+Lambda) & 1? -1. : 1.)*six*recoupling( lA, S, jA, LA, Lambda, J )*recoupling( lB, S, jB, LB, Lambda, J );
-        }
-    }
-    const int phase = (lA+LA-lB-LB)/2; // even difference: parity
-    return (2.*K+1.)*(phase & 1? -1. : 1.)*radial*sum;
-}
 }
 
 const std::vector<std::string>& PairDensity::names()
@@ -120,7 +56,7 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     const std::vector<State>& states = projected.states();
     const WavefunctionP wf( s.central, s.nu( nucleus.getA() ) );
 
-    std::vector< std::vector<Wave> > waves( states.size() );
+    std::vector< std::vector<RelativeWave> > waves( states.size() );
     #pragma omp parallel for schedule( dynamic, 4 )
     for( size_t a= 0; a < states.size(); a++ ) {
         waves[a]= partial_waves( states[a], wf, s.corr, ks );
@@ -156,8 +92,8 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
             const State& a = states[link->a];
             const State& b = states[link->b];
             const double order = ( link->a == link->b? 1. : 2. )*selection.weight( a, b ); // (a,b) and (b,a)
-            for( const Wave& A : waves[link->a] ) {
-                for( const Wave& B : waves[link->b] ) {
+            for( const RelativeWave& A : waves[link->a] ) {
+                for( const RelativeWave& B : waves[link->b] ) {
                     for( int K= std::max( std::abs( A.lp-B.lp ), std::abs( a.L-b.L ) ); K <= std::min( std::min( Kmax, a.j+b.j ), std::min( A.lp+B.lp, a.L+b.L ) ); K+= 2 ) {
                         IsoMatrixElement strength;
                         for( size_t i= 0; i < link->s.size(); i++ ) {

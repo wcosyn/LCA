@@ -21,6 +21,7 @@
 #include <omp.h>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 #include <string>
 
 namespace py = pybind11;
@@ -149,23 +150,41 @@ public:
     }
 
     /// @return the momentum distribution, see to_dict()
-    py::dict obmd(const options::Settings& s, int threads) {
+    py::dict obmd(const options::Settings& s, int threads, const std::vector<int>& selection) {
         check(s);
+        const lca::StateSelection selected = to_selection(selection);
         return to_dict(run(threads, [&] {
-            return density_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s).compute(s.grid.k());
+            density_iso_ob3 density(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
+            density.select(selected);
+            return density.compute(s.grid.k());
         }));
     }
 
     /// @return the Wigner distribution, see to_dict()
-    py::dict obwd(const options::Settings& s, int threads) {
+    py::dict obwd(const options::Settings& s, int threads, const std::vector<int>& selection) {
         check(s);
+        const lca::StateSelection selected = to_selection(selection);
         return to_dict(run(threads, [&] {
-            return wigner_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s)
-                .compute(s.grid.k(), s.grid.r(nucleus->getA()));
+            wigner_iso_ob3 wigner(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
+            wigner.select(selected);
+            return wigner.compute(s.grid.k(), s.grid.r(nucleus->getA()));
         }));
     }
 
 private:
+    /** @brief The selection from the numbers nA, lA, nB, lB, S, T (-1: all). @param v six numbers @return the selection */
+    static lca::StateSelection to_selection(const std::vector<int>& v) {
+        if (v.size() != 6) throw py::value_error("the selection has six numbers: nA, lA, nB, lB, S, T");
+        lca::StateSelection s;
+        s.nA = v[0];
+        s.lA = v[1];
+        s.nB = v[2];
+        s.lB = v[3];
+        s.S = v[4];
+        s.T = v[5];
+        return s;
+    }
+
     /** @brief The oscillator parameter must be positive for this nucleus. @param s the settings @throws py::value_error otherwise */
     void check(const options::Settings& s) const {
         if (!(s.nu(nucleus->getA()) > 0.)) throw py::value_error("hbar omega = a A^(-1/3) - b A^(-2/3) must be positive");
@@ -218,6 +237,6 @@ PYBIND11_MODULE(_core, m) {
         .def("norms", &PyNucleus::norms, py::arg("settings"), py::arg("threads") = 0)
         .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
-        .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0)
-        .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0);
+        .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
+        .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"));
 }
