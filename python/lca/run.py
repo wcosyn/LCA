@@ -127,9 +127,16 @@ class Runner:
     def tbmd_td(self, A, Z, name, central="hardcore", **options):
         """Run ``tbmd_td A Z name central=<central> [options]`` (e.g. ``kmax=3, Kmax=2, angles="0,30"``; ``parts``, ``correlations``, ...); return
         {"pp", "nn", "np": PairDistribution}. Not normalised: use ``PairDistribution.normalise``; ``lca.add_pairs(d.values())`` gives all pairs."""
+        return self._pair_driver("tbmd_td", A, Z, name, central, options)
+
+    def tbmd_rel(self, A, Z, name, central="hardcore", **options):
+        """Run ``tbmd_rel A Z name central=<central> [options]``: n2(k), as ``tbmd_td`` (``P`` is None, arrays [index of k])."""
+        return self._pair_driver("tbmd_rel", A, Z, name, central, options)
+
+    def _pair_driver(self, driver, A, Z, name, central, options):
         rundir = tempfile.mkdtemp(prefix="tbmd_", dir=self.workdir)
-        self._run("tbmd_td", [A, Z, name, "central=%s" % central] + ["%s=%s" % item for item in options.items()], cwd=rundir)
-        files = [lio.read_pair_distribution(os.path.join(rundir, f)) for f in os.listdir(rundir) if f.startswith("dens_td.")]
+        self._run(driver, [A, Z, name, "central=%s" % central] + ["%s=%s" % item for item in options.items()], cwd=rundir)
+        files = [lio.read_pair_distribution(os.path.join(rundir, f)) for f in os.listdir(rundir) if f.startswith("dens_")]
         return {d.pairs: d for d in files}
 
     def pairs(self, A, Z):

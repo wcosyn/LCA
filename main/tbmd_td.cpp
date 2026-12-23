@@ -14,21 +14,6 @@
 #include <iostream>
 #include <memory>
 
-/// Prints the integrals of the parts of one pair type, after the division by out.norm
-static void print_norms(const driver::PairNorms& norms, const lca::PairOutput& out, bool three_body) {
-    const std::vector<std::string>& names = lca::PairDensity::names();
-    const int type = out.type - lca::PairDensity::PP;
-    std::cout << "[tbmd_td] " << names[out.type] << " pairs" << std::endl;
-    if (out.normalised) std::cout << "[tbmd_td] divided by the norm " << out.norm << std::endl;
-    std::cout << "[tbmd_td] normalisation mf\t" << norms.pairs[type] / out.norm << std::endl;
-    std::cout << "[tbmd_td] normalisation 2b corr\t" << norms.two_body[type] / out.norm << std::endl;
-    std::cout << "[tbmd_td] normalisation 3b corr\t" << norms.three_body[type] / out.norm << (three_body ? "" : " (not in the file)") << std::endl;
-    for (int i = 0; i < lca::SpectatorChannel::COUNT && out.triplets; i++) {
-        const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
-        if (c.type() == type) std::cout << "[tbmd_td] normalisation 3b, correlated pair + spectator " << c.name() << "\t" << norms.channels[i] / out.norm << std::endl;
-    }
-}
-
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
     driver::NucleusSpec spec;
@@ -81,7 +66,7 @@ int main(int argc, char* argv[]) {
         if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[out.type]) continue;
         if (out.normalised) out.norm = norms.relative(type);
         else out.notes = driver::norm_notes(norms, type, run.sel.any() ? &in_file : nullptr);
-        print_norms(in_file, out, run.three_body);
+        driver::print_pair_norms("tbmd_td", in_file, out, run.three_body);
         lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), density, three.get(), out, run.settings, spec.A, spec.Z);
     }
     return 0;

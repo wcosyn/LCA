@@ -6,7 +6,7 @@ The formulas of the section are programmed as they stand there (coupled states, 
  1. without correlation operators the three-body sum is 2(A-2) times the mean field, for every k, P and angle (16O, polynomial of the
     section on closed shells);
  2. 7Li: the integrals per type of the measured pair are the numbers of the norm table.
-With arguments: n2(k), hard core, a = 45, b = 25, is compared with the column '3b corr' of an output file of tbmd_rel (made with pairs=all).
+With arguments: n2(k), hard core, a = 45, b = 25, is compared with the column '3b corr' of an output file of tbmd_rel_triplets (made with pairs=all).
 """
 import sys
 from functools import lru_cache

@@ -34,6 +34,26 @@ class TestRun(unittest.TestCase):
         self.assertAlmostEqual(a.norms["total"], 1.32678)
         self.assertAlmostEqual(a.meta["nu"], 0.443898, places=6)
 
+    def test_tbmd_rel(self):
+        with lca.Runner(threads=4) as r:
+            d = r.tbmd_rel(7, 3, "Li7")
+            td = r.tbmd_td(7, 3, "Li7", kmax=1, kstep=0.5, Pmax=8, Pstep=0.1)
+        self.assertEqual(set(d), {"pp", "nn", "np"})
+        terms = ["central", "tensor", "spiniso", "ce/te", "ce/si", "te/si"]
+        for p, count in (("pp", 3), ("nn", 6), ("np", 12)):
+            x = d[p]
+            self.assertIsNone(x.P)
+            self.assertEqual((x.pair_norm, x.triplets), (td[p].pair_norm, td[p].triplets))
+            np.testing.assert_allclose(sum(x[c] for c in terms), x["corr"] + x["3b"], rtol=1e-4, atol=1e-4)
+            for how in ("pair", "triplet"):
+                y, z = x.normalise(how), td[p].normalise(how)
+                self.assertAlmostEqual(y.integral() / count, 1., delta=0.002)
+                over_P = 0.1 * (z["total"] * z.P[:, None] ** 2).sum(axis=0)
+                np.testing.assert_allclose(y["total"][[0, 5, 10]], over_P, rtol=1e-4)
+                self.assertEqual("central" in y.columns, how == "pair")
+        self.assertAlmostEqual(lca.add_pairs(x.normalise() for x in d.values()).integral() / 21, 1., delta=0.002)
+        self.assertRaises(ValueError, lca.add_pairs, [d["pp"], d["nn"], td["np"]])
+
     def test_tbmd_td_selection(self):
         grid = dict(kstep=0.5, Pstep=0.5)
         with lca.Runner(threads=4) as r:

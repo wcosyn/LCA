@@ -154,7 +154,13 @@ G^\lambda_{\alpha\gamma,\beta}(p)=\frac2\pi(-i)^\lambda\int_0^\infty\!\mathrm{d}
 \end{align}
 $-m$ gives the same as $m$, and $\alpha\leftrightarrow\gamma$ the same contribution to Eq.~\eqref{eq:tbs_exchange}. The integrals over $\kappa$, $K$ and $x$ are Gauss--Legendre rules. The sum over $\beta$ is done for every $x$, then the functions of $p_2$ are tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
 
-Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{208}$Pb over 4\,min (110\,MB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C; its three-nucleon states could be replaced.
+Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{208}$Pb over 4\,min (110\,MB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C.
+
+\emph{Only $k$.} \texttt{tbmd\_rel} (\texttt{lca::RelativeDensity}) does this integral. For fixed $\vec k$, $\vec p_2=\vec p_3+2\vec k$ and $\mathrm{d}^3P=8\,\mathrm{d}^3p_3$, so
+\begin{align}
+n_2^{\mathrm{3b}}(k)=8\int_0^\infty\!\mathrm{d}p_3\,p_3^2\int_{-1}^1\!\mathrm{d}u\;n_2^{\mathrm{3b}}(k,P,\theta)\, ,\qquad p_2^2=p_3^2+4k^2+4kp_3u\, ,
+\end{align}
+with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together: the products of the pair states and the c.m.\ matrix are summed first, the relative matrix of every term comes last.
 
 \emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. There is no file for all pairs; they are the sum of the three after the normalisation, as in \texttt{obmd}. Without \texttt{normalised=yes} the norms are in the header, also those of Eq.~\eqref{eq:tbm_tripletnorm}.
 
@@ -164,7 +170,7 @@ Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{20
 
 The selected terms add up to the full distribution, except for $T$: for $M_T=0$ the terms $T\neq T'$ belong to neither $T=0$ nor $T=1$. They cancel in the mean field and the two-body part, where both nucleons are measured. In the three-body part they distinguish the proton from the neutron of the np pair, also for measured pp and nn pairs. At $x=0$ they vanish, so the norms add up. The spectators can be counted for every selection, so the three-body norms are Eq.~\eqref{eq:tbs_norms} with the selected part of $C_{pp}$, $C_{nn}$, $C_{np}$.
 
-$S$, $T$ of the \emph{measured} pair 23 are not available here, because Eqs.~\eqref{eq:tbs_direct} and \eqref{eq:tbs_exchange} are summed over the spins of nucleons 2 and 3. \texttt{density\_rel} has them from its three-nucleon states.
+$S$, $T$ of the \emph{measured} pair 23 are not available here, because Eqs.~\eqref{eq:tbs_direct} and \eqref{eq:tbs_exchange} are summed over the spins of nucleons 2 and 3. \texttt{density\_rel} (driver \texttt{tbmd\_rel\_triplets}) has them from its three-nucleon states.
 
 \subsection{Checks}
 \texttt{checks/threebody\_checks.py} has the formulas of this section with the recoupling coefficients, independent of the code.

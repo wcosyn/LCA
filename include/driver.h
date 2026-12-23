@@ -13,6 +13,7 @@
 #include "nucleus.h"
 #include "nucleus_iso.h"
 #include "options.h"
+#include "pair_density.h"
 #include "relative_selection.h"
 #include <array>
 #include <memory>
@@ -108,8 +109,8 @@ void record_run(const NucleusSpec& spec, const options::Settings& s);
 void begin_run(int argc, char** argv, const NucleusSpec& spec, const options::Settings& s);
 
 /**
- * @brief Selection of pairs of the two-body drivers (`tbmd_rel`, `tbmd_td`), -1 = all: n, l of the correlated pair, S and T of the correlated pair in `tbmd_td` and of
- *        the measured pair in `tbmd_rel` (the same thing except in the three-body part).
+ * @brief Selection of pairs of the two-body drivers, -1 = all: n, l, S, T of the correlated pair in `tbmd_rel` and `tbmd_td`; in `tbmd_rel_triplets` S and T are those of
+ *        the measured pair (the same thing except in the three-body part).
  */
 struct PairSelection : lca::StateSelection {
     std::string pairs = "all"; ///< pp, nn, np or all; each (only if PairRun::each_allowed, then instead of all): the three types, a file for each
@@ -126,7 +127,8 @@ struct PairRun {
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
     bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
-    bool triplets = true;        ///< three-body part of `tbmd_td` split by correlated pair and spectator (`triplets=no`: not split)
+    bool triplets = true;        ///< three-body part split by correlated pair and spectator (`triplets=no`: not split)
+    bool terms = true;           ///< columns per correlation function in `tbmd_rel` (`terms=no`: without)
 };
 
 /**
@@ -134,7 +136,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax angles parts triplets`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax angles parts triplets terms`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)
@@ -192,7 +194,16 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
 PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s, const lca::StateSelection& selection);
 
 /**
- * @brief The header lines of a `tbmd_td` file that is not normalised: exact integrals of the parts, the norms and how to use them (also read by `lca.read_pair_distribution`).
+ * @brief Prints the integrals of the parts of one pair type, after the division by out.norm.
+ * @param driver name of the driver for the label
+ * @param norms the integrals (of the selection)
+ * @param out what is written: type, norm, triplets
+ * @param three_body the three-body part is in the file
+ */
+void print_pair_norms(const std::string& driver, const PairNorms& norms, const lca::PairOutput& out, bool three_body);
+
+/**
+ * @brief The header lines of a `tbmd_td` or `tbmd_rel` file that is not normalised: exact integrals of the parts, the norms and how to use them (also read by `lca.read_pair_distribution`).
  *
  * Two choices: one norm for the measured pair type, or one per triplet (measured pair + third nucleon), like the channels of `obmd`.
  * @param norms the norms

@@ -13,6 +13,7 @@
 #include "provenance.h"
 #include "spectator_density.h"
 #include <algorithm>
+#include <iostream>
 #include <sstream>
 #include <map>
 #include <memory>
@@ -100,6 +101,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
+    if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
 }
@@ -156,6 +158,21 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
             n.triplet[type][third] = f > 0. ? sum / (f * n.pairs[type]) : 1.;
         }
     return n;
+}
+
+void print_pair_norms(const std::string& driver, const PairNorms& norms, const lca::PairOutput& out, bool three_body) {
+    const std::string label = "[" + driver + "] ";
+    const std::vector<std::string>& names = lca::PairDensity::names();
+    const int type = out.type - lca::PairDensity::PP;
+    std::cout << label << names[out.type] << " pairs" << std::endl;
+    if (out.normalised) std::cout << label + "divided by the norm " << out.norm << std::endl;
+    std::cout << label + "normalisation mf\t" << norms.pairs[type] / out.norm << std::endl;
+    std::cout << label + "normalisation 2b corr\t" << norms.two_body[type] / out.norm << std::endl;
+    std::cout << label + "normalisation 3b corr\t" << norms.three_body[type] / out.norm << (three_body ? "" : " (not in the file)") << std::endl;
+    for (int i = 0; i < lca::SpectatorChannel::COUNT && out.triplets; i++) {
+        const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
+        if (c.type() == type) std::cout << label + "normalisation 3b, correlated pair + spectator " << c.name() << "\t" << norms.channels[i] / out.norm << std::endl;
+    }
 }
 
 std::vector<std::string> norm_notes(const PairNorms& norms, int type, const PairNorms* selected) {

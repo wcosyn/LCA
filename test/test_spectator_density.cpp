@@ -135,6 +135,32 @@ int main() {
                 maximum = std::max(maximum, std::fabs(y));
                 worst = std::max(worst, std::fabs(x - y));
             }
+    // integrated over P and the angle: relative() against the multipole K = 0 on a rule for P
+    const double pmax = SpectatorDensity::largest_momentum(calcium, standard, 2.5);
+    const SpectatorDensity wide(calcium, standard, pmax);
+    const int nodes = 80;
+    gsl_integration_glfixed_table* rule_P = gsl_integration_glfixed_table_alloc(nodes);
+    for (double k : {0., 0.7, 2.5}) {
+        const SpectatorDensity::Channels value = wide.relative(k);
+        SpectatorDensity::Channels reference = {};
+        for (int i = 0; i < nodes; i++) {
+            double P, w;
+            gsl_integration_glfixed_point(0., 2. * (pmax - 5. + k), i, &P, &w, rule_P);
+            if (P / 2 + k > pmax) continue;
+            const SpectatorDensity::Channels n = wide.channel_multipoles(k, P, 0)[0];
+            for (size_t c = 0; c < n.size(); c++) reference[c] += w * P * P * n[c];
+        }
+        double total = 0., error = 0.;
+        for (size_t c = 0; c < value.size(); c++) {
+            total += reference[c];
+            error = std::max(error, std::fabs(value[c] - reference[c]));
+        }
+        std::cout << "[test] 40Ca, k = " << k << ", integrated over P: " << total << ", deviation " << error / total << std::endl;
+        CHECK(error < 1e-7 * total);
+    }
+    gsl_integration_glfixed_table_free(rule_P);
+    CHECK(throws([&] { wide.relative(2.6); }));
+
     std::cout << "[test] 40Ca, finer rules: deviation " << worst / maximum << " of the maximum" << std::endl;
     CHECK(worst < 1e-8 * maximum);
 

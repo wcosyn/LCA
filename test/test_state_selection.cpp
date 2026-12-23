@@ -1,7 +1,7 @@
 // Test of the selection of the states of the correlated pair (lca::StateSelection) in the two-body momentum distributions: lca::PairDensity (mean field, two-body
-// part) and lca::SpectatorDensity (three-body part).
+// part) and lca::SpectatorDensity (three-body part), and of lca::RelativeDensity, their integral over P and the angle (tbmd_rel).
 //
-//  - Against density_rel, the method with three-nucleon states: n, l selections for all parts of 7Li, added over the pair types and integrated over P. There S, T are
+//  - Against density_rel, the method with three-nucleon states: n, l selections for all parts of 7Li and the terms per correlation function, added over the pair types. There S, T are
 //    those of the measured pair, so they are compared for the mean field and the two-body part only.
 //  - The integrals of the three-body part per channel are those of driver::selected_integrals.
 //  - The selections add up: in l of bra and ket, S and T; the T = 0/1 interference of the correlated np pairs is left over in the three-body part, and has no integral.
@@ -15,8 +15,8 @@
 #include "pair_density.h"
 #include "paths.h"
 #include "provenance.h"
+#include "relative_density.h"
 #include "spectator_density.h"
-#include <gsl/gsl_integration.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,7 +34,7 @@ using lca::StateSelection;
 
 static std::string cache;
 
-/// k, mf, corr, 3b of the file that density_rel writes
+/// The rows of the file that density_rel writes
 static std::vector<std::vector<double>> three_nucleon_states(Nucleus& nucleus, options::Settings s, const StateSelection& sel, bool three_body) {
     const std::string dir = cache + "/rel" + sel.tag();
     std::filesystem::create_directory(dir);
@@ -48,7 +48,7 @@ static std::vector<std::vector<double>> three_nucleon_states(Nucleus& nucleus, o
         for (std::string line; std::getline(file, line);) {
             if (line.empty() || line[0] == '#') continue;
             std::istringstream numbers(line);
-            rows.push_back(std::vector<double>(4));
+            rows.push_back(std::vector<double>(11));
             for (double& x : rows.back()) numbers >> x;
         }
     }
@@ -57,37 +57,34 @@ static std::vector<std::vector<double>> three_nucleon_states(Nucleus& nucleus, o
 }
 
 static void against_three_nucleon_states(Nucleus& pairs, const StateSelection& sel) {
-    const int A = 7, Z = 3, n = 40;
     const options::Settings s;
     const bool three_body = sel.S < 0 && sel.T < 0;
     const std::vector<std::vector<double>> rows = three_nucleon_states(pairs, s, sel, three_body);
-    std::vector<double> ks, Ps(n), w(n);
+    std::vector<double> ks;
     for (const auto& row : rows) ks.push_back(row[0]);
-    gsl_integration_glfixed_table* rule = gsl_integration_glfixed_table_alloc(n);
-    for (int i = 0; i < n; i++) gsl_integration_glfixed_point(0., 9., i, &Ps[i], &w[i], rule);
-    gsl_integration_glfixed_table_free(rule);
-    NucleusIso nucleus(DATA_MOSH_DIR, cache, A, Z);
-    const PairDensity density(nucleus, s, ks, Ps, 0, sel);
-    const SpectatorDensity spectator(nucleus, s, 8., sel);
-    double largest[3] = {}, worst[3] = {};
+    NucleusIso nucleus(DATA_MOSH_DIR, cache, 7, 3);
+    const lca::RelativeDensity density(nucleus, s, ks, three_body, sel, true);
+    std::array<double, 4 + lca::RelativeDensity::TERMS> largest = {}, worst = {}; // mf, corr, 3b, total and the terms, all pairs
     for (size_t ik = 0; ik < ks.size(); ik++) {
-        double sum[3] = {};
-        for (int i = 0; i < n; i++) {
-            const double weight = w[i] * Ps[i] * Ps[i];
-            sum[0] += weight * density.get(PairDensity::ALL, PairDensity::MF, 0, i, ik);
-            sum[1] += weight * density.get(PairDensity::ALL, PairDensity::TWO_BODY, 0, i, ik);
-            if (!three_body) continue;
-            const std::vector<std::array<double, 3>> three = spectator.multipoles(ks[ik], Ps[i], 0);
-            sum[2] += weight * (three[0][0] + three[0][1] + three[0][2]);
+        const auto ALL = PairDensity::ALL;
+        std::vector<double> value = {density.get(ALL, PairDensity::MF, ik), density.get(ALL, PairDensity::TWO_BODY, ik), density.three_body(ALL, ik)};
+        value.push_back(value[0] + value[1] + value[2]);
+        double sum = 0.;
+        for (int t = 0; t < lca::RelativeDensity::TERMS; t++) {
+            value.push_back(0.);
+            for (const auto type : {PairDensity::PP, PairDensity::NN, PairDensity::NP}) value.back() += density.term(type, t, ik);
+            sum += value.back();
         }
-        for (int part = 0; part < 3; part++) {
-            largest[part] = std::max(largest[part], std::fabs(sum[part]));
-            worst[part] = std::max(worst[part], std::fabs(sum[part] - rows[ik][part + 1]));
+        CHECK_NEAR(sum, value[1] + value[2], 1e-9 * std::fabs(density.get(ALL, PairDensity::TWO_BODY, 0) + density.three_body(ALL, 0)));
+        for (size_t c = 0; c < value.size(); c++) {
+            largest[c] = std::max(largest[c], std::fabs(value[c]));
+            worst[c] = std::max(worst[c], std::fabs(value[c] - rows[ik][c + 1]));
         }
     }
-    std::cout << "[test] 7Li" << sel.describe() << ": maximum of mf, corr, 3b " << largest[0] << " " << largest[1] << " " << largest[2] << ", deviation " << worst[0] << " " << worst[1] << " " << worst[2] << std::endl;
+    std::cout << "[test] 7Li" << sel.describe() << ", maximum and deviation of mf, corr, 3b, total, central ... te/si:";
+    for (size_t c = 0; c < worst.size(); c++) std::cout << " " << largest[c] << " " << worst[c] << (c + 1 < worst.size() ? "," : "\n");
     CHECK(largest[1] > 1e-3 && (!three_body || largest[2] > 1e-3));
-    for (int part = 0; part < 3; part++) CHECK(worst[part] <= 6e-4 * largest[part] + 1e-12); // 4 printed digits
+    for (size_t c = 0; c < worst.size(); c++) CHECK(worst[c] <= 6e-4 * largest[c] + 2e-6); // 4 printed digits; the small terms are cancellations there
 }
 
 /// Values of all parts at some points and their integrals, [part or channel]
@@ -168,7 +165,7 @@ int main(int argc, char** argv) {
     if (which == "reference") {
         Nucleusall lithium(DATA_MOSH_DIR, cache, 7, 3); // most of the time goes into its three-nucleon states
         // the sets nA lA nB lB S T
-        for (const StateSelection& sel : std::vector<StateSelection>{{0, 0, 0, 0, -1, -1}, {-1, 1, -1, 1, -1, -1}, {0, -1, 1, 0, -1, -1}, {-1, -1, -1, -1, 1, 0}, {0, 0, -1, -1, 0, 1}}) against_three_nucleon_states(lithium, sel);
+        for (const StateSelection& sel : std::vector<StateSelection>{{-1, -1, -1, -1, -1, -1}, {0, 0, 0, 0, -1, -1}, {-1, 1, -1, 1, -1, -1}, {0, -1, 1, 0, -1, -1}, {-1, -1, -1, -1, 1, 0}, {0, 0, -1, -1, 0, 1}}) against_three_nucleon_states(lithium, sel);
         std::filesystem::remove_all(cache);
         return test_report();
     }
