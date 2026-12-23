@@ -29,8 +29,9 @@ The distribution is averaged over the direction of $\vec p$, which gives $j_0(px
 \end{align}
 This is the addition theorem of $j_0(|\vec K+\vec\kappa|x/\sqrt2)$. The difference with $\chi$: here a multipole operator $C_u$ acts between two states with definite orbital angular momentum, $\braket{l'_a||C_u||l'_b}$ and $\braket{L_a||C_u||L_b}$. The triangle rules end the sum,
 \begin{align}\label{eq:obf_rules}
-\boxed{\;\max(|l'_a-l'_b|,|L_a-L_b|)\;\le\;u\;\le\;\min(l'_a+l'_b,\;L_a+L_b,\;j_a+j_b)\,,\qquad u+l'_a+l'_b\ \text{and}\ u+L_a+L_b\ \text{even}\;}
+\boxed{\;\max(|l'_a-l'_b|,|L_a-L_b|)\;\le\;u\;\le\;\min(l'_a+l'_b,\;L_a+L_b,\;j_a+j_b)\;}
 \end{align}
+with $u+l'_a+l'_b$ and $u+L_a+L_b$ even.
 For $^4$He only $u=0$ is left. For $^{12}$C $u\le2$, for $^{48}$Ca $u\le6$, for $^{208}$Pb $u\le12$.
 
 \subsection{Result}
@@ -45,8 +46,8 @@ E^u_{ab}(x)&=\int_0^\infty\mathrm dK\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_
 \end{align}
 Then the correlated part, normalised as in the output files ($\int p^2\mathrm dp\,n(p)$ is a number of nucleons) but not yet divided by the norm, is
 \begin{align}\label{eq:obf_result}
-\boxed{\;n^{\mathrm{corr}}(p)=2\cdot\frac2\pi\int_0^\infty\mathrm dx\,x^2\,j_0(px)\,F(x)\,,\qquad
-F(x)=\sum_{ab}\sum_{l'_al'_b}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\mathcal A^{u\mathcal J}_{al'_a,bl'_b}\Big]D^u_{al'_a,bl'_b}(x)\,E^u_{ab}(x)\;}
+&\boxed{\;n^{\mathrm{corr}}(p)=2\cdot\frac2\pi\int_0^\infty\mathrm dx\,x^2\,j_0(px)\,F(x)\;}\nonumber\\
+&F(x)=\sum_{ab}\sum_{l'_al'_b}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\mathcal A^{u\mathcal J}_{al'_a,bl'_b}\Big]D^u_{al'_a,bl'_b}(x)\,E^u_{ab}(x)\, ,
 \end{align}
 \begin{align}\label{eq:obf_angular}
 \mathcal A^{u\mathcal J}=(2u+1)\,i^{\,l'_a+L_a-l'_b-L_b}\braket{l'_a||C_u||l'_b}\braket{L_a||C_u||L_b}\sum_\Lambda(-)^{l'_b+L_a+\Lambda}X^a_{\Lambda\mathcal J}X^b_{\Lambda\mathcal J}\sixj{\Lambda,L_a,l'_a,u,l'_b,L_b}\, .
@@ -135,8 +136,9 @@ It is not, because the c.m.\ functions are oscillator functions. In coordinate s
 \end{align}
 The two Gaussians give $e^{-\nu R^2-\nu\xi^2/4}$: the term $\vec R\cdot\vec\xi$ cancels. Completing the square with $\vec\eta$ gives
 \begin{align}\label{eq:obf_poly}
-\boxed{\;\braket{NLM|e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}|N'L'M'}=e^{-(\nu\xi^2+\eta^2/\nu)/4}\times\text{polynomial in }\vec\xi,\vec\eta\text{ of degree}\le\mathcal N\,,\quad\mathcal N=2N+L+2N'+L'\;}
+\boxed{\;\braket{NLM|e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}|N'L'M'}=e^{-(\nu\xi^2+\eta^2/\nu)/4}\times\text{polynomial in }\vec\xi,\vec\eta\;}
 \end{align}
+The degree of the polynomial is at most $\mathcal N=2N+L+2N'+L'$.
 The Gaussian does not depend on the angle between $\vec\xi$ and $\vec\eta$. A polynomial of degree $\mathcal N$ has $a+b\le\mathcal N$ only. So the sum \eqref{eq:obf_abK} is finite and exact, and \texttt{qmax} would disappear here too. The relative factor has all $a$, $b$ because of the correlation functions, but only those of the c.m.\ factor are needed.
 
 \emph{Example.} For $N=L=N'=L'=0$ (every pair of $^4$He) only $a=b=K=0$ remains,
