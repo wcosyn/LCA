@@ -7,6 +7,7 @@
 #include "driver_steps.h"
 #include "integration_params.h"
 #include "nucleus_iso.h"
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <set>
@@ -58,7 +59,7 @@ double seconds_since(std::chrono::steady_clock::time_point t0) {
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [steps=radius,kinenergy,obmd,obwd]\n"
+    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obwd]\n"
         "       several quantities of one nucleus in one run: the nucleus and the norm are computed once, then every step of `steps` (default radius,kinenergy,obmd)\n"
         "       writes the files of the driver of the same name (radius, kinenergy, obmd, obwd; obwd writes the Wigner distributions into outputdir as well);\n"
         "       prints `[timing] <phase> <seconds>` after the setup (nucleus + norm) and after every step\n"
@@ -70,9 +71,10 @@ int main(int argc, char* argv[]) {
     driver::parse_or_fail(usage, [&] {
         steps = take_steps(argc, argv);
         cli::take_central_key(argc, argv, 4);
-        cli::check_argc(argc, 5, 10);
+        cli::check_argc(argc, 5, 14);
         spec = driver::parse_nucleus(argv, 1);
-        run = cli::parse_run_options(argv, 6, argc);
+        run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep", "rmax", "rstep"});
+        cli::check_grid(run.grid, spec.A, std::count(steps.begin(), steps.end(), "obwd") > 0);
         run.central = cli::parse_central(argv[4]);
         outputdir = argv[5];
         cli::check_dir(outputdir, "output directory");

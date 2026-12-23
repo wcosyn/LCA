@@ -138,13 +138,6 @@ public:
      * @return the width, at least 1
      */
     static int automatic_slice( size_t links );
-    /// @return [fm^-1] the momenta of the output files (0 to 4.9 in steps of 0.1)
-    static std::vector<double> standard_k();
-    /**
-     * @param A mass number
-     * @return [fm] the 50 positions of the output files (steps of 2.5 A^(1/3)/50, from 0)
-     */
-    static std::vector<double> standard_r( int A );
     /**
      * @brief returns the factor arising from a one-body operator acting on a coupled state
      * @param a the power in \f$ i^{a}[ 1 + (-1)^{a} ] \f$
@@ -174,6 +167,7 @@ private:
      * For more information over q, see the formulas in appendix D3 (Eq. D.37) and LCA manual
      */
     int qmax;
+    options::Grid grid; ///< grid of the output files
     /// Number of multipoles that compute() treats at once, 0: automatic_slice()
     int slice_width = 0;
 

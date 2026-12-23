@@ -26,7 +26,7 @@ using std::to_string;
 #include <cassert> // for testing purposes
 
 wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
-    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax )
+    : operator_virtual_iso_ob( nucleus, norm, s ), qmax( s.qmax ), grid( s.grid )
 {
     lca::logger::debug() << "[Wigner_ob3] ob density operator made" << endl;
 }
@@ -70,25 +70,6 @@ void wigner_iso_ob3::write(const string& outputdir, const string& name, double& 
 
     std::vector<std::string> fn = {filenamepp.str(), filenamenn.str(), filenamenpp.str(), filenamenpn.str(), filenamep.str(), filenamen.str(), filenameall.str()};
     write_files(fn, intmf, intcorr, nA, lA, nB, lB);
-}
-
-std::vector<double> wigner_iso_ob3::standard_k()
-{
-    std::vector<double> k( 50 );
-    for( size_t i= 0; i < k.size(); i++ ) {
-        k[i]= i*0.10;
-    }
-    return k;
-}
-
-std::vector<double> wigner_iso_ob3::standard_r( int A )
-{
-    const double rstep= 2.5*pow( A, 1./3. )/50.; // [fm]
-    std::vector<double> r( 50 );
-    for( size_t i= 0; i < r.size(); i++ ) {
-        r[i]= i*rstep;
-    }
-    return r;
 }
 
 int wigner_iso_ob3::automatic_slice( size_t links )
@@ -207,10 +188,12 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         *file << "   " << std::setw(10) << "te/si ";
         *file << endl;
     }
-    const lca::ObDistribution result = compute( standard_k(), standard_r( nucleus->getA() ), nA, lA, nB, lB );
+    const lca::ObDistribution result = compute( grid.k(), grid.r( nucleus->getA() ), nA, lA, nB, lB );
     typedef lca::ObDistribution D;
     const size_t nr = result.r.size();
     const double kstep= result.k[1], rstep= result.r[1]; // both grids start at 0
+    const int kdigits= options::grid_precision( result.k );
+    const int rdigits= grid.default_r()? 3 : options::grid_precision( result.r ); // the default step is not a round number, its files have 4 digits
     for( int i= 0; i < 7; i++ ) {
         std::ostream& out = *(files[i]);
         out << std::scientific << std::setprecision(3);
@@ -218,8 +201,8 @@ void wigner_iso_ob3::write_files(const std::vector<std::string>& fn, double& int
         double integrals[3] = { 0., 0., 0. };
         for( size_t point= 0; point < result.k.size()*nr; point++ ) {
             const double k= result.k[point/nr], r= result.r[point%nr];
-            out << std::setw(10) << k;
-            out << std::setw(10) << r;
+            out << std::setprecision( kdigits ) << std::setw(10) << k;
+            out << ( rdigits > 3? " " : "" ) << std::setprecision( rdigits ) << std::setw(10) << r << std::setprecision(3);
             for( int c= 0; c < D::COLUMNS; c++ ) {
                 out << "   " << std::setw(10) << result.values[i][c][point];
             }

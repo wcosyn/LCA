@@ -13,7 +13,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1]\n"
         "       (all isospin channels are computed in one run; the arguments `p|n|all iso` have no effect and are kept so that existing scripts work;\n"
         "        hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
         "        two numbers `a b` are accepted instead of the key=value options; run from a directory such that ../data/mosh resolves;\n"
@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
     std::string nucleon, pairs, outputdir;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 6); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 7, 12);
+        cli::check_argc(argc, 7, 14);
         spec = driver::parse_nucleus(argv, 1);
         nucleon = argv[4];
         cli::parse_choice(nucleon, "nucleon type (4th argument)", {"n", "all", "p"});
@@ -33,7 +33,8 @@ int main(int argc, char* argv[]) {
         cli::parse_choice(pairs, "pair type (5th argument)", {"iso"});
         const options::Central central = cli::parse_central(argv[6]);
         outputdir = argv[7];
-        run = cli::parse_run_options(argv, 8, argc);
+        run = cli::parse_run_options(argv, 8, argc, {"kmax", "kstep"});
+        cli::check_grid(run.grid, spec.A, false);
         run.central = central;
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();

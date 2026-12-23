@@ -18,7 +18,7 @@
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
-    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=]\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
         "        ./<name>/<settings>/obwd.<channel>.dat; layout=legacy: the old names ./wigner_iso_ob2.*, see include/output_layout.h)";
@@ -26,10 +26,11 @@ int main(int argc,char* argv[]){
     driver::NucleusSpec spec;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 4, 9);
+        cli::check_argc(argc, 4, 13);
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
-        run = cli::parse_run_options(argv, 5, argc); run.central = central;
+        run = cli::parse_run_options(argv, 5, argc, {"kmax", "kstep", "rmax", "rstep"}); run.central = central;
+        cli::check_grid(run.grid, spec.A, true);
         cli::check_data_dir();
     });
     driver::begin_run(argc, argv, spec, run);

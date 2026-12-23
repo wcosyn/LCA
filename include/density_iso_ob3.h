@@ -135,8 +135,6 @@ public:
      * @param width number of orders, at least 1
      */
     void set_slice( int width ) { slice_width= std::max( width, 1 ); }
-    /// @return [fm^-1] the momenta of the output files (0 to 4.9 in steps of 0.1)
-    static std::vector<double> standard_k();
     /**
      * @brief returns the factor arising from a one-body operator acting on a coupled state
      * @param a the power in \f$ i^{a}[ 1 + (-1)^{a} ] \f$
@@ -165,6 +163,7 @@ private:
      * For more information over q, see the formulas in appendix D3 (Eq. D.37) and LCA manual
      */
     int qmax;
+    options::Grid grid; ///< grid of the output files
     /// Number of orders k that compute() treats at once
     int slice_width = 4;
 

@@ -152,7 +152,7 @@ public:
     py::dict obmd(const options::Settings& s, int threads) {
         check(s);
         return to_dict(run(threads, [&] {
-            return density_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s).compute(density_iso_ob3::standard_k());
+            return density_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s).compute(s.grid.k());
         }));
     }
 
@@ -161,7 +161,7 @@ public:
         check(s);
         return to_dict(run(threads, [&] {
             return wigner_iso_ob3(nucleus.get(), driver::compute_norms(*nucleus, s).total, s)
-                .compute(wigner_iso_ob3::standard_k(), wigner_iso_ob3::standard_r(nucleus->getA()));
+                .compute(s.grid.k(), s.grid.r(nucleus->getA()));
         }));
     }
 
@@ -197,6 +197,12 @@ PYBIND11_MODULE(_core, m) {
                  s.qmax = qmax;
                  return s;
              }), py::arg("central"), py::arg("correlations"), py::arg("a"), py::arg("b"), py::arg("qmax"))
+        .def("set_grid", [](options::Settings& s, double kmax, double kstep, double rmax, double rstep) {
+                 s.grid.kmax = kmax;
+                 s.grid.kstep = kstep;
+                 s.grid.rmax = rmax;
+                 s.grid.rstep = rstep;
+             }, py::arg("kmax"), py::arg("kstep"), py::arg("rmax"), py::arg("rstep"), "Grids of obmd / obwd; 0 for rmax, rstep: the default")
         .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
         .def("tag", &options::Settings::tag, "Directory name of the tree layout")
         .def_property_readonly("hard", &options::Settings::hard)

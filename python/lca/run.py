@@ -57,7 +57,7 @@ class Runner:
         return p.stdout
 
     @staticmethod
-    def _options(a, b, qmax, correlations, layout="tree"):
+    def _options(a, b, qmax, correlations, layout="tree", **grid):
         opts = []
         opts.append("layout=%s" % layout)
         if a is not None:
@@ -68,30 +68,33 @@ class Runner:
             opts.append("qmax=%d" % qmax)
         if correlations is not None:
             opts.append("correlations=%s" % (correlations if isinstance(correlations, str) else ",".join(correlations)))
+        opts += ["%s=%r" % (name, float(value)) for name, value in grid.items() if value is not None]
         return opts
 
-    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout="tree"):
+    def obmd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, outdir=None, layout="tree", kmax=None, kstep=None):
         """Run ``obmd A Z name all iso <central> <outdir> [options]`` and return {channel: Distribution}.
 
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
-        (a=45, b=25, qmax=18, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h)."""
+        (a=45, b=25, qmax=18, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h).
+        ``kmax``, ``kstep``: the momentum grid (default 4.9 and 0.1 fm^-1)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
-        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout))
+        self._run("obmd", [A, Z, name, "all", "iso", central, outdir] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep))
         if layout == "tree":
-            outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, qmax, correlations))
+            outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, qmax, correlations, kmax, kstep))
         return lio.load_channels(outdir, "dens", name)
 
-    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree"):
-        """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}."""
+    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree", kmax=None, kstep=None, rmax=None, rstep=None):
+        """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}.
+        ``kmax``, ``kstep``, ``rmax``, ``rstep``: the grids (fm^-1, fm; default as in the driver)."""
         outdir = os.path.join(self.workdir, "out", "obwd_%s_%s" % (name, central))
         os.makedirs(outdir, exist_ok=True)
         # obwd writes to its working directory: use a separate bin dir per run so that runs do not mix
         rundir = os.path.join(outdir, "bin")
         os.makedirs(rundir, exist_ok=True)
-        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout), cwd=rundir)
+        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout, kmax=kmax, kstep=kstep, rmax=rmax, rstep=rstep), cwd=rundir)
         if layout == "tree":
-            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, qmax, correlations))
+            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, qmax, correlations, kmax, kstep, rmax, rstep))
         return lio.load_channels(rundir, "wigner", name)
 
     def normob_iso(self, nuclei, central="hardcore"):
