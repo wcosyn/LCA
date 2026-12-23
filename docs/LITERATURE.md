@@ -30,12 +30,13 @@ context.
 
 Reaction-theory papers of the Ghent group (knockout factorization, FSI, transparencies, density-dependence of knockout) are left out on purpose: they do not use this code. Colle's PhD thesis (C. Colle, *Hunting for nuclear short-range correlations: the connection to electroinduced two-nucleon knockout reactions*, Ghent 2016-2017, supervisor J. Ryckebusch, 123 pp.) is at `~/writings/Referee/Old_students/phd_colle/phd_Colle.pdf` (owner's referee notes next to it: `colle_notes.txt`). It is mostly reaction theory (factorization of exclusive 2N knockout, FSI, mass/isospin dependence of SRC; Ch. 3, App. A, B), which does not use this code. The part relevant here is Ch. 2: momentum distributions, SRC, and the "LCA recipe" (Sec. 2.5: parameterization of the correlation operators, single-particle HO basis). It is a short summary, not a derivation: the derivations stay in Maarten's thesis and the manual.
 
-Other calculations to compare with (not LCA; tables on the website of the Argonne theory group, planned for the notebooks, see `ROADMAP.md`):
+Other calculations to compare with (not LCA; tables on the website of the Argonne theory group; those that the notebooks use are in `notebooks/vmc_tables/`):
 
 | Paper | Content |
 |---|---|
 | Wiringa, Schiavilla, Pieper, Carlson, PRC 89, 024305 (2014), arXiv:1309.3794, *Nucleon and nucleon-pair momentum distributions in A <= 12 nuclei* | variational Monte Carlo with AV18 + Urbana X: single nucleons for A <= 12, pp and pn pairs for A <= 8 |
 | Piarulli, Pastore, Wiringa, Brusilow, Lim, PRC 107, 014314 (2023), arXiv:2210.02421, *Densities and momentum distributions in A <= 12 nuclei from chiral effective field theory interactions* | the same method with the Norfolk interactions, one- and two-body |
+| Lonardoni, Lovato, Pieper, Wiringa, PRC 96, 024326 (2017), arXiv:1705.04337, *Variational calculation of the ground state of closed-shell nuclei up to A = 40* | cluster variational Monte Carlo with AV18 + Urbana IX: 16O, 40Ca |
 
 ## 3. Method references (mathematical machinery)
 
