@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #152 (#153 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #153 (#154 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -222,6 +222,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #151 | radial integrals without S, j, T: these numbers go into the strengths, so every integral is done once. `obmd` 108Ag 1.0 -> 0.5 s, 208Pb 5.5 -> 2.2 s (also the strengths summed in parallel; 90 -> 140 MB); `lca::SpectatorDensity`: `tbmd_rel` 108Ag 9.3 -> 5.1 s, `tbmd_td terms=yes` 7.4 -> 5.0 s, only 3% for `tbmd_td` 208Pb (its time is the sums over pair states). `obwd` had this already. Output unchanged |
 | #152 | new reference results `regen_tree_2026-12-23` with the two-body distributions: steps `tbmd_td`, `tbmd_rel` (with `terms=yes`) and the optional `tbmd_angles` in `regenerate.py`; no `qmax` in the names of the run directories (`Settings::tag()`; the Python reader still reads the old names); one set of 35 nuclei takes 44 min, 9 min of it one-body. README section 8 (checks, timings), docs up to date |
 | #153 | two-body distributions in the Python bindings (`lca.Nucleus.tbmd_rel`, `tbmd_td`, any grids, selections); drivers and bindings share `driver::compute_tbmd_td/rel`; `correlations=none` (mean field with norm 1); `pair_numbers()` for pair counting |
+| #154 | notebooks `one_body.ipynb`, `wigner.ipynb`, `two_body.ipynb` in `notebooks/` (everything calculated in memory with `lca.Nucleus`), Argonne variational Monte Carlo tables with their citations in `notebooks/vmc_tables/` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
