@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #149 (#150 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #150 (#151 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -211,6 +211,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #148 | `obmd` without `qmax` (`lca::OneBodyDensity`): the momentum operator as a Fourier integral, relative and c.m. motion factorise, finite sum over one multipole; 208Pb 97 -> 4 s, 0.42 -> 0.09 GB, output unchanged. Selections `nA lA nB lB S T` for `obmd` and `obwd` (drivers, Python). Full-precision Gauss-Legendre nodes (`lca::gauss_legendre`; GSL gives 1e-10), shared pair code in `pair_waves.h`. Manual section "One-body distributions as a Fourier integral", with the derivation for the Wigner distribution; `test_one_body_density`, `test_wigner_fourier` |
 | #149 | `obwd` without `qmax` (`lca::WignerDensity`): Fourier integral in two variables; products of shifted oscillator functions are expanded in oscillator functions, so the pair states are summed at a few values of x and only products of correlation functions are integrated numerically; exact mean field. 48Ca 5 -> 3 s, 108Ag 34 -> 13 s, 208Pb 10 min -> 74 s; 0.6 -> 0.4 GB. The former calculation is `compute_multipoles()`. `test_wigner_density` |
 | #150 | three-body part of `tbmd_td` / `tbmd_rel` faster (`lca::SpectatorDensity`): the sums over the pair states are polynomials in x times a Gaussian, so they are done at up to 14 values of x and shared by all terms per correlation function; shells with the same n, l are added; the grid is calculated once for the three files. `tbmd_td` 108Ag 17 -> 2.2 s, 208Pb over 4 min -> 39 s; `tbmd_rel` 108Ag 47 -> 8 s; printed digits unchanged. New: `terms=yes` in `tbmd_td` (correlated part per correlation function of n2(k, P)) |
+| #151 | radial integrals without S, j, T: these numbers go into the strengths, so every integral is done once. `obmd` 108Ag 1.0 -> 0.5 s, 208Pb 5.5 -> 2.2 s (also the strengths summed in parallel; 90 -> 140 MB); `lca::SpectatorDensity`: `tbmd_rel` 108Ag 9.3 -> 5.1 s, `tbmd_td terms=yes` 7.4 -> 5.0 s, only 3% for `tbmd_td` 208Pb (its time is the sums over pair states). `obwd` had this already. Output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

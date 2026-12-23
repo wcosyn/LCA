@@ -19,7 +19,6 @@ namespace lca {
 namespace {
 
 const int CORRELATION_TERMS = SpectatorDensity::TERMS;
-const int TERM_FUNCTIONS[CORRELATION_TERMS][2] = { { 0, 0 }, { 1, 1 }, { 2, 2 }, { 0, 1 }, { 0, 2 }, { 1, 2 } }; ///< the correlation functions of the terms
 const int STENCIL = 8; ///< points of the Lagrange interpolation in the table of F(p2)
 
 double sign( int power ) { return power & 1? -1. : 1.; }
@@ -222,6 +221,12 @@ public:
     Waves( const Basis& basis, const options::Settings& s, double nu, const StateSelection& selection, const Nodes& kappa, const Nodes& K ) : kappa( kappa ), K( K ), umax( 0 )
     {
         const WavefunctionP wf( s.central, nu );
+        const auto position = [&]( const std::array<int, 4>& q ) {
+            size_t i= 0;
+            while( i < functions.size() && functions[i].q != q ) i++;
+            if( i == functions.size() ) functions.push_back( { q, {} } );
+            return int( i );
+        };
         for( int S= 0; S <= 1; S++ ) {
             const std::vector<Basis::Relative>& states = basis.relative[S][basis.jmax]; // mj = 0: all of them
             for( size_t i= 0; i < states.size(); i++ ) {
@@ -229,26 +234,8 @@ public:
                 for( int lp= l < 2? l : l-2; lp <= l+2; lp+= 2 ) {
                     double tensor= 0.;
                     if( !s.corr.tensor || !tensor_me( lp, l, S, states[i].j, states[i].T, tensor ) ) tensor= 0.;
-                    if( lp == l || tensor != 0. ) waves[S].push_back( { states[i], lp, tensor, {}, {}, {} } );
-                }
-            }
-            #pragma omp parallel for schedule( dynamic, 4 )
-            for( size_t w= 0; w < waves[S].size(); w++ ) {
-                Wave& W = waves[S][w];
-                const Basis::Relative& a = W.state;
-                const bool same = W.lp == a.l;
-                for( size_t i= 0; i < kappa.x.size(); i++ ) {
-                    const double p = kappa.x[i], root = p*std::sqrt( kappa.w[i] );
-                    const double bare = same? wf.bare.get( a.n, a.l, W.lp, p ) : 0.;
-                    W.bare.push_back( bare*root );
-                    for( std::vector<double>& c : W.correlated ) c.push_back( 0. );
-                    if( same && s.corr.central ) W.correlated[0].back()= root*wf.central.get( a.n, a.l, W.lp, p );
-                    if( W.tensor != 0. ) W.correlated[1].back()= root*W.tensor*wf.tensor.get( a.n, a.l, W.lp, p );
-                    if( same && s.corr.spinisospin ) W.correlated[2].back()= root*(4*S-3)*(4*a.T-3)*wf.spinisospin.get( a.n, a.l, W.lp, p );
-                    W.full.push_back( W.bare.back()+W.correlated[0].back()+W.correlated[1].back()+W.correlated[2].back() );
-                }
-                for( std::vector<double>& c : W.correlated ) {
-                    if( std::all_of( c.begin(), c.end(), []( double x ) { return x == 0.; } ) ) c.clear();
+                    if( lp != l && tensor == 0. ) continue;
+                    waves[S].push_back( { states[i], lp, tensor, lp == l? position( {{ 0, states[i].n, l, lp }} ) : -1, tensor != 0.? position( {{ 1, states[i].n, l, lp }} ) : -1 } );
                 }
             }
             for( size_t a= 0; a < waves[S].size(); a++ ) {
@@ -268,6 +255,18 @@ public:
                 }
             }
         }
+        const std::array<const MapWavefunctionP*, 3> plain = {{ &wf.bare, &wf.central, &wf.spinisospin }};
+        const std::array<bool, 3> on = {{ true, s.corr.central, s.corr.spinisospin }};
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t w= 0; w < functions.size(); w++ ) {
+            const std::array<int, 4>& q = functions[w].q;
+            for( int c= 0; c < ( q[0]? 1 : 3 ); c++ ) {
+                for( size_t i= 0; i < kappa.x.size(); i++ ) {
+                    const double p = kappa.x[i], root = p*std::sqrt( kappa.w[i] );
+                    functions[w].f[c].push_back( q[0]? root*wf.tensor.get( q[1], q[2], q[3], p ) : on[c]? root*plain[c]->get( q[1], q[2], q[3], p ) : 0. );
+                }
+            }
+        }
         for( int e= 0; e <= basis.Emax; e++ ) {
             centre.push_back( {} );
             for( const Basis::Centre& c : basis.centre[e][0] ) {
@@ -278,12 +277,20 @@ public:
         }
     }
 
+    /**
+     * A radial function, times p sqrt(weight). It does not depend on S, j and T: these are only in the matrix element of the tensor operator and in the factor
+     * (4S-3)(4T-3) of the spin-isospin operator.
+     */
+    struct Function {
+        std::array<int, 4> q; ///< tensor (0 or 1), n, l, orbital angular momentum after the correlation operator
+        std::array<std::vector<double>, 3> f; ///< without, with the central, with the spin-isospin function; or only the tensor function [0]
+    };
     struct Wave {
         Basis::Relative state;
         int lp; ///< orbital angular momentum after the correlation operator
         double tensor; ///< matrix element of the tensor operator
-        std::vector<double> bare, full; ///< without and with correlation operator, times p sqrt(weight)
-        std::array<std::vector<double>, 3> correlated; ///< the parts of the central, tensor and spin-isospin function in full; empty if zero
+        int plain, with_tensor; ///< indices in functions, -1 if there is none
+        double spinisospin() const { return (4*state.S-3)*(4*state.T-3); } ///< factor of the spin-isospin function
     };
     struct Pair {
         size_t a, b; ///< a <= b
@@ -291,6 +298,7 @@ public:
     };
     Nodes kappa, K;
     int umax;
+    std::vector<Function> functions;
     std::array<std::vector<Wave>, 2> waves; ///< [S]
     std::array<std::vector<Pair>, 2> pairs; ///< [S]
     std::vector<std::map<int, std::vector<double>>> centre; ///< [e][L]
@@ -449,8 +457,7 @@ public:
         std::sort( order.begin(), order.end() );
         std::map<std::array<int, 3>, size_t> known;
         first.fill( 0 );
-        for( std::vector<std::vector<Use>>& u : uses ) u.clear();
-        for( int S= 0; S <= 1; S++ ) uses[S].resize( waves.pairs[S].size() );
+        std::map<std::array<int, 3>, int> known_radial;
         for( const auto& o : order ) {
             const int S = o.second[0], ia = o.second[1], ib = o.second[2], u = o.second[3], entry = entries.size();
             entries.push_back( { u, o.first[1] } );
@@ -458,7 +465,7 @@ public:
             for( const std::array<int, 2>& use : found[o.second] ) {
                 const Waves::Pair& pair = waves.pairs[S][use[0]];
                 const double orders = ia == ib && pair.a != pair.b? 2. : 1.; // two partial waves of the same state: both orders belong to the same element
-                uses[S][use[0]].push_back( { u, entry, orders*pair.u[use[1]].second } );
+                add_uses( waves, waves.waves[S][pair.a], waves.waves[S][pair.b], u, entry, orders*pair.u[use[1]].second, known_radial );
             }
             const Basis::Relative &a = basis.relative[S][basis.jmax][ia], &b = basis.relative[S][basis.jmax][ib];
             const auto position = known.insert( {{{ S, ia, ib }}, states.size() } );
@@ -523,22 +530,11 @@ public:
         std::vector<std::vector<double>> D( j.size(), std::vector<double>( parts*size(), 0. ) );
         #pragma omp parallel
         {
-            std::vector<double> product( waves.kappa.x.size() );
-            for( int S= 0; S <= 1; S++ ) {
-                #pragma omp for schedule( dynamic, 16 )
-                for( size_t p= 0; p < waves.pairs[S].size(); p++ ) {
-                    const Waves::Wave &A = waves.waves[S][waves.pairs[S][p].a], &B = waves.waves[S][waves.pairs[S][p].b];
-                    for( size_t part= 0; part < parts; part++ ) {
-                        if( split? !term( A, B, part, product ) : !whole( A, B, product ) ) continue;
-                        for( const Use& use : uses[S][p] ) {
-                            for( size_t ix= 0; ix < j.size(); ix++ ) {
-                                const double value = use.factor*dot3( product, j[ix][use.u].data() );
-                                #pragma omp atomic
-                                D[ix][part*size()+use.entry]+= value;
-                            }
-                        }
-                    }
-                }
+            std::vector<std::array<double, SLOTS>> value( radial.size() );
+            #pragma omp for schedule( dynamic, 1 )
+            for( size_t ix= 0; ix < j.size(); ix++ ) {
+                for( size_t i= 0; i < radial.size(); i++ ) value[i]= integrate( waves.functions[radial[i].a], waves.functions[radial[i].b], j[ix][radial[i].u] );
+                for( const Use& use : uses ) D[ix][( split? use.part*size() : 0 )+use.entry]+= use.factor*value[use.radial][use.slot];
             }
         }
         return D;
@@ -548,41 +544,79 @@ public:
     std::array<size_t, CLASSES+1> first; ///< first entry of every class
 
 private:
-    /// The product of two waves, correlated minus uncorrelated @return false if it is zero
-    static bool whole( const Waves::Wave& A, const Waves::Wave& B, std::vector<double>& product )
+    static constexpr int SLOTS = 6; ///< products of the functions of a and b
+    /// The integral of two radial functions and j_u; a tensor function comes last
+    struct Radial {
+        int a, b, u;
+    };
+    /// Term of an entry: factor times the product slot of a radial integral
+    struct Use {
+        int radial, slot, part, entry;
+        double factor;
+    };
+
+    /// The integrals without tensor function: correlated minus uncorrelated with the central function, then b s, s b, s s, c s, s c (b bare, c central, s spin-isospin); with one: b t, c t, s t; with two: t t
+    static std::array<double, SLOTS> integrate( const Waves::Function& A, const Waves::Function& B, const std::vector<double>& j )
     {
-        #pragma omp simd
-        for( size_t i= 0; i < product.size(); i++ ) product[i]= A.full[i]*B.full[i]-A.bare[i]*B.bare[i];
-        return true;
-    }
-    /// The part of whole() with one correlation function (0-2) or the interference of two (3-5) @return false if it is zero
-    static bool term( const Waves::Wave& A, const Waves::Wave& B, size_t part, std::vector<double>& product )
-    {
-        const int f = TERM_FUNCTIONS[part][0], g = TERM_FUNCTIONS[part][1];
-        std::fill( product.begin(), product.end(), 0. );
-        bool found= false;
-        const auto add = [&]( const std::vector<double>& a, const std::vector<double>& b ) {
-            if( a.empty() || b.empty() ) return;
-            found= true;
-            #pragma omp simd
-            for( size_t i= 0; i < product.size(); i++ ) product[i]+= a[i]*b[i];
-        };
-        add( A.correlated[f], B.correlated[g] );
-        if( f == g ) {
-            add( A.bare, B.correlated[f] );
-            add( A.correlated[f], B.bare );
+        const size_t n = j.size();
+        const double *a0 = A.f[0].data(), *a1 = A.f[1].data(), *a2 = A.f[2].data(), *b0 = B.f[0].data(), *b1 = B.f[1].data(), *b2 = B.f[2].data(), *z = j.data();
+        double s0= 0., s1= 0., s2= 0., s3= 0., s4= 0., s5= 0.;
+        if( A.q[0] ) {
+            #pragma omp simd reduction( + : s0 )
+            for( size_t i= 0; i < n; i++ ) s0+= a0[i]*b0[i]*z[i];
+        } else if( B.q[0] ) {
+            #pragma omp simd reduction( + : s0, s1, s2 )
+            for( size_t i= 0; i < n; i++ ) {
+                const double t = b0[i]*z[i];
+                s0+= a0[i]*t;
+                s1+= a1[i]*t;
+                s2+= a2[i]*t;
+            }
         } else {
-            add( A.correlated[g], B.correlated[f] );
+            #pragma omp simd reduction( + : s0, s1, s2, s3, s4, s5 )
+            for( size_t i= 0; i < n; i++ ) {
+                const double A0 = a0[i]*z[i], A1 = a1[i]*z[i], A2 = a2[i]*z[i];
+                s0+= A1*(b0[i]+b1[i])+A0*b1[i];
+                s1+= A0*b2[i];
+                s2+= A2*b0[i];
+                s3+= A2*b2[i];
+                s4+= A1*b2[i];
+                s5+= A2*b1[i];
+            }
         }
-        return found;
+        return {{ s0, s1, s2, s3, s4, s5 }};
     }
 
-    struct Use {
-        int u, entry;
-        double factor; ///< see Waves::Pair::u
-    };
+    /// The radial integrals of two waves with the matrix elements of the operators: c times correlated minus uncorrelated belongs to the entry
+    void add_uses( const Waves& waves, const Waves::Wave& A, const Waves::Wave& B, int u, int entry, double c, std::map<std::array<int, 3>, int>& known )
+    {
+        for( const int with : { 0, 1 } ) { // tensor function in the first, in the second
+            for( const int in : { 0, 1 } ) {
+                int a = with? A.with_tensor : A.plain, b = in? B.with_tensor : B.plain;
+                if( a < 0 || b < 0 ) continue;
+                double ga = A.spinisospin(), gb = B.spinisospin();
+                if( waves.functions[a].q > waves.functions[b].q ) { // the integrals are symmetric
+                    std::swap( a, b );
+                    std::swap( ga, gb );
+                }
+                const auto found = known.insert( {{{ a, b, u }}, (int)radial.size() } );
+                if( found.second ) radial.push_back( { a, b, u } );
+                const int r = found.first->second;
+                const double w = c*( with? A.tensor : 1. )*( in? B.tensor : 1. );
+                if( with && in ) {
+                    uses.push_back( { r, 0, 1, entry, w } );
+                } else if( with || in ) {
+                    uses.insert( uses.end(), { { r, 0, 1, entry, w }, { r, 1, 3, entry, w }, { r, 2, 5, entry, w*ga } } );
+                } else {
+                    uses.insert( uses.end(), { { r, 0, 0, entry, w }, { r, 1, 2, entry, w*gb }, { r, 2, 2, entry, w*ga }, { r, 3, 2, entry, w*ga*gb }, { r, 4, 4, entry, w*gb }, { r, 5, 4, entry, w*ga } } );
+                }
+            }
+        }
+    }
+
     std::vector<States> states;
-    std::array<std::vector<std::vector<Use>>, 2> uses; ///< [S][pair of waves]
+    std::vector<Radial> radial;
+    std::vector<Use> uses;
 };
 
 const int CHANNELS = SpectatorChannel::COUNT;

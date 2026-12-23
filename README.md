@@ -66,7 +66,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual).)
 
-Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agree with the norms (up to the end of the grid). The shape agrees with independent calculations: mean field and two-body part for the closed LS shells 4He, 16O (`test_tbmd_shape`), the three-body part at given k, P and angle for pp and np pairs of 4He and 12C (`test_tbmd_threebody`); `tbmd_rel` agrees with `tbmd_rel_triplets` to the printed digits, also with selections and per correlation function (7Li, `test_state_selection`). With 4 threads `tbmd_rel` takes 0.2 s for 7Li and 16O, 1.5 s for 48Ca and 8 s for 108Ag; `tbmd_td` 0.1 s for 12C, 0.6 s for 48Ca, 2 s for 108Ag (6 s with `terms=yes`) and 39 s for 208Pb (0.4 GB). `parts=2b` takes 1 s for 208Pb.
+Status of the two-body distributions (`tbmd_rel`, `tbmd_td`): the integrals agree with the norms (up to the end of the grid). The shape agrees with independent calculations: mean field and two-body part for the closed LS shells 4He, 16O (`test_tbmd_shape`), the three-body part at given k, P and angle for pp and np pairs of 4He and 12C (`test_tbmd_threebody`); `tbmd_rel` agrees with `tbmd_rel_triplets` to the printed digits, also with selections and per correlation function (7Li, `test_state_selection`). With 4 threads `tbmd_rel` takes 0.2 s for 7Li and 16O, 1 s for 48Ca and 5 s for 108Ag; `tbmd_td` 0.1 s for 12C, 0.6 s for 48Ca, 2 s for 108Ag (5 s with `terms=yes`) and 38 s for 208Pb (0.4 GB). `parts=2b` takes 1 s for 208Pb.
 
 Options of the two-body drivers: settings that are not the default are appended to the file name (`dens_rel.11.111.He4.vmc_a40_b10`; the correlation switches are the digits `111`: central, tensor, spin-isospin).
 `parts=2b` leaves out the three-body part (the measured pair shares one nucleon with the correlated pair), which takes most of the time; `parts=3b` gives this part only. The last six columns `central tensor spiniso ce/te ce/si te/si` are the correlated part per correlation function and the interference of two of them; they contain the parts that are in the file and add up to `corr + 3b`. `tbmd_rel` has them by default (`terms=no` leaves them out), `tbmd_td` with `terms=yes` for n2(k, P), not for the multipoles and angles.
@@ -141,7 +141,7 @@ mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/l
 OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
 ```
 
-Cost: `obmd` takes seconds for every nucleus (208Pb: 4 s and 90 MB with 4 threads), `obwd` 13 s for 108Ag and 74 s (0.4 GB) for 208Pb. Norms, radii and kinetic energies are cheap.
+Cost: `obmd` takes seconds for every nucleus (208Pb: 2-3 s with 4 threads), `obwd` 13 s for 108Ag and 74 s (0.4 GB) for 208Pb. Norms, radii and kinetic energies are cheap.
 
 ### Output files
 
