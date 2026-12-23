@@ -48,7 +48,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|none\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
 | `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
@@ -228,11 +228,18 @@ long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; 
 spin1 = c12.obmd(selection={"S": 1})                # only these pair states (nA, lA, nB, lB, S, T), also in obwd
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
 
+rel = c12.tbmd_rel()                                # {"pp", "nn", "np": PairDistribution}: n2(k), k = |k1 - k2|/2
+pp = rel["pp"].normalise("pair")                    # divided by the exact norm of the pp pairs ("triplet": one norm for ppp, one for ppn)
+pp["total"], pp["mf"], pp["3b[np+p]"], pp["tensor"] # arrays [k], the columns of the driver
+td = c12.tbmd_td(k=[0.5, 1, 2, 4], P=[0, 0.5], angles=(0, 90))   # n2(k, P) and n2(k, P, theta); any ascending points, arrays [P, k]
+td["np"]["total@90"]
+lca.add_pairs(d.normalise() for d in rel.values())  # all pairs
+
 for a in (40, 45, 50):                              # every method takes the settings of the drivers
     print(a, c12.radius(a=a, b=25, central="vmc", correlations=["central", "tensor"])["all"]["LCA3"])
 ```
 
-The numbers are those of the drivers `radius`, `kinenergy`, `obmd` and `obwd`, with full precision instead of the printed digits. Wrong values raise
+The numbers are those of the drivers `radius`, `kinenergy`, `obmd`, `obwd`, `tbmd_rel` and `tbmd_td`, with full precision instead of the printed digits. Wrong values raise
 `ValueError`. In `norms()`, as in the file headers, `p` and `n` are parts of the norm per nucleon (p + n = total); the table `norms.dat` has them multiplied by A/Z and A/N.
 One calculation runs at a time (it uses `threads` OpenMP threads), other Python threads can continue. With `multiprocessing` use the start method `spawn` or `forkserver`.
 Large nuclei need as much memory as the drivers (section 8).

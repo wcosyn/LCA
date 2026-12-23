@@ -8,10 +8,8 @@
  */
 #include "cliargs.h"
 #include "driver.h"
+#include "driver_steps.h"
 #include "pair_density.h"
-#include "spectator_density.h"
-#include <algorithm>
-#include <iostream>
 #include <memory>
 
 int main(int argc, char* argv[]) {
@@ -42,40 +40,14 @@ int main(int argc, char* argv[]) {
     });
     driver::begin_pair_run(argc, argv, spec, run);
     const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec);
-    lca::PairOutput out; // the type is set for every file
-    out.Kmax = run.Kmax;
-    out.angles = run.angles;
-    out.normalised = run.normalised;
-    out.two_body = run.two_body;
-    out.triplets = run.triplets && run.three_body;
-    out.terms = run.terms;
-    out.selection = run.sel;
-    const int largest = lca::PairDensity::largest_multipole(*nucleus, run.settings.corr.tensor);
-    if (out.Kmax > largest) {
-        std::cout << "[tbmd_td] the multipoles K > " << largest << " of the mean field and the two-body part vanish" << std::endl;
-        if (!run.three_body) out.Kmax = largest;
-    }
-    const driver::PairNorms norms = driver::pair_norms(spec, run.settings);
-    // with a selection the file has less than all pairs; it is divided by the norm of all of them
-    const driver::PairNorms in_file = run.sel.any() ? driver::selected_integrals(spec, run.settings, run.sel) : norms;
-
-    const std::vector<double> ks = run.grid.k(), Ps = run.grid.P();
-    const lca::PairDensity density(*nucleus, run.settings, ks, Ps, std::max(out.Kmax, out.angles.empty() ? 0 : largest), run.sel);
-    std::unique_ptr<lca::PairTerms> terms;
-    if (run.terms) terms = std::make_unique<lca::PairTerms>(*nucleus, run.settings, ks, Ps, run.sel);
-    std::unique_ptr<lca::SpectatorGrid> three;
-    if (run.three_body) {
-        const lca::SpectatorDensity spectator(*nucleus, run.settings, ks.back() + 0.5 * Ps.back(), run.sel, run.terms);
-        three = std::make_unique<lca::SpectatorGrid>(spectator, ks, Ps, out.Kmax, out.angles, run.terms);
-    }
-
+    driver::PairCalculation calculation = driver::compute_tbmd_td(*nucleus, run, run.grid.k(), run.grid.P());
     for (int type = 0; type < 3; type++) {
-        out.type = lca::PairDensity::Type(lca::PairDensity::PP + type);
-        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[out.type]) continue;
-        if (out.normalised) out.norm = norms.relative(type);
-        else out.notes = driver::norm_notes(norms, type, run.sel.any() ? &in_file : nullptr);
-        driver::print_pair_norms("tbmd_td", in_file, out, run.three_body);
-        lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), density, three.get(), out, run.settings, spec.A, spec.Z, terms.get());
+        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
+            continue;
+        calculation.select(type);
+        const lca::PairOutput& out = calculation.out;
+        driver::print_pair_norms("tbmd_td", calculation.integrals, out, run.three_body);
+        lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z, calculation.terms.get());
     }
     return 0;
 }

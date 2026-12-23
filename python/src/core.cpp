@@ -5,6 +5,7 @@
  * Deliberately thin: it converts arguments and results only. The user-facing class is `lca.Nucleus` (python/lca/nucleus.py).
  */
 #include "density_iso_ob3.h"
+#include "density_rel.h"
 #include "driver_steps.h"
 #include "lca_error.h"
 #include "log.h"
@@ -15,6 +16,7 @@
 #include "provenance.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <mutex>
@@ -23,6 +25,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <string>
+#include <vector>
 
 namespace py = pybind11;
 
@@ -171,7 +174,108 @@ public:
         }));
     }
 
+    /**
+     * @brief n2(k) or n2(k, P), see lca.Nucleus.tbmd_rel and tbmd_td.
+     * @param s the settings
+     * @param threads number of OpenMP threads
+     * @param selection nA, lA, nB, lB, S, T of the correlated pair
+     * @param k relative momenta @param P pair momenta, empty for n2(k)
+     * @param Kmax largest multipole @param angles angles [degrees]
+     * @param parts all, 2b or 3b @param triplets split by triplet @param terms split by correlation function
+     * @return list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
+     */
+    py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<double>& k, const std::vector<double>& P,
+                   int Kmax, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
+        check(s);
+        const bool relative = P.empty();
+        check_momenta(k, "k", relative ? double(density_rel::K_LIMIT) : double(options::PairGrid::LIMIT));
+        if (!relative)
+            check_momenta(P, "P", options::PairGrid::LIMIT);
+        if (k.size() * std::max<std::size_t>(P.size(), 1) > options::PairGrid::MAX_POINTS)
+            throw py::value_error("more than " + std::to_string(options::PairGrid::MAX_POINTS) + " points (P, k)");
+        if (Kmax < 0 || Kmax % 2 != 0 || Kmax > 40)
+            throw py::value_error("Kmax must be an even number from 0 to 40");
+        if (angles.size() > 20)
+            throw py::value_error("at most 20 angles");
+        for (double angle : angles)
+            check_range(angle, "angle", 0., 180.);
+        std::sort(angles.begin(), angles.end());
+        angles.erase(std::unique(angles.begin(), angles.end()), angles.end());
+        if (parts != "all" && parts != "2b" && parts != "3b")
+            throw py::value_error("parts must be all, 2b or 3b");
+        driver::PairRun r;
+        static_cast<lca::StateSelection&>(r.sel) = to_selection(selection);
+        r.settings = s;
+        r.Kmax = Kmax;
+        r.angles = angles;
+        r.two_body = parts != "3b";
+        r.three_body = parts != "2b";
+        r.triplets = triplets;
+        r.terms = terms;
+        std::array<lca::PairTable, 3> tables;
+        const driver::PairCalculation c = run(threads, [&] {
+            driver::PairCalculation result = relative ? driver::compute_tbmd_rel(*nucleus, r, k) : driver::compute_tbmd_td(*nucleus, r, k, P);
+            for (int type = 0; type < 3; type++) {
+                result.select(type);
+                tables[type] = result.table();
+            }
+            return result;
+        });
+        const std::vector<py::ssize_t> shape = relative ? std::vector<py::ssize_t>{py::ssize_t(k.size())} : std::vector<py::ssize_t>{py::ssize_t(P.size()), py::ssize_t(k.size())};
+        py::list types;
+        for (int type = 0; type < 3; type++) {
+            py::dict columns;
+            for (std::size_t i = 0; i < tables[type].columns.size(); i++)
+                columns[py::str(tables[type].columns[i])] = to_array(tables[type].values[i], shape);
+            types.append(pair_info(c, type, columns));
+        }
+        return types;
+    }
+
 private:
+    /** @brief The norms of one pair type in the form of `lca.PairDistribution`. @param c the calculation @param type 0 pp, 1 nn, 2 np @param columns the distributions @return the dict */
+    static py::dict pair_info(const driver::PairCalculation& c, int type, const py::dict& columns) {
+        py::dict integrals, triplets;
+        integrals["mf"] = c.integrals.pairs[type];
+        integrals["corr"] = c.integrals.two_body[type];
+        integrals["3b"] = c.integrals.three_body[type];
+        std::array<py::list, 2> names;
+        std::array<std::string, 2> triplet;
+        for (int i : lca::spectator_channels(lca::PairDensity::Type(lca::PairDensity::PP + type))) {
+            const lca::SpectatorChannel channel = lca::SpectatorChannel::at(i);
+            const std::string column = "3b[" + channel.name() + "]";
+            integrals[py::str(column)] = c.integrals.channels[i];
+            names[channel.partner].append(column);
+            triplet[channel.partner] = channel.triplet();
+        }
+        for (int third = 0; third < 2; third++) {
+            if (!(c.norms.fraction[type][third] > 0.))
+                continue;
+            py::dict t;
+            t["fraction"] = c.norms.fraction[type][third];
+            t["norm"] = c.norms.triplet[type][third];
+            t["columns"] = names[third];
+            triplets[py::str(triplet[third])] = t;
+        }
+        py::dict d;
+        d["columns"] = columns;
+        d["integrals"] = integrals;
+        d["pair_norm"] = c.norms.relative(type);
+        d["triplets"] = triplets;
+        return d;
+    }
+
+    /** @brief A grid of momenta. @param x the values @param name for the message @param limit largest value @throws py::value_error if it is empty, not ascending or outside 0 .. limit */
+    static void check_momenta(const std::vector<double>& x, const std::string& name, double limit) {
+        if (x.empty())
+            throw py::value_error("no values of " + name);
+        for (std::size_t i = 0; i < x.size(); i++) {
+            check_range(x[i], name, 0., limit);
+            if (i > 0 && !(x[i] > x[i - 1]))
+                throw py::value_error("the values of " + name + " must be ascending");
+        }
+    }
+
     /** @brief The selection from the numbers nA, lA, nB, lB, S, T (-1: all). @param v six numbers @return the selection */
     static lca::StateSelection to_selection(const std::vector<int>& v) {
         if (v.size() != 6) throw py::value_error("the selection has six numbers: nA, lA, nB, lB, S, T");
@@ -238,5 +342,6 @@ PYBIND11_MODULE(_core, m) {
         .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
-        .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"));
+        .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
+        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }

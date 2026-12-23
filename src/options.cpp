@@ -109,13 +109,16 @@ std::string Settings::difference(const Settings& standard) const {
 
 Correlations parse_correlations(const std::string& s) {
     if (s == "all") return Correlations(true, true, true);
+    if (s == "none")
+        return Correlations(false, false, false);
     Correlations c(false, false, false);
     std::stringstream ss(s); std::string item;
     while (std::getline(ss, item, ',')) {
         if (item == "central") c.central = true;
         else if (item == "tensor") c.tensor = true;
         else if (item == "spinisospin") c.spinisospin = true;
-        else throw std::invalid_argument("'" + item + "' is not one of central|tensor|spinisospin (or 'all')");
+        else
+            throw std::invalid_argument("'" + item + "' is not one of central|tensor|spinisospin (or 'all', 'none')");
     }
     if (!c.central && !c.tensor && !c.spinisospin) throw std::invalid_argument("empty correlation list; use e.g. central,tensor,spinisospin or all");
     if (c.tensor && !c.central) throw std::invalid_argument("the tensor correlation is only implemented on top of the central one (add central)");

@@ -28,6 +28,9 @@ int main() {
     CHECK(c.central && !c.tensor && !c.spinisospin);
     c = parse_correlations("spinisospin,central");
     CHECK(c.central && !c.tensor && c.spinisospin);
+    c = parse_correlations("none");
+    CHECK(!c.central && !c.tensor && !c.spinisospin);
+    CHECK(throws([] { parse_correlations("none,central"); }));
     CHECK(throws([] { parse_correlations("tensor"); }));       // tensor needs central
     CHECK(throws([] { parse_correlations("central,foo"); }));
     CHECK(throws([] { parse_correlations(""); }));

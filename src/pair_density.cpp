@@ -247,15 +247,56 @@ std::string term_header( bool two_body, bool three_body )
     return std::string( "# central ... te/si: corr" )+( three_body? two_body? " + 3b" : " (3b only)" : "" )+" per correlation function; ce/te, ce/si, te/si are the interference terms. They add up to the correlated part\n";
 }
 
-void write_pair_density( const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms )
-{
+std::string integral_lines(const PairTable& table, const std::vector<int>& split, const std::vector<double>& k, const std::vector<double>& P) {
+    const auto has = [&](const char* column) { return std::find(table.columns.begin(), table.columns.end(), column) != table.columns.end(); };
+    const double mf = table.integral("mf", k, P), corr = table.integral("corr", k, P), three = table.integral("3b", k, P);
+    std::ostringstream lines;
+    if (has("mf"))
+        lines << "mf integral is " << mf << "\ncor integral is " << corr << "\n";
+    if (has("3b"))
+        lines << "cor 3b integral is " << three << "\n";
+    for (const int c : split) {
+        const std::string channel = "3b[" + SpectatorChannel::at(c).name() + "]";
+        lines << "cor " << channel << " integral is " << table.integral(channel, k, P) << "\n";
+    }
+    lines << "tot integral is " << mf + corr + three << "\n";
+    return lines.str();
+}
+
+double PairTable::integral(const std::string& column, const std::vector<double>& k, const std::vector<double>& P) const {
+    const auto found = std::find(columns.begin(), columns.end(), column);
+    if (found == columns.end())
+        return 0.;
+    const std::vector<double>& value = values[found - columns.begin()];
+    const auto step = [](const std::vector<double>& x) { return x.size() > 1 ? x[1] - x[0] : 0.; };
+    const double cell = step(k) * (P.empty() ? 1. : step(P));
+    double sum = 0.;
+    for (size_t i = 0; i < value.size(); i++) {
+        const double q = k[i % k.size()], Q = P.empty() ? 1. : P[i / k.size()];
+        sum += cell * q * q * Q * Q * value[i];
+    }
+    return sum;
+}
+
+std::vector<int> spectator_channels(PairDensity::Type type) {
+    std::vector<int> channels;
+    for (int c = 0; c < SpectatorChannel::COUNT; c++) {
+        if (type - PairDensity::PP == SpectatorChannel::at(c).type())
+            channels.push_back(c);
+    }
+    return channels;
+}
+
+PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const PairTerms* terms) {
+    if (out.type == PairDensity::ALL)
+        throw Error("pair_table: one pair type at a time");
     if( density.kmax() < out.Kmax ) {
-        throw Error( "write_pair_density: the multipoles were calculated up to K = "+std::to_string( density.kmax() )+" only" );
+        throw Error("pair_table: the multipoles were calculated up to K = " + std::to_string(density.kmax()) + " only");
     }
     if( out.terms && ( ( out.two_body && !terms ) || ( three && !three->has_terms() ) ) ) {
-        throw Error( "write_pair_density: the terms per correlation function were not calculated" );
+        throw Error("pair_table: the terms per correlation function were not calculated");
     }
-    const std::vector<double> &ks = density.k(), &Ps = density.P();
+    const size_t momenta = density.k().size(), points = momenta * density.P().size();
     // columns: for every quantity the parts mf, corr, 3b (as far as they are wanted) and, if there are several of them, the total
     std::vector<std::string> suffixes = { "" };
     for( int K= 2; K <= out.Kmax; K+= 2 ) suffixes.push_back( std::to_string( K ) );
@@ -274,10 +315,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     }
 
     // the channels of the three-body part of this pair type; their columns come after all others
-    std::vector<int> channels;
-    for( int c= 0; c < SpectatorChannel::COUNT && three; c++ ) {
-        if( out.type-PairDensity::PP == SpectatorChannel::at( c ).type() ) channels.push_back( c );
-    }
+    const std::vector<int> channels = three ? spectator_channels(out.type) : std::vector<int>();
     const std::vector<int> split = out.triplets? channels : std::vector<int>();
     const size_t split_first = columns.size();
     for( const std::string& suffix : suffixes ) {
@@ -287,41 +325,50 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     const size_t terms_first = columns.size();
     if( out.terms ) columns.insert( columns.end(), PairTerms::names().begin(), PairTerms::names().end() );
 
-    std::vector<double> rows( Ps.size()*ks.size()*columns.size() );
-    std::array<double, 3> integral = {{ 0., 0., 0. }}; // mf, corr, 3b
-    std::vector<double> split_integral( split.size(), 0. );
-    const double cell = (ks.size() > 1? ks[1]-ks[0] : 0.)*(Ps.size() > 1? Ps[1]-Ps[0] : 0.);
-    std::vector<std::array<double, 3>> first( Ps.size()*ks.size() ); // parts of n2(k, P)
-    for( size_t iP= 0; iP < Ps.size(); iP++ ) {
-        for( size_t ik= 0; ik < ks.size(); ik++ ) {
-            double* column = rows.data()+(iP*ks.size()+ik)*columns.size();
-            double* const split_column = column+split_first;
-            for( int t= 0; t < PairTerms::COUNT && out.terms; t++ ) {
-                double sum = out.two_body? terms->get( out.type, t, iP, ik ) : 0.;
-                for( const int c : channels ) sum+= three->terms( iP, ik )[t][c];
-                column[terms_first+t]= sum/out.norm;
+    PairTable table;
+    table.columns = columns;
+    table.values.assign(columns.size(), std::vector<double>(points));
+    for (size_t point = 0; point < points; point++) {
+        const size_t iP = point / momenta, ik = point % momenta;
+        for (int t = 0; t < PairTerms::COUNT && out.terms; t++) {
+            double sum = out.two_body ? terms->get(out.type, t, iP, ik) : 0.;
+            for (const int c : channels)
+                sum += three->terms(iP, ik)[t][c];
+            table.values[terms_first + t][point] = sum / out.norm;
+        }
+        size_t column = 0;
+        const auto add = [&](double value) { table.values[column++][point] = value; };
+        for (size_t i = 0; i < suffixes.size(); i++) {
+            std::array<double, 3> part = {{0., 0., 0.}};
+            if (i < multipoles) {
+                for (int p = 0; p < 2 && out.two_body; p++)
+                    part[p] = density.get(out.type, PairDensity::Part(p), 2 * (int)i, iP, ik) / out.norm;
+            } else {
+                const double u = std::cos(out.angles[i - multipoles] * M_PI / 180.);
+                for (int p = 0; p < 2 && out.two_body; p++)
+                    part[p] = density.at_angle(out.type, PairDensity::Part(p), u, iP, ik) / out.norm;
             }
-            for( size_t i= 0; i < suffixes.size(); i++ ) {
-                std::array<double, 3> part = {{ 0., 0., 0. }};
-                if( i < multipoles ) {
-                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= density.get( out.type, PairDensity::Part( p ), 2*(int)i, iP, ik )/out.norm;
-                } else {
-                    const double u = std::cos( out.angles[i-multipoles]*M_PI/180. );
-                    for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= density.at_angle( out.type, PairDensity::Part( p ), u, iP, ik )/out.norm;
-                }
-                for( const int c : channels ) part[2]+= three->get( i, iP, ik )[c]/out.norm;
-                for( size_t c= 0; c < split.size(); c++ ) split_column[i*split.size()+c]= three->get( i, iP, ik )[split[c]]/out.norm;
-                if( i == 0 ) first[iP*ks.size()+ik]= part;
-                if( out.two_body ) {
-                    *column++= part[0];
-                    *column++= part[1];
-                }
-                if( three ) *column++= part[2];
-                if( has_total( i ) ) *column++= part[0]+part[1]+part[2];
+            for (const int c : channels)
+                part[2] += three->get(i, iP, ik)[c] / out.norm;
+            for (size_t c = 0; c < split.size(); c++)
+                table.values[split_first + i * split.size() + c][point] = three->get(i, iP, ik)[split[c]] / out.norm;
+            if (out.two_body) {
+                add(part[0]);
+                add(part[1]);
             }
+            if (three)
+                add(part[2]);
+            if (has_total(i))
+                add(part[0] + part[1] + part[2]);
         }
     }
+    return table;
+}
 
+void write_pair_density(const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms) {
+    const PairTable table = pair_table(density, three, out, terms);
+    const std::vector<double>&ks = density.k(), &Ps = density.P();
+    const std::vector<int> split = three && out.triplets ? spectator_channels(out.type) : std::vector<int>();
     std::ofstream file;
     open_out( file, name );
     file << pair_header( out, three != nullptr, s, A, Z );
@@ -336,27 +383,23 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     file << channel_header( split );
     if( out.terms ) file << term_header( out.two_body, three != nullptr );
     file << "#P \t k";
-    for( const std::string& column : columns ) file << " \t " << column;
+    for (const std::string& column : table.columns)
+        file << " \t " << column;
     file << "\n";
     for( size_t iP= 0; iP < Ps.size(); iP++ ) {
         for( size_t ik= 0; ik < ks.size(); ik++ ) {
             file << Ps[iP] << "\t" << ks[ik];
-            for( size_t c= 0; c < columns.size(); c++ ) file << "\t" << rows[(iP*ks.size()+ik)*columns.size()+c];
+            for (const std::vector<double>& value : table.values)
+                file << "\t" << value[iP * ks.size() + ik];
             file << "\n";
-            for( size_t c= 0; c < split.size(); c++ ) split_integral[c]+= cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP]*rows[(iP*ks.size()+ik)*columns.size()+split_first+c];
-            for( int p= 0; p < 3; p++ ) integral[p]+= cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP]*first[iP*ks.size()+ik][p];
         }
         file << "\n";
     }
-    std::ostringstream summary; // the lines of the footer
-    if( out.two_body ) summary << "mf integral is " << integral[0] << "\ncor integral is " << integral[1] << "\n";
-    if( three ) summary << "cor 3b integral is " << integral[2] << "\n";
-    for( size_t c= 0; c < split.size(); c++ ) summary << "cor 3b[" << SpectatorChannel::at( split[c] ).name() << "] integral is " << split_integral[c] << "\n";
-    summary << "tot integral is " << integral[0]+integral[1]+integral[2] << "\n";
-    std::istringstream lines( summary.str() );
+    const std::string summary = integral_lines(table, split, ks, Ps); // the lines of the footer
+    std::istringstream lines(summary);
     for( std::string line; std::getline( lines, line ); ) file << "# " << line << "\n";
     close_out( file, name );
-    logger::info() << "written to file " << name << "\n" << summary.str() << std::flush;
+    logger::info() << "written to file " << name << "\n"
+                   << summary << std::flush;
 }
-
 }

@@ -8,8 +8,8 @@
 #include "cliargs.h"
 #include "density_rel.h"
 #include "driver.h"
+#include "driver_steps.h"
 #include "relative_density.h"
-#include <iostream>
 #include <memory>
 
 int main(int argc, char* argv[]) {
@@ -36,25 +36,14 @@ int main(int argc, char* argv[]) {
     });
     driver::begin_pair_run(argc, argv, spec, run);
     const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec);
-    lca::PairOutput out; // the type is set for every file
-    out.normalised = run.normalised;
-    out.two_body = run.two_body;
-    out.triplets = run.triplets && run.three_body;
-    out.selection = run.sel;
-    const driver::PairNorms norms = driver::pair_norms(spec, run.settings);
-    // with a selection the file has less than all pairs; it is divided by the norm of all of them
-    const driver::PairNorms in_file = run.sel.any() ? driver::selected_integrals(spec, run.settings, run.sel) : norms;
-
-    const std::vector<double> ks = run.settings.grid.k();
-    const lca::RelativeDensity density(*nucleus, run.settings, ks, run.three_body, run.sel, run.terms);
-
+    driver::PairCalculation calculation = driver::compute_tbmd_rel(*nucleus, run, run.settings.grid.k());
     for (int type = 0; type < 3; type++) {
-        out.type = lca::PairDensity::Type(lca::PairDensity::PP + type);
-        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[out.type]) continue;
-        if (out.normalised) out.norm = norms.relative(type);
-        else out.notes = driver::norm_notes(norms, type, run.sel.any() ? &in_file : nullptr);
-        driver::print_pair_norms("tbmd_rel", in_file, out, run.three_body);
-        lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), density, run.three_body, out, run.settings, spec.A, spec.Z);
+        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
+            continue;
+        calculation.select(type);
+        const lca::PairOutput& out = calculation.out;
+        driver::print_pair_norms("tbmd_rel", calculation.integrals, out, run.three_body);
+        lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), *calculation.relative, run.three_body, out, run.settings, spec.A, spec.Z);
     }
     return 0;
 }

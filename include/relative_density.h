@@ -87,6 +87,16 @@ private:
 std::string relative_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const PairOutput& out, bool three_body, bool terms );
 
 /**
+ * @brief The columns of n2(k) of one pair type, see write_relative_density() for their names.
+ * @param density the distribution
+ * @param three_body the three-body part was calculated
+ * @param out which columns (type, two_body, triplets, norm)
+ * @return the columns
+ * @throws lca::Error if out.type is ALL
+ */
+PairTable relative_table(const RelativeDensity& density, bool three_body, const PairOutput& out);
+
+/**
  * @brief Writes one pair type to a file: k, the columns mf, corr, 3b, total, with out.triplets 3b[pp+p], ..., and central ... te/si if density has them; the integrals at the end.
  *
  * Without the three-body part its columns are left out, without the two-body part (out.two_body) only those of the three-body part are written.

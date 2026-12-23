@@ -9,6 +9,7 @@
 #include "provenance.h"
 #include "rms_iso_ob.h"
 #include "wigner_iso_ob3.h"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -157,6 +158,58 @@ void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     provenance::write_json(layout::json_stem("obwd", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obwd] Wigner distributions of " << spec.name << " written to " << outputdir << " ("
                         << (s.layout == options::Layout::Tree ? "tree layout: " + outputdir + "/" + spec.name + "/" + s.tag() : std::string("wigner_iso_ob2*")) << ")" << std::endl;
+}
+
+void PairCalculation::select(int type) {
+    out.type = lca::PairDensity::Type(lca::PairDensity::PP + type);
+    if (out.normalised)
+        out.norm = norms.relative(type);
+    else
+        out.notes = norm_notes(norms, type, out.selection.any() ? &integrals : nullptr);
+}
+
+namespace {
+/** @brief The parts of a PairCalculation that both distributions have: norms and columns. @param nuc the nucleus @param run what is calculated @return them */
+PairCalculation start_pairs(const NucleusIso& nuc, const PairRun& run) {
+    const NucleusSpec spec{nuc.getA(), nuc.getZ(), ""};
+    PairCalculation c;
+    c.norms = pair_norms(spec, run.settings);
+    // with a selection there is less than all pairs; it is divided by the norm of all of them
+    c.integrals = run.sel.any() ? selected_integrals(spec, run.settings, run.sel) : c.norms;
+    c.three_body = run.three_body;
+    c.out.normalised = run.normalised;
+    c.out.two_body = run.two_body;
+    c.out.triplets = run.triplets && run.three_body;
+    c.out.selection = run.sel;
+    return c;
+}
+} // namespace
+
+PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P) {
+    PairCalculation c = start_pairs(nuc, run);
+    c.out.Kmax = run.Kmax;
+    c.out.angles = run.angles;
+    c.out.terms = run.terms;
+    const int largest = lca::PairDensity::largest_multipole(nuc, run.settings.corr.tensor);
+    if (c.out.Kmax > largest) {
+        lca::logger::info() << "[tbmd_td] the multipoles K > " << largest << " of the mean field and the two-body part vanish" << std::endl;
+        if (!run.three_body)
+            c.out.Kmax = largest;
+    }
+    c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), run.sel);
+    if (run.terms)
+        c.terms = std::make_unique<lca::PairTerms>(nuc, run.settings, k, P, run.sel);
+    if (run.three_body) {
+        const lca::SpectatorDensity spectator(nuc, run.settings, k.back() + 0.5 * P.back(), run.sel, run.terms);
+        c.three = std::make_unique<lca::SpectatorGrid>(spectator, k, P, c.out.Kmax, c.out.angles, run.terms);
+    }
+    return c;
+}
+
+PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k) {
+    PairCalculation c = start_pairs(nuc, run);
+    c.relative = std::make_unique<lca::RelativeDensity>(nuc, run.settings, k, run.three_body, run.sel, run.terms);
+    return c;
 }
 
 } // namespace driver

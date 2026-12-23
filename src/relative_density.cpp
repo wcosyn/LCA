@@ -87,60 +87,63 @@ std::string relative_density_file( const std::string& outputdir, const std::stri
     return outputdir+"/dens_rel."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag );
 }
 
-void write_relative_density( const std::string& name, const RelativeDensity& density, bool three_body, const PairOutput& out, const options::Settings& s, int A, int Z )
-{
-    std::vector<int> split;
-    for( int c= 0; c < SpectatorChannel::COUNT && three_body && out.triplets; c++ ) {
-        if( out.type-PairDensity::PP == SpectatorChannel::at( c ).type() ) split.push_back( c );
+PairTable relative_table(const RelativeDensity& density, bool three_body, const PairOutput& out) {
+    if (out.type == PairDensity::ALL)
+        throw Error("relative_table: one pair type at a time");
+    const size_t points = density.k().size();
+    PairTable table;
+    const auto add = [&](const std::string& column, const auto& value) {
+        std::vector<double> v(points);
+        for (size_t ik = 0; ik < points; ik++)
+            v[ik] = value(ik) / out.norm;
+        table.columns.push_back(column);
+        table.values.push_back(v);
+    };
+    if (out.two_body) {
+        add("mf", [&](size_t ik) { return density.get(out.type, PairDensity::MF, ik); });
+        add("corr", [&](size_t ik) { return density.get(out.type, PairDensity::TWO_BODY, ik); });
     }
-    const bool terms = density.has_terms();
+    if (three_body)
+        add("3b", [&](size_t ik) { return density.three_body(out.type, ik); });
+    if (out.two_body) {
+        add("total", [&](size_t ik) {
+            return density.get(out.type, PairDensity::MF, ik) + density.get(out.type, PairDensity::TWO_BODY, ik) + (three_body ? density.three_body(out.type, ik) : 0.);
+        });
+    }
+    for (const int c : three_body&& out.triplets ? spectator_channels(out.type) : std::vector<int>()) {
+        add("3b[" + SpectatorChannel::at(c).name() + "]", [&](size_t ik) { return density.channels(ik)[c]; });
+    }
+    for (int t = 0; t < RelativeDensity::TERMS && density.has_terms(); t++) {
+        add(PairTerms::names()[t], [&](size_t ik) { return density.term(out.type, t, ik, out.two_body); });
+    }
+    return table;
+}
+
+void write_relative_density(const std::string& name, const RelativeDensity& density, bool three_body, const PairOutput& out, const options::Settings& s, int A, int Z) {
+    const PairTable table = relative_table(density, three_body, out);
+    const std::vector<int> split = three_body && out.triplets ? spectator_channels(out.type) : std::vector<int>();
+    const std::vector<double>& ks = density.k();
     std::ofstream file;
     open_out( file, name );
     file << pair_header( out, three_body, s, A, Z );
     file << "# n2(k): pairs per k^2 dk, integrated over P and the angle between k and P\n" << channel_header( split );
-    if( terms ) file << term_header( out.two_body, three_body );
+    if (density.has_terms())
+        file << term_header(out.two_body, three_body);
     file << "#k";
-    if( out.two_body ) file << " \t mf \t corr";
-    if( three_body ) file << " \t 3b";
-    if( out.two_body ) file << " \t total";
-    for( const int c : split ) file << " \t 3b[" << SpectatorChannel::at( c ).name() << "]";
-    for( int t= 0; t < RelativeDensity::TERMS && terms; t++ ) file << " \t " << PairTerms::names()[t];
+    for (const std::string& column : table.columns)
+        file << " \t " << column;
     file << "\n";
-
-    const std::vector<double>& ks = density.k();
-    const double step = ks.size() > 1? ks[1]-ks[0] : 0.;
-    std::array<double, 3> integral = {{ 0., 0., 0. }}; // mf, corr, 3b
-    std::vector<double> split_integral( split.size(), 0. );
     for( size_t ik= 0; ik < ks.size(); ik++ ) {
-        const double weight = step*ks[ik]*ks[ik];
-        std::array<double, 3> part = {{ 0., 0., 0. }};
-        if( out.two_body ) {
-            part[0]= density.get( out.type, PairDensity::MF, ik )/out.norm;
-            part[1]= density.get( out.type, PairDensity::TWO_BODY, ik )/out.norm;
-        }
-        if( three_body ) part[2]= density.three_body( out.type, ik )/out.norm;
-        for( int p= 0; p < 3; p++ ) integral[p]+= weight*part[p];
         file << ks[ik];
-        if( out.two_body ) file << "\t" << part[0] << "\t" << part[1];
-        if( three_body ) file << "\t" << part[2];
-        if( out.two_body ) file << "\t" << part[0]+part[1]+part[2];
-        for( size_t c= 0; c < split.size(); c++ ) {
-            const double value = density.channels( ik )[split[c]]/out.norm;
-            split_integral[c]+= weight*value;
-            file << "\t" << value;
-        }
-        for( int t= 0; t < RelativeDensity::TERMS && terms; t++ ) file << "\t" << density.term( out.type, t, ik, out.two_body )/out.norm;
+        for (const std::vector<double>& value : table.values)
+            file << "\t" << value[ik];
         file << "\n";
     }
-    std::ostringstream summary; // the lines of the footer
-    if( out.two_body ) summary << "mf integral is " << integral[0] << "\ncor integral is " << integral[1] << "\n";
-    if( three_body ) summary << "cor 3b integral is " << integral[2] << "\n";
-    for( size_t c= 0; c < split.size(); c++ ) summary << "cor 3b[" << SpectatorChannel::at( split[c] ).name() << "] integral is " << split_integral[c] << "\n";
-    summary << "tot integral is " << integral[0]+integral[1]+integral[2] << "\n";
-    std::istringstream lines( summary.str() );
+    const std::string summary = integral_lines(table, split, ks); // the lines of the footer
+    std::istringstream lines(summary);
     for( std::string line; std::getline( lines, line ); ) file << "# " << line << "\n";
     close_out( file, name );
-    logger::info() << "written to file " << name << "\n" << summary.str() << std::flush;
+    logger::info() << "written to file " << name << "\n"
+                   << summary << std::flush;
 }
-
 }
