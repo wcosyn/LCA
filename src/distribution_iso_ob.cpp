@@ -241,7 +241,7 @@ double distribution_iso_ob<Integrand>::get_me( const IsoPaircoef& pcA, const Iso
 
     // ob-momentum operator nor correlation operators change total spin
     // only applicable when obmd is summed over spin particle
-    if( pcA.getS() != pcB.getS() ) return 0; 
+    if( pcA.getS() != pcB.getS() ) return 0;
     int nA= pcA.getn();
     int nB= pcB.getn();
     int lA= pcA.getl();
@@ -315,7 +315,7 @@ double distribution_iso_ob<Integrand>::get_me( const IsoPaircoef& pcA, const Iso
                     for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
                         int mlpA= mjA-MS;
                         int mlpB= mjB-MS;
-                        //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                        //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual)
                         if( MLA+ mlpA != MLB+ mlpB ) continue;
                         //third line master formula (eq:ob_master in the manual)
                         double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
@@ -450,7 +450,7 @@ double distribution_iso_ob<Integrand>::get_me_corr_right( const IsoPaircoef& pcA
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
                             int mlpA= mjA-MS;
                             int mlpB= mjB-MS;
-                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual)
                             if( MLA+ mlpA != MLB+ mlpB ) continue;
                             //third line master formula (eq:ob_master in the manual)
                             double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
@@ -601,7 +601,7 @@ double distribution_iso_ob<Integrand>::get_me_corr_left( const IsoPaircoef& pcA,
                         for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
                             int mlpA= mjA-MS;
                             int mlpB= mjB-MS;
-                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                            //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual)
                             if( MLA+ mlpA != MLB+ mlpB ) continue;
                             //third line master formula (eq:ob_master in the manual)
                             double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
@@ -760,7 +760,7 @@ double distribution_iso_ob<Integrand>::get_me_corr_both( const IsoPaircoef& pcA,
                             for( int MS= -S; MS <= S; MS++ ) { //Hurray, this one has the same name as in the master formula!
                                 int mlpA= mjA-MS;
                                 int mlpB= mjB-MS;
-                                //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual) 
+                                //This restriction follows from the 4 3j-symbols with non-zero lower indices (master formula, eq:ob_master in the manual)
                                 if( MLA+ mlpA != MLB+ mlpB ) continue;
                                 //third line master formula (eq:ob_master in the manual)
                                 double cg= (((mjA+mjB+lpA+lpB) & 1) ? -1. : 1.)* sqrt_jAjB
