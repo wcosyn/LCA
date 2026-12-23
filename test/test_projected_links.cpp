@@ -87,7 +87,7 @@ void compare(const std::string& what, int A, int Z, const std::string& cache, bo
     }
 }
 
-lca::ObDistribution distribution(Density& d) { return d.compute({0., 0.7, 2.3}); }
+lca::ObDistribution distribution(Density& d) { return d.compute_multipoles({0., 0.7, 2.3}); }
 lca::ObDistribution distribution(Wigner& w) { return w.compute({0., 0.7, 2.3}, {0., 0.9, 2.5}); }
 
 /// The strengths of ranges of multipoles q (Wigner) or orders k (momentum distribution) add up to those of all at once, and compute() gives the

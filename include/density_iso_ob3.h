@@ -30,6 +30,7 @@ public:
     /**
      * @brief The distributions of all isospin channels on a grid of momenta; write_files() writes these numbers.
      *
+     * Calculated by lca::OneBodyDensity: no sum over multipoles is cut off, qmax is not used.
      * @param k [fm^-1] momenta
      * @param nA selects contributions with HO relative quantum number n of A (bra) (-1 = all); the same for lA, nB, lB
      * @param lA see nA
@@ -40,7 +41,19 @@ public:
     lca::ObDistribution compute(const std::vector<double>& k, int nA = -1, int lA = -1, int nB = -1, int lB = -1);
 
     /**
-     * @brief Sets how many orders k of the Bessel function with the one-body momentum (l1 in the master formula) compute() treats at once. The result
+     * @brief The same distributions from the master formula (eq:ob_master in the manual) with the sum over multipoles up to qmax. Reference for
+     * compute(): other radial integrals and other angular sums, but 10 to 25 times slower.
+     * @param k [fm^-1] momenta
+     * @param nA see compute(); the same for lA, nB, lB
+     * @param lA see nA
+     * @param nB see nA
+     * @param lB see nA
+     * @return see compute()
+     */
+    lca::ObDistribution compute_multipoles(const std::vector<double>& k, int nA = -1, int lA = -1, int nB = -1, int lB = -1);
+
+    /**
+     * @brief Sets how many orders k of the Bessel function with the one-body momentum (l1 in the master formula) compute_multipoles() treats at once. The result
      * does not depend on it. The default 4 is as fast as all at once and needs a quarter of the memory for 108Ag; 1 saves little more.
      * @param width number of orders, at least 1
      */
@@ -50,7 +63,7 @@ protected:
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) override;
 
 private:
-    /// Number of orders k that compute() treats at once
+    /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
 };
 

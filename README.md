@@ -48,8 +48,8 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 | driver | usage | output |
 |---|---|---|
-| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
-| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
+| `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
@@ -88,6 +88,10 @@ The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k,
 | `nn` | `3b[nn+n]` (nnn), `3b[np+n]` (pnn) |
 | `np` | `3b[pp+n]`, `3b[np+p]` (ppn), `3b[nn+p]`, `3b[np+n]` (pnn) |
 
+**Selection of pair states in `obmd` and `obwd`:** the same options `nA= lA= nB= lB= S= T=`. The seven files then end with the selection (`obmd.pp_lA0_lB0_S1.dat`), a header line
+repeats it, and the norms are those of all states, so parts add up: S = 0 and S = 1 in every channel, T = 0 and T = 1 only in np_p + np_n (each of the two has an interference of T = 0 and 1 with opposite sign). With
+`layout=legacy` only n and l. Python: `selection={"lA": 0, "lB": 0, "S": 1}` in `Nucleus.obmd` / `obwd`, `Runner.obmd` / `obwd` and `load_channels`.
+
 **Selection of the correlated pair** (`tbmd_td`, `tbmd_rel`): `nA= lA=` (bra), `nB= lB=` (ket), `S=`, `T=` keep only these states in all parts, e.g. `lA=0 lB=0 S=1 T=0`. n and l are those of the mean-field state, *before* the correlation operator acts (the tensor operator adds l + 2 and l - 2); S and T are not changed by it. In the mean field and the two-body part the correlated pair is the measured one. In the three-body part it is not: the measured pair is the spectator and one nucleon of the correlated pair, its own S and T cannot be selected (`tbmd_rel_triplets` does that with `S=`, `T=`, slowly).
 
 - The selections add up to the full distribution, with one exception: in the three-body part `T=0` and `T=1` leave out the interference of T = 0 and 1 of the correlated np pairs. It is up to 10% (7Li, 18O) and integrates to zero. For bra and ket different (`lA=0 lB=1`) the two orders are averaged.
@@ -123,22 +127,21 @@ Derivation, size of the effect and checks: manual, sections "Angle between the r
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
-`qmax` is the largest multipole q in the sums of `obmd` and `obwd` (Eq. D.37 of the thesis, which is incomplete, see the manual). The default 18 is converged for all nuclei up to 208Pb (compared with the exact mean field: 3e-5 of the maximum); the default was 10 before #129, too low for A > 100 (section 8). The other quantities do not depend on it.
+`qmax` is the largest multipole q in the sums of `obwd` (since #148 `obmd` accepts it but has no such sum any more, manual section "One-body distributions as a Fourier integral") (Eq. D.37 of the thesis, which is incomplete, see the manual). The default 18 is converged for all nuclei up to 208Pb (compared with the exact mean field: 3e-5 of the maximum); the default was 10 before #129, too low for A > 100 (section 8). The other quantities do not depend on it.
 
 **Grids.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
 default is added to the directory name (`_kmax15_kstep0.05`), and more digits of k and r are printed if the step needs them. The time grows with the number of points. Example: for 4He the
 kinetic energy per proton from n(k) is 26.2 MeV with the default grid and 27.758 MeV with `kmax=15`; `kinenergy`, which has no grid, gives 27.759 MeV.
 
-Example (with 8 threads: 4He about 0.1 s for `obmd` (0.1 s for `obwd`); 12C about 0.2 s for `obmd`, 0.3 s for `obwd`; 40Ca about 0.6 s for `obmd`, 1.1 s for `obwd`):
+Example (4 threads: `obmd` 0.03 s for 12C and 0.2 s for 48Ca, `obwd` 0.3 s for 12C and 5 s for 48Ca):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
 OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
 ```
 
-Cost: light nuclei (4He, 12C, 16O) take seconds; beyond A ~ 20 the sums over pair coefficients and the 3j symbols dominate (40Ca about 1.3 s), and heavy nuclei
-(l = 6 shells, 208Pb) take very long for the full momentum grid. Norms alone are cheap.
+Cost: `obmd` takes seconds for every nucleus (208Pb: 4 s and 90 MB with 4 threads), `obwd` 10 minutes for 208Pb. Norms, radii and kinetic energies are cheap.
 
 ### Output files
 
@@ -218,6 +221,7 @@ c12.kinenergy()["all"]["T_LCA"]                     # 31.5 (MeV per nucleon)
 c12.norms()["total"]["total"]                       # 1.4349
 mom = c12.obmd()                                    # {channel: Distribution}, on the default k grid
 long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; for obwd also rmax, rstep
+spin1 = c12.obmd(selection={"S": 1})                # only these pair states (nA, lA, nB, lB, S, T), also in obwd
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
 
 for a in (40, 45, 50):                              # every method takes the settings of the drivers
@@ -311,6 +315,7 @@ Results written before these fixes are slightly off. The code version of an outp
 | #126 | `obmd` / `obwd`: the relative-momentum integral chi was interpolated linearly in the c.m. momentum (steps of 0.1 fm^-1); now it is computed at the integration points | every `obmd` / `obwd` file, including the former reference `regen_tree` | up to 0.5% (4He, small columns), 1% (12C, 48Ca), 2.8% (208Pb) of the maximum of a column, mean field included (4He 0.1%, 40Ca 0.8%, 208Pb 2.7%); norms, radii and kinetic energies unchanged |
 | #129 | default `qmax` 10 -> 18: the multipole sum was cut too early | `obmd` and `obwd` of heavy nuclei, including the former reference `regen_tree` | largest change of the total neutron `obmd`, as a fraction of its maximum: 48Ca 1e-4, 108Ag 0.3%, 208Pb 2.5% (protons 1%); mean field at 3 fm^-1 (tiny there) 2% for 16O, 5% for 40Ca. `obwd`: 108Ag 4e-4, 208Pb 0.5%. Radii, norms and kinetic energies do not depend on it |
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
+| #148 | `obmd`: new calculation without the sum over multipoles | mean field of `obmd` for heavy nuclei | 208Pb 3e-4 of the maximum (error of `qmax` = 18), 108Ag 6e-7; the correlated columns of 4He, 12C, 48Ca, 108Ag and 208Pb are the same in all printed digits. The reference results need no rerun |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
 
@@ -382,6 +387,8 @@ Wall times in seconds of the VMC runs with 4 threads (the setup is below 0.3 s e
 | 184W | 0.5 | 1.9 | 47.1 | 267.0 | 316.7 | 454 |
 | 196Pt | 0.9 | 3.1 | 97.1 | 567.7 | 669.0 | 819 |
 | 208Pb | 0.8 | 3.1 | 97.5 | 572.3 | 674.0 | 789 |
+
+The `obmd` column is from before #148. Now 4He 0.02, 12C 0.03, 48Ca 0.2, 108Ag 0.8 and 208Pb 4.3 s, with at most 90 MB.
 
 197Au, 200Hg and 202Hg take as long as 208Pb. The hard core takes about the same time (208Pb: 662 s); its timing table is not shown because other jobs ran on the machine for part of that series. A complete set of 35 nuclei took
 1 h 24 min (hard core) and 1 h 22 min (VMC), 85% of it `obwd`. With `qmax` = 10 it was about 47 min, with a peak of 4.4 GB instead of 0.9 GB: the multipoles are now done in slices (#129, #130), which costs time and saves memory.

@@ -67,7 +67,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     const std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, keys);
     cli::apply_run_options(given, run.settings);
     PairSelection& sel = run.sel;
-    const std::map<std::string, int*> numbers = {{"nA", &sel.nA}, {"lA", &sel.lA}, {"nB", &sel.nB}, {"lB", &sel.lB}, {"S", &sel.S}, {"T", &sel.T}};
+    cli::apply_selection(given, sel);
     const std::map<std::string, double*> momenta = {{"kmax", &run.grid.kmax}, {"kstep", &run.grid.kstep}, {"Pmax", &run.grid.Pmax}, {"Pstep", &run.grid.Pstep}};
     for (const auto& option : given) {
         const std::string &key = option.first, &value = option.second;
@@ -95,8 +95,6 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
         } else if (key == "triplets") {
             cli::parse_choice(value, key, {"yes", "no"});
             run.triplets = value == "yes";
-        } else if (numbers.count(key)) {
-            *numbers.at(key) = cli::parse_int(value, key, -1, key == "S" || key == "T" ? 1 : 30);
         } else if (momenta.count(key)) {
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }

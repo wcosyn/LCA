@@ -22,6 +22,7 @@
 #include <system_error>
 #include <map>
 #include "options.h"
+#include "relative_selection.h"
 
 namespace cli {
 
@@ -185,15 +186,30 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
 }
 
 /**
+ * @brief Take over the selection of pair states from the key=value options nA, lA, nB, lB, S, T; other keys are ignored.
+ * @param m the options, from parse_keyvalues()
+ * @param selection the selection, numbers without option keep their value
+ * @throws Error on a malformed or out-of-range value
+ */
+inline void apply_selection(const std::map<std::string, std::string>& m, lca::StateSelection& selection) {
+    const std::map<std::string, int*> numbers = {{"nA", &selection.nA}, {"lA", &selection.lA}, {"nB", &selection.nB}, {"lB", &selection.lB}, {"S", &selection.S}, {"T", &selection.T}};
+    for (const auto& option : m) {
+        const auto number = numbers.find(option.first);
+        if (number != numbers.end()) *number->second = parse_int(option.second, option.first, -1, option.first == "S" || option.first == "T" ? 1 : 30);
+    }
+}
+
+/**
  * @brief Parse the optional run parameters at the end of a driver command line.
  * @param argv command-line argument vector
  * @param first index of the first optional token (may equal argc: all defaults)
  * @param argc number of command-line arguments
  * @param grid_keys options for the grids that the driver has: {"kmax", "kstep"} for `obmd`, also "rmax", "rstep" for `obwd`; the others reject them
+ * @param[out] selection receives the options nA, lA, nB, lB, S, T; nullptr: the driver does not have them
  * @return the parameters, defaults filled in (check the grids with check_grid())
  * @throws Error on a malformed, unknown, repeated or out-of-range option
  */
-inline RunOptions parse_run_options(char** argv, int first, int argc, const std::vector<std::string>& grid_keys = {}) {
+inline RunOptions parse_run_options(char** argv, int first, int argc, const std::vector<std::string>& grid_keys = {}, lca::StateSelection* selection = nullptr) {
     RunOptions r;
     if (first >= argc) return r;
     std::string t = argv[first];
@@ -205,8 +221,13 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     }
     std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout"};
     allowed.insert(allowed.end(), grid_keys.begin(), grid_keys.end());
+    if (selection) allowed.insert(allowed.end(), {"nA", "lA", "nB", "lB", "S", "T"});
     const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, allowed);
     apply_run_options(m, r);
+    if (selection) {
+        apply_selection(m, *selection);
+        if (r.layout == options::Layout::Legacy && (selection->S >= 0 || selection->T >= 0)) throw Error("the file names of layout=legacy have no place for a selection of S and T, use layout=tree");
+    }
     return r;
 }
 

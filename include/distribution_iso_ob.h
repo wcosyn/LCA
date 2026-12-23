@@ -10,7 +10,10 @@
 #include "ob_distribution.h"
 #include "operator_virtual_iso_ob.h"
 #include "options.h"
+#include "projected_links.h"
+#include "relative_selection.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -61,6 +64,15 @@ public:
      * @param s the settings: a, b, central type, correlation switches, qmax and grid
      */
     distribution_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s);
+
+    /**
+     * @brief Keep only the contributions of these pair states in everything that is calculated afterwards.
+     *
+     * The quantum numbers are those before the correlation operator, A = bra and B = ket; for A != B the average of both orders is taken. The norms stay as
+     * they are. With T = 0 or 1 the interference of both is left out, it is the difference between the proton and the neutron of the np pairs.
+     * @param selection the selection; it cannot be combined with the arguments nA, lA, nB, lB of the other functions
+     */
+    void select(const lca::StateSelection& selection);
 
     /**
      * @brief Computes the distributions and writes them to seven files with the historical names (`dens_iso_ob5.*`, `wigner_iso_ob2.*`).
@@ -175,6 +187,22 @@ protected:
      * @return the values
      */
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) = 0;
+
+    /// @return the link strengths of the selected states
+    const lca::ProjectedLinks& links() const { return selected_links ? *selected_links : nucleus->projected_links(); }
+
+    /**
+     * @brief Refuse a second selection (both would take the average over the orders of bra and ket).
+     * @param nA see write(); the same for lA, nB, lB
+     * @param lA see nA
+     * @param nB see nA
+     * @param lB see nA
+     * @throws lca::Error if select() and one of the arguments select something
+     */
+    void check_selection(int nA, int lA, int nB, int lB) const;
+
+    lca::StateSelection selection;                              ///< see select()
+    std::shared_ptr<const lca::ProjectedLinks> selected_links; ///< empty without a selection
 
     /// Maximum value of the sum over multipoles q, see the formulas in appendix D3 (Eq. D.37) of PhD Vanhalst and the LCA manual
     int qmax;

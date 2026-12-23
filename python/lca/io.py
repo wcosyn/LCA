@@ -32,7 +32,7 @@ _NAME_RE = re.compile(
 
 
 #: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
-_TREE_RE = re.compile(r"^(?P<kind>obmd|obwd)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?:\.shell(?P<shell>-?\d+_-?\d+_-?\d+_-?\d+))?\.dat$")
+_TREE_RE = re.compile(r"^(?P<kind>obmd|obwd)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?P<selection>(?:_(?:nA|lA|nB|lB|S|T)\d+)*)\.dat$")
 _TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+)_q(?P<qmax>\d+)"
                      r"(?:_kmax(?P<kmax>[0-9.eE+-]+))?(?:_kstep(?P<kstep>[0-9.eE+-]+))?(?:_rmax(?P<rmax>[0-9.eE+-]+))?(?:_rstep(?P<rstep>[0-9.eE+-]+))?$")
 
@@ -63,12 +63,26 @@ def make_tag(central="hardcore", a=None, b=None, qmax=None, correlations=None, k
     return "%s_%s_a%g_b%g_q%d%s" % (central, corr, 45 if a is None else a, 25 if b is None else b, 18 if qmax is None else qmax, grid)
 
 
+#: quantum numbers of a selection of pair states, in the order of the file names
+SELECTION_KEYS = ("nA", "lA", "nB", "lB", "S", "T")
+
+
+def selection_tag(selection=None):
+    """End of the file names for a selection of pair states: ``{"nA": 0, "S": 1}`` -> ``"_nA0_S1"`` (nothing selected: ``""``)."""
+    selection = selection or {}
+    wrong = sorted(set(selection) - set(SELECTION_KEYS))
+    if wrong:
+        raise ValueError("unknown quantum number %s, the selection has %s" % (", ".join(wrong), ", ".join(SELECTION_KEYS)))
+    return "".join("_%s%d" % (key, selection[key]) for key in SELECTION_KEYS if selection.get(key, -1) >= 0)
+
+
 def parse_filename(path):
     """Metadata encoded in an output file name: kind, hard (None for old files), nu, pairs, flags, name, nucleon.
 
     ``channel`` combines pairs and nucleon suffix into one of CHANNELS. For a file of the tree layout
     (``<name>/<tag>/obmd.<channel>.dat``) the nucleus name and the settings come from the directories (keys ``name``, ``tag``,
-    ``hard``, ``central``, ``tensor``, ``spinisospin``, ``a``, ``b``, ``qmax``; no ``nu``, the readers add it with the mass number of the header)."""
+    ``hard``, ``central``, ``tensor``, ``spinisospin``, ``a``, ``b``, ``qmax``; no ``nu``, the readers add it with the mass number of the header),
+    ``selection`` is the end of the name for a selection of pair states (``selection_tag``)."""
     t = _TREE_RE.match(os.path.basename(path))
     if t:
         d = t.groupdict()
@@ -536,11 +550,12 @@ def read_pairs(path):
     return Pairs(A, Z, T1, T2, A1, A2, counts, ldist, l_sum, total, read_header(path), path)
 
 
-def load_channels(directory, kind="dens", name=None):
+def load_channels(directory, kind="dens", name=None, selection=None):
     """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
 
     ``kind`` is ``"dens"`` or ``"wigner"``; ``name`` restricts to one nucleus name. ``directory`` is the output directory of the
-    legacy layout or a run directory ``<name>/<tag>`` of the tree layout (see ``find_run``)."""
+    legacy layout or a run directory ``<name>/<tag>`` of the tree layout (see ``find_run``). ``selection``: the files of
+    this selection of pair states (``{"nA": 0, "S": 1}``, tree layout only; default: the files with all states)."""
     prefix = "dens_iso_ob" if kind == "dens" else "wigner_iso_ob"
     tree_prefix = "obmd." if kind == "dens" else "obwd."
     reader = read_distribution if kind == "dens" else read_wigner
@@ -552,7 +567,7 @@ def load_channels(directory, kind="dens", name=None):
             meta = parse_filename(os.path.join(directory, fn))
         except ValueError:
             continue
-        if name is not None and meta["name"] != name:
+        if name is not None and meta["name"] != name or meta.get("selection", "") != selection_tag(selection):
             continue
         res[meta["channel"]] = reader(os.path.join(directory, fn))
     return res

@@ -12,6 +12,7 @@
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
 #include "options.h"
+#include "relative_selection.h"
 #include <array>
 #include <cmath>
 #include <string>
@@ -82,11 +83,11 @@ void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
 /** @brief Isospin-resolved kinetic energy per nucleon (`kinenergy.dat`, see main/kinenergy.cpp); arguments as write_radius(). */
 void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir);
 
-/** @brief One-body momentum distributions of all channels (`obmd.<channel>.dat` or the legacy `dens_iso_ob5.*` files); arguments as write_radius(). */
-void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir);
+/** @brief One-body momentum distributions of all channels (`obmd.<channel>.dat` or the legacy `dens_iso_ob5.*` files); arguments as write_radius(). @param selection only these pair states */
+void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
 
-/** @brief Wigner distributions of all channels (`obwd.<channel>.dat` or the legacy `wigner_iso_ob2*` files); arguments as write_radius(). */
-void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir);
+/** @brief Wigner distributions of all channels (`obwd.<channel>.dat` or the legacy `wigner_iso_ob2*` files); arguments as write_radius(). @param selection only these pair states */
+void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
 
 } // namespace driver
 
