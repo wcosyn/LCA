@@ -34,6 +34,20 @@ class TestRun(unittest.TestCase):
         self.assertAlmostEqual(a.norms["total"], 1.32678)
         self.assertAlmostEqual(a.meta["nu"], 0.443898, places=6)
 
+    def test_tbmd_td_selection(self):
+        grid = dict(kstep=0.5, Pstep=0.5)
+        with lca.Runner(threads=4) as r:
+            full = r.tbmd_td(7, 3, "Li7", **grid)
+            spin = [r.tbmd_td(7, 3, "Li7", S=S, **grid) for S in (0, 1)]
+        self.assertEqual((full["np"].selection, spin[1]["np"].selection), ("", "S=1"))
+        for p in full:
+            for i in full[p].integrals:
+                self.assertAlmostEqual(sum(s[p].integrals[i] for s in spin), full[p].integrals[i], places=6)
+            for how in ("pair", "triplet"):  # the norms are those of all states, so the normalised parts add up as well
+                y = full[p].normalise(how)
+                np.testing.assert_allclose(sum(s[p].normalise(how)["total"] for s in spin), y["total"], rtol=1e-4, atol=1e-5 * y["total"].max())
+        self.assertRaises(ValueError, lca.add_pairs, [full["pp"], full["nn"], spin[0]["np"]])
+
     def test_tbmd_td_norms(self):
         with lca.Runner(threads=4) as r:
             d = r.tbmd_td(7, 3, "Li7", kstep=0.15, Pstep=0.15, Kmax=2, angles="30")

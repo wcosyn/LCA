@@ -16,6 +16,7 @@
 
 #include "nucleus_iso.h"
 #include "options.h"
+#include "relative_selection.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -40,9 +41,10 @@ public:
      * @param k [fm^-1] relative momenta |k1 - k2|/2
      * @param P [fm^-1] pair momenta |k1 + k2|
      * @param Kmax largest multipole, even; multipoles above largest_multipole() vanish
+     * @param selection selection of pair states by n, l, S, T
      * @throws lca::Error for a negative or odd Kmax
      */
-    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax );
+    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection() );
 
     /**
      * @brief n_K(k, P), not divided by a norm.
@@ -96,6 +98,7 @@ struct PairOutput {
     bool normalised = false; ///< for the file name
     bool two_body = true; ///< write mean field and two-body part
     bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
+    StateSelection selection; ///< the selection both parts were calculated with, for the file name and the header
     std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
 };
 

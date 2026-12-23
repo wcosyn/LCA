@@ -2,8 +2,10 @@
 #define RELATIVE_SELECTION_H
 /**
  * @file relative_selection.h
- * @brief Selection of pair states by their relative quantum numbers, the parameter of the norm, radius and kinetic-energy operators.
+ * @brief Selections of pair states by their quantum numbers: lca::RelativeSelection, the parameter of the norm, radius and kinetic-energy operators, and
+ *        lca::StateSelection of the two-body momentum distributions.
  */
+#include <string>
 
 namespace lca {
 
@@ -13,6 +15,52 @@ struct RelativeSelection {
     int lA = -1; ///< relative orbital momentum l of the bra
     int nB = -1; ///< relative n of the ket
     int lB = -1; ///< relative orbital momentum l of the ket
+};
+
+/**
+ * @brief Selection of the **correlated** pair in the two-body momentum distributions; -1 (default) = all.
+ *
+ * n and l belong to the mean-field state, before the correlation operator acts (the tensor operator changes l by 2); S and T are conserved by it.
+ * The bra has nA, lA and the ket nB, lB, or the other way around: the two orders give the same distribution, weight() is their average.
+ */
+struct StateSelection {
+    int nA = -1; ///< relative n of the bra
+    int lA = -1; ///< relative orbital momentum l of the bra
+    int nB = -1; ///< relative n of the ket
+    int lB = -1; ///< relative orbital momentum l of the ket
+    int S = -1; ///< total spin of both
+    int T = -1; ///< total isospin of both; with -1 also the interference of T = 0 and T = 1 of np pairs (in the three-body part)
+
+    /// @return true if something is selected
+    bool any() const { return nA >= 0 || lA >= 0 || nB >= 0 || lB >= 0 || S >= 0 || T >= 0; }
+    /**
+     * @brief Share of the pair of states in the selection.
+     * @tparam State a type with the members n, l, S, T
+     * @param a one state
+     * @param b the other state
+     * @return 1 if both orders (a bra, b ket) and (b bra, a ket) are selected, 0.5 for one of them, 0 for none
+     */
+    template <class State> double weight( const State& a, const State& b ) const
+    {
+        const auto is = []( int wanted, int value ) { return wanted < 0 || wanted == value; };
+        if( !( is( S, a.S ) && is( S, b.S ) && is( T, a.T ) && is( T, b.T ) ) ) return 0.;
+        const auto bra = [&]( const State& s ) { return is( nA, s.n ) && is( lA, s.l ); };
+        const auto ket = [&]( const State& s ) { return is( nB, s.n ) && is( lB, s.l ); };
+        return 0.5*( ( bra( a ) && ket( b ) )+( bra( b ) && ket( a ) ) );
+    }
+    /// @return the selected values as "_nA0_S1", empty without selection (for file names, see options::file_suffix)
+    std::string tag() const { return text( "_", "" ); }
+    /// @return the selected values as " nA=0 S=1", empty without selection
+    std::string describe() const { return text( " ", "=" ); }
+
+private:
+    std::string text( const std::string& before, const std::string& between ) const
+    {
+        std::string result;
+        const auto add = [&]( const char* name, int value ) { if( value >= 0 ) result+= before+name+between+std::to_string( value ); };
+        add( "nA", nA ); add( "lA", lA ); add( "nB", nB ); add( "lB", lB ); add( "S", S ); add( "T", T );
+        return result;
+    }
 };
 
 } // namespace lca

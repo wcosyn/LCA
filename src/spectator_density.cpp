@@ -256,7 +256,7 @@ struct PairVectors {
 class Waves
 {
 public:
-    Waves( const Basis& basis, const options::Settings& s, double nu, const Nodes& kappa, const Nodes& K ) : kappa( kappa ), K( K ), umax( 0 )
+    Waves( const Basis& basis, const options::Settings& s, double nu, const StateSelection& selection, const Nodes& kappa, const Nodes& K ) : kappa( kappa ), K( K ), umax( 0 )
     {
         const WavefunctionP wf( s.central, nu );
         for( int S= 0; S <= 1; S++ ) {
@@ -288,9 +288,11 @@ public:
             for( size_t a= 0; a < waves[S].size(); a++ ) {
                 for( size_t b= a; b < waves[S].size(); b++ ) {
                     const Wave &A = waves[S][a], &B = waves[S][b];
+                    const double selected = selection.weight( A.state, B.state );
+                    if( selected == 0. ) continue;
                     Pair pair = { a, b, {} };
                     for( int u= std::abs( A.lp-B.lp ); u <= std::min( A.lp+B.lp, A.state.j+B.state.j ); u+= 2 ) {
-                        const double c = reduced_spin( A.lp, 2*S, 2*A.state.j, u, B.lp, 2*B.state.j )*(2.*u+1.)*sign( (A.lp-B.lp-u)/2 );
+                        const double c = selected*reduced_spin( A.lp, 2*S, 2*A.state.j, u, B.lp, 2*B.state.j )*(2.*u+1.)*sign( (A.lp-B.lp-u)/2 );
                         if( c != 0. ) {
                             pair.u.push_back( { u, c } );
                             umax= std::max( umax, u );
@@ -318,7 +320,7 @@ public:
     };
     struct Pair {
         size_t a, b; ///< a <= b
-        std::vector<std::pair<int, double>> u; ///< multipole and (2u+1) i^(la-lb-u) <a||C_u||b>
+        std::vector<std::pair<int, double>> u; ///< multipole and (2u+1) i^(la-lb-u) <a||C_u||b>, times the weight in the selection
     };
     Nodes kappa, K;
     int umax;
@@ -479,7 +481,7 @@ std::array<double, 3> by_type( const SpectatorDensity::Channels& values )
 
 } // namespace
 
-SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy )
+SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection )
     : nu( s.nu( nucleus.getA() ) ), pmax( pmax ), step( accuracy.step ), range3( 0. ), bare( no_correlation, nu )
 {
     const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
@@ -508,7 +510,7 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
     x.x.push_back( 0. ); // the value at x = 0 is the integral over p2
     x.w.push_back( 0. );
     const size_t nx = x.x.size();
-    const Waves waves( basis, s, nu, gauss_legendre( count( kappamax*xmax/std::sqrt( 2. ), 60 ), 0., kappamax ), gauss_legendre( count( Kmax*xmax/std::sqrt( 2. ), 40 ), 0., Kmax ) );
+    const Waves waves( basis, s, nu, selection, gauss_legendre( count( kappamax*xmax/std::sqrt( 2. ), 60 ), 0., kappamax ), gauss_legendre( count( Kmax*xmax/std::sqrt( 2. ), 40 ), 0., Kmax ) );
 
     // the terms (lambda, alpha <= gamma), with their positions; the exchange term has the factor <alpha||C_lambda||gamma>
     std::map<std::array<int, 3>, size_t> position;

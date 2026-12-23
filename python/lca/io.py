@@ -353,6 +353,11 @@ class PairDistribution:
     def columns(self):
         return list(self.values)
 
+    @property
+    def selection(self):
+        """The selected states of the correlated pair as in the header, e.g. "lA=0 lB=0 S=1"; "" for all of them."""
+        return self.provenance.get("selection", "")
+
     def __getitem__(self, column):
         return self.values[column]
 
@@ -367,7 +372,7 @@ class PairDistribution:
         return PairDistribution(self.P, self.k, values, self.pairs, self.integrals, self.pair_norm, self.triplets, normalisation, self.provenance, self.path)
 
     def normalise(self, how="pair"):
-        """A normalised copy, whose parts together integrate to the number of pairs.
+        """A normalised copy, whose parts together integrate to the number of pairs (with a selection of states: divided by the norm of all states).
 
         ``"pair"``: one norm for the measured pair type. ``"triplet"``: one for every charge of the third nucleon (ppp and ppn for measured pp), like the
         channels of ``obmd``; the mean field and the two-body part are divided over the triplets by the number of possible third nucleons."""
@@ -414,6 +419,8 @@ def add_pairs(distributions):
     first = distributions[0]
     if any(d.normalisation != first.normalisation for d in distributions):
         raise ValueError("different normalisations")
+    if any(d.selection != first.selection for d in distributions):
+        raise ValueError("different selections of the correlated pair")
     if any(len(d.P) != len(first.P) or len(d.k) != len(first.k) or not (np.allclose(d.P, first.P) and np.allclose(d.k, first.k)) for d in distributions):
         raise ValueError("different grids")
     values = {}

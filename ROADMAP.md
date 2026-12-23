@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #143 (#144, #145 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #145 (#146 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -33,8 +33,11 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 
      The sum is A(A-1)/2 + (2A-3)(C_pp + C_nn + C_np), as in `driver::pair_norm`. Checked with 7Li: the totals per triplet type (ppp 0.2856, nnn 0.9203, ppn + pnn 11.1298) agree with the code; the division of
      ppn and pnn over the types is derived only, so it is the test of the split. Norm / number of pairs for 7Li: pp 1.717, nn 1.622, np 1.641, all 1.646.
-  3. (done in #142) Three-body part of `tbmd_td` without triplets: `lca::SpectatorDensity`, manual section "Three-body part: correlated pair and spectator" (derivation #141), options `parts=`, `angles=`; since #143 split by triplet and correlated pair (`triplets=yes`). To do: use it in `tbmd_rel`, integrated over P and the angle, instead of the three-nucleon states (12C 9 s, 16O 29 s -> under 1 s; pp / nn / np by measured pair and
-     their norms). Open for that: the selections `nA lA nB lB S T` and the columns per correlation function, which the new class does not have.
+  3. (done in #142) Three-body part of `tbmd_td` without triplets: `lca::SpectatorDensity`, manual section "Three-body part: correlated pair and spectator" (derivation #141), options `parts=`, `angles=`; since #143 split by triplet and correlated pair (`triplets=yes`). Since #146 with the selections `nA lA nB lB S T` of the correlated pair (`lca::StateSelection`). To do: use it in `tbmd_rel`, integrated over P and the angle (12C 9 s, 16O 29 s -> under 1 s; pp / nn / np by
+     measured pair and their norms); columns per correlation function from calculations with fewer correlations. The three-nucleon states (`Triplet`, `Threebodycoef`, `density_rel`, `norm_tb`) stay in the repo as the slow reference (owner's decision).
+     **Stretch goal** (owner's interest, there are existing calculations to compare with): S and T of the *measured* pair in the three-body part, i.e. of the spectator and one nucleon of the correlated pair. The new method sums over the
+     spin of the measured nucleons and knows their charges only: T needs the exchange term with the charges of nucleons 2 and 3 interchanged, S the spin-exchange operator (1 + sigma2.sigma3)/2 between them, so a one-body operator with spin
+     (rank 1) next to exp(i x p2). Needs a derivation; reference: `density_rel` with `S=`, `T=`.
   4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); the norm per type of the measured pair is in `tbmd_td`, see item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. Speed: with 4 threads `density_rel` takes 9 s for 12C and 29 s for 16O. Left are the angular sums of the three-body part (3j symbols, also in `norm_tb`: `fill`-type tables like `lca::OrbitalTable`, or a formulation without triplets, see 3) and the setup of the three-nucleon states (a quarter, serial). (`tbmd_td` is fast since #140: 12C 0.05 s, 208Pb 1 s.)
@@ -193,6 +196,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #143 | `tbmd_td triplets=yes`: three-body part split by correlated pair and spectator (ppp, ppn, pnn, nnn), with norms per term (`lca::SpectatorChannel`); default output unchanged; checked per term against Cartesian orbitals; new test `test_pair_marginal`: one-body distribution from n2(k, P, theta) against `obmd`; manual sections on both |
 | #144 | `tbmd_td pairs=each`: the files of all pair types from one calculation; manual: the spectator part of the one-body distribution from n2, and its test |
 | #145 | `tbmd_td`: files stay unnormalised, the header has the exact integrals and the norms per measured pair and per triplet with the instructions; `triplets=yes` and `pairs=each` (pp, nn, np) are the defaults, no file for all pairs any more; Python `read_pair_distribution`, `PairDistribution.normalise("pair"\|"triplet")`, `add_pairs`, `Runner.tbmd_td`; manual: comparison of both norms with n1 |
+| #146 | `tbmd_td nA= lA= nB= lB= S= T=`: selection of the states of the correlated pair in all three parts (`lca::StateSelection`, `driver::selected_integrals`); checked against the three-nucleon states of `density_rel` (n, l in all parts) and by sums; fixed there: selections with different bra and ket in the linear three-body terms (also `norm_tb`); `density_rel::write` without the pointers for the integrals no longer crashes |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

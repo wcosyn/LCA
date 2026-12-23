@@ -255,6 +255,16 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::
     }
 }
 
+ProjectedLinks::ProjectedLinks( const ProjectedLinks& all, const StateSelection& selection ) : state_list( all.state_list )
+{
+    for( const Link& link : all.link_list ) {
+        const double weight = selection.weight( state_list[link.a], state_list[link.b] );
+        if( weight == 0. ) continue;
+        link_list.push_back( link );
+        for( IsoMatrixElement& s : link_list.back().s ) s= s*weight;
+    }
+}
+
 ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
 {
     // the pair states with the index of their state without projections, M and the Clebsch-Gordan coefficients <j mj L ML|J M> for J = |j-L| ... j+L

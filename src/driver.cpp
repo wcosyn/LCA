@@ -9,6 +9,7 @@
 #include "nucleusnp.h"
 #include "nucleuspp.h"
 #include "paths.h"
+#include "projected_links.h"
 #include "provenance.h"
 #include "spectator_density.h"
 #include <algorithm>
@@ -103,24 +104,45 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     return run;
 }
 
-PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
-    if (spec.A < 2) throw lca::Error("pair_norms: a nucleus with one nucleon has no pairs");
-    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
-    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
-    const IsoMatrixElement corr = no.sum_me_corr({-1, -1, -1, -1});
-    const double Z = spec.Z, N = spec.A - spec.Z, A = spec.A;
-    // A/2: two nucleons per pair, and the one-body operator is divided by A - 1; without pp (nn) pairs the channel is a placeholder (0)
-    const double pp = 0.5 * A * corr.getValue(0), nn = 0.5 * A * corr.getValue(1), np = 0.5 * A * (corr.getValue(2) + corr.getValue(3));
-    PairNorms n;
-    n.pairs = {{0.5 * Z * (Z - 1.), 0.5 * N * (N - 1.), N * Z}};
-    n.two_body = {{pp, nn, np}};
-    n.three_body = {{0., 0., 0.}};
+/// The integrals of the four parts from the correlated norms per pair type
+static PairNorms integrals(const NucleusSpec& spec, const std::array<double, 3>& pairs, const std::array<double, 3>& two_body) {
+    const double Z = spec.Z, N = spec.A - spec.Z;
+    PairNorms n = {};
+    n.pairs = pairs;
+    n.two_body = two_body;
     for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
         const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
         const double spectators = std::max(0., (c.spectator == 0 ? Z : N) - (c.partner == c.spectator) - (c.measured == c.spectator));
         n.channels[i] = spectators * (c.partner == c.measured ? 2. : 1.) * n.two_body[c.correlated()];
         n.three_body[c.type()] += n.channels[i];
     }
+    return n;
+}
+
+/// pp, nn, np from the values per channel of norm_iso_ob
+static std::array<double, 3> per_type(int A, const IsoMatrixElement& value) {
+    // A/2: two nucleons per pair, and the one-body operator is divided by A - 1
+    return {{0.5 * A * value.getValue(0), 0.5 * A * value.getValue(1), 0.5 * A * (value.getValue(2) + value.getValue(3))}};
+}
+
+PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s, const lca::StateSelection& selection) {
+    if (spec.A < 2) throw lca::Error("selected_integrals: a nucleus with one nucleon has no pairs");
+    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
+    iso->set_projected_links(std::make_shared<const lca::ProjectedLinks>(iso->projected_links(), selection));
+    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
+    std::array<double, 3> pairs = per_type(spec.A, no.sum_me_coefs({}) * (spec.A - 1.)); // the mean-field sum is divided by A - 1 once more
+    if (spec.Z < 2) pairs[0] = 0.; // a placeholder
+    if (spec.A - spec.Z < 2) pairs[1] = 0.;
+    return integrals(spec, pairs, per_type(spec.A, no.sum_me_corr({})));
+}
+
+PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
+    if (spec.A < 2) throw lca::Error("pair_norms: a nucleus with one nucleon has no pairs");
+    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
+    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
+    const double Z = spec.Z, N = spec.A - spec.Z, A = spec.A;
+    // without pp (nn) pairs the correlated channel is a placeholder (0)
+    PairNorms n = integrals(spec, {{0.5 * Z * (Z - 1.), 0.5 * N * (N - 1.), N * Z}}, per_type(spec.A, no.sum_me_corr({})));
     for (int type = 0; type < 3; type++)
         for (int third = 0; third < 2; third++) {
             const double measured = type == 2 ? 1. : type == third ? 2. : 0.; // nucleons of this charge in the measured pair
@@ -136,27 +158,29 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
     return n;
 }
 
-std::vector<std::string> norm_notes(const PairNorms& norms, int type) {
+std::vector<std::string> norm_notes(const PairNorms& norms, int type, const PairNorms* selected) {
+    const PairNorms& in_file = selected ? *selected : norms;
     const auto text = [](double x) { std::ostringstream s; s.precision(9); s << x; return s.str(); };
     const std::string name = type == 0 ? "pp" : type == 1 ? "nn" : "np";
     std::vector<std::string> lines = {"not normalised. Integrals over k^2 dk P^2 dP (exact, not from the grid) and norms:",
-                                      "integral mf = " + text(norms.pairs[type]) + " (number of " + name + " pairs)", "integral corr = " + text(norms.two_body[type]),
-                                      "integral 3b = " + text(norms.three_body[type])};
+                                      "integral mf = " + text(in_file.pairs[type]) + (selected ? "" : " (number of " + name + " pairs)"), "integral corr = " + text(in_file.two_body[type]),
+                                      "integral 3b = " + text(in_file.three_body[type])};
     std::array<std::string, 2> columns, triplet;
     for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
         const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
         if (c.type() != type) continue;
-        lines.push_back("integral 3b[" + c.name() + "] = " + text(norms.channels[i]));
+        lines.push_back("integral 3b[" + c.name() + "] = " + text(in_file.channels[i]));
         columns[c.partner] += " 3b[" + c.name() + "]";
         triplet[c.partner] = c.triplet();
     }
+    if (selected) lines.push_back("the integrals are those of the selection, the norms are those of all states");
     lines.push_back("pair norm = " + text(norms.relative(type)));
     for (int third = 0; third < 2; third++)
         if (norms.fraction[type][third] > 0.)
             lines.push_back("triplet " + triplet[third] + ": fraction = " + text(norms.fraction[type][third]) + ", norm = " + text(norms.triplet[type][third]) + ", columns =" + columns[third]);
     lines.push_back("a) one norm for the " + name + " pairs: divide every column by the pair norm");
     lines.push_back("b) a norm per triplet, like the channels of obmd: factor for mf and corr = sum over the triplets of fraction/norm; divide every 3b[...] column by the norm of its triplet; 3b = their sum, total = mf + corr + 3b");
-    lines.push_back("both also for the multipoles and angles, and both give a total integral of " + text(norms.pairs[type]) + "; python: lca.read_pair_distribution(file).normalise(\"pair\" or \"triplet\")");
+    lines.push_back("both also for the multipoles and angles, and both give a total integral of " + text(norms.pairs[type]) + (selected ? " for all states together;" : ";") + " python: lca.read_pair_distribution(file).normalise(\"pair\" or \"triplet\")");
     return lines;
 }
 
@@ -181,6 +205,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("Z", spec.Z);
     provenance::set("name", spec.name);
     provenance::set("pairs", run.sel.pairs);
+    if (run.sel.any()) provenance::set("selection", run.sel.describe().substr(1));
     provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
