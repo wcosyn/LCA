@@ -10,6 +10,7 @@
 #include "relative_selection.h"
 #include <array>
 #include <cstddef>
+#include <string>
 #include <vector>
 
 namespace lca {
@@ -56,6 +57,64 @@ private:
     std::vector<IsoMatrixElement> mf;
     std::vector<std::array<IsoMatrixElement, TERMS>> corr;
     int umax = 0;
+};
+
+/**
+ * @brief The part of the momentum distribution of one isospin channel that comes from the pairs of two shells.
+ *
+ * The shells are those of the two nucleons before the correlation operator acts. The numbers have the same normalisation as OneBodyDensity: the mean
+ * field still has to be divided by A-1, and everything by the norm of the channel.
+ */
+struct ShellPart {
+    static constexpr int TERMS = OneBodyDensity::TERMS; ///< number of correlated terms
+
+    int channel;  ///< 0-3: pp, nn, np_p (the proton of the np pairs), np_n (the neutron)
+    int i1;       ///< index in Shell::shells of the first nucleon, the neutron of an np pair
+    int i2;       ///< index in Shell::shells of the second nucleon, the proton of an np pair
+    double pairs; ///< number of pairs in these two shells
+
+    /// The mean field and the six correlated terms of one quantity
+    struct Terms {
+        double mf;                       ///< mean field
+        std::array<double, TERMS> terms; ///< correlated terms, in the order of OneBodyDensity::terms()
+        /// @return the correlated part
+        double corr() const;
+        /// @brief Multiplies all terms. @param mean_field factor for the mean field @param correlated factor for the correlated terms
+        void scale(double mean_field, double correlated);
+    };
+    std::vector<Terms> n; ///< [fm^3] n(p) for all momenta
+    Terms norm;           ///< integral of p^2 n(p) over all momenta
+    Terms high;           ///< integral of p^2 n(p) above a momentum
+};
+
+/**
+ * @brief The one-body momentum distribution split by pairs of shells, all of them in one calculation.
+ *
+ * The formula is that of OneBodyDensity, which is linear in the link strengths, and these are sums over the pairs of shells. All radial integrals are shared. For
+ * two given radial functions and a multipole the antisymmetry (l+S+T odd) leaves one value of T for each S, so a strength is two numbers per pair of
+ * shells; pp, nn and np differ in the occupation only, and interchanging the shells of neutron and proton changes the sign of the T = 0, 1 interference.
+ */
+class ShellPairDensity {
+public:
+    /**
+     * @brief Does the whole calculation.
+     * @param pairs shell_pairs() of the nucleus
+     * @param mosh_path directory of the Moshinsky brackets
+     * @param s central type and correlation switches
+     * @param nu [fm^-2] oscillator parameter
+     * @param p [fm^-1] momenta
+     * @param cut [fm^-1] lower limit of ShellPart::high
+     * @param selection selection of the pair states before the correlation operator
+     * @param refine as in OneBodyDensity
+     */
+    ShellPairDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, double cut,
+                     const StateSelection& selection = StateSelection(), double refine = 1.);
+
+    /// @return the parts, one per channel and pair of shells with a non-zero number of pairs; the sum of a channel is OneBodyDensity
+    const std::vector<ShellPart>& parts() const { return list; }
+
+private:
+    std::vector<ShellPart> list;
 };
 
 } // namespace lca
