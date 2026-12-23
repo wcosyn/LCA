@@ -63,17 +63,16 @@ static void against_three_nucleon_states(Nucleus& pairs, const StateSelection& s
     std::vector<double> ks;
     for (const auto& row : rows) ks.push_back(row[0]);
     NucleusIso nucleus(DATA_MOSH_DIR, cache, 7, 3);
-    const lca::RelativeDensity density(nucleus, s, ks, three_body, sel);
-    const lca::CorrelationTerms terms(nucleus, s, ks, true, three_body, sel);
-    std::array<double, 4 + lca::CorrelationTerms::COUNT> largest = {}, worst = {}; // mf, corr, 3b, total and the terms, all pairs
+    const lca::RelativeDensity density(nucleus, s, ks, three_body, sel, true);
+    std::array<double, 4 + lca::RelativeDensity::TERMS> largest = {}, worst = {}; // mf, corr, 3b, total and the terms, all pairs
     for (size_t ik = 0; ik < ks.size(); ik++) {
         const auto ALL = PairDensity::ALL;
         std::vector<double> value = {density.get(ALL, PairDensity::MF, ik), density.get(ALL, PairDensity::TWO_BODY, ik), density.three_body(ALL, ik)};
         value.push_back(value[0] + value[1] + value[2]);
         double sum = 0.;
-        for (int t = 0; t < lca::CorrelationTerms::COUNT; t++) {
+        for (int t = 0; t < lca::RelativeDensity::TERMS; t++) {
             value.push_back(0.);
-            for (const auto type : {PairDensity::PP, PairDensity::NN, PairDensity::NP}) value.back() += terms.get(type, t, ik);
+            for (const auto type : {PairDensity::PP, PairDensity::NN, PairDensity::NP}) value.back() += density.term(type, t, ik);
             sum += value.back();
         }
         CHECK_NEAR(sum, value[1] + value[2], 1e-9 * std::fabs(density.get(ALL, PairDensity::TWO_BODY, 0) + density.three_body(ALL, 0)));

@@ -29,8 +29,9 @@ public:
      * @param k [fm^-1] relative momenta, the largest one last
      * @param three_body calculate the three-body part
      * @param selection selection of the states of the correlated pair by n, l, S, T
+     * @param terms also calculate term()
      */
-    RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection = StateSelection() );
+    RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection = StateSelection(), bool terms = false );
 
     /// @return the relative momenta [fm^-1]
     const std::vector<double>& k() const { return ks; }
@@ -52,34 +53,27 @@ public:
     /// @param ik index of k @return the three-body part per correlated pair and spectator [fm^3]
     const SpectatorDensity::Channels& channels( size_t ik ) const { return spectator.at( ik ); }
 
+    static constexpr int TERMS = SpectatorDensity::TERMS; ///< terms of the correlated part: it is quadratic in the correlation operator
+    /// @return the column names of the terms: central, tensor, spiniso, and the interference ce/te, ce/si, te/si
+    static const std::array<std::string, TERMS>& term_names();
+    /// @return true if term() was calculated
+    bool has_terms() const { return !term_two[0][0].empty(); }
+    /**
+     * @brief One term of the correlated part; the terms add up to the two-body and to the three-body part. 0 for correlations that are switched off.
+     * @param type PP, NN or NP
+     * @param term index in term_names()
+     * @param ik index of k
+     * @param two_body include the two-body part
+     * @return [fm^3], with the three-body part if it was calculated
+     */
+    double term( PairDensity::Type type, int term, size_t ik, bool two_body = true ) const;
+
 private:
     std::vector<double> ks;
+    std::array<std::array<std::vector<double>, TERMS>, 3> term_two; ///< [pp, nn, np][term][k], two-body part; empty if not asked for
+    std::vector<SpectatorDensity::TermChannels> term_three; ///< [k]
     std::array<std::array<std::vector<double>, 2>, 3> pair; ///< [pp, nn, np][part][k]
     std::vector<SpectatorDensity::Channels> spectator; ///< [k]
-};
-
-/// Correlated part (two-body and three-body) per pair of correlation functions: central, tensor, spin-isospin, and the interference central-tensor, central-spin-isospin, tensor-spin-isospin
-class CorrelationTerms
-{
-public:
-    static constexpr int COUNT = 6; ///< number of terms
-    /// @return the column names: central, tensor, spiniso, ce/te, ce/si, te/si
-    static const std::array<std::string, COUNT>& names();
-    /**
-     * @brief Calculates the terms from distributions with one or two correlation functions. The correlated parts are quadratic in the correlation operator, so the terms add up to them.
-     * @param nucleus the nucleus
-     * @param s the settings; the terms of correlations that are switched off are 0
-     * @param k [fm^-1] relative momenta
-     * @param two_body include the two-body part
-     * @param three_body include the three-body part
-     * @param selection selection of the states of the correlated pair
-     */
-    CorrelationTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool two_body, bool three_body, const StateSelection& selection = StateSelection() );
-    /// @param type PP, NN or NP @param term index in names() @param ik index of k @return [fm^3], not divided by a norm
-    double get( PairDensity::Type type, int term, size_t ik ) const { return values[type-PairDensity::PP][term].at( ik ); }
-
-private:
-    std::array<std::array<std::vector<double>, COUNT>, 3> values; ///< [pp, nn, np][term][k]
 };
 
 /**
@@ -95,20 +89,19 @@ private:
 std::string relative_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const PairOutput& out, bool three_body, bool terms );
 
 /**
- * @brief Writes one pair type to a file: k, the columns mf, corr, 3b, total, with out.triplets 3b[pp+p], ..., and with terms central ... te/si; the integrals at the end.
+ * @brief Writes one pair type to a file: k, the columns mf, corr, 3b, total, with out.triplets 3b[pp+p], ..., and central ... te/si if density has them; the integrals at the end.
  *
  * Without the three-body part its columns are left out, without the two-body part (out.two_body) only those of the three-body part are written.
  * @param file name of the file
  * @param density the distribution
  * @param three_body the three-body part was calculated
- * @param terms columns per correlation function, or nullptr
  * @param out what is written
  * @param s the settings, for the header
  * @param A mass number
  * @param Z number of protons
  * @throws lca::Error if out.type is ALL or the file cannot be written
  */
-void write_relative_density( const std::string& file, const RelativeDensity& density, bool three_body, const CorrelationTerms* terms, const PairOutput& out, const options::Settings& s, int A, int Z );
+void write_relative_density( const std::string& file, const RelativeDensity& density, bool three_body, const PairOutput& out, const options::Settings& s, int A, int Z );
 
 }
 #endif

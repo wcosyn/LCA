@@ -10,7 +10,7 @@
 
 namespace lca {
 
-RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection )
+RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection, bool terms )
     : ks( k ), spectator( k.size() )
 {
     // mean field and two-body part: the integral over P of oscillator functions of the c.m. motion, polynomials times a Gaussian
@@ -22,20 +22,40 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
     gsl_integration_glfixed_table* rule = gsl_integration_glfixed_table_alloc( nodes );
     for( int i= 0; i < nodes; i++ ) gsl_integration_glfixed_point( 0., Pmax, i, &Ps[i], &weights[i], rule );
     gsl_integration_glfixed_table_free( rule );
-    const PairDensity density( nucleus, s, ks, Ps, 0, selection );
-    for( int type= 0; type < 3; type++ ) {
-        for( const PairDensity::Part part : { PairDensity::MF, PairDensity::TWO_BODY } ) {
-            std::vector<double>& sum = pair[type][part];
-            sum.assign( ks.size(), 0. );
+    typedef std::array<std::vector<double>, 3> Types;
+    const auto integrated = [&]( const PairDensity& density, PairDensity::Part part ) {
+        Types sum;
+        for( int type= 0; type < 3; type++ ) {
+            sum[type].assign( ks.size(), 0. );
             for( int i= 0; i < nodes; i++ ) {
-                for( size_t ik= 0; ik < ks.size(); ik++ ) sum[ik]+= weights[i]*Ps[i]*Ps[i]*density.get( PairDensity::Type( PairDensity::PP+type ), part, 0, i, ik );
+                for( size_t ik= 0; ik < ks.size(); ik++ ) sum[type][ik]+= weights[i]*Ps[i]*Ps[i]*density.get( PairDensity::Type( PairDensity::PP+type ), part, 0, i, ik );
             }
         }
+        return sum;
+    };
+    const PairDensity density( nucleus, s, ks, Ps, 0, selection );
+    const Types mf = integrated( density, PairDensity::MF ), two = integrated( density, PairDensity::TWO_BODY );
+    for( int type= 0; type < 3; type++ ) pair[type]= {{ mf[type], two[type] }};
+    if( terms ) { // the two-body part takes little time: calculated with one and with two functions
+        const std::array<std::array<int, 2>, TERMS> functions = {{ {{ 0, 0 }}, {{ 1, 1 }}, {{ 2, 2 }}, {{ 0, 1 }}, {{ 0, 2 }}, {{ 1, 2 }} }};
+        const std::array<bool, 3> on = {{ s.corr.central, s.corr.tensor, s.corr.spinisospin }};
+        for( int t= 0; t < TERMS; t++ ) {
+            const int f = functions[t][0], g = functions[t][1];
+            for( auto& type : term_two ) type[t].assign( ks.size(), 0. );
+            if( !on[f] || !on[g] ) continue;
+            options::Settings part = s;
+            part.corr= options::Correlations( f == 0, f == 1 || g == 1, g == 2 );
+            const Types sum = integrated( PairDensity( nucleus, part, ks, Ps, 0, selection ), PairDensity::TWO_BODY );
+            for( int type= 0; type < 3; type++ ) {
+                for( size_t ik= 0; ik < ks.size(); ik++ ) term_two[type][t][ik]= sum[type][ik]-( f == g? 0. : term_two[type][f][ik]+term_two[type][g][ik] );
+            }
+        }
+        term_three.assign( ks.size(), {} );
     }
     if( !three_body || ks.empty() ) return; // the channels are 0
-    const SpectatorDensity three( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection );
+    const SpectatorDensity three( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection, terms );
     #pragma omp parallel for schedule( dynamic, 1 )
-    for( size_t ik= 0; ik < ks.size(); ik++ ) spectator[ik]= three.relative( ks[ik] );
+    for( size_t ik= 0; ik < ks.size(); ik++ ) spectator[ik]= three.relative( ks[ik], terms? &term_three[ik] : nullptr );
 }
 
 double RelativeDensity::get( PairDensity::Type type, PairDensity::Part part, size_t ik ) const
@@ -53,32 +73,21 @@ double RelativeDensity::three_body( PairDensity::Type type, size_t ik ) const
     return sum;
 }
 
-const std::array<std::string, CorrelationTerms::COUNT>& CorrelationTerms::names()
+const std::array<std::string, RelativeDensity::TERMS>& RelativeDensity::term_names()
 {
-    static const std::array<std::string, COUNT> n = {{ "central", "tensor", "spiniso", "ce/te", "ce/si", "te/si" }};
+    static const std::array<std::string, TERMS> n = {{ "central", "tensor", "spiniso", "ce/te", "ce/si", "te/si" }};
     return n;
 }
 
-CorrelationTerms::CorrelationTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool two_body, bool three_body, const StateSelection& selection )
+double RelativeDensity::term( PairDensity::Type type, int term, size_t ik, bool two_body ) const
 {
-    const std::array<options::Correlations, COUNT> functions = {{ { true, false, false }, { false, true, false }, { false, false, true }, { true, true, false }, { true, false, true }, { false, true, true } }};
-    const std::array<std::array<int, 2>, 3> single = {{ {{ 0, 1 }}, {{ 0, 2 }}, {{ 1, 2 }} }}; // the two functions of an interference term
-    for( int term= 0; term < COUNT; term++ ) {
-        const options::Correlations& on = functions[term];
-        for( auto& type : values ) type[term].assign( k.size(), 0. );
-        if( ( on.central && !s.corr.central ) || ( on.tensor && !s.corr.tensor ) || ( on.spinisospin && !s.corr.spinisospin ) ) continue;
-        options::Settings part = s;
-        part.corr= on;
-        const RelativeDensity density( nucleus, part, k, three_body, selection );
-        for( int type= 0; type < 3; type++ ) {
-            const PairDensity::Type t = PairDensity::Type( PairDensity::PP+type );
-            for( size_t ik= 0; ik < k.size(); ik++ ) {
-                double& value = values[type][term][ik];
-                value= ( two_body? density.get( t, PairDensity::TWO_BODY, ik ) : 0. )+density.three_body( t, ik );
-                if( term >= 3 ) value-= values[type][single[term-3][0]][ik]+values[type][single[term-3][1]][ik];
-            }
-        }
+    if( !has_terms() ) throw Error( "RelativeDensity: the terms per correlation function were not calculated" );
+    const int t = type-PairDensity::PP;
+    double sum = two_body? term_two.at( t ).at( term ).at( ik ) : 0.;
+    for( int c= 0; c < SpectatorChannel::COUNT; c++ ) {
+        if( SpectatorChannel::at( c ).type() == t ) sum+= term_three.at( ik )[term][c];
     }
+    return sum;
 }
 
 std::string relative_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const PairOutput& out, bool three_body, bool terms )
@@ -90,12 +99,13 @@ std::string relative_density_file( const std::string& outputdir, const std::stri
     return outputdir+"/dens_rel."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag );
 }
 
-void write_relative_density( const std::string& name, const RelativeDensity& density, bool three_body, const CorrelationTerms* terms, const PairOutput& out, const options::Settings& s, int A, int Z )
+void write_relative_density( const std::string& name, const RelativeDensity& density, bool three_body, const PairOutput& out, const options::Settings& s, int A, int Z )
 {
     std::vector<int> split;
     for( int c= 0; c < SpectatorChannel::COUNT && three_body && out.triplets; c++ ) {
         if( out.type-PairDensity::PP == SpectatorChannel::at( c ).type() ) split.push_back( c );
     }
+    const bool terms = density.has_terms();
     std::ofstream file;
     open_out( file, name );
     file << pair_header( out, three_body, s, A, Z );
@@ -108,7 +118,7 @@ void write_relative_density( const std::string& name, const RelativeDensity& den
     if( three_body ) file << " \t 3b";
     if( out.two_body ) file << " \t total";
     for( const int c : split ) file << " \t 3b[" << SpectatorChannel::at( c ).name() << "]";
-    for( int t= 0; t < CorrelationTerms::COUNT && terms; t++ ) file << " \t " << CorrelationTerms::names()[t];
+    for( int t= 0; t < RelativeDensity::TERMS && terms; t++ ) file << " \t " << RelativeDensity::term_names()[t];
     file << "\n";
 
     const std::vector<double>& ks = density.k();
@@ -133,7 +143,7 @@ void write_relative_density( const std::string& name, const RelativeDensity& den
             split_integral[c]+= weight*value;
             file << "\t" << value;
         }
-        for( int t= 0; t < CorrelationTerms::COUNT && terms; t++ ) file << "\t" << terms->get( out.type, t, ik )/out.norm;
+        for( int t= 0; t < RelativeDensity::TERMS && terms; t++ ) file << "\t" << density.term( out.type, t, ik, out.two_body )/out.norm;
         file << "\n";
     }
     std::ostringstream summary; // the lines of the footer

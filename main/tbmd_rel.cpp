@@ -24,7 +24,7 @@ int main(int argc, char* argv[]) {
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
                           "        nA=, lA=, nB=, lB=, S=, T=: only these states of the correlated pair (n, l of bra and ket before the correlation operator acts);\n"
                           "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
-                          "        terms=no: leaves out the columns per correlation function, which take most of the time;\n"
+                          "        terms=no: leaves out the columns per correlation function;\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 21);
@@ -46,9 +46,7 @@ int main(int argc, char* argv[]) {
     const driver::PairNorms in_file = run.sel.any() ? driver::selected_integrals(spec, run.settings, run.sel) : norms;
 
     const std::vector<double> ks = run.settings.grid.k();
-    const lca::RelativeDensity density(*nucleus, run.settings, ks, run.three_body, run.sel);
-    std::unique_ptr<lca::CorrelationTerms> terms;
-    if (run.terms) terms = std::make_unique<lca::CorrelationTerms>(*nucleus, run.settings, ks, run.two_body, run.three_body, run.sel);
+    const lca::RelativeDensity density(*nucleus, run.settings, ks, run.three_body, run.sel, run.terms);
 
     for (int type = 0; type < 3; type++) {
         out.type = lca::PairDensity::Type(lca::PairDensity::PP + type);
@@ -56,7 +54,7 @@ int main(int argc, char* argv[]) {
         if (out.normalised) out.norm = norms.relative(type);
         else out.notes = driver::norm_notes(norms, type, run.sel.any() ? &in_file : nullptr);
         driver::print_pair_norms("tbmd_rel", in_file, out, run.three_body);
-        lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), density, run.three_body, terms.get(), out, run.settings, spec.A, spec.Z);
+        lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), density, run.three_body, out, run.settings, spec.A, spec.Z);
     }
     return 0;
 }

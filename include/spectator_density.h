@@ -50,6 +50,7 @@ struct SpectatorChannel {
 class SpectatorDensity
 {
 public:
+    static constexpr int TERMS = 6; ///< terms of the correlated part: central, tensor, spin-isospin, and the interference central-tensor, central-spin-isospin, tensor-spin-isospin
     /// Limits and step of the numerical integrals; the defaults are accurate to about 1e-9 of the maximum
     struct Accuracy {
         double nodes = 1.; ///< factor for the number of nodes of all integrals
@@ -63,11 +64,12 @@ public:
      * @param pmax [fm^-1] largest momentum of a nucleon that will be asked for: largest k + P/2
      * @param accuracy numerical settings
      * @param selection selection of the states of the correlated pair by n, l, S, T (not of the measured pair)
+     * @param split keep the TERMS apart, for relative(); this takes about twice the time
      */
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection() );
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection(), bool split = false );
     /// With the default accuracy
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection() )
-        : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection ) {}
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection(), bool split = false )
+        : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection, split ) {}
 
     /**
      * @brief n2(k, P, theta), symmetrised in theta -> pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.
@@ -81,6 +83,8 @@ public:
     double at_angle( PairDensity::Type type, double k, double P, double costheta ) const;
     /// One value for every SpectatorChannel
     typedef std::array<double, SpectatorChannel::COUNT> Channels;
+    /// The channels for each of the TERMS
+    typedef std::array<Channels, TERMS> TermChannels;
     /**
      * @brief at_angle() split by the charges of the correlated pair and the spectator; the channels of one type add up to at_angle().
      * @param k [fm^-1] relative momentum
@@ -111,10 +115,11 @@ public:
     /**
      * @brief n2(k): the distribution integrated over P and the angle, pairs per k^2 dk.
      * @param k [fm^-1] relative momentum
+     * @param separate [out] if not null, the values for each of the TERMS; they add up to the result
      * @return [fm^3] the values of the channels
-     * @throws lca::Error if largest_momentum( k ) is larger than pmax
+     * @throws lca::Error if largest_momentum( k ) is larger than pmax, or if separate is asked for without split in the constructor
      */
-    Channels relative( double k ) const;
+    Channels relative( double k, TermChannels* separate = nullptr ) const;
     /**
      * @brief The pmax that relative() needs.
      * @param nucleus the nucleus
@@ -138,11 +143,12 @@ private:
         int lambda; ///< multipole of the angle between p2 and p3
         int alpha, gamma; ///< shells of the spectator functions, alpha <= gamma
         Channels norm; ///< integral over p2, before the integral over p3
-        std::array<std::vector<double>, SpectatorChannel::COUNT> table; ///< F at p2 = 0, step, 2 step, ...; empty if zero
+        std::vector<std::vector<double>> table; ///< [term of the correlated part*COUNT + channel] (all of them together without split): F at p2 = 0, step, 2 step, ...; empty if zero
     };
-    /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised)
-    Channels density( double p2, double p3, double cos23 ) const;
+    /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised); separate: also for each of the TERMS
+    Channels density( double p2, double p3, double cos23, TermChannels* separate = nullptr ) const;
 
+    bool split; ///< the tables are per term of the correlated part
     double nu; ///< [fm^-2] oscillator parameter
     double pmax; ///< [fm^-1] largest nucleon momentum
     double step; ///< [fm^-1] step of the tables

@@ -160,7 +160,7 @@ Time with 4 threads: $^{16}$O 0.04\,s, $^{48}$Ca 0.9\,s, $^{108}$Ag 14\,s, $^{20
 \begin{align}
 n_2^{\mathrm{3b}}(k)=8\int_0^\infty\!\mathrm{d}p_3\,p_3^2\int_{-1}^1\!\mathrm{d}u\;n_2^{\mathrm{3b}}(k,P,\theta)\, ,\qquad p_2^2=p_3^2+4k^2+4kp_3u\, ,
 \end{align}
-with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The part of each correlation function follows from calculations with one and with two functions switched on, e.g.\ central-tensor $=n(ct)-n(c)-n(t)$: the correlated part is quadratic in the correlation operator, so these six terms are all of it.
+with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together: the products of the pair states and the c.m.\ matrix are summed first, the relative matrix of every term comes last.
 
 \emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. There is no file for all pairs; they are the sum of the three after the normalisation, as in \texttt{obmd}. Without \texttt{normalised=yes} the norms are in the header, also those of Eq.~\eqref{eq:tbm_tripletnorm}.
 
