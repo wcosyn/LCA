@@ -12,20 +12,22 @@ using std::ofstream;
 #include <iostream>
 using std::endl;
 
-density_td::density_td(Nucleus* nucleus, const options::Correlations& corr, double norm)
-    : operator_virtual( nucleus, corr, norm )
+density_td::density_td(Nucleus* nucleus, const options::Settings& s, double norm)
+    : operator_virtual( nucleus, s, norm ), wf( s.central, nu )
 {
     lca::logger::debug() << "td density operator made" << endl;
 
 }
 
-void density_td::write( const char* outputdir, const char* name )
+void density_td::write( const char* outputdir, const char* name, const options::PairGrid& grid )
 {
+    const std::vector<double> ks= grid.k(), Ps= grid.P();
     int t1= nucleus->getT1();
     int t2= nucleus->getT2();
     stringstream filename;
     filename << outputdir << "/dens_td." << t1 << t2 << ".";
     filename << central << tensor << spinisospin << "."  << name;
+    filename << options::file_suffix( settings.difference( options::Settings() ) + grid.tag() + ( norm != 1. ? "_normalised" : "" ) );
     ofstream file; lca::open_out( file, filename.str() );
 
     time_t now = time(nullptr);
@@ -46,23 +48,18 @@ void density_td::write( const char* outputdir, const char* name )
     file << "\t tensor = " << tensor;
     file << "\t spinisospin = " << spinisospin;
     file << endl;
+    file << "# correlations = " << options::describe( settings.corr, options::name( settings.central ) ) << ", a = " << settings.a << ", b = " << settings.b << ", nu = " << nu << endl;
     file << "# norm = " << norm << endl;
     file << "#P \t k \t mf \t corr \t total" << endl;
 
     double integral= 0, integral_mf= 0;
 
-    double dP=0.05;
-//  for( double P= 0; P< 5; P+= 0.05 )
-//    for( double k= 0; P*P+k*k < 25; k+= 0.05 )
-//  #pragma omp parallel for schedule(dynamic,1) collapse(2)
-    for( int intP= 0; intP < 100; intP++) {
-        for( int intk= 0; intk< 100; intk++ ) {
-            double P= intP*dP;
-            double k= intk*dP;
+    const double dP= grid.Pstep, dk= grid.kstep;
+    for( double P : Ps ) {
+        for( double k : ks ) {
             dens_td_params params = { k*sqrt(2), P/sqrt(2) };
             double mf= sum_me( params );
             double corr= sum_me_corr( params );
-//      #pragma omp critical(write)
             {
                 // No factor for the change of variables to p = sqrt(2) k, Q = P / sqrt(2): p^2 dp Q^2 dQ = k^2 dk P^2 dP
                 // (n2(k) in density_rel does need a factor sqrt(8)); checked in test_tbmd_shape
@@ -73,10 +70,9 @@ void density_td::write( const char* outputdir, const char* name )
                 file << "\t" << mf+corr;
                 file << endl;
                 //      if( P==0 ) integral_0 += 0.05*k*k*(mf+corr);
-                integral_mf += dP*k*k*dP*P*P*(mf);
-                integral += dP*k*k*dP*P*P*(corr);
+                integral_mf += dk*k*k*dP*P*P*(mf);
+                integral += dk*k*k*dP*P*P*(corr);
             }
-//      cout << k << " " << P << " done by " << omp_get_thread_num() << "/" << omp_get_num_threads() << endl;
         }
         file << endl;
         // file << endl;
@@ -129,18 +125,18 @@ double density_td::get_me( Pair* pair, const dens_td_params& params )
             double comwf1, comwf2, relwf1, relwf2;
 
 
-            comwf1 = WavefunctionP::wf_p( coefi->getN(), L, L, P);
+            comwf1 = wf.bare.get( coefi->getN(), L, L, P);
             if( coefi->getN() == coefj->getN() ) {
                 comwf2= comwf1;
             } else {
-                comwf2 = WavefunctionP::wf_p( coefj->getN(), L, L, P);
+                comwf2 = wf.bare.get( coefj->getN(), L, L, P);
             }
-            relwf1 = WavefunctionP::wf_p( coefi->getn(), l, l, k);
+            relwf1 = wf.bare.get( coefi->getn(), l, l, k);
 
             if( coefi->getn() == coefj->getn() ) {
                 relwf2= relwf1;
             } else {
-                relwf2 = WavefunctionP::wf_p( coefj->getn(), l, l, k);
+                relwf2 = wf.bare.get( coefj->getn(), l, l, k);
             }
             sum+= vali* valj* comwf1*comwf2*relwf1*relwf2;
         }
@@ -194,9 +190,9 @@ double density_td::get_me_corr_left( Pair* pair, const dens_td_params& params)
             int N2= coefj->getN();
             int L= coefi->getL();
 
-            double relwf1 = WavefunctionP::wf_p( n1, l1, l1, k);
-            double comwf1 = WavefunctionP::wf_p( N1, L, L, P);
-            double comwf2 = WavefunctionP::wf_p( N2, L, L, P);
+            double relwf1 = wf.bare.get( n1, l1, l1, k);
+            double comwf1 = wf.bare.get( N1, L, L, P);
+            double comwf2 = wf.bare.get( N2, L, L, P);
 
             double cen, ten, st;
             double sum= 0;
@@ -211,15 +207,15 @@ double density_td::get_me_corr_left( Pair* pair, const dens_td_params& params)
             //  )
             //  L+ (= this part) should be equal to L (previous part))
             if( central && get_central_me(l1, l2, S, j, T, &cen ) ) {
-                double cenwf2 = WavefunctionP::wf_central_Hard_p( n2, l2, l1, k );
+                double cenwf2 = wf.central.get( n2, l2, l1, k );
                 sum+= relwf1*cen*cenwf2;
             }
             if( tensor && get_tensor_me( l1, l2, S, j, T, &ten ) ) {
-                double tenwf2 = WavefunctionP::wf_tensor_p( n2, l2, l1, k);
+                double tenwf2 = wf.tensor.get( n2, l2, l1, k);
                 sum+= relwf1*ten*tenwf2;
             }
             if( spinisospin && get_spinisospin_me( l1, l2, S, j, T, &st ) ) {
-                double stwf2 = WavefunctionP::wf_spinisospin_p( n2, l2, l1, k );
+                double stwf2 = wf.spinisospin.get( n2, l2, l1, k );
                 sum+= relwf1*st*stwf2;
             }
 
@@ -275,9 +271,9 @@ double density_td::get_me_corr_right( Pair* pair, const dens_td_params& params)
             int N2= coefj->getN();
             int L= coefi->getL();
 
-            double relwf2 = WavefunctionP::wf_p( n2, l2, l2, k);
-            double comwf1 = WavefunctionP::wf_p( N1, L, L, P);
-            double comwf2 = WavefunctionP::wf_p( N2, L, L, P);
+            double relwf2 = wf.bare.get( n2, l2, l2, k);
+            double comwf1 = wf.bare.get( N1, L, L, P);
+            double comwf2 = wf.bare.get( N2, L, L, P);
 
             double cen, ten, st;
             double sum= 0;
@@ -292,15 +288,15 @@ double density_td::get_me_corr_right( Pair* pair, const dens_td_params& params)
             //  )
             //  L+ (= this part) should be equal to L (previous part))
             if( central && get_central_me(l2, l1, S, j, T, &cen ) ) {
-                double cenwf1 = WavefunctionP::wf_central_Hard_p( n1, l1, l2, k );
+                double cenwf1 = wf.central.get( n1, l1, l2, k );
                 sum+= relwf2*cen*cenwf1;
             }
             if( tensor && get_tensor_me( l2, l1, S, j, T, &ten ) ) {
-                double tenwf1 = WavefunctionP::wf_tensor_p( n1, l1, l2, k);
+                double tenwf1 = wf.tensor.get( n1, l1, l2, k);
                 sum+= relwf2*ten*tenwf1;
             }
             if( spinisospin && get_spinisospin_me( l2, l1, S, j, T, &st ) ) {
-                double stwf1 = WavefunctionP::wf_spinisospin_p( n1, l1, l2, k );
+                double stwf1 = wf.spinisospin.get( n1, l1, l2, k );
                 sum+= relwf2*st*stwf1;
             }
             result+= pair_norm* vali* valj* sum*comwf1*comwf2;
@@ -355,8 +351,8 @@ double density_td::get_me_corr_both( Pair* pair, const dens_td_params& params)
             int N2= coefj->getN();
             int L= coefi->getL();
 
-            double comwf1 = WavefunctionP::wf_p( N1, L, L, P);
-            double comwf2 = WavefunctionP::wf_p( N2, L, L, P);
+            double comwf1 = wf.bare.get( N1, L, L, P);
+            double comwf2 = wf.bare.get( N2, L, L, P);
 
             double sum= 0;
 
@@ -390,30 +386,28 @@ double density_td::get_me_corr_both( Pair* pair, const dens_td_params& params)
                 double stwf2= 0;
                 if( central && get_central_me( k, l1, S, j, T, &cen1 ) ) {
                     // li == k
-                    cenwf1 = WavefunctionP::wf_central_Hard_p( n1, l1, k, q );
+                    cenwf1 = wf.central.get( n1, l1, k, q );
                 }
                 if( central && get_central_me( k, l2, S, j, T, &cen2 )  ) {
                     // lj == k
-                    cenwf2 = WavefunctionP::wf_central_Hard_p( n2, l2, k, q );
+                    cenwf2 = wf.central.get( n2, l2, k, q );
                 }
 
                 if( spinisospin &&  get_spinisospin_me( k, l1, S, j, T, &st1 ) ) {
                     // li == k
-                    stwf1 = WavefunctionP::wf_spinisospin_p( n1, l1, k, q );
+                    stwf1 = wf.spinisospin.get( n1, l1, k, q );
                 }
                 if( spinisospin &&  get_spinisospin_me( k, l2, S, j, T, &st2 )  ) {
                     // lj == k
-                    stwf2 = WavefunctionP::wf_spinisospin_p( n2, l2, k, q );
+                    stwf2 = wf.spinisospin.get( n2, l2, k, q );
                 }
 
                 if( tensor && get_tensor_me( k,l1, S, j, T, &ten1 ) ) {
-                    //      tenwfi = WavefunctionP::mapwftensorp.get( ni, li, k, q );
-                    tenwf1 = WavefunctionP::wf_tensor_p( n1, l1, k, q);
+                    tenwf1 = wf.tensor.get( n1, l1, k, q);
                 }
 
                 if( tensor && get_tensor_me( k, l2, S, j, T, &ten2 ) ) {
-                    //     tenwfj = WavefunctionP::mapwftensorp.get( nj, lj, k, q );
-                    tenwf2 = WavefunctionP::wf_tensor_p( n2, l2, k, q);
+                    tenwf2 = wf.tensor.get( n2, l2, k, q);
                 }
 
                 double product = ( cen2*cenwf2+  ten2* tenwf2+ st2* stwf2 )* ( cen1*cenwf1+ ten1*tenwf1+ st1* stwf1 );

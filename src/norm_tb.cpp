@@ -5,8 +5,8 @@
 #include <iostream>
 using std::endl;
 
-norm_tb::norm_tb(Nucleus* nucleus, const options::Correlations& corr)
-    : operator_virtual( nucleus, corr, 1. )
+norm_tb::norm_tb(Nucleus* nucleus, const options::Settings& s)
+    : operator_virtual( nucleus, s, 1. )
 {
     lca::logger::debug() << "norm_tb operator made" << endl;
 

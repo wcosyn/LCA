@@ -1,6 +1,7 @@
 #ifndef DENS_TD_H
 #define DENS_TD_H
 #include "operator_virtual.h"
+#include "wavefunctionp.h"
 
 
 
@@ -34,10 +35,10 @@ public:
      * \brief Constructor.
      *
      * \param nucleus
-     * @param corr correlations switched on (default all)
-     * \param norm the renormalization factor needed to renormalize
+     * @param s central correlation function, correlations switched on, a and b (default: hard core, all, 45, 25)
+     * \param norm the distribution is divided by it, see driver::pair_norm()
      */
-    explicit density_td(Nucleus* nucleus, const options::Correlations& corr = options::Correlations(), double norm=1);
+    explicit density_td(Nucleus* nucleus, const options::Settings& s = options::Settings(), double norm=1);
 
     /**
      * \brief Destructor
@@ -45,16 +46,14 @@ public:
     virtual ~density_td() {};
 
     /**
-     * \brief Write TNMD to a file.
-     *
-     * REMARK different pairs: na, la, nb, lb select qn of correlated pairs,
-     * S, T selects qn of tagged pairs
+     * \brief Write the distribution to `<outputdir>/dens_td.<T1><T2>.<correlation switches>.<name>[.<settings that are not the default>]`.
      *
      * \param outputdir outputdir
      * \param name name of the nucleus
-     *
+     * \param grid the values of k and P
+     * \throws std::invalid_argument for a grid out of range
      */
-    void write( const char* outputdir , const char* name );
+    void write( const char* outputdir , const char* name, const options::PairGrid& grid = options::PairGrid() );
 
 
     virtual double get_me( Pair* pair, const dens_td_params& params ) override;
@@ -74,6 +73,7 @@ public:
 //  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, const dens_td_params& params, double val= 1);
     virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const dens_td_params& params, double val= 1) override;
 
-
+private:
+    WavefunctionP wf; ///< wave functions in momentum space for the settings
 };
 #endif // DENS_TD_H

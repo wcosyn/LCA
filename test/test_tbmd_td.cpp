@@ -12,7 +12,6 @@
 #include "nucleusall.h"
 #include "norm_tb.h"
 #include "density_td.h"
-#include "wavefunctionp.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -41,26 +40,21 @@ int main(int argc, char** argv) {
     else if (which == "He4") { A = 4; Z = 2; exp_mf = 6.; exp_cor = 0.648737; }
     else { std::cerr << "unknown nucleus " << which << std::endl; return 2; }
 
-    WavefunctionP::mapwfp.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_Hard.setA(A, 45., 25.);
-    WavefunctionP::mapwfcentralp_VMC.setA(A, 45., 25.);
-    WavefunctionP::mapwftensorp.setA(A, 45., 25.);
-    WavefunctionP::mapwfspinisospinp.setA(A, 45., 25.);
 
     char tmpl[] = "/tmp/tbmd_td_testXXXXXX";
     const std::string outdir = mkdtemp(tmpl);
 
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
-    const bool central = true, tensor = true, isospin = true;
+    const options::Settings settings; // hard core, all correlations, a = 45, b = 25
     norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, {central, tensor, isospin});
+    norm_tb nt(&nucleus, settings);
     const double npairs = A * (A - 1) * 0.5;
     const double norm_mf = nt.sum_me(ntp) * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(ntp) * npairs;
 
     provenance::init(argc, argv);
     provenance::set("name", which);
-    density_td td(&nucleus, {central, tensor, isospin}, 1.);
+    density_td td(&nucleus, settings, 1.);
     td.write(outdir.c_str(), which.c_str());
     const std::string file = outdir + "/dens_td.00.111." + which;
     const double imf = read_integral(file, "mf"), icor = read_integral(file, "cor"), itot = read_integral(file, "tot");

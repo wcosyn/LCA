@@ -1,6 +1,6 @@
 // Test: shape of the three-body part of n2(k) (density_rel) for p-shell nuclei against an independent calculation.
 //
-//   test_tbmd_threebody He4 | C12 | O16
+//   test_tbmd_threebody He4 | C12 | O16 [vmc|hardcore] [print]   (vmc: VMC central correlation, a = 40, b = 10)
 //
 // The nuclei are Slater determinants of closed j shells with N = Z (4He: 0s, 12C: 0s 0p3/2, 16O: 0s 0p). The pair 12 is correlated, the
 // pair 23 is measured (manual, section "Two-body momentum distributions of closed-shell nuclei", "p shell"):
@@ -47,6 +47,7 @@ using Vec = std::array<double, 3>;
 
 static const Complex I(0., 1.);
 static double nu; ///< oscillator parameter [fm^-2]
+static options::Settings settings; ///< of the class under test; default: hard core, a = 45, b = 25
 
 enum Term { BARE, CENTRAL, TENSOR, SPINISOSPIN, TERMS };
 
@@ -111,7 +112,7 @@ static Relative relative(Term term, const Vec& kappa) {
     for (size_t i = 0; i < r.x.size(); i++) {
         const double x = r.x[i];
         double g = std::exp(-0.5 * nu * x * x) * r.w[i] * x * x * std::sqrt(2. / M_PI);
-        if (term == CENTRAL) g *= lca::min_central_fit_Hard(x);
+        if (term == CENTRAL) g *= (settings.hard() ? lca::min_central_fit_Hard : lca::min_central_fit_VMC)(x);
         if (term == TENSOR) g *= lca::tensor_fit(x) / (x * x);
         if (term == SPINISOSPIN) g *= lca::spinisospin_fit(x);
         for (int m = 0; m < 5; m++) { G[m] += g * reduced_bessel(m, q * x); g *= -x * x; }
@@ -338,15 +339,20 @@ int main(int argc, char** argv) {
     const std::string which = argc >= 2 ? argv[1] : "";
     const int A = which == "He4" ? 4 : which == "C12" ? 12 : which == "O16" ? 16 : 0;
     if (!A) { std::cerr << "usage: test_tbmd_threebody He4|C12|O16" << std::endl; return 2; }
-    nu = 938. * (45. * std::pow(A, -1. / 3.) - 25. * std::pow(A, -2. / 3.)) / 197.327 / 197.327;
+    settings.qmax = density_rel::QMAX;
+    if (argc > 2 && std::string(argv[2]) == "vmc") {
+        settings.central = options::Central::VMC;
+        settings.a = 40.;
+        settings.b = 10.;
+    }
+    nu = 938. * (settings.a * std::pow(A, -1. / 3.) - settings.b * std::pow(A, -2. / 3.)) / 197.327 / 197.327;
     provenance::init(argc, argv);
     check_brackets();
-    driver::setup_wavefunctions(A);
     char name[] = "/tmp/lca_tbmd_threebody_XXXXXX";
     const std::string dir = mkdtemp(name);
     Nucleusall nucleus(DATA_MOSH_DIR, dir, A, A / 2);
     double mf, b2, b3;
-    density_rel(&nucleus, options::Correlations(), 1., 10).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
+    density_rel(&nucleus, settings, 1.).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
     const char* names[8] = {"two-body", "three-body", "central", "tensor", "spin-isospin", "central x tensor", "central x spin-isospin", "tensor x spin-isospin"};
     std::vector<std::array<std::array<double, 2>, 8>> rows;
     std::vector<double> ks;
@@ -379,7 +385,7 @@ int main(int argc, char** argv) {
         double maximum = 0.;
         for (const auto& r : rows) maximum = std::max(maximum, std::fabs(r[c][1]));
         for (size_t i = 0; i < rows.size(); i++) {
-            if (argc > 2) std::cout << names[c] << " " << ks[i] << " " << rows[i][c][0] << " " << rows[i][c][1] << " " << (rows[i][c][0] - rows[i][c][1]) / maximum << std::endl;
+            if (argc > 3) std::cout << names[c] << " " << ks[i] << " " << rows[i][c][0] << " " << rows[i][c][1] << " " << (rows[i][c][0] - rows[i][c][1]) / maximum << std::endl;
             CHECK_NEAR(rows[i][c][0], rows[i][c][1], 6e-4 * std::fabs(rows[i][c][1]) + 1e-5 * maximum + 1e-12);
         }
     }

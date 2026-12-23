@@ -115,16 +115,38 @@ struct PairSelection {
     int T = -1;  ///< total isospin of the tagged pair
 };
 
+/** @brief What a two-body driver (`tbmd_rel`, `tbmd_td`, `normtb`) calculates, from its command line. */
+struct PairRun {
+    PairSelection sel;           ///< selection of pairs
+    options::Settings settings;  ///< central correlation, correlations, a, b, qmax, grid of `tbmd_rel`
+    options::PairGrid grid;      ///< grids of `tbmd_td`
+    bool normalised = false;     ///< divide by pair_norm()
+};
+
 /**
- * @brief Parse the options of the two-body drivers: `pairs=all|pp|nn|np` and, if `quantum_numbers`, `nA= lA= nB= lB= S= T=`.
+ * @brief Parse the options of a two-body driver.
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param quantum_numbers accept the selection of quantum numbers
- * @return the selection
- * @throws cli::Error for an unknown key or a bad value
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep`
+ * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
+ * @return the run
+ * @throws cli::Error for an unknown key, a bad value, or `normalised=yes` with one pair type (check the grids separately)
  */
-PairSelection parse_pair_selection(char** argv, int first, int argc, bool quantum_numbers);
+PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run = PairRun());
+
+/**
+ * @brief Norm of the two-body distributions per pair: 1 + (2A - 3) c, c = correlated two-body norm of a pair (`norm_tb`); divided by it, the sum of the
+ *        mean-field, two-body and three-body part of all pairs integrates to A(A-1)/2.
+ *
+ * Calculated from `norm_iso_ob`: c = (its correlated norm)/(A - 1), and the three-body part is 2(A - 2) c (exact relations, `test_norm_tb`). It is the norm of
+ * all pairs of the nucleus, also if a selection of them is calculated.
+ * @param spec A and Z
+ * @param s the settings
+ * @return the norm, 1 without correlations
+ * @throws lca::Error for A < 2
+ */
+double pair_norm(const NucleusSpec& spec, const options::Settings& s);
 
 /**
  * @brief Build the nucleus with the selected pair type for the pair-based (two-body) operators.
@@ -136,19 +158,13 @@ PairSelection parse_pair_selection(char** argv, int first, int argc, bool quantu
 std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::string& pairs);
 
 /**
- * @brief Set up the tables of momentum-space wave functions that the two-body distributions use (a = 45, b = 25, step 0.05 fm^-1).
- * @param A mass number
- */
-void setup_wavefunctions(int A);
-
-/**
- * @brief As begin_run(), for the two-body drivers: these use fixed parameters (hard core, all correlations, a = 45, b = 25).
+ * @brief As begin_run(), for the two-body drivers.
  * @param argc argument count (as left by start())
  * @param argv argument vector
  * @param spec the nucleus
- * @param sel the selection of pairs
+ * @param run selection of pairs and settings
  */
-void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairSelection& sel);
+void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRun& run);
 
 } // namespace driver
 

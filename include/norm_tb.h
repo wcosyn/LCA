@@ -60,9 +60,9 @@ public:
      * you will have to calculate a
      *
      * @param nucleus
-     * @param corr correlations switched on (default all)
+     * @param s central correlation function, correlations switched on, a and b (default: hard core, all, 45, 25)
      */
-    explicit norm_tb(Nucleus* nucleus, const options::Correlations& corr = options::Correlations());
+    explicit norm_tb(Nucleus* nucleus, const options::Settings& s = options::Settings());
     /**
      * \brief Destructor
      */

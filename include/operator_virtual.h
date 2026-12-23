@@ -23,10 +23,10 @@ public:
      * \brief  Constructor
      *
      * @param nucleus has all the pairs or paircoefs to compute matrix elements
-     * @param corr correlations switched on
+     * @param s central correlation function, correlations switched on, a and b of the HO parameter
      * @param norm the renormalization factor needed to renormalize .
      */
-    operator_virtual( Nucleus* nucleus, const options::Correlations& corr, double norm );
+    operator_virtual( Nucleus* nucleus, const options::Settings& s, double norm );
     /**
      * \brief destructor
      */
@@ -198,7 +198,8 @@ public:
 protected:
     /// The considere nucleus
     Nucleus* nucleus;
-    options::Central central_type = options::Central::HardCore; ///< central correlation function: fixed, no other choice yet
+    options::Settings settings; ///< settings of the constructor (the correlation switches in use are the members below)
+    options::Central central_type; ///< central correlation function (hard core or VMC)
     ///Indicates if central correlations are used
     bool central;
     ///Indicates if tensor correlations are used

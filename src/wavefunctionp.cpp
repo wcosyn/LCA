@@ -32,15 +32,18 @@ size_t place( int kind, int n, int l, int k, double p )
 }
 }
 
-MapWavefunctionP WavefunctionP::mapwfp( lca::no_correlation );
-MapWavefunctionP WavefunctionP::mapwfcentralp_Hard( lca::min_central_fit_Hard );
-MapWavefunctionP WavefunctionP::mapwfcentralp_VMC( lca::min_central_fit_VMC );
-MapWavefunctionP WavefunctionP::mapwftensorp( lca::tensor_fit );
-MapWavefunctionP WavefunctionP::mapwfspinisospinp( lca::spinisospin_fit );
-
-MapWavefunctionP::MapWavefunctionP( double(*f)(double) )
-    : kind( BARE ), A( 0 ), nu( 0 )
+WavefunctionP::WavefunctionP( options::Central type, double nu )
+    : bare( lca::no_correlation, nu ),
+      central( type == options::Central::HardCore ? lca::min_central_fit_Hard : lca::min_central_fit_VMC, nu ),
+      tensor( lca::tensor_fit, nu ),
+      spinisospin( lca::spinisospin_fit, nu )
 {
+}
+
+MapWavefunctionP::MapWavefunctionP( double(*f)(double), double nu )
+    : kind( BARE ), nu( nu )
+{
+    if( !( nu > 0. ) ) throw lca::Error( "MapWavefunctionP: the HO parameter nu must be positive" );
     if( f == lca::no_correlation ) kind= BARE;
     else if( f == lca::min_central_fit_Hard ) kind= CENTRAL_HARD;
     else if( f == lca::min_central_fit_VMC ) kind= CENTRAL_VMC;
@@ -49,21 +52,8 @@ MapWavefunctionP::MapWavefunctionP( double(*f)(double) )
     else throw lca::Error( "MapWavefunctionP: no closed form for this correlation function" );
 }
 
-void MapWavefunctionP::setA( int A, double a, double b )
-{
-    if( A <= 0 ) {
-        throw lca::Error("MapWavefunctionP::setA: A must be positive");
-    }
-    this->A = A;
-    const double hbaromega = a*std::pow( A, -1./3. )-b*std::pow( A, -2./3. ); // MeV
-    nu = 938.*hbaromega/197.327/197.327; // fm^-2
-}
-
 double MapWavefunctionP::get( int n, int l, int k, double p ) const
 {
-    if( A <= 0 ) {
-        throw lca::Error("MapWavefunctionP::get: setA(A, a, b) must be called before the momentum-space wave functions are used");
-    }
     if( k > l+2 || k < l-2 || k < 0 ) {
         throw lca::Error("MapWavefunctionP::get: k=" + std::to_string(k) + " not in range for l=" + std::to_string(l));
     }

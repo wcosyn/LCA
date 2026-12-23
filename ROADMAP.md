@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #137 (#138 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #138 (#139 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -22,8 +22,19 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`; work in progress, not finished or fully debugged). Checked so far: shape for closed LS shells, integrals against the norms (1%), norms against `norm_iso_ob`, selections add up (`test_tbmd_*`, `test_norm_tb`). To do, suggested order:
   1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Still open: the three-body part with a selection of S, T or `pairs` beyond 4He, open shells, sd shell.
   2. pp / nn / np split by the type of the measured pair in the three-body part (now `pairs=` selects the triplet: pp = ppp, np = ppn and pnn).
+     Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
+     operator conserves the charge of its pair, so the spectators can be counted. With C_pp, C_nn, C_np the correlated two-body norms (`pairs=pp|nn|np`, or from the channels of `norm_iso_ob`):
+
+     | norm | mean field | two-body | from ppp / nnn | from ppn and pnn |
+     |---|---|---|---|---|
+     | pp | Z(Z-1)/2 | C_pp | 2(Z-2) C_pp | (Z-1) C_np |
+     | nn | N(N-1)/2 | C_nn | 2(N-2) C_nn | (N-1) C_np |
+     | np | N Z | C_np | - | 2N C_pp + 2Z C_nn + (A-2) C_np |
+
+     The sum is A(A-1)/2 + (2A-3)(C_pp + C_nn + C_np), as in `driver::pair_norm`. Checked with 7Li: the totals per triplet type (ppp 0.2856, nnn 0.9203, ppn + pnn 11.1298) agree with the code; the division of
+     ppn and pnn over the types is derived only, so it is the test of the split. Norm / number of pairs for 7Li: pp 1.717, nn 1.622, np 1.641, all 1.646.
   3. Three-body part of `density_td`.
-  4. Selectable central correlation, correlation operators, a and b like the other drivers (now fixed: hard core, all on, 45, 25); output divided by the norm as an option.
+  4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); a norm per type of the measured pair (like the channels of `obmd`) needs item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. Speed: with 4 threads `density_rel` takes 9 s for 12C and 29 s for 16O. Left are the angular sums of the three-body part (3j symbols, also in `norm_tb`: `fill`-type tables like `lca::OrbitalTable`, or a formulation without triplets, see 3) and the setup of the three-nucleon states (a quarter, serial). `density_td` does a full sum over all pairs for each of the 10^4 (k, P) points (12C 2 s).
   7. **Angular distribution** n2(k, P, theta), theta = angle between k and P (owner's request; old class in `attic/density_angle`, mean field and two-body part, one fixed cos(theta) per file, does not compile any more). Plan: no separate class, but multipoles in `density_td`: n2(k, P, theta) = sum_K n_K(k, P) P_K(cos theta), K even; `density_td` is the K = 0 term. K > 0 needs the links between pair states with different (l, L, ML, j, mj) but the same S, T, which `density_td` skips now. The orbital sums are in the old `get_me*` (one Legendre order for both l l' and L L'). Checks: K = 0 equals `density_td`; an independent calculation for closed LS shells from the one-body density matrix (manual, two-body section, before the average over directions); 4He is isotropic without correlations. Do it together with 3, so that the three-body part gets the same variables.
@@ -174,6 +185,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #136 | ROADMAP: item for Woods-Saxon wave functions in the iso setup |
 | #137 | three-body part of `density_rel` for nuclei beyond 4He: sign of the rotation in the three-nucleon brackets (`Threebodycoef::stb`), coupling of the 3j symbols, order of the correlation functions (12C, 16O: 35% at k = 0, norms unchanged); independent p-shell calculation `test_tbmd_threebody` and its derivation in the manual |
 | #138 | two-body distributions without interpolation: momentum-space wave functions from their closed form (stored per thread, grid classes removed), three-body radial integrals with the fixed rule and packed keys, k values in parallel; `tbmd_rel` 12C 33 -> 9 s, 16O 73 -> 29 s, `tbmd_td` 12C 21 -> 2 s; tests to the printed digits; ROADMAP item for the angular distribution |
+| #139 | options of the two-body drivers: `central=`, `a=`, `b=`, `correlations=`, `qmax=`, `normalised=`, grids (`kmax=`, `kstep=`, `Pmax=`, `Pstep=`); the two-body operators take an `options::Settings`, the global tables `WavefunctionP::map*` and `setup_wavefunctions` are gone; default output unchanged; independent tests also with the VMC function and other a, b |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

@@ -63,6 +63,23 @@ struct Grid {
     std::string tag() const;
 };
 
+/** @brief Grids of the output of `tbmd_td`: relative momentum k = |k1 - k2|/2 and pair momentum P = |k1 + k2|. Both start at 0 and have equal steps. */
+struct PairGrid {
+    static constexpr double LIMIT = 20.;              ///< largest momentum that is accepted [fm^-1]
+    static constexpr std::size_t MAX_POINTS = 250000; ///< largest number of points (P, k)
+    double kmax = 4.95;  ///< largest k [fm^-1] (rounded down to a multiple of kstep)
+    double kstep = 0.05; ///< step of k [fm^-1]
+    double Pmax = 4.95;  ///< largest P [fm^-1] (rounded down to a multiple of Pstep)
+    double Pstep = 0.05; ///< step of P [fm^-1]
+
+    /** @brief The relative momenta. @return [fm^-1] values from 0 to kmax @throws std::invalid_argument for a value out of range or too many points */
+    std::vector<double> k() const;
+    /** @brief The pair momenta. @return [fm^-1] values from 0 to Pmax @throws std::invalid_argument for a value out of range or too many points (also of the two grids together) */
+    std::vector<double> P() const;
+    /** @brief The settings that differ from the default, e.g. "_Pmax2"; empty for the default grids. @return the text */
+    std::string tag() const;
+};
+
 /**
  * @brief Digits after the point that are needed to write a grid in scientific notation.
  * @param values the grid, equal steps
@@ -103,7 +120,21 @@ struct Settings {
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;
+    /**
+     * @brief The settings that differ from others, e.g. "_vmc_a46_q12_kmax8", for the names of the two-body files (the correlation switches are left out,
+     *        these names have them already).
+     * @param standard the settings to compare with
+     * @return the text, empty if nothing differs
+     */
+    std::string difference(const Settings& standard) const;
 };
+
+/**
+ * @brief Ending of a file name from the settings that are not the default.
+ * @param differences from Settings::difference(), Grid::tag(), ...: empty or starting with '_'
+ * @return empty, or the text with '.' instead of the first '_'
+ */
+inline std::string file_suffix(const std::string& differences) { return differences.empty() ? "" : "." + differences.substr(1); }
 
 /** @brief Readable name of a central correlation ("hardcore" or "vmc"). @param c the enum value @return static string */
 inline const char* name(Central c) { return c == Central::HardCore ? "hardcore" : "vmc"; }

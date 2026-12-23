@@ -10,7 +10,6 @@
 #include "nucleuspp.h"
 #include "paths.h"
 #include "provenance.h"
-#include "wavefunctionp.h"
 #include <map>
 #include <memory>
 
@@ -59,22 +58,39 @@ void record_run(const NucleusSpec& spec, const options::Settings& s) {
     provenance::set_settings(s);
 }
 
-PairSelection parse_pair_selection(char** argv, int first, int argc, bool quantum_numbers) {
-    std::vector<std::string> keys = {"pairs"};
-    if (quantum_numbers) keys.insert(keys.end(), {"nA", "lA", "nB", "lB", "S", "T"});
-    PairSelection sel;
-    for (const auto& option : cli::parse_keyvalues(argv, first, argc, keys)) {
-        const std::string& key = option.first;
+PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run) {
+    const std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, keys);
+    cli::apply_run_options(given, run.settings);
+    PairSelection& sel = run.sel;
+    const std::map<std::string, int*> numbers = {{"nA", &sel.nA}, {"lA", &sel.lA}, {"nB", &sel.nB}, {"lB", &sel.lB}, {"S", &sel.S}, {"T", &sel.T}};
+    const std::map<std::string, double*> momenta = {{"kmax", &run.grid.kmax}, {"kstep", &run.grid.kstep}, {"Pmax", &run.grid.Pmax}, {"Pstep", &run.grid.Pstep}};
+    for (const auto& option : given) {
+        const std::string &key = option.first, &value = option.second;
         if (key == "pairs") {
-            cli::parse_choice(option.second, key, {"all", "pp", "nn", "np"});
-            sel.pairs = option.second;
-            continue;
+            cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
+            sel.pairs = value;
+        } else if (key == "normalised") {
+            cli::parse_choice(value, key, {"yes", "no"});
+            run.normalised = value == "yes";
+        } else if (numbers.count(key)) {
+            *numbers.at(key) = cli::parse_int(value, key, -1, key == "S" || key == "T" ? 1 : 30);
+        } else if (momenta.count(key)) {
+            *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
-        const bool spin = key == "S" || key == "T";
-        const int value = cli::parse_int(option.second, key, -1, spin ? 1 : 30);
-        (key == "nA" ? sel.nA : key == "lA" ? sel.lA : key == "nB" ? sel.nB : key == "lB" ? sel.lB : key == "S" ? sel.S : sel.T) = value;
     }
-    return sel;
+    if (run.normalised && sel.pairs != "all") {
+        throw cli::Error("normalised=yes needs pairs=all: every pair type has its own norm, which is not implemented yet");
+    }
+    return run;
+}
+
+double pair_norm(const NucleusSpec& spec, const options::Settings& s) {
+    if (spec.A < 2) throw lca::Error("pair_norm: a nucleus with one nucleon has no pairs");
+    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
+    norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
+    const IsoMatrixElement corr = no.sum_me_corr({-1, -1, -1, -1});
+    const double c = (corr.getValue(0) + corr.getValue(1) + corr.getValue(2) + corr.getValue(3)) / (spec.A - 1.);
+    return 1. + (2. * spec.A - 3.) * c;
 }
 
 std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::string& pairs) {
@@ -86,22 +102,17 @@ std::unique_ptr<Nucleus> make_pair_nucleus(const NucleusSpec& spec, const std::s
     throw lca::Error("make_pair_nucleus: unknown pair type '" + pairs + "'");
 }
 
-void setup_wavefunctions(int A) {
-    for (MapWavefunctionP* map : {&WavefunctionP::mapwfp, &WavefunctionP::mapwfcentralp_Hard, &WavefunctionP::mapwfcentralp_VMC, &WavefunctionP::mapwftensorp, &WavefunctionP::mapwfspinisospinp}) {
-        map->setA(A, 45., 25.);
-    }
-}
-
-void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairSelection& sel) {
+void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRun& run) {
     paths::setup();
     provenance::init(argc, argv);
     provenance::set("A", spec.A);
     provenance::set("Z", spec.Z);
     provenance::set("name", spec.name);
-    provenance::set("pairs", sel.pairs);
-    provenance::set("correlations", "central, tensor, spin-isospin");
-    provenance::set("a, b", "45, 25");
-    provenance::set("pstep", 0.05);
+    provenance::set("pairs", run.sel.pairs);
+    provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
+    provenance::set("a", run.settings.a);
+    provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
+    provenance::set("normalised", run.normalised ? "yes" : "no");
 }
 
 } // namespace driver
