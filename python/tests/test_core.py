@@ -59,6 +59,90 @@ class TestCore(unittest.TestCase):
                 for c in lio.KIN_COLUMNS:
                     self.assertAlmostEqual(kin[ch][c], ref[ch][c], delta=2e-4, msg="%s %s" % (ch, c))
 
+    def compare_pairs(self, new, old):
+        """Pair types, columns, norms and values against the driver files (6 significant digits; norms 9)."""
+        self.assertEqual(sorted(new), sorted(old))
+        for pairs, ref in old.items():
+            d = new[pairs]
+            self.assertEqual((d.pairs, d.columns, d.normalisation, d.selection), (ref.pairs, ref.columns, ref.normalisation, ref.selection))
+            np.testing.assert_allclose(d.k, ref.k, rtol=1e-5, atol=1e-12)
+            if ref.P is None:
+                self.assertIsNone(d.P)
+            else:
+                np.testing.assert_allclose(d.P, ref.P, rtol=1e-5, atol=1e-12)
+            self.assertEqual(list(d.integrals), list(ref.integrals))
+            for name, value in ref.integrals.items():
+                self.assertAlmostEqual(d.integrals[name], value, delta=1e-8 * max(1., abs(value)), msg=name)
+            self.assertAlmostEqual(d.pair_norm, ref.pair_norm, delta=1e-8)
+            self.assertEqual(sorted(d.triplets), sorted(ref.triplets))
+            for name, t in ref.triplets.items():
+                self.assertEqual(d.triplets[name]["columns"], t["columns"])
+                for key in ("fraction", "norm"):
+                    self.assertAlmostEqual(d.triplets[name][key], t[key], delta=1e-8, msg="%s %s" % (name, key))
+            for how in ("none", "pair", "triplet"):
+                x, y = (d, ref) if how == "none" else (d.normalise(how), ref.normalise(how))
+                for column in y.columns:   # interference terms that vanish are noise of 1e-14
+                    np.testing.assert_allclose(x[column], y[column], rtol=2e-5, atol=1e-10, err_msg="%s %s %s" % (pairs, column, how))
+
+    def test_pair_distributions_match_the_drivers(self):
+        """Li7: pp, nn and np all differ (N != Z)."""
+        n = self.nucleus(7, 3, "Li7")
+        with lca.Runner(threads=2) as r:
+            self.compare_pairs(n.tbmd_rel(), r.tbmd_rel(7, 3, "Li7"))
+            self.compare_pairs(n.tbmd_rel(central="vmc", correlations="central,tensor", a=40., b=20., selection={"lA": 0, "S": 1}, k=np.arange(11) * 0.3, terms=False, triplets=False, parts="2b"),
+                               r.tbmd_rel(7, 3, "Li7", "vmc", correlations="central,tensor", a=40, b=20, lA=0, S=1, kmax=3, kstep=0.3, terms="no", triplets="no", parts="2b"))
+            grid = dict(k=np.arange(7) * 0.5, P=np.arange(5) * 0.4)
+            options = dict(kmax=3, kstep=0.5, Pmax=1.6, Pstep=0.4)
+            self.compare_pairs(n.tbmd_td(Kmax=2, angles=(90, 0, 30, 30), terms=True, **grid), r.tbmd_td(7, 3, "Li7", Kmax=2, angles="0,30,90", terms="yes", **options))
+            self.compare_pairs(n.tbmd_td(parts="3b", central="vmc", **grid), r.tbmd_td(7, 3, "Li7", "vmc", parts="3b", **options))
+            self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
+
+    def test_pair_grids_and_norms(self):
+        """Any ascending list of points; the integral on a good grid is the number of pairs for both ways to normalise."""
+        n = self.nucleus(7, 3)
+        k = np.concatenate([np.linspace(0., 3., 61), np.linspace(3.1, 10., 47)])
+        rel = n.tbmd_rel(k=k)
+        points = [0.05, 1., 3.1]
+        few = n.tbmd_rel(k=points)
+        for pairs, number in (("pp", 3), ("nn", 6), ("np", 12)):
+            self.assertEqual(rel[pairs].integrals["mf"], number)
+            for how in ("pair", "triplet"):
+                self.assertAlmostEqual(rel[pairs].normalise(how).integral(), number, delta=2e-3 * number)
+            for i, x in enumerate(points):
+                np.testing.assert_allclose(few[pairs]["total"][i], rel[pairs]["total"][int(np.argmin(abs(k - x)))], rtol=1e-9)
+        P = np.array([0.3, 1.1])
+        td = n.tbmd_td(k=points, P=P, angles=(90,))["np"]
+        self.assertEqual(td["total@90"].shape, (2, 3))
+        np.testing.assert_allclose(td["total"][1], n.tbmd_td(k=points, P=[1.1])["np"]["total"][0], rtol=1e-9)
+        everything = lca.add_pairs(d.normalise() for d in rel.values())
+        self.assertAlmostEqual(everything.integral(), 21., delta=0.05)
+
+    def test_mean_field_and_pair_numbers(self):
+        """correlations="none": norm 1, the distribution integrates to Z and N. Pairs: all of them, and in the state n = l = 0 (pair counting)."""
+        n = self.nucleus(9, 4)
+        self.assertAlmostEqual(n.norms(correlations="none")["total"]["total"], 1., delta=1e-9)
+        m = n.obmd(correlations="none", kmax=10.)
+        for channel, number in (("all_p", 4), ("all_n", 5)):
+            self.assertAlmostEqual(m[channel].integrate("total") / (4 * np.pi), number, delta=1e-4)
+            self.assertEqual(np.max(np.abs(m[channel].corr)), 0.)
+        self.assertEqual(n.pair_numbers(), {"pp": 6., "nn": 10., "np": 20.})
+        # n = l = 0: 10B, 40Ca and 48Ca equal the table of the owner's CaFe analysis (2025), which has 4.16 for 12C (small coefficients left out)
+        for (A, Z), (pp, np_) in {(10, 5): (37 / 12, 13.), (12, 6): (25 / 6, 52 / 3), (40, 20): (23.125, 92.5), (48, 20): (23.125, 111.)}.items():
+            counted = self.nucleus(A, Z).pair_numbers({"nA": 0, "lA": 0, "nB": 0, "lB": 0})
+            self.assertAlmostEqual(counted["pp"], pp, delta=1e-6)
+            self.assertAlmostEqual(counted["np"], np_, delta=1e-6)
+
+    def test_pair_errors(self):
+        n = self.nucleus(4, 2)
+        for wrong in (dict(k=[]), dict(k=[1., 0.5]), dict(k=[-0.1, 1.]), dict(k=[1., 10.5]), dict(k=[float("nan")]), dict(k=1.), dict(k=[1.], parts="4b"),
+                      dict(k=[1.], selection={"S": 2}), dict(k=[1.], selection={"x": 0})):
+            with self.assertRaises(ValueError, msg=str(wrong)):
+                n.tbmd_rel(**wrong)
+        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
+                      dict(k=np.linspace(0, 5, 501), P=np.linspace(0, 5, 501))):
+            with self.assertRaises(ValueError, msg=str(wrong)):
+                n.tbmd_td(**dict(dict(k=[1.], P=[1.]), **wrong))
+
     def test_norms_and_radii(self):
         n = self.nucleus(9, 4)
         ref = lca.read_norms(os.path.join(REPO, "results", "norms.dat"))[(9, 4)]

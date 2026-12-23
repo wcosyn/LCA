@@ -182,6 +182,41 @@ std::string term_header( bool two_body, bool three_body );
  */
 std::string pair_density_file( const std::string& outputdir, const std::string& name, const options::Settings& s, const options::PairGrid& grid, const PairOutput& out, bool three_body );
 
+/// The columns of one pair type, as in the files of `tbmd_td` and `tbmd_rel`
+struct PairTable {
+    std::vector<std::string> columns;        ///< names: mf, corr, 3b, total, ...
+    std::vector<std::vector<double>> values; ///< [column][iP*(number of k)+ik], for n2(k) [column][ik]
+    /**
+     * @brief Integral of a column over k^2 dk P^2 dP on a grid with equal steps (sum over the points).
+     * @param column name of the column
+     * @param k [fm^-1] relative momenta
+     * @param P [fm^-1] pair momenta, empty for n2(k)
+     * @return the integral, 0 if there is no such column
+     */
+    double integral(const std::string& column, const std::vector<double>& k, const std::vector<double>& P = {}) const;
+};
+/**
+ * @brief The columns of n2(k, P) of one pair type, see write_pair_density() for their names and meaning.
+ * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for
+ * @param three three-body part on the grid of density with out.Kmax and out.angles, or nullptr to leave it out
+ * @param out which columns; they are divided by out.norm
+ * @param terms the two-body part per correlation function, needed if out.terms is set and the two-body part is included
+ * @return the columns
+ * @throws lca::Error if out.type is ALL, the multipoles of density are not sufficient, or three or terms does not have what out asks for
+ */
+PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const PairTerms* terms = nullptr);
+/**
+ * @brief The integrals of the parts, for the end of a file and the screen.
+ * @param table the columns
+ * @param split the SpectatorChannel of the columns 3b[...]
+ * @param k [fm^-1] relative momenta
+ * @param P [fm^-1] pair momenta, empty for n2(k)
+ * @return the lines
+ */
+std::string integral_lines(const PairTable& table, const std::vector<int>& split, const std::vector<double>& k, const std::vector<double>& P = {});
+/// @param type PP, NN or NP @return the indices of the SpectatorChannel with this measured pair
+std::vector<int> spectator_channels(PairDensity::Type type);
+
 /**
  * @brief Writes one pair type to a file: P, k, the columns mf, corr, 3b, total of n2(k, P) (integrated over the angle); for K = 2, 4, ... mf<K>, corr<K>, 3b<K>; for
  *        every angle mf@<angle>, corr@<angle>, 3b@<angle>, total@<angle> = n2(k, P, theta); the integrals of n2(k, P) at the end.

@@ -12,10 +12,15 @@
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
 #include "options.h"
+#include "pair_density.h"
+#include "relative_density.h"
 #include "relative_selection.h"
+#include "spectator_density.h"
 #include <array>
 #include <cmath>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace driver {
 
@@ -88,6 +93,45 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
 
 /** @brief Wigner distributions of all channels (`obwd.<channel>.dat` or the legacy `wigner_iso_ob2*` files); arguments as write_radius(). @param selection only these pair states */
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
+
+/** @brief The two-body momentum distributions of one nucleus, for all pair types: the calculation of `tbmd_td` (density, three, terms) or `tbmd_rel` (relative). */
+struct PairCalculation {
+    PairNorms norms;                                ///< norms of all states
+    PairNorms integrals;                            ///< integrals of the parts: those of the selection if there is one, otherwise the same as norms
+    lca::PairOutput out;                            ///< the columns; the type and the norm are set by select()
+    std::unique_ptr<lca::PairDensity> density;      ///< `tbmd_td`: mean field and two-body part
+    std::unique_ptr<lca::SpectatorGrid> three;      ///< `tbmd_td`: three-body part, null without it
+    std::unique_ptr<lca::PairTerms> terms;          ///< `tbmd_td`: two-body part per correlation function, null without it
+    std::unique_ptr<lca::RelativeDensity> relative; ///< `tbmd_rel`
+    bool three_body = true;                         ///< the three-body part was calculated
+
+    /**
+     * @brief Choose the pair type of the output: sets out.type, and with out.normalised out.norm, otherwise the notes for the header.
+     * @param type 0 pp, 1 nn, 2 np
+     */
+    void select(int type);
+    /// @return the columns of the selected type
+    lca::PairTable table() const { return relative ? lca::relative_table(*relative, three_body, out) : lca::pair_table(*density, three.get(), out, terms.get()); }
+};
+
+/**
+ * @brief n2(k, P) and its dependence on the angle, as `tbmd_td`.
+ * @param nuc the nucleus
+ * @param run what to calculate: selection, settings, Kmax, angles, parts, triplets, terms (the grids are not used)
+ * @param k [fm^-1] relative momenta, ascending
+ * @param P [fm^-1] pair momenta, ascending
+ * @return the calculation
+ */
+PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P);
+
+/**
+ * @brief n2(k), as `tbmd_rel`.
+ * @param nuc the nucleus
+ * @param run what to calculate: selection, settings, parts, triplets, terms (the grid is not used)
+ * @param k [fm^-1] relative momenta, ascending
+ * @return the calculation
+ */
+PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k);
 
 } // namespace driver
 
