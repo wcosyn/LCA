@@ -467,7 +467,15 @@ std::array<double, 2> by_isospin( const Basis::Layout& layout, const std::vector
     return sum;
 }
 
-int type_index( int t2, int t3 ) { return t2 == t3? t2 : 2; } ///< pp, nn, np for species 0 proton, 1 neutron
+const int CHANNELS = SpectatorChannel::COUNT;
+
+/// Add the channels of a pair type (index 0 pp, 1 nn, 2 np)
+std::array<double, 3> by_type( const SpectatorDensity::Channels& values )
+{
+    std::array<double, 3> sum = {{ 0., 0., 0. }};
+    for( int c= 0; c < CHANNELS; c++ ) sum[SpectatorChannel::at( c ).type()]+= values[c];
+    return sum;
+}
 
 } // namespace
 
@@ -513,11 +521,11 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
                 // -2 (2 lambda+1) i^(lc-la-lambda) <||C||> * 8 pi^2/(4 pi)^2, and the two orders of alpha and gamma
                 factor.push_back( -(2.*lambda+1.)*sign( (lc-la-lambda)/2 )*reduced_spin( la, 1, ja, lambda, lc, jc )*(al == ga? 1. : 2.) );
                 position[{{ lambda, al, ga }}]= terms.size();
-                terms.push_back( { lambda, al, ga, {{ 0., 0., 0. }}, {} } );
+                terms.push_back( { lambda, al, ga, {}, {} } );
             }
         }
     }
-    std::vector<double> F( terms.size()*3*nx, 0. ); // [term][type][x]
+    std::vector<double> F( terms.size()*CHANNELS*nx, 0. ); // [term][channel][x]
     logger::debug() << "[SpectatorDensity] " << terms.size() << " terms, " << nx << " nodes x, " << waves.kappa.x.size() << " relative momenta, " << waves.waves[0].size()+waves.waves[1].size()
                     << " relative waves, pair states up to " << basis.Emax << " quanta" << std::endl;
 
@@ -557,7 +565,7 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
                     for( int al= 0; al <= ga; al++ ) {
                         const int ja = Shell::shells[al].getTwo_j();
                         for( int species= 0; species < 8; species++ ) { // ta (alpha and gamma), tb (beta), t2 (measured nucleon of the correlated pair)
-                            const int ta = species & 1, tb = species >> 1 & 1, t2 = species >> 2;
+                            const int ta = species & 1, tb = species >> 1 & 1, t2 = species >> 2, t1 = ta+tb-t2;
                             if( ga >= (int)filled[ta].size() || be >= (int)filled[tb].size() || ( ta == tb && t2 != ta ) ) continue;
                             // isospin of the two states and the projector on the charge of nucleon 2
                             const std::array<double, 3> isospin = ta == tb? std::array<double, 3>{{ 0., 1., 0. }} : std::array<double, 3>{{ 0.25, 0.25, t2 == ta? -0.25 : 0.25 }};
@@ -577,13 +585,13 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
                                     const int two_m = 2*(int)i+1;
                                     sum+= m[i]*sign( (ja-two_m)/2 )*threej::local().get( ja, 2*lambda, jc, -two_m, 0, two_m );
                                 }
-                                F[(found->second*3+type_index( t2, ta ))*nx+ix]+= w*factor[found->second]*sum;
+                                F[(found->second*CHANNELS+SpectatorChannel{ t1, t2, ta }.index())*nx+ix]+= w*factor[found->second]*sum;
                             }
                             if( al != ga ) continue;
                             for( int t3= 0; t3 < 2; t3++ ) { // direct term: the spectator is in a shell sp
                                 for( int sp= 0; sp < (int)filled[t3].size(); sp++ ) {
                                     const double states = Shell::shells[sp].getTwo_j()+1.;
-                                    F[(position.at( {{ 0, sp, sp }} )*3+type_index( t2, t3 ))*nx+ix]+= 0.5*states*trace*weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ t3, sp }} }} );
+                                    F[(position.at( {{ 0, sp, sp }} )*CHANNELS+SpectatorChannel{ t1, t2, t3 }.index())*nx+ix]+= 0.5*states*trace*weight( filled, {{ {{ ta, al }}, {{ tb, be }}, {{ t3, sp }} }} );
                                 }
                             }
                         }
@@ -597,12 +605,12 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
     const size_t points = size_t( std::ceil( pmax/step ) )+STENCIL;
     int lambda_max= 0;
     for( const Term& t : terms ) lambda_max= std::max( lambda_max, t.lambda );
-    std::vector<char> present( terms.size()*3 );
-    for( size_t i= 0; i < terms.size()*3; i++ ) {
-        Term& t = terms[i/3];
+    std::vector<char> present( terms.size()*CHANNELS );
+    for( size_t i= 0; i < present.size(); i++ ) {
+        Term& t = terms[i/CHANNELS];
         for( size_t ix= 0; ix < nx; ix++ ) present[i]= present[i] || std::fabs( F[i*nx+ix] ) > 1e-15;
-        if( t.lambda == 0 && t.alpha == t.gamma ) t.norm[i%3]= 2.*F[i*nx+nx-1];
-        if( present[i] ) t.table[i%3].resize( points );
+        if( t.lambda == 0 && t.alpha == t.gamma ) t.norm[i%CHANNELS]= 2.*F[i*nx+nx-1];
+        if( present[i] ) t.table[i%CHANNELS].resize( points );
     }
     #pragma omp parallel
     {
@@ -613,17 +621,19 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
             for( std::vector<double>& values : j ) {
                 for( size_t ix= 0; ix < nx; ix++ ) values[ix]*= 2./M_PI*x.w[ix]*x.x[ix]*x.x[ix];
             }
-            for( size_t i= 0; i < terms.size()*3; i++ ) {
-                if( present[i] ) terms[i/3].table[i%3][ip]= dot3( j[terms[i/3].lambda], F.data()+i*nx );
+            for( size_t i= 0; i < present.size(); i++ ) {
+                if( present[i] ) terms[i/CHANNELS].table[i%CHANNELS][ip]= dot3( j[terms[i/CHANNELS].lambda], F.data()+i*nx );
             }
         }
     }
-    terms.erase( std::remove_if( terms.begin(), terms.end(), []( const Term& t ) { return t.table[0].empty() && t.table[1].empty() && t.table[2].empty(); } ), terms.end() );
+    terms.erase( std::remove_if( terms.begin(), terms.end(), []( const Term& t ) {
+        return std::all_of( t.table.begin(), t.table.end(), []( const std::vector<double>& values ) { return values.empty(); } );
+    } ), terms.end() );
 }
 
-std::array<double, 3> SpectatorDensity::density( double p2, double p3, double cos23 ) const
+SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, double cos23 ) const
 {
-    std::array<double, 3> sum = {{ 0., 0., 0. }};
+    Channels sum = {};
     if( p2 > pmax*(1.+1e-12) || p3 > pmax*(1.+1e-12) ) {
         throw Error( "SpectatorDensity: nucleon momentum "+std::to_string( std::max( p2, p3 ) )+" fm^-1 is larger than pmax = "+std::to_string( pmax ) );
     }
@@ -647,11 +657,12 @@ std::array<double, 3> SpectatorDensity::density( double p2, double p3, double co
     }
     for( const Term& term : terms ) {
         const double angle = legendre[term.lambda]*spectator[function[term.alpha]]*spectator[function[term.gamma]];
-        for( int type= 0; type < 3; type++ ) {
-            if( term.table[type].empty() ) continue;
+        for( int channel= 0; channel < CHANNELS; channel++ ) {
+            const std::vector<double>& table = term.table[channel];
+            if( table.empty() ) continue;
             double F= 0.;
-            for( int i= 0; i < STENCIL; i++ ) F+= c[i]*term.table[type][first+i];
-            sum[type]+= angle*F;
+            for( int i= 0; i < STENCIL; i++ ) F+= c[i]*table[first+i];
+            sum[channel]+= angle*F;
         }
     }
     return sum;
@@ -659,25 +670,38 @@ std::array<double, 3> SpectatorDensity::density( double p2, double p3, double co
 
 double SpectatorDensity::at_angle( PairDensity::Type type, double k, double P, double costheta ) const
 {
-    double sum= 0.;
+    const std::array<double, 3> n = by_type( channels_at_angle( k, P, costheta ) );
+    return type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP];
+}
+
+SpectatorDensity::Channels SpectatorDensity::channels_at_angle( double k, double P, double costheta ) const
+{
+    Channels sum = {};
     for( const double u : { costheta, -costheta } ) {
         const double p2 = std::sqrt( std::max( 0., P*P/4+k*k+k*P*u ) ), p3 = std::sqrt( std::max( 0., P*P/4+k*k-k*P*u ) );
-        const std::array<double, 3> n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
-        sum+= 0.5*( type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP] );
+        const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
+        for( int c= 0; c < CHANNELS; c++ ) sum[c]+= 0.5*n[c];
     }
     return sum;
 }
 
 std::vector<std::array<double, 3>> SpectatorDensity::multipoles( double k, double P, int Kmax ) const
 {
+    std::vector<std::array<double, 3>> result;
+    for( const Channels& values : channel_multipoles( k, P, Kmax ) ) result.push_back( by_type( values ) );
+    return result;
+}
+
+std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( double k, double P, int Kmax ) const
+{
     if( Kmax < 0 || (Kmax & 1) ) {
         throw Error( "SpectatorDensity: Kmax must be even and not negative" );
     }
-    std::vector<std::array<double, 3>> result( Kmax/2+1, {{ 0., 0., 0. }} );
+    std::vector<Channels> result( Kmax/2+1, Channels{} );
     const double low = std::fabs( P/2-k ), high = std::min( P/2+k, range3 );
     if( k*P < 1e-12 ) { // no dependence on the angle
-        const std::array<double, 3> n = density( low, low, P/2 > k? 1. : -1. );
-        for( int type= 0; type < 3; type++ ) result[0][type]= 2.*n[type];
+        const Channels n = density( low, low, P/2 > k? 1. : -1. );
+        for( int c= 0; c < CHANNELS; c++ ) result[0][c]= 2.*n[c];
         return result;
     }
     if( low >= high ) {
@@ -688,11 +712,11 @@ std::vector<std::array<double, 3>> SpectatorDensity::multipoles( double k, doubl
     std::vector<double> legendre( Kmax+1 );
     for( size_t i= 0; i < unit.x.size(); i++ ) {
         const double p3 = low+(high-low)*unit.x[i], u = std::max( -1., std::min( 1., (P*P/4+k*k-p3*p3)/(k*P) ) ), p2 = std::sqrt( std::max( 0., P*P/4+k*k+k*P*u ) );
-        const std::array<double, 3> n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
+        const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
         gsl_sf_legendre_Pl_array( Kmax, u, legendre.data() );
         for( int K= 0; K <= Kmax; K+= 2 ) {
             const double w = (2.*K+1.)*legendre[K]*(high-low)*unit.w[i]*2.*p3/(k*P);
-            for( int type= 0; type < 3; type++ ) result[K/2][type]+= w*n[type];
+            for( int c= 0; c < CHANNELS; c++ ) result[K/2][c]+= w*n[c];
         }
     }
     return result;
@@ -700,8 +724,16 @@ std::vector<std::array<double, 3>> SpectatorDensity::multipoles( double k, doubl
 
 double SpectatorDensity::norm( PairDensity::Type type ) const
 {
-    double sum= 0.;
-    for( const Term& t : terms ) sum+= type == PairDensity::ALL? t.norm[0]+t.norm[1]+t.norm[2] : t.norm[type-PairDensity::PP];
+    const std::array<double, 3> n = by_type( channel_norms() );
+    return type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP];
+}
+
+SpectatorDensity::Channels SpectatorDensity::channel_norms() const
+{
+    Channels sum = {};
+    for( const Term& t : terms ) {
+        for( int c= 0; c < CHANNELS; c++ ) sum[c]+= t.norm[c];
+    }
     return sum;
 }
 

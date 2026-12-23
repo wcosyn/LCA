@@ -240,6 +240,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     tag << s.difference( options::Settings() ) << grid.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
+    if( out.triplets ) tag << "_triplets";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }
@@ -277,25 +278,51 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         if( has_total( i ) ) columns.push_back( "total"+suffixes[i] );
     }
 
+    // the names of the channels of the three-body part and the channels of every name; their columns come after all others
+    std::vector<std::string> split;
+    std::array<int, SpectatorChannel::COUNT> position;
+    position.fill( -1 );
+    for( int c= 0; c < SpectatorChannel::COUNT && out.triplets && three; c++ ) {
+        const SpectatorChannel channel = SpectatorChannel::at( c );
+        if( out.type != PairDensity::ALL && out.type-PairDensity::PP != channel.type() ) continue;
+        const auto known = std::find( split.begin(), split.end(), channel.name() );
+        position[c]= known-split.begin();
+        if( known == split.end() ) split.push_back( channel.name() );
+    }
+    const size_t split_first = columns.size();
+    for( const std::string& suffix : suffixes ) {
+        for( const std::string& name : split ) columns.push_back( "3b"+suffix+"["+name+"]" );
+    }
+
     std::vector<double> rows( Ps.size()*ks.size()*columns.size() );
     std::array<double, 3> integral = {{ 0., 0., 0. }}; // mf, corr, 3b
+    std::vector<double> split_integral( split.size(), 0. );
     const double cell = (ks.size() > 1? ks[1]-ks[0] : 0.)*(Ps.size() > 1? Ps[1]-Ps[0] : 0.);
     std::vector<std::array<double, 3>> first( Ps.size()*ks.size() ); // parts of n2(k, P)
     #pragma omp parallel for collapse( 2 ) schedule( dynamic, 16 )
     for( size_t iP= 0; iP < Ps.size(); iP++ ) {
         for( size_t ik= 0; ik < ks.size(); ik++ ) {
             double* column = rows.data()+(iP*ks.size()+ik)*columns.size();
-            std::vector<std::array<double, 3>> spectator;
-            if( three ) spectator= three->multipoles( ks[ik], Ps[iP], out.Kmax );
+            double* const split_column = column+split_first;
+            std::vector<SpectatorDensity::Channels> spectator; // [K/2], then the angles
+            if( three ) {
+                spectator= three->channel_multipoles( ks[ik], Ps[iP], out.Kmax );
+                for( const double angle : out.angles ) spectator.push_back( three->channels_at_angle( ks[ik], Ps[iP], std::cos( angle*M_PI/180. ) ) );
+            }
             for( size_t i= 0; i < suffixes.size(); i++ ) {
                 std::array<double, 3> part = {{ 0., 0., 0. }};
                 if( i < multipoles ) {
                     for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.get( pair_type( type ), PairDensity::Part( p ), 2*(int)i, iP, ik ); } );
-                    if( three ) part[2]= sum( [&]( int type ) { return spectator[i][type]; } );
                 } else {
                     const double u = std::cos( out.angles[i-multipoles]*M_PI/180. );
                     for( int p= 0; p < 2 && out.two_body; p++ ) part[p]= sum( [&]( int type ) { return density.at_angle( pair_type( type ), PairDensity::Part( p ), u, iP, ik ); } );
-                    if( three ) part[2]= sum( [&]( int type ) { return three->at_angle( pair_type( type ), ks[ik], Ps[iP], u ); } );
+                }
+                for( int c= 0; c < SpectatorChannel::COUNT && three; c++ ) {
+                    const int type = SpectatorChannel::at( c ).type();
+                    if( out.type != PairDensity::ALL && out.type-PairDensity::PP != type ) continue;
+                    const double value = spectator[i][c]/out.norm[type];
+                    part[2]+= value;
+                    if( position[c] >= 0 ) split_column[i*split.size()+position[c]]+= value;
                 }
                 if( i == 0 ) first[iP*ks.size()+ik]= part;
                 if( out.two_body ) {
@@ -331,6 +358,8 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         file << "# mf<K>, corr<K>, 3b<K>: multipoles n_K. " << ( three? "The sum over K does not end for the three-body part (use angles=)\n" : "\n" );
     }
     if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
+    if( !split.empty() ) file << "# 3b[pp+p], ...: the three-body part by correlated pair + spectator; one nucleon of the correlated pair and the spectator are measured"
+                              << ( out.type == PairDensity::ALL? ", summed over the types of the measured pair\n" : "\n" );
     file << "#P \t k";
     for( const std::string& column : columns ) file << " \t " << column;
     file << "\n";
@@ -339,6 +368,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
             file << Ps[iP] << "\t" << ks[ik];
             for( size_t c= 0; c < columns.size(); c++ ) file << "\t" << rows[(iP*ks.size()+ik)*columns.size()+c];
             file << "\n";
+            for( size_t c= 0; c < split.size(); c++ ) split_integral[c]+= cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP]*rows[(iP*ks.size()+ik)*columns.size()+split_first+c];
             for( int p= 0; p < 3; p++ ) integral[p]+= cell*ks[ik]*ks[ik]*Ps[iP]*Ps[iP]*first[iP*ks.size()+ik][p];
         }
         file << "\n";
@@ -346,6 +376,7 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
     std::ostringstream summary; // the lines of the footer
     if( out.two_body ) summary << "mf integral is " << integral[0] << "\ncor integral is " << integral[1] << "\n";
     if( three ) summary << "cor 3b integral is " << integral[2] << "\n";
+    for( size_t c= 0; c < split.size(); c++ ) summary << "cor 3b[" << split[c] << "] integral is " << split_integral[c] << "\n";
     summary << "tot integral is " << integral[0]+integral[1]+integral[2] << "\n";
     std::istringstream lines( summary.str() );
     for( std::string line; std::getline( lines, line ); ) file << "# " << line << "\n";

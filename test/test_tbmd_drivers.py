@@ -127,6 +127,28 @@ check([r[:6] for r in wide] == full and all(len(r) == 6 + 3 + 3 * 4 for r in wid
 for part in (0, 1):  # mean field and two-body part: K = 0, 2 are all multipoles
     for a, legendre in enumerate((1., 0.25, -0.5)):  # P_2(cos theta)
         check(all(abs(r[9 + 4 * a + part] - 0.5 * (r[2 + part] + legendre * r[6 + part])) < 1e-4 * abs(r[2 + part]) + 1e-12 for r in wide), "tbmd_td: angle %d from the multipoles" % a)
+# triplets=yes: columns per correlated pair + spectator after all others, for K = 0, K = 2 and the angles; they add up to the 3b columns
+split = {}
+for p, count in (("all", 6), ("pp", 2), ("nn", 2), ("np", 4)):
+    options = ("pairs=" + p, "Kmax=2", "angles=0,45", "normalised=yes")
+    _, plain = run(td, "7", "3", "Li7", *grid, *options)
+    text, rows = run(td, "7", "3", "Li7", *grid, *options, "triplets=yes", ending="_K2_angles0-45_triplets_normalised")
+    first = len(plain[0])
+    check([r[:first] for r in rows] == plain and all(len(r) == first + 4 * count for r in rows), "tbmd_td triplets %s: columns" % p)
+    for quantity, column in enumerate((4, 8, 11, 15)):  # 3b, 3b2, 3b@0, 3b@45
+        size = max(abs(r[column]) for r in plain)
+        check(all(abs(sum(r[first + quantity * count:first + (quantity + 1) * count]) - r[column]) < 1e-5 * size for r in rows), "tbmd_td triplets %s: sum of quantity %d" % (p, quantity))
+    norms = [float(x) for x in re.findall(r"correlated pair \+ spectator \S+\s+(\S+)", text)]
+    total = float(re.search(r"normalisation 3b corr\s+(\S+)", text).group(1))
+    check(len(norms) == (8 if p == "all" else count) and abs(sum(norms) - total) < 1e-4 * total, "tbmd_td triplets %s: norms" % p)
+    split[p] = [r[:2] + r[first:first + count] for r in rows]
+names = {"pp": ["pp+p", "np+p"], "nn": ["np+n", "nn+n"], "np": ["np+p", "nn+p", "pp+n", "np+n"]}
+allnames = ["pp+p", "np+p", "nn+p", "pp+n", "np+n", "nn+n"]
+for i, row in enumerate(split["all"]):
+    for c, name in enumerate(allnames):
+        total = sum(split[p][i][2 + names[p].index(name)] for p in names if name in names[p])
+        check(abs(total - row[2 + c]) < 1e-4 * abs(row[4]) + 1e-4 * abs(total) + 1e-12, "tbmd_td triplets: %s of all pairs at row %d: %g and %g" % (name, i, total, row[2 + c]))
+
 _, r2 = run(rel, "4", "2", "He4", "parts=2b", ending=".2b")
 _, r3 = run(rel, "4", "2", "He4", "parts=3b", ending=".3b")
 _, r4 = run(rel, "4", "2", "He4")

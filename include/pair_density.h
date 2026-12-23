@@ -95,6 +95,7 @@ struct PairOutput {
     std::array<double, 3> norm = {{ 1., 1., 1. }}; ///< the pp, nn and np pairs are divided by these numbers; the sum of all pairs is the sum after the division
     bool normalised = false; ///< for the file name
     bool two_body = true; ///< write mean field and two-body part
+    bool triplets = false; ///< also write the three-body part split by correlated pair and spectator (SpectatorChannel)
 };
 
 /**
@@ -114,6 +115,9 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
 /**
  * @brief Writes one pair type to a file: P, k, the columns mf, corr, 3b, total of n2(k, P) (integrated over the angle); for K = 2, 4, ... mf<K>, corr<K>, 3b<K>; for
  *        every angle mf@<angle>, corr@<angle>, 3b@<angle>, total@<angle> = n2(k, P, theta); the integrals of n2(k, P) at the end.
+ *
+ * With out.triplets the columns 3b[pp+p], 3b[np+p], ... (correlated pair + spectator) follow, for K = 0, then 3b<K>[...] and 3b@<angle>[...]; they add up to the 3b columns.
+ * If all pairs are written they are summed over the type of the measured pair.
  *
  * Without the three-body part its columns are left out, without the two-body part only those of the three-body part are written.
  * @param file name of the file

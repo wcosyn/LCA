@@ -16,9 +16,33 @@
 #include "pair_density.h"
 #include "wavefunctionp.h"
 #include <array>
+#include <string>
 #include <vector>
 
 namespace lca {
+
+/**
+ * @brief The charges of the three nucleons of the three-body part: 1 and 2 are the correlated pair (at the measurement), 3 is the spectator, 2 and 3 are measured.
+ *
+ * The three charges give the type of the measured pair (2, 3), of the correlated pair (1, 2) and the triplet, e.g. measured pp: correlated pp + p (ppp) or correlated np + p (ppn).
+ */
+struct SpectatorChannel {
+    static constexpr int COUNT = 8; ///< number of channels
+    int partner; ///< charge of nucleon 1: 0 proton, 1 neutron
+    int measured; ///< charge of nucleon 2
+    int spectator; ///< charge of nucleon 3
+
+    /// @param i index 0 ... COUNT-1 @return the channel
+    static SpectatorChannel at( int i ) { return { i & 1, i >> 1 & 1, i >> 2 }; }
+    /// @return the index, at( index() ) is this channel
+    int index() const { return partner+2*measured+4*spectator; }
+    /// @return type of the measured pair: 0 pp, 1 nn, 2 np
+    int type() const { return measured == spectator? measured : 2; }
+    /// @return type of the correlated pair: 0 pp, 1 nn, 2 np
+    int correlated() const { return partner == measured? partner : 2; }
+    /// @return correlated pair and spectator: "pp+p", "np+p", "nn+p", "pp+n", "np+n" or "nn+n". Two channels have the name np+p (measured pp or np), and two np+n
+    std::string name() const { return std::string( correlated() == 0? "pp" : correlated() == 1? "nn" : "np" )+( spectator == 0? "+p" : "+n" ); }
+};
 
 /// Three-body part of n2(k, P, theta) of one nucleus, for pp, nn and np pairs, closed and open shells
 class SpectatorDensity
@@ -51,6 +75,17 @@ public:
      * @throws lca::Error if a nucleon momentum is larger than pmax
      */
     double at_angle( PairDensity::Type type, double k, double P, double costheta ) const;
+    /// One value for every SpectatorChannel
+    typedef std::array<double, SpectatorChannel::COUNT> Channels;
+    /**
+     * @brief at_angle() split by the charges of the correlated pair and the spectator; the channels of one type add up to at_angle().
+     * @param k [fm^-1] relative momentum
+     * @param P [fm^-1] pair momentum
+     * @param costheta cosine of the angle between k and P
+     * @return [fm^6]
+     * @throws lca::Error if a nucleon momentum is larger than pmax
+     */
+    Channels channels_at_angle( double k, double P, double costheta ) const;
     /**
      * @brief The multipoles n_K(k, P) = (2K+1) int dcos(theta) P_K(cos theta) n2(k, P, theta), K = 0, 2, ..., Kmax. They do not end at a certain K.
      * @param k [fm^-1] relative momentum
@@ -61,22 +96,33 @@ public:
      */
     std::vector< std::array<double, 3> > multipoles( double k, double P, int Kmax ) const;
     /**
+     * @brief multipoles() split by the charges of the correlated pair and the spectator.
+     * @param k [fm^-1] relative momentum
+     * @param P [fm^-1] pair momentum
+     * @param Kmax largest multipole, even
+     * @return [fm^6] for every K the values of the channels
+     * @throws lca::Error as multipoles()
+     */
+    std::vector<Channels> channel_multipoles( double k, double P, int Kmax ) const;
+    /**
      * @brief Integral of the distribution over k and P.
      * @param type pp, nn, np or all pairs
      * @return the norm of the three-body part
      */
     double norm( PairDensity::Type type ) const;
+    /// @return the norm of every channel
+    Channels channel_norms() const;
 
 private:
-    /// One term of the sum; the function of p2 for every pair type
+    /// One term of the sum; the function of p2 for every channel
     struct Term {
         int lambda; ///< multipole of the angle between p2 and p3
         int alpha, gamma; ///< shells of the spectator functions, alpha <= gamma
-        std::array<double, 3> norm; ///< integral over p2 (pp, nn, np), before the integral over p3
-        std::array<std::vector<double>, 3> table; ///< F at p2 = 0, step, 2 step, ...; empty if zero
+        Channels norm; ///< integral over p2, before the integral over p3
+        std::array<std::vector<double>, SpectatorChannel::COUNT> table; ///< F at p2 = 0, step, 2 step, ...; empty if zero
     };
-    /// n(p2, p3) for pp, nn, np, times 8 pi^2 (not symmetrised)
-    std::array<double, 3> density( double p2, double p3, double cos23 ) const;
+    /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised)
+    Channels density( double p2, double p3, double cos23 ) const;
 
     double nu; ///< [fm^-2] oscillator parameter
     double pmax; ///< [fm^-1] largest nucleon momentum
