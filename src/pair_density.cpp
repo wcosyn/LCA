@@ -358,8 +358,17 @@ void write_pair_density( const std::string& name, const PairDensity& density, co
         file << "# mf<K>, corr<K>, 3b<K>: multipoles n_K. " << ( three? "The sum over K does not end for the three-body part (use angles=)\n" : "\n" );
     }
     if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
-    if( !split.empty() ) file << "# 3b[pp+p], ...: the three-body part by correlated pair + spectator; one nucleon of the correlated pair and the spectator are measured"
-                              << ( out.type == PairDensity::ALL? ", summed over the types of the measured pair\n" : "\n" );
+    if( !split.empty() ) {
+        file << "# 3b[correlated pair + spectator]: parts of 3b. The measured pair is the spectator and one nucleon of the correlated pair; the other one is not measured\n";
+        for( int c= 0; c < SpectatorChannel::COUNT; c++ ) {
+            if( position[c] < 0 ) continue;
+            const SpectatorChannel channel = SpectatorChannel::at( c );
+            const auto letter = []( int charge ) { return charge == 0? "p" : "n"; };
+            file << "#   3b[" << channel.name() << "]: triplet " << channel.triplet() << ", measured " << PairDensity::names()[1+channel.type()] << " = " << letter( channel.measured )
+                 << " of the correlated " << PairDensity::names()[1+channel.correlated()] << " pair and the spectator " << letter( channel.spectator ) << "\n";
+        }
+        if( out.type == PairDensity::ALL ) file << "#   a column with two lines is the sum of both\n";
+    }
     file << "#P \t k";
     for( const std::string& column : columns ) file << " \t " << column;
     file << "\n";

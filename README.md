@@ -79,7 +79,7 @@ n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta) pairs per k^2 dk P^2 dP dco
 for the mean field and the two-body part. For the three-body part (`3b2`, `3b4`, ...) the multipoles do not end: at large k it is a narrow peak at theta = 0 and 180 degrees (one fast nucleon and one slow one). Use `angles=0,30,90` for it: it adds `mf@30 corr@30 3b@30 total@30`, n2(k, P, theta) at every angle (degrees), exact for all parts.
 The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k, P): manual, section "One-body distribution from the two-body one" (`test_pair_marginal`).
 
-**ppp, ppn, pnn, nnn** (`tbmd_td`, `triplets=yes`): splits the three-body part by correlated pair + spectator, one nucleon of the pair and the spectator are measured. The extra columns come after all others and add up to `3b`, also for the multipoles and angles (`3b2[pp+p]`, `3b@30[pp+p]`):
+**ppp, ppn, pnn, nnn** (`tbmd_td`, `triplets=yes`): splits the three-body part by correlated pair + spectator, the measured pair is the spectator (after the `+`) and one nucleon of the correlated pair, so `3b[np+p]` is the p of the np pair with the spectator p for `pairs=pp`, and the n with the spectator p for `pairs=np`. The file header says it for every column. The extra columns come after all others and add up to `3b`, also for the multipoles and angles (`3b2[pp+p]`, `3b@30[pp+p]`):
 
 | `pairs=` | columns (triplet) |
 |---|---|

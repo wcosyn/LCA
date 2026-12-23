@@ -42,6 +42,8 @@ struct SpectatorChannel {
     int correlated() const { return partner == measured? partner : 2; }
     /// @return correlated pair and spectator: "pp+p", "np+p", "nn+p", "pp+n", "np+n" or "nn+n". Two channels have the name np+p (measured pp or np), and two np+n
     std::string name() const { return std::string( correlated() == 0? "pp" : correlated() == 1? "nn" : "np" )+( spectator == 0? "+p" : "+n" ); }
+    /// @return the triplet: "ppp", "ppn", "pnn" or "nnn"
+    std::string triplet() const { const int neutrons = partner+measured+spectator; return std::string( 3-neutrons, 'p' )+std::string( neutrons, 'n' ); }
 };
 
 /// Three-body part of n2(k, P, theta) of one nucleus, for pp, nn and np pairs, closed and open shells

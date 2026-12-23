@@ -86,6 +86,7 @@ int main() {
     // the channels add up to the pair types
     for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) CHECK(lca::SpectatorChannel::at(i).index() == i);
     CHECK(lca::SpectatorChannel::at(0).name() == "pp+p" && lca::SpectatorChannel::at(1).name() == "np+p" && lca::SpectatorChannel::at(2).name() == "np+p" && lca::SpectatorChannel::at(4).name() == "pp+n");
+    CHECK(lca::SpectatorChannel::at(0).triplet() == "ppp" && lca::SpectatorChannel::at(1).triplet() == "ppn" && lca::SpectatorChannel::at(5).triplet() == "pnn" && lca::SpectatorChannel::at(7).triplet() == "nnn");
     const std::vector<SpectatorDensity::Channels> split = density.channel_multipoles(1.1, 1.7, 4);
     const SpectatorDensity::Channels angle = density.channels_at_angle(1.1, 1.7, 0.4);
     double types[4][3] = {};
