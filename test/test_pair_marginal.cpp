@@ -141,6 +141,10 @@ int main() {
             const double a = R2s(ps[0]), b = R2p(ps[0]), d = R2s(ps[1]), e = R2p(ps[1]);
             for (int n = 0; n < SpectatorChannel::COUNT; n++) {
                 const double cs = (S[0][n] * e - S[1][n] * b) / (a * e - b * d), cp = (S[1][n] * a - S[0][n] * d) / (a * e - b * d);
+                // a spectator of the other kind than the two correlated nucleons: no exchange, S follows the numbers of nucleons in the shells
+                const SpectatorChannel ch = SpectatorChannel::at(n);
+                const int others = ch.spectator == 0 ? c.Z : c.A - c.Z;
+                if (ch.partner == ch.measured && ch.spectator != ch.measured) CHECK_NEAR(cs, norms[n] * 2. / others, 1e-6 * std::fabs(norms[n]));
                 const double third = cs * R2s(ps[2]) + cp * R2p(ps[2]), size = std::fabs(cs) * R2s(ps[2]) + std::fabs(cp) * R2p(ps[2]);
                 worst_low = std::max(worst_low, std::fabs(cs + cp - norms[n]) / (std::fabs(cs) + std::fabs(cp)));
                 worst_low = std::max(worst_low, std::fabs(S[2][n] - third) / size);

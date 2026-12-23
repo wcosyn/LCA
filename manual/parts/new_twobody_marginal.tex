@@ -82,6 +82,41 @@ three-body part, each of the 8 choices of $t_1t_2t_3$; $p\geq3$\,fm$^{-1}$, $^4$
 $S$ for $^7$Li and $^{12}$C, $p\leq1.6$\,fm$^{-1}$ (see below) & $2\cdot10^{-8}$
 \end{tabular}
 \end{center}
-At small $p$ the three-body part contains $S$, which \texttt{obmd} does not have. For $^4$He it is $R_{0s}^2$ times the norm. For $^7$Li and $^{12}$C Eq.~\eqref{eq:tbm_S} leaves $S=c_sR_{0s}^2+c_pR_{0p}^2$: $c_s$ and $c_p$ are taken from $2M-N_{\mathrm{sp}}\Delta n$ at two momenta; then $c_s+c_p$ must be the norm and the value at a third momentum must follow. So the three-body part is tested at small $p$ as well.
+At small $p$ the three-body part contains $S$, which \texttt{obmd} does not have; how it is tested is in Sec.~\ref{ssec:tbm_S}.
 
 The $3\cdot10^{-6}$ is the accuracy of the tables of \texttt{SpectatorDensity} ($10^{-9}$ of the maximum) relative to the small value at 4\,fm$^{-1}$. The integral over $q$ goes up to 20\,fm$^{-1}$; with the hard core $10^{-5}$ of the norm lies above 12\,fm$^{-1}$. Both sides use the same correlation functions and brackets; the radial integrals and the sums over angular momentum and isospin are independent. It tests the dependence on $\theta$, the relative normalisation of the parts and the charges: with the wrong sign of the $T\neq T'$ interference all norms are still right, but $^7$Li is off by 2\%.
+
+\subsection{The spectators at small $p$}
+\label{ssec:tbm_S}
+At $p\lesssim2$\,fm$^{-1}$ there is no second calculation of $S$ to compare with. But its form is known. Subtract the part of \texttt{obmd} from the three-body part, Eq.~\eqref{eq:tbm_3b}, separately for every choice of $t_1t_2t_3$:
+\begin{align}\label{eq:tbm_Srest}
+S(p)=2M(p)-N_{\mathrm{sp}}\,\Delta n_{t_1t_2}(p)\, .
+\end{align}
+The first nucleon of the pair with momentum $p$ is now the spectator, and the correlated nucleon is integrated out.
+
+\emph{Why only orbitals.} The correlation operator acts on nucleons 1 and 2, not on the spectator, so the spectator is still in one of the occupied orbitals: its $p$ dependence is $R_\alpha(p)R_\gamma(p)$, with $\alpha$ from the bra and $\gamma$ from the ket. The integral over all directions of the other nucleon leaves $\lambda=0$, which requires the same $l$ and $j$ in $\alpha$ and $\gamma$. They could still differ in the radial quantum number $n$. In the $s$ and $p$ shells there is one $n$ for every $l$, so $\alpha=\gamma$, and $p_{3/2}$ and $p_{1/2}$ have the same radial function. This leaves two functions:
+\begin{align}\label{eq:tbm_Sform}
+S(p)=c_sR_{0s}^2(p)+c_pR_{0p}^2(p)\, ,\qquad R_{0s}^2=\frac{4}{\sqrt\pi\,\nu^{3/2}}\,e^{-p^2/\nu}\, ,\qquad R_{0p}^2=\frac{8\,p^2}{3\sqrt\pi\,\nu^{5/2}}\,e^{-p^2/\nu}\, .
+\end{align}
+$c_s$ and $c_p$ are the numbers of spectators in the $s$ and $p$ shells, weighted with the strength of the correlated pairs that they accompany.
+
+\emph{Why the norm is fixed.} $\int p^2\mathrm{d}p\,R^2=1$, so $\int p^2\mathrm{d}p\,S=c_s+c_p$. In Eq.~\eqref{eq:tbm_3b} the integral of $M$ is the norm $\mathcal N_{t_1t_2t_3}$ of the term (Sec.~\ref{ssec:tbs_split}), and that of $N_{\mathrm{sp}}\Delta n_{t_1t_2}$ is the same number: possible spectators times $2C_{pp}$, $2C_{nn}$ or $C_{np}$. Hence
+\begin{align}\label{eq:tbm_Snorm}
+c_s+c_p=2\mathcal N_{t_1t_2t_3}-\mathcal N_{t_1t_2t_3}=\mathcal N_{t_1t_2t_3}\, .
+\end{align}
+
+\emph{The test.} Eq.~\eqref{eq:tbm_Srest} is calculated at $p=0.3$, 0.9 and 1.6\,fm$^{-1}$. The first two values give $c_s$ and $c_p$. Two predictions are left: the value at 1.6\,fm$^{-1}$ from Eq.~\eqref{eq:tbm_Sform}, and the sum, Eq.~\eqref{eq:tbm_Snorm}, with the norm from \texttt{norm\_iso\_ob}. Both hold to $2\cdot10^{-8}$. A wrong $\Delta n$, $\theta$ dependence or number of spectators would leave a rest with a high-momentum tail, not of this form, or with another norm.
+
+\emph{Example.} $^7$Li (protons $s^2p^1$, neutrons $s^2p^2$; hard core):
+\begin{center}
+\begin{tabular}{l|ccc|l}
+correlated pair + spectator & $c_s$ & $c_p$ & $c_s+c_p=\mathcal N$ & $c_s:c_p$\\ \hline
+pp + n & 0.5712 & 0.5712 & 1.1424 & $2:2$, the neutrons\\
+nn + p & 0.9203 & 0.4601 & 1.3805 & $2:1$, the protons\\
+pp + p & 0.1245 & 0.1611 & 0.2856 & \\
+nn + n & 0.3491 & 0.5712 & 0.9203 & \\
+np + p & 1.0567 & 0.6647 & 1.7214 & \\
+np + n & 1.1728 & 1.4093 & 2.5821 &
+\end{tabular}
+\end{center}
+If the spectator is of the other kind than both correlated nucleons there is no exchange, and every nucleon of that kind counts the same: $c_s:c_p$ is the ratio of the occupation numbers (also tested). Otherwise the nucleons in the pair are missing among the spectators, and the ratio depends on the shells that the correlated pairs come from.

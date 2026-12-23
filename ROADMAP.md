@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #142 (#143 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #143 (#144 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -191,6 +191,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #141 | derivation of the three-body part of n2(k, P, theta) per type of the measured pair, without three-nucleon states (manual, `manual/checks/threebody_checks.py`); `attic/` (`density_angle`) removed |
 | #142 | three-body part of `tbmd_td` (`lca::SpectatorDensity`: correlated pair and spectator, any nucleus, pp / nn / np by measured pair), each pair type divided by its own norm (`driver::pair_norms`), options `parts=all\|2b\|3b` (also `tbmd_rel`) and `angles=`; checked at points (k, P, theta) against Cartesian orbitals to 1e-8; 48Ca 0.6 s, 208Pb 3.5 min |
 | #143 | `tbmd_td triplets=yes`: three-body part split by correlated pair and spectator (ppp, ppn, pnn, nnn), with norms per term (`lca::SpectatorChannel`); default output unchanged; checked per term against Cartesian orbitals; new test `test_pair_marginal`: one-body distribution from n2(k, P, theta) against `obmd`; manual sections on both |
+| #144 | `tbmd_td pairs=each`: the files for all, pp, nn and np pairs from one calculation; manual: the spectator part of the one-body distribution from n2, and its test |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

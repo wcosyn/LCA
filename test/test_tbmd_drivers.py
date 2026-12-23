@@ -142,6 +142,26 @@ for p, count in (("all", 6), ("pp", 2), ("nn", 2), ("np", 4)):
     total = float(re.search(r"normalisation 3b corr\s+(\S+)", text).group(1))
     check(len(norms) == (8 if p == "all" else count) and abs(sum(norms) - total) < 1e-4 * total, "tbmd_td triplets %s: norms" % p)
     split[p] = [r[:2] + r[first:first + count] for r in rows]
+# pairs=each: the same four files as from four runs, from one calculation
+def data(work, *args):
+    env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(work, "cache"), OMP_NUM_THREADS="4")
+    os.makedirs(env["LCA_CACHE_DIR"], exist_ok=True)
+    out = subprocess.run([td, "7", "3", "Li7", *grid, "Kmax=2", "angles=30", "triplets=yes", "normalised=yes", *args], cwd=work, env=env, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, universal_newlines=True)
+    check(out.returncode == 0, "tbmd_td %s: %s" % (args, out.stdout))
+    result = {}
+    for path in glob.glob(os.path.join(work, "dens_td.*")):
+        with open(path) as f:
+            result[os.path.basename(path)] = [line for line in f if not re.match(r"# (provenance|\d{4}-)", line)]
+    return result
+
+
+with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+    each = data(a, "pairs=each")
+    for p in ("all", "pp", "nn", "np"):
+        single = data(b, "pairs=" + p)
+    check(len(each) == 4 and each == single, "tbmd_td: pairs=each writes the files of the four pair types")
+
 names = {"pp": ["pp+p", "np+p"], "nn": ["np+n", "nn+n"], "np": ["np+p", "nn+p", "pp+n", "np+n"]}
 allnames = ["pp+p", "np+p", "nn+p", "pp+n", "np+n", "nn+n"]
 for i, row in enumerate(split["all"]):
