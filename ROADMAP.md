@@ -51,7 +51,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   Question it answers: how much the radii and the low-momentum part depend on the oscillator mean field.
 - **Notebooks** (owner's request), in a folder `notebooks/`, all with the `lca` Python package. **They calculate everything in memory** (`lca.Nucleus`) and do not read distributions from files (owner's decision: every calculation takes seconds now).
   0. (done in #153) Needed first: the two-body distributions in the Python bindings (`lca.Nucleus.tbmd_rel`, `tbmd_td`). With them `correlations=none` (pure mean field) and `lca.Nucleus.pair_numbers` (pair counting).
-  1. One-body momentum distributions, in the style of the owner's existing Colab notebook (link with the owner). That one rescales its input by integrals, because it mixes files with different normalisations. The new one must not:
+  1. (done, `notebooks/one_body.ipynb`) One-body momentum distributions, in the style of the owner's existing Colab notebook (link with the owner). That one rescales its input by integrals, because it mixes files with different normalisations. The new one must not:
      the numbers come normalised from the code (`lca.Nucleus`). If a plot needs a normalisation that the code does not give, extend the code, not the notebook.
   2. Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
   3. Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,

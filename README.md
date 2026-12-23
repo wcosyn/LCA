@@ -244,6 +244,11 @@ The numbers are those of the drivers `radius`, `kinenergy`, `obmd`, `obwd`, `tbm
 One calculation runs at a time (it uses `threads` OpenMP threads), other Python threads can continue. With `multiprocessing` use the start method `spawn` or `forkserver`.
 Large nuclei need as much memory as the drivers (section 8).
 
+### Notebooks
+
+`notebooks/one_body.ipynb`: one-body momentum distributions of the nuclei of the CaFe analysis (high-momentum protons, pair counting, entropy), the contributions of the correlation functions and of the pair types, and a comparison
+with variational Monte Carlo. It calculates everything with `lca.Nucleus` (about a minute); GitHub shows it with its figures. The tables of the other calculation are in `notebooks/vmc_tables/`, with the papers to cite.
+
 ### Running the drivers
 
 Use it from the repository after `make install`:
