@@ -1,6 +1,5 @@
 #include "log.h"
 #include "recmosh.h"
-#include <atomic>
 #include <mutex>
 #include <iomanip>
 #include <cmath>
@@ -31,9 +30,30 @@ MapRecMosh RecMosh::maprecmosh; // static object (empty map)
 static std::mutex mosh_mutex;
 
 std::string RecMosh::fallbackdir;
-std::atomic<int> RecMosh::above_limit_count_( 0 );
 
-int RecMosh::above_limit_count() { return above_limit_count_.load(); }
+/// Identifies n1 l1 n2 l2: the four digits, or base 100 (with a one in front) if one of them has two digits
+static int state_code( int n1, int l1, int n2, int l2 )
+{
+    if( n1 < 10 && l1 < 10 && n2 < 10 && l2 < 10 ) return 1000*n1+100*l1+10*n2+l2;
+    return 100000000+1000000*n1+10000*l1+100*n2+l2;
+}
+
+/// Name of the cache file, with the code of at least four digits
+static std::string file_name( int code )
+{
+    std::ostringstream name;
+    name << "/recmosh" << std::setw( 4 ) << std::setfill( '0' ) << code << ".dat";
+    return name.str();
+}
+
+/// Version of the cache file: 3 for pairs of 12 quanta and more, whose keys are different (see RecMosh::key())
+static int cache_version( int n1, int l1, int n2, int l2 ) { return 2*n1+l1+2*n2+l2 < 12? 2 : 3; }
+
+int RecMosh::key( int n, int l, int N, int L, int Lambda ) const
+{
+    if( cache_version( n1, l1, n2, l2 ) == 2 ) return 100000*n+10000*l+1000*N+100*L+10*Lambda;
+    return (((n*50+l)*50+N)*50+L)*50+Lambda;
+}
 
 void RecMosh::setFallbackDir(const std::string& dir)
 {
@@ -50,12 +70,6 @@ RecMosh::RecMosh(const int n1, const int l1, const int n2, const int l2, const s
       path(path)
 
 {
-    if( 2*n1+l1+2*n2+l2 > max_pair_energy ) {
-        if( above_limit_count_.fetch_add( 1 ) == 0 )
-            lca::logger::info() << "[recmosh] warning: pair energy 2n1+l1+2n2+l2 = " << 2*n1+l1+2*n2+l2 << " exceeds " << max_pair_energy
-                                << ", the recursion loses unitarity there (deviations up to ~0.15); results using these brackets are unreliable" << endl;
-    }
-
     if( n1*10+l1 <= n2*10+l2 )
         loadFile();
 
@@ -106,15 +120,14 @@ void RecMosh::remove()
 
 }
 
-/// first token of the header line of a cache file (format version 2: `#recmosh 2 <1000n1+100l1+10n2+l2>`)
+/// first token of the header line of a cache file, `#recmosh <version> <state_code>`
 static const char* const cache_magic = "#recmosh";
-static const int cache_version = 2;
 
 void RecMosh::writeToFile()
 {
     if( !updated ) return;
     std::ostringstream name;
-    name << path << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
+    name << path << file_name( state_code( n1, l1, n2, l2 ) );
     lca::logger::debug() << "[recmosh][RecMosh::writeToFile] write to " << name.str() << endl;
 
     // write to a temporary file in the same directory and rename it: a run that is killed (or a second process
@@ -127,7 +140,7 @@ void RecMosh::writeToFile()
             lca::logger::info() << "[recmosh] warning: cache file " << name.str() << " cannot be written, brackets are not cached" << endl;
             return; // the cache is optional
         }
-        dataFile << cache_magic << ' ' << cache_version << ' ' << 1000*n1 + 100*l1 + 10*n2 + l2 << '\n';
+        dataFile << cache_magic << ' ' << cache_version( n1, l1, n2, l2 ) << ' ' << state_code( n1, l1, n2, l2 ) << '\n';
         dataFile << std::setprecision(17);
         for( map<int, double>::const_iterator it = coefficients.begin(); it != coefficients.end(); ++it ) {
             dataFile << it->first << ' ' << it->second << '\n';
@@ -148,11 +161,11 @@ void RecMosh::writeToFile()
 }
 
 /**
- * Read one cache file into `out`. Accepts the current format (`#recmosh 2 <code>` header) and the legacy one (bare
+ * Read one cache file into `out`. Accepts the current format (`#recmosh <version> <code>` header) and, for version 2, the legacy one (bare
  * `<code>` header, 7 digit values). Returns false (leaving `out` empty) if the file is missing, belongs to other quantum
  * numbers, or has a malformed or non-finite row; the caller then recomputes the brackets.
  */
-static bool read_cache_file( const std::string& file, const int code, std::map<int, double>& out, bool& missing )
+static bool read_cache_file( const std::string& file, const int expected_version, const int code, std::map<int, double>& out, bool& missing )
 {
     out.clear();
     ifstream in( file.c_str() );
@@ -166,10 +179,10 @@ static bool read_cache_file( const std::string& file, const int code, std::map<i
     int filecode = -1;
     if( first == cache_magic ) {
         int version = 0;
-        if( !( head >> version >> filecode ) || version != cache_version ) return false;
+        if( !( head >> version >> filecode ) || version != expected_version ) return false;
     } else {
         std::istringstream legacy( line );
-        if( !( legacy >> filecode ) ) return false;
+        if( expected_version != 2 || !( legacy >> filecode ) ) return false;
     }
     if( filecode != code ) return false;
     while( std::getline( in, line ) ) {
@@ -190,23 +203,22 @@ static bool read_cache_file( const std::string& file, const int code, std::map<i
 
 void RecMosh::loadFile(  )
 {
-    const int code = 1000*n1 + 100*l1 + 10*n2 + l2;
-    std::ostringstream name;
-    name << "/recmosh" << n1 << l1 << n2 << l2 << ".dat";
+    const int code = state_code( n1, l1, n2, l2 ), version = cache_version( n1, l1, n2, l2 );
+    const std::string name = file_name( code );
     bool missing = false;
-    if( read_cache_file( path + name.str(), code, coefficients, missing ) ) return;
+    if( read_cache_file( path + name, version, code, coefficients, missing ) ) return;
     if( !missing ) {
-        lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << path << name.str() << " (recomputing)" << endl;
+        lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << path << name << " (recomputing)" << endl;
     }
     if( !fallbackdir.empty() ) {
         // not usable in the (writable) cache: try the shipped, read-only directory
         bool missing2 = false;
-        if( read_cache_file( fallbackdir + name.str(), code, coefficients, missing2 ) ) return;
+        if( read_cache_file( fallbackdir + name, version, code, coefficients, missing2 ) ) return;
         if( !missing2 ) {
-            lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << fallbackdir << name.str() << " (recomputing)" << endl;
+            lca::logger::info() << "[recmosh] warning: ignoring invalid cache file " << fallbackdir << name << " (recomputing)" << endl;
         }
     }
-    lca::logger::debug() << "[recmosh][RecMosh::loadFile] no cache file " << path << name.str() << ", brackets are computed" << endl;
+    lca::logger::debug() << "[recmosh][RecMosh::loadFile] no cache file " << path << name << ", brackets are computed" << endl;
 }
 
 double RecMosh::getCoefficient( const int n, const int l, const int N, const int L, const int Lambda )
@@ -232,7 +244,7 @@ double RecMosh::getCoefficient( const int n, const int l, const int N, const int
 
     }
 
-    int key = 100000*n + 10000*l + 1000*N + 100*L + Lambda*10;
+    const int key = this->key( n, l, N, L, Lambda );
 
     {
         std::lock_guard<std::mutex> lock( mosh_mutex );
@@ -436,7 +448,7 @@ double RecMosh::A( const int l1, const int l, const int l2, const int L, const i
 RecMosh& MapRecMosh::get( const int n1, const int l1, const int n2, const int l2, const std::string& path )
 {
     std::lock_guard<std::mutex> lock( mosh_mutex );
-    int key=  n1*1e3+ l1*1e2+ n2*10+ l2;
+    const int key = state_code( n1, l1, n2, l2 );
     map< int, std::unique_ptr<RecMosh, RecMoshDeleter> >::iterator it;
     it= maprecmosh.find( key );
     //it's already in the map

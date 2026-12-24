@@ -8,7 +8,6 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include <atomic>
 #include <map>
 
 class MapRecMosh;
@@ -40,7 +39,7 @@ private:
     int n2; /*!< HO quantum number n of second nucleon */
     int l2; /*!< HO OAM quantum number of second nucleon */
     /*! map that contains all the Moshinsky brackets relating to a certain n_1l_1n_2l_2 combination,
-     key convention for the relative,com,L indexing: 100000*n + 10000*l + 1000*N + 100*L + Lambda*10*/
+     see key() */
     std::map< int, double > coefficients; 
     std::string path; /*!< read in stored Moshinsky brackets from this folder */
     int used; /*!< denotes if the RecMosh is in use.  This means it's been used to create a Pair object that is still in use. */
@@ -96,11 +95,13 @@ private:
      * 
      */
     ~RecMosh();
-    /** Largest pair energy 2n1+l1+2n2+l2 supported: beyond it the recursion loses unitarity (deviations 0.004-0.15 from E = 13);
-     *  real nuclei stay below (208Pb: E <= 12). Creating a RecMosh above it logs a one-time warning and is counted
-     *  (the Woods-Saxon side branch expands in HO states beyond it, so it cannot be an error). */
-    static constexpr int max_pair_energy = 12;
-    static std::atomic<int> above_limit_count_; /*!< counter behind above_limit_count() */
+    /**
+     * @brief Key of a bracket in coefficients and in the files: unique for the states n l N L Lambda of this pair energy.
+     *
+     * Up to 11 quanta 100000n+10000l+1000N+100L+10Lambda, the keys of the shipped files. From 12 quanta on these are not unique: (n, l=10, N+1, L=0) and
+     * (n+1, l=0, N, L=10) with Lambda = 10 have the same one, hence the digits n l N L Lambda in base 50 there (file version 3).
+     */
+    int key( int n, int l, int N, int L, int Lambda ) const;
     static std::string fallbackdir; /*!< read-only directory searched for brackets that are not in the cache folder (empty: none) */
     static MapRecMosh maprecmosh; /*!<map that contains all the RecMosh objects already needed and constructed */
     /**
@@ -138,11 +139,8 @@ public:
      * @param path read in stored Moshinsky brackets from this folder. Only used when the object for (n1,l1,n2,l2) is
      *        created: the map is keyed on the quantum numbers alone, so later calls with another path get the cached object.
      * @return RecMosh* pointer to a RecMosh object (obtained from the RecMosh::maprecmosh map)
-     * @note a pair energy above max_pair_energy logs a warning (once), see above_limit_count()
      */
     static RecMosh& createRecMosh( const int n1, const int l1, const int n2, const int l2, const std::string& path);
-    /** @brief number of RecMosh objects created so far with a pair energy above max_pair_energy */
-    static int above_limit_count();
     /**
      * @brief make clear the RecMosh object has served its need.  
      * is called in the Pair::~Pair() destructor

@@ -34,14 +34,6 @@ int main() {
     char tmpl[] = "/tmp/recmosh_testXXXXXX"; // empty dir => no cached files used
     const std::string emptydir = mkdtemp(tmpl);
 
-    // guard: pair energies above RecMosh::max_pair_energy are counted (and warned about once)
-    {
-        const int c0 = RecMosh::above_limit_count();
-        RecMosh::createRecMosh(2, 4, 1, 2, emptydir); // E = 12, allowed
-        CHECK(RecMosh::above_limit_count() == c0);
-        RecMosh::createRecMosh(3, 3, 1, 2, emptydir); // E = 13
-        CHECK(RecMosh::above_limit_count() == c0 + 1);
-    }
     // analytic: <00 N=0 L=0|00 00>=1 for two 0s nucleons
     {
         RecMosh& r = RecMosh::createRecMosh(0, 0, 0, 0, emptydir);
@@ -56,10 +48,9 @@ int main() {
         CHECK(r.getCoefficient(0, 0, 0, 0, 0) == 0.);
     }
 
-    // orthonormality of the bracket matrix, for each energy and Lambda
-    const int maxl = 4;
-    for (int E = 0; E <= 5; E++) {
-        std::vector<State> st = states_with_energy(E, maxl);
+    // orthonormality of the bracket matrix, for each energy and Lambda. From E = 12 on with l = 10 (two states had the same key), and n1 = 10 at E = 20
+    for (int E : {0, 1, 2, 3, 4, 5, 12, 13, 16, 20}) {
+        std::vector<State> st = states_with_energy(E, E < 12 ? 4 : E < 20 ? 6 : 1);
         for (int Lambda = 0; Lambda <= E; Lambda++) {
             // basis of the (n l N L) side: all with 2n+l+2N+L = E, triangle(l,L,Lambda)
             std::vector<std::vector<double> > M;
@@ -81,7 +72,7 @@ int main() {
                 for (size_t b = 0; b < M.size(); b++) {
                     double dot = 0;
                     for (size_t k = 0; k < M[a].size(); k++) dot += M[a][k] * M[b][k];
-                    CHECK_NEAR(dot, a == b ? 1. : 0., 1e-9);
+                    CHECK_NEAR(dot, a == b ? 1. : 0., 1e-13);
                 }
         }
     }
