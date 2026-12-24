@@ -116,7 +116,7 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
 {
     typedef lca::ProjectedLinks::State State;
     const std::vector<State>& states = nucleus->projected_links().states();
-    const std::vector<lca::ProjectedLinks::Link>& links = nucleus->projected_links().links();
+    const lca::ProjectedLinks::Links links = nucleus->projected_links().links();
     /*
      * V = sum over the projections of (link strength)*(matrix element) is (weight)*(matrix element at one set of projections). The weights are added for all links with the
      * same relative states (T = 0 with 1: and the same L), as the dependence on N, N' is known.
@@ -124,7 +124,7 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
     std::map< std::array<int, 12>, RelativeSum > sums;
     std::map< std::array<int, 4>, lca::VectorCoupling > couplings;
     for( size_t i= 0; i < links.size(); i++ ) {
-        const lca::ProjectedLinks::Link& link = links[i];
+        const lca::ProjectedLinks::Link link = links[i];
         const State& a = states[link.a];
         const State& b = states[link.b];
         const double order = link.a == link.b? 0.5 : 1.; // the matrix elements (a,b) and (b,a) are added below
@@ -135,8 +135,8 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
                 continue;
             }
             IsoMatrixElement weight;
-            for( const IsoMatrixElement& s : link.s ) { // the matrix element does not depend on J
-                weight+= s*order;
+            for( size_t k= 0; k < link.s.size(); k++ ) { // the matrix element does not depend on J
+                weight+= link.s[k]*order;
             }
             RelativeSum& sum = sums.insert( { key, { link.a, link.b, {}, {}, {} } } ).first->second;
             if( a.N == b.N ) sum.diagonal+= weight;

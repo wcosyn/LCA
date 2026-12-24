@@ -65,8 +65,10 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     }
 
     // links with the same c.m. functions: their relative parts are added first
-    std::map< std::array<int,4>, std::vector<const ProjectedLinks::Link*> > by_cm;
-    for( const ProjectedLinks::Link& link : projected.links() ) {
+    const ProjectedLinks::Links links = projected.links();
+    std::map< std::array<int,4>, std::vector<size_t> > by_cm; // numbers of the links
+    for( size_t i= 0; i < links.size(); i++ ) {
+        const ProjectedLinks::Link link = links[i];
         const State& a = states[link.a];
         const State& b = states[link.b];
         if( a.T != b.T && !odd ) {
@@ -79,9 +81,9 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         if( std::make_pair( a.N, a.L ) > std::make_pair( b.N, b.L ) ) {
             key= {{ b.N, b.L, a.N, a.L }};
         }
-        by_cm[key].push_back( &link );
+        by_cm[key].push_back( i );
     }
-    std::vector< std::pair< std::array<int,4>, std::vector<const ProjectedLinks::Link*> > > groups( by_cm.begin(), by_cm.end() );
+    std::vector< std::pair< std::array<int,4>, std::vector<size_t> > > groups( by_cm.begin(), by_cm.end() );
     std::vector< std::array<std::vector<double>, 3> > relative( groups.size() ); // [part][K][k]
 
     #pragma omp parallel for schedule( dynamic, 1 )
@@ -90,22 +92,23 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
             v.assign( 2*multipoles*ks.size(), 0. );
         }
         std::map< std::array<int,9>, double > known; // angular factors
-        for( const ProjectedLinks::Link* link : groups[g].second ) {
-            const State& a = states[link->a];
-            const State& b = states[link->b];
-            const double order = ( link->a == link->b? 1. : 2. )*selection.weight( a, b ); // (a,b) and (b,a)
-            for( const RelativeWave& A : waves[link->a] ) {
-                for( const RelativeWave& B : waves[link->b] ) {
+        for( size_t number : groups[g].second ) {
+            const ProjectedLinks::Link link = links[number];
+            const State& a = states[link.a];
+            const State& b = states[link.b];
+            const double order = ( link.a == link.b? 1. : 2. )*selection.weight( a, b ); // (a,b) and (b,a)
+            for( const RelativeWave& A : waves[link.a] ) {
+                for( const RelativeWave& B : waves[link.b] ) {
                     for( int K= std::max( std::abs( A.lp-B.lp ), std::abs( a.L-b.L ) ); K <= std::min( std::min( Kmax, a.j+b.j ), std::min( A.lp+B.lp, a.L+b.L ) ); K+= 2 ) {
                         IsoMatrixElement strength;
-                        for( size_t i= 0; i < link->s.size(); i++ ) {
-                            const int J = link->Jmin+(int)i;
+                        for( size_t i= 0; i < link.s.size(); i++ ) {
+                            const int J = link.Jmin+(int)i;
                             const std::array<int,9> key = {{ K, a.S, A.lp, a.j, a.L*64+b.L, B.lp, b.j, J, 0 }};
                             const auto found = known.insert( std::make_pair( key, 0. ) );
                             if( found.second ) {
                                 found.first->second= angular( K, a.S, A.lp, a.j, a.L, B.lp, b.j, b.L, J );
                             }
-                            strength+= link->s[i]*(order*found.first->second);
+                            strength+= link.s[i]*(order*found.first->second);
                         }
                         const double v[3] = { strength.pp_res, strength.nn_res, a.T == b.T? strength.np_p_res+strength.np_n_res : strength.np_n_res-strength.np_p_res }; // neutron minus proton for odd K
                         const bool mf = !A.bare.empty() && !B.bare.empty();
