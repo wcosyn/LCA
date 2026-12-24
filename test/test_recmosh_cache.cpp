@@ -1,4 +1,4 @@
-// Test of the Moshinsky cache files (RecMosh::writeToFile / loadFile, format version 2):
+// Test of the Moshinsky cache files (RecMosh::writeToFile / loadFile, format version 2, or 3 from 12 quanta on):
 //  - a run writes `#recmosh 2 <code>` files atomically (no .tmp file left) with 17 significant digits (exact round trip),
 //  - a later run reads them back (identical value, also checked with a sentinel that cannot be recomputed),
 //  - a file with a malformed row, the wrong quantum numbers or a non-finite value is ignored and the bracket recomputed,
@@ -96,6 +96,17 @@ int main() {
         if (rc != 0) std::printf("case %s failed\n", c.name);
         CHECK(rc == 0);
     }
+    // from 12 quanta on: version 3 with other keys, files of version 2 (ambiguous keys) are not used
+    const std::string high = dir + "/recmosh0606.dat";
+    write_file(high, "#recmosh 2 606\n1320 0.5\n101100 0.5\n");
+    rc = in_child([&]() {
+        RecMosh& r = RecMosh::createRecMosh(0, 6, 0, 6, dir);
+        const double a = r.getCoefficient(0, 10, 1, 0, 10), b = r.getCoefficient(1, 0, 0, 10, 10);
+        return std::fabs(a - b) < 1e-14 && std::fabs(a + 0.29284798647390103) < 1e-14 ? 0 : 1; // (-1)^(l1+Lambda) = 1
+    });
+    CHECK(rc == 0);
+    std::getline(std::ifstream(high.c_str()) >> std::ws, header);
+    CHECK(header == "#recmosh 3 606");
     const std::string cmd = "rm -rf " + dir;
     if (std::system(cmd.c_str()) != 0) return 1;
     return test_report();
