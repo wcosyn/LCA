@@ -486,8 +486,8 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         for (int i = 0; i < nfew; i++) {
             const std::vector<int>&row = all_rows[m][i], &length = all_lengths[m][i];
             for (size_t k = 0; k < length.size(); k++) {
-                const double* in = &Q[m][i][(size_t)row[k] * WIDTH];
-                double* to = &out[(size_t)all_rows[m][0][k] * types];
+                const double* in = Q[m][i].data() + (size_t)row[k] * WIDTH;
+                double* to = out.data() + (size_t)all_rows[m][0][k] * types;
                 for (int t = 0; t < length[k]; t++, in += WIDTH, to += types) {
                     const int power = degree - list[k].degree() - list[t].degree();
                     const double c = weights[power & 1][power / 2][i];
@@ -555,7 +555,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 for (size_t j = 0; j < chunk.size(); j++) {
                     const Entry& e = *chunk[j].entry;
                     const Function &fa = functions[e.a], &fb = functions[e.b];
-                    grid_rel.project(fminus[e.a], fplus[e.b], grid_rel.coupled(vr, fa.lp, fb.lp, e.rank, m), m, list, count(m, std::min(e.degree, highest)), &coefficients[j * relative]);
+                    grid_rel.project(fminus[e.a], fplus[e.b], grid_rel.coupled(vr, fa.lp, fb.lp, e.rank, m), m, list, count(m, std::min(e.degree, highest)), coefficients.data() + j * relative);
                 }
                 for (int k = 0; k < ncm; k++) {
                     const int number = std::min(relative, lengths[k]);
@@ -574,7 +574,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                             continue;
                         sum.assign(number * CHANNELS, 0.);
                         add_products(factors, number, sum.data());
-                        double* q = &Q[m][ix][(size_t)rows[k] * WIDTH + type * CHANNELS];
+                        double* q = Q[m][ix].data() + (size_t)rows[k] * WIDTH + type * CHANNELS;
                         for (int t = 0; t < number; t++)
                             *four(q + t * WIDTH) += four(sum.data())[t];
                     }
@@ -871,7 +871,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     const int b = list[k].l, lmaximum = std::min(relative_degree, degree - list[k].degree());
                     double* rho_grid = &D[(size_t)place.at({b, list[k].n}) * nrho * COLUMNS];
                     for (int ip = 0; ip < np; ip++) {
-                        const double *in = &q[(size_t)rows[k] * WIDTH], *radial = &chi[ip * nq * nchi];
+                        const double *in = q.data() + (size_t)rows[k] * WIDTH, *radial = &chi[ip * nq * nchi];
                         std::fill(S.begin(), S.end(), 0.);
                         for (int l = m; l <= lmaximum; l++) {
                             const std::vector<int>& t = same[l];
