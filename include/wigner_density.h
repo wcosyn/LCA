@@ -23,6 +23,7 @@ namespace lca {
  * these coefficients, at a few values of x (the coefficients of high degree at fewer of them). What is left for every x is one two-dimensional integral
  * over the relative coordinate for the products f_i(rho_-) f_j(rho_+) of the correlation functions, first over the angle, which does not depend on the
  * radial quantum numbers (manual, section "One-body momentum distribution as a Fourier integral", Wigner part).
+ * The functions after the operators are expanded in oscillator functions R_n'l' first, and of the pairs (a,b), (b,a) only one is kept.
  * Nothing is truncated. wigner_iso_ob3::compute() uses it; wigner_iso_ob3::compute_multipoles() is the older independent calculation.
  */
 class WignerDensity {

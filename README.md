@@ -153,7 +153,7 @@ hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 f
 occupation are the same). Options of `obmd`, `obdens`, `obwd`, `kinenergy`, `radius`, `lca_all`, `tbmd_rel` and `tbmd_td`; not with `layout=legacy`, or `shells=` together with a selection of pair states. The Woods-Saxon functions are expanded in
 oscillator functions, up to `quanta=` oscillator quanta (default: those of the last shell + 10); `a`, `b` then hardly matter. The energies of the shells are printed and in the header, `_ws` is added to the directory name. A shell
 that is not bound gives an error. Compared with the oscillator (hard core): radii change by up to 3% (neutron skin of 48Ca 0.22 -> 0.29 fm, 208Pb 0.32 -> 0.22 fm), n(k) by about 5% below the Fermi momentum, up to 27% around
-1.5 fm^-1 and 1-8% above 2.5 fm^-1, the kinetic energy by 1-6%. It takes longer: `lca_all` (radius, kinenergy, obmd) 15 s for 40Ca (2 threads), 1.5 minutes and 0.7 GB for 208Pb (4 threads); `obwd` 10 s for 16O, 42 s and 0.7 GB for 48Ca, 7 minutes and 3.1 GB for 208Pb (4 threads). The mean-field values (`mf` of `obmd` and `obdens`, IPM norm, radii and kinetic energy) are exact; small terms are left out of the correlated part (relative error 1e-4 for 48Ca) and of the Wigner and two-body mean field. In the three-body part of `tbmd_td` / `tbmd_rel` and in the split by shells pair states of high energy are left out: relative error about 1e-3 up to A = 60, up to 1e-2 for heavier nuclei. Times with 4 threads: `tbmd_td` with all S, T of the measured pair 21 s for 16O, `obmd shells=pairs` 18 s for 48Ca, `tbmd_td relative=yes` 14 s and 1.4 GB for 48Ca, 31 s and 1 GB for 108Ag, 9 minutes and 3.6 GB for 208Pb. Manual, section "Woods-Saxon mean field".
+1.5 fm^-1 and 1-8% above 2.5 fm^-1, the kinetic energy by 1-6%. It takes longer: `lca_all` (radius, kinenergy, obmd) 15 s for 40Ca (2 threads), 1.5 minutes and 0.7 GB for 208Pb (4 threads); `obwd` 4 s for 16O, 18 s and 0.6 GB for 48Ca, 2.7 minutes and 3.7 GB for 208Pb (4 threads). The mean-field values (`mf` of `obmd` and `obdens`, IPM norm, radii and kinetic energy) are exact; small terms are left out of the correlated part (relative error 1e-4 for 48Ca) and of the Wigner and two-body mean field. In the three-body part of `tbmd_td` / `tbmd_rel` and in the split by shells pair states of high energy are left out: relative error about 1e-3 up to A = 60, up to 1e-2 for heavier nuclei. Times with 4 threads: `tbmd_td` with all S, T of the measured pair 21 s for 16O, `obmd shells=pairs` 18 s for 48Ca, `tbmd_td relative=yes` 14 s and 1.4 GB for 48Ca, 31 s and 1 GB for 108Ag, 9 minutes and 3.6 GB for 208Pb. Manual, section "Woods-Saxon mean field".
 
 **Grids of the one-body distributions.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
@@ -166,14 +166,14 @@ kinetic energy per proton from n(k) is 26.2 MeV with the default grid and 27.758
 `tbmd_rel`: `kmax` (at most 10), `kstep`. Values that are not the default are added to the file names. All grids of the drivers have equal steps and start at 0; the classes of the library
 (`lca::PairDensity`, `lca::SpectatorGrid`, `lca::RelativeDensity`) take any list of points.
 
-Example (4 threads: `obmd` 0.03 s for 12C and 0.2 s for 48Ca, `obwd` 0.2 s for 12C and 0.8 s for 48Ca):
+Example (4 threads: `obmd` 0.03 s for 12C and 0.2 s for 48Ca, `obwd` 0.1 s for 12C and 0.4 s for 48Ca):
 
 ```
 mkdir -p /tmp/lca/bin /tmp/lca/out && ln -s $PWD/data /tmp/lca/data && cd /tmp/lca/bin
 OMP_NUM_THREADS=8 $OLDPWD/bin/obmd 4 2 He4 all iso hardcore /tmp/lca/out
 ```
 
-Cost: `obmd` takes seconds for every nucleus (208Pb: 2-3 s with 4 threads), `obwd` 2 s for 108Ag and 13 s (0.3 GB) for 208Pb. Norms, radii and kinetic energies are cheap. Two-body distributions and a table for all nuclei: section 8.
+Cost: `obmd` takes seconds for every nucleus (208Pb: 2-3 s with 4 threads), `obwd` 1 s for 108Ag and 5 s (0.2 GB) for 208Pb. Norms, radii and kinetic energies are cheap. Two-body distributions and a table for all nuclei: section 8.
 
 ### Output files
 
@@ -438,7 +438,7 @@ Largest change from `regen_tree` to `regen_tree_q18`, as a fraction of the maxim
 
 The central-tensor and tensor-spin-isospin columns of `obmd` must vanish at k = 0; for A >= 184 the files of `regen_tree` have a spurious value there (208Pb: -1.5e-3 and -2.8e-3), in `regen_tree_q18` it is 1e-16 and in the present reference at most 2e-14 (rounding).
 
-Wall times in seconds of the VMC runs (with the code of that time; `obwd` is 4 to 6 times faster since #168, the two-body distributions together 2 to 3 times since #171) with 4 threads at low priority, and the peak memory of the process:
+Wall times in seconds of the VMC runs (with the code of that time; `obwd` is 4 to 6 times faster since #168 and again 2 to 3 times since #173, the two-body distributions together 2 to 3 times since #171) with 4 threads at low priority, and the peak memory of the process:
 
 | nucleus | setup, norms, radii, kin. energy | `obmd` | `obwd` | `tbmd_td` | `tbmd_rel` | total | peak MB |
 |---|---|---|---|---|---|---|---|
