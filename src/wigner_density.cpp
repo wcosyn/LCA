@@ -151,7 +151,8 @@ struct Entry {
     int a, b, rank, degree;       ///< functions, rank, degree of the product of the functions
     std::vector<int> classes;     ///< types of bra and ket, after merge_functions() empty: all slots
     std::vector<int> centres;     ///< c.m. pairs
-    std::vector<double> strengths; ///< [c.m. pair][class][channel]
+    std::vector<double> strengths; ///< [c.m. pair][class][channel], after merge_functions() for even b
+    std::vector<double> odd;       ///< after merge_functions(): the same for odd b
 };
 
 /// @param q c.m. pair N L N' L' @return degree of its product of functions
@@ -159,16 +160,14 @@ int centre_degree(const std::array<int, 4>& q) {
     return 2 * (q[0] + q[2]) + q[1] + q[3];
 }
 
-/// @param[in,out] centres c.m. pairs N L N' L', the ones with bra and ket interchanged are added @return their numbers
-std::vector<int> interchange(std::vector<std::array<int, 4>>& centres) {
+/// @param centres c.m. pairs N L N' L', all pairs of some functions N L @return the numbers of the ones with bra and ket interchanged
+std::vector<int> interchange(const std::vector<std::array<int, 4>>& centres) {
     std::map<std::array<int, 4>, int> known;
     for (size_t i = 0; i < centres.size(); i++)
         known[centres[i]] = i;
     std::vector<int> numbers;
-    for (size_t i = 0; i < centres.size(); i++) { // the list grows
-        const std::array<int, 4> c = centres[i];
-        numbers.push_back(position(known, centres, {{c[2], c[3], c[0], c[1]}}));
-    }
+    for (const std::array<int, 4>& c : centres)
+        numbers.push_back(known.at({{c[2], c[3], c[0], c[1]}}));
     return numbers;
 }
 
@@ -177,11 +176,12 @@ std::vector<int> interchange(std::vector<std::array<int, 4>>& centres) {
  * times a polynomial in r^2 times the same Gaussian, i.e. a finite sum of functions R_n'l'(r), so all operators and all l with the same l' share a few
  * functions and the pairs of them are much fewer than the entries. Of the pairs (a,b) and (b,a) only one is kept, see SLOTS.
  * @param[in,out] functions old functions, replaced by the new ones
- * @param[in,out] entries sorted out by the new pairs of functions, with slots in place of types and the c.m. pairs with the largest degree first
- * @param[in,out] centres c.m. pairs N L N' L', interchanged ones are added
+ * @param[in,out] entries sorted out by the new pairs of functions, with slots in place of types and the c.m. pairs with the largest degree first.
+ * Interchanging N L and N' L' gives the c.m. coefficient a sign (-1)^(K+L+L'+b), so the two pairs are added, separately for even and odd b.
+ * @param centres c.m. pairs N L N' L'
  * @param nu oscillator parameter
  */
-void merge_functions(std::vector<Function>& functions, std::vector<Entry>& entries, std::vector<std::array<int, 4>>& centres, double nu) {
+void merge_functions(std::vector<Function>& functions, std::vector<Entry>& entries, const std::vector<std::array<int, 4>>& centres, double nu) {
     struct Part {
         int function;
         double factor;
@@ -248,26 +248,30 @@ void merge_functions(std::vector<Function>& functions, std::vector<Entry>& entri
                     const Entry& old = entries[source.entry];
                     const size_t width = old.classes.size() * CHANNELS;
                     for (size_t j = 0; j < old.centres.size(); j++) {
-                        const int centre = source.swap ? interchanged[old.centres[j]] : old.centres[j];
+                        const int given = source.swap ? interchanged[old.centres[j]] : old.centres[j], centre = std::min(given, interchanged[given]);
+                        const double fold = given == centre ? 1. : sign(e.rank + centres[given][1] + centres[given][3]); // for even b
                         int& index = where[centre];
                         if (index < 0) {
                             index = e.centres.size();
                             e.centres.push_back(centre);
-                            sum.resize(sum.size() + WIDTH, 0.);
+                            sum.resize(sum.size() + 2 * WIDTH, 0.); // for even and odd b
                         }
                         const double* in = &old.strengths[j * width];
-                        double* to = &sum[(size_t)index * WIDTH];
+                        double* to = &sum[(size_t)index * 2 * WIDTH];
                         for (size_t c = 0; c < old.classes.size(); c++) {
                             int i = old.classes[c] / TYPES, j = old.classes[c] % TYPES;
                             if (source.swap)
                                 std::swap(i, j);
                             const int slot = i == j ? i : i + j + 2;
-                            for (int k = 0; k < CHANNELS; k++)
-                                to[slot * CHANNELS + k] += source.factor * in[c * CHANNELS + k];
-                            if (i == j)
-                                continue;
-                            for (int k = 0; k < CHANNELS; k++)
-                                to[(slot + 3) * CHANNELS + k] += (i < j ? 1. : -1.) * source.factor * in[c * CHANNELS + k];
+                            for (int odd = 0; odd < 2; odd++) {
+                                const double f = source.factor * (odd && given != centre ? -fold : fold);
+                                double* here = to + odd * WIDTH;
+                                for (int k = 0; k < CHANNELS; k++)
+                                    here[slot * CHANNELS + k] += f * in[c * CHANNELS + k];
+                                if (i != j)
+                                    for (int k = 0; k < CHANNELS; k++)
+                                        here[(slot + 3) * CHANNELS + k] += (i < j ? f : -f) * in[c * CHANNELS + k];
+                            }
                         }
                     }
                 }
@@ -275,11 +279,14 @@ void merge_functions(std::vector<Function>& functions, std::vector<Entry>& entri
                 std::iota(order.begin(), order.end(), 0);
                 std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return centre_degree(centres[e.centres[i]]) > centre_degree(centres[e.centres[j]]); });
                 std::vector<int> sorted;
-                e.strengths.reserve(sum.size());
+                e.strengths.reserve(sum.size() / 2);
+                e.odd.reserve(sum.size() / 2);
                 for (int j : order) {
                     where[e.centres[j]] = -1;
                     sorted.push_back(e.centres[j]);
-                    e.strengths.insert(e.strengths.end(), &sum[(size_t)j * WIDTH], &sum[(size_t)j * WIDTH] + WIDTH);
+                    const double* first = &sum[(size_t)j * 2 * WIDTH];
+                    e.strengths.insert(e.strengths.end(), first, first + WIDTH);
+                    e.odd.insert(e.odd.end(), first + WIDTH, first + 2 * WIDTH);
                 }
                 e.centres = std::move(sorted);
                 out[g].push_back(std::move(e));
@@ -535,13 +542,20 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     // --- the strengths, summed over all links with the same functions
     std::map<Function, int> known_function;
     std::vector<Function> functions;
-    std::map<std::array<int, 4>, int> known_centre;
-    std::vector<std::array<int, 4>> centres; // N L of bra and ket
+    std::map<std::array<int, 2>, int> known_wave;
+    std::vector<std::array<int, 2>> centre_waves; // N L
+    std::vector<int> wave_number;                 // of every state
+    std::vector<std::array<int, 4>> centres; // N L of bra and ket, all combinations
     std::vector<Entry> entries;
     struct Wave {
         int function, type;
         double factor;
     };
+    for (const State& a : states)
+        wave_number.push_back(position(known_wave, centre_waves, {{a.N, a.L}}));
+    for (const auto& bra : centre_waves)
+        for (const auto& ket : centre_waves)
+            centres.push_back({{bra[0], bra[1], ket[0], ket[1]}});
     std::vector<std::vector<Wave>> waves(states.size());
     for (size_t i = 0; i < states.size(); i++) {
         const State& a = states[i];
@@ -563,46 +577,59 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         }
     }
     int degree = 0, relative_degree = 0, centre_degree = 0, lmax = 0; // largest ones
+    const auto all_links = links.links();
+    // every thread has entries of its own; merge_functions() adds the ones with the same functions
+#pragma omp parallel reduction(max : degree, relative_degree, centre_degree, lmax)
     {
+        std::vector<Entry> own;
         // classes of a pair of functions: both plain, tensor on one side, on both sides
         static const std::vector<int> classes[2][2] = {{{0, 2, 6, 8}, {1, 7}}, {{3, 5}, {4}}};
         FlatKeyMap<int> known_entry, known_strength; // number of the entry of two functions and a rank; position of a c.m. pair in an entry
-        std::map<std::array<int, 9>, double> known_product;
-        for (const ProjectedLinks::Link& link : links.links()) {
+        FlatKeyMap<double> known_product;
+        struct Projected { // strength for l' of bra and ket and a rank
+            int la, lb, K;
+            std::array<double, CHANNELS> v;
+        };
+        std::vector<Projected> projected;
+#pragma omp for schedule(dynamic, 2000)
+        for (size_t i = 0; i < all_links.size(); i++) {
+            const ProjectedLinks::Link link = all_links[i];
             const State &a = states[link.a], &b = states[link.b];
             const double order = (link.a == link.b ? 1. : 2.) * selection.weight(a, b); // (a,b) and (b,a)
             if (order == 0.)
                 continue;
-            const int centre = position(known_centre, centres, {{a.N, a.L, b.N, b.L}});
-            std::map<std::array<int, 3>, std::array<double, CHANNELS>> projected; // la', lb', K
+            const int centre = wave_number[link.a] * centre_waves.size() + wave_number[link.b];
+            projected.clear();
             for (const Wave& wa : waves[link.a]) {
                 for (const Wave& wb : waves[link.b]) {
                     const Function &fa = functions[wa.function], &fb = functions[wb.function];
                     const std::vector<int>& list = classes[fa.tensor][fb.tensor];
                     const int column = std::find(list.begin(), list.end(), wa.type * TYPES + wb.type) - list.begin();
                     for (int K = std::max(std::abs(fa.lp - fb.lp), std::abs(a.L - b.L)); K <= std::min({fa.lp + fb.lp, a.L + b.L, a.j + b.j}); K++) {
-                        const auto found = projected.insert({{{fa.lp, fb.lp, K}}, {}});
-                        std::array<double, CHANNELS>& v = found.first->second;
-                        if (found.second) {
+                        auto found = std::find_if(projected.begin(), projected.end(), [&](const Projected& q) { return q.la == fa.lp && q.lb == fb.lp && q.K == K; });
+                        if (found == projected.end()) {
                             IsoMatrixElement strength;
                             for (size_t k = 0; k < link.s.size(); k++) {
                                 const int J = link.Jmin + (int)k;
-                                const auto product = known_product.insert({{{K, a.S, fa.lp, a.j, a.L, fb.lp, b.j, b.L, J}}, 0.});
-                                if (product.second)
-                                    product.first->second = scalar_product(K, a.S, fa.lp, a.j, a.L, fb.lp, b.j, b.L, J);
-                                strength += link.s[k] * product.first->second;
+                                unsigned long long key = 0;
+                                for (int number : {K, a.S, fa.lp, a.j, a.L, fb.lp, b.j, b.L, J})
+                                    key = key * 128 + number;
+                                const double* product = known_product.find(key);
+                                strength += link.s[k] * (product ? *product : known_product.insert(key, scalar_product(K, a.S, fa.lp, a.j, a.L, fb.lp, b.j, b.L, J)));
                             }
                             const double parity = order * sign(a.L + b.L + K); // component -m of the c.m. tensor from component m
-                            v = {{parity * strength.pp_res, parity * strength.nn_res, parity * strength.np_p_res, parity * strength.np_n_res}};
+                            projected.push_back({fa.lp, fb.lp, K, {{parity * strength.pp_res, parity * strength.nn_res, parity * strength.np_p_res, parity * strength.np_n_res}}});
+                            found = projected.end() - 1;
                         }
+                        const std::array<double, CHANNELS>& v = found->v;
                         if (std::all_of(v.begin(), v.end(), [](double y) { return std::fabs(y) < 1e-14; }))
                             continue;
                         const unsigned long long pair = ((unsigned long long)wa.function * functions.size() + wb.function) * 256 + K;
                         const int* known = known_entry.find(pair);
-                        const int number = known ? *known : known_entry.insert(pair, (int)entries.size());
+                        const int number = known ? *known : known_entry.insert(pair, (int)own.size());
                         if (!known)
-                            entries.push_back({wa.function, wb.function, K, fa.degree() + fb.degree(), list, {}, {}});
-                        Entry& entry = entries[number];
+                            own.push_back({wa.function, wb.function, K, fa.degree() + fb.degree(), list, {}, {}, {}});
+                        Entry& entry = own[number];
                         const size_t width = list.size() * CHANNELS;
                         const unsigned long long key = ((unsigned long long)number << 32) + centre;
                         const int* place = known_strength.find(key);
@@ -622,13 +649,15 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 }
             }
         }
+#pragma omp critical
+        for (Entry& e : own)
+            entries.push_back(std::move(e));
     }
     if (entries.empty())
         return;
     const size_t unmerged = entries.size();
     merge_functions(functions, entries, centres, nu);
-    const std::vector<int> interchanged = interchange(centres);
-    std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.degree < b.degree; }); // the same degree: the same number of coefficients
+    std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.rank != b.rank ? a.rank < b.rank : a.degree < b.degree; }); // one rank after the other: fewer c.m. coefficients in the cache
     int mmax = 0;
     size_t strengths = 0;
     for (const Entry& e : entries) {
@@ -636,7 +665,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         strengths += e.centres.size();
     }
     const double t1 = omp_get_wtime();
-    logger::debug() << "[WignerDensity] " << functions.size() << " functions, " << entries.size() << " relative pairs (from " << unmerged << "), " << centres.size() << " c.m. pairs, " << strengths
+    logger::debug() << "[WignerDensity] " << functions.size() << " functions, " << entries.size() << " relative pairs (from " << unmerged << "), " << centre_waves.size() << " c.m. functions, " << strengths
                     << " strengths, degree " << degree << " = " << relative_degree << " + " << centre_degree << ", m <= " << mmax << ", strengths " << t1 - start << " s" << std::endl;
 
     /*
@@ -743,13 +772,6 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 std::vector<double>& e = centre_coefficients[c * (mmax + 1) + K];
                 if (e.empty()) {
                     const auto& q = centres[c];
-                    const std::vector<double>& other = centre_coefficients[interchanged[c] * (mmax + 1) + K];
-                    if (!other.empty()) {
-                        e = other;
-                        for (int k = 0; k < ncm; k++)
-                            e[k] *= sign(K + q[1] + q[3] + list[k].l);
-                        return e.data();
-                    }
                     e.assign(ncm, 0.);
                     grid_cm.project(centre_functions[{{q[0], q[1]}}].first, centre_functions[{{q[2], q[3]}}].second, grid_cm.coupled(vc, q[1], q[3], K, m), m, list, std::min(ncm, count(m, centre_degrees[c])), e.data());
                 }
@@ -759,7 +781,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             const auto flush = [&]() {
                 if (chunk.empty())
                     return;
-                const int largest = std::min(chunk.back()->degree, highest - m); // the entries are sorted
+                const int largest = std::min(chunk.back()->degree, highest - m); // the entries of a rank are sorted
                 both.resize(count(m, largest));
                 for (int odd = 0; odd < 2; odd++)
                     coefficients[odd].assign((size_t)count(m, largest, odd) * CHUNK, 0.);
@@ -806,18 +828,25 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     for (int k = 0; k < length; k++)
                         weights[(size_t)k * nc + j] = c[k];
                 }
+                if (!chunk.empty() && chunk.back()->rank != e.rank)
+                    flush();
                 const int place = chunk.size();
-                int pairs = nc;
-                for (int k = 0; k < ncm; k++) {
-                    Four sum[CLASSES] = {};
-                    if (k < used) {
-                        while (centre_degrees[e.centres[pairs - 1]] < list[k].degree())
-                            pairs--;
-                        product_sum<CLASSES, 1>(pairs, &weights[(size_t)k * nc], nc, e.strengths.data(), sum);
+                for (int parity = 0; parity < 2; parity++) { // the strengths of one parity stay in the cache
+                    const double* strength = (parity ? e.odd : e.strengths).data();
+                    int pairs = nc;
+                    for (int k = 0; k < ncm; k++) {
+                        if ((list[k].l & 1) != parity)
+                            continue;
+                        Four sum[CLASSES] = {};
+                        if (k < used) {
+                            while (centre_degrees[e.centres[pairs - 1]] < list[k].degree())
+                                pairs--;
+                            product_sum<CLASSES, 1>(pairs, &weights[(size_t)k * nc], nc, strength, sum);
+                        }
+                        for (int part = 0; part < 2; part++)
+                            for (int slot = 0; slot < SLOTS[part]; slot++)
+                                four(&G[part][((size_t)k * CHUNK + place) * SLOTS[part] * CHANNELS])[slot] = sum[FIRST_SLOT[part] + slot];
                     }
-                    for (int part = 0; part < 2; part++)
-                        for (int slot = 0; slot < SLOTS[part]; slot++)
-                            four(&G[part][((size_t)k * CHUNK + place) * SLOTS[part] * CHANNELS])[slot] = sum[FIRST_SLOT[part] + slot];
                 }
                 chunk.push_back(&e);
                 if (chunk.size() == CHUNK)
