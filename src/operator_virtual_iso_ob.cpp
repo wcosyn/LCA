@@ -10,6 +10,7 @@
 #include <array>
 #include <map>
 #include <cmath>
+#include <type_traits>
 
 //#include <gsl/gsl_sf_hyperg.h>
 //#include <gsl/gsl_sf_bessel.h>
@@ -37,6 +38,17 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_corr( const Params& par
 template <class Params>
 IsoMatrixElement operator_virtual_iso_ob<Params>::sum_me_coefs( const Params& params )
 {
+    if constexpr( std::is_same<Params, lca::RelativeSelection>::value ) {
+        const bool all = params.nA < 0 && params.lA < 0 && params.nB < 0 && params.lB < 0;
+        double value= 0.;
+        if( all && nucleus->mean_field_from_functions() && one_nucleon( {1.}, 0, value ) ) {
+            return normalised( nucleus->mean_field().sum_over_pairs( A, nucleus->getZ(), [&]( const lca::MeanField::Expansion& c, int l ) {
+                double x= 0.;
+                one_nucleon( c, l, x );
+                return x;
+            } ), false );
+        }
+    }
     return normalised( projects_on_J()? sum_projected( params, false ) : sum_direct( params, false ), false );
 }
 

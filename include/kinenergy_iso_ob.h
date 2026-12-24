@@ -192,6 +192,12 @@ protected:
 protected:
     /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
     virtual bool projects_on_J() const override { return true; }
+    /// <p^2>
+    virtual bool one_nucleon( const lca::MeanField::Expansion& c, int l, double& value ) const override
+    {
+        value= lca::mean_square( c, l, 1 )*nu;
+        return true;
+    }
     /// <NA L|P^2|NB L>
     virtual double centre_scalar( int NA, int NB, int L ) const override { return ho_kinetic( NA, NB, L ); }
     /// Radial part of P

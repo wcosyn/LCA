@@ -47,6 +47,7 @@ std::unique_ptr<NucleusIso> NucleusIso::share() const
     std::unique_ptr<NucleusIso> other = std::make_unique<NucleusIso>( inputdir, resultdir, A, Z, field, cut );
     projected_links();
     other->projected = projected;
+    other->replaced = replaced;
     return other;
 }
 

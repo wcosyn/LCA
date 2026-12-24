@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #164 (#165 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #165 (#166 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -21,7 +21,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Density rho(r)**: a charge density (proton size, centre-of-mass correction) to compare with electron scattering; a cell in the one-body notebook.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: S, T of the measured pair (`mS=`, `mT=`) against the Argonne tables rho_ST(q) of 4He and 12C (the owner has downloaded them; add them with their citation to `notebooks/vmc_tables/`), Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): the three-body part of the two-body distributions (`lca::SpectatorDensity` builds the pair states from single oscillator shells; the sums over them would run over the expansions, cost to be estimated) and the split by pairs of shells. Refit of the potential or of `a`, `b` to radii only if wanted.
-- **Woods-Saxon mean field, accuracy and speed:** the mean-field column of `obmd` / `obdens` directly from the occupied functions (a sum of squares, exact; now the cut of the links makes it a factor 3 too small at 3 fm^-1 for 48Ca, 1e-5 of the total); `obwd` (48Ca 5 minutes and 1.5 GB: the 2D integral grows with the oscillator degree, the strengths of all ranks are in memory; heavy nuclei not tried); kinetic energy (208Pb 24 s: the sum over the c.m. states in the T = 0/1 term).
+- **Woods-Saxon mean field, speed:** `obwd` (48Ca 5 minutes and 1.5 GB: the 2D integral grows with the oscillator degree, the strengths of all ranks are in memory; heavy nuclei not tried); kinetic energy (208Pb 24 s: the sum over the c.m. states in the T = 0/1 term).
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
@@ -181,6 +181,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #163 | `RecMosh`: brackets correct for any pair energy. From 12 quanta on two states with l = 10 and L = 10 had the same key in the cache, one bracket replaced the other (up to 40% of the norm at 22 quanta for l1 + l2 >= 10; reported before as a loss of unitarity of the recursion). Unique keys (file version 3) there, now orthonormal to 1e-14; quantum numbers >= 10 for n1, n2 too; guard of #94 removed; `recmosh0606.dat` rewritten with the same values. No effect on results (208Pb: only 0i 0i pairs, where the two brackets are equal) |
 | #164 | Woods-Saxon mean field in the iso classes: `meanfield=ws`, `quanta=` in `obmd`, `obdens`, `obwd`, `kinenergy`, `radius`, `lca_all`, `tbmd_rel` / `tbmd_td` (`parts=2b`), Python `lca.Nucleus(..., meanfield="ws")`; `lca::MeanField` (eigenfunctions from a diagonalisation in oscillator functions), `lca::ProjectedLinks` with separate strengths for pp, nn, np and links between different energies; sums of the operators over pairs of relative states (one matrix element for all c.m. states); manual section with derivation, checks and comparison with the oscillator; `test_mean_field`. Default output unchanged |
 | #165 | Woods-Saxon mean field: less memory and time. Compact links (3 numbers per J), overlaps with the pairs of shells as one matrix per J, `OneBodyDensity` one multipole at a time; links whose strengths only seemed large (T = 0, compared with pp and nn) are left out. 208Pb `lca_all` (radius, kinenergy, obmd) 5.9 -> 0.8 GB and 3 -> 1.5 minutes, 48Ca `obmd` 0.66 -> 0.19 GB. Oscillator results unchanged |
+| #166 | Woods-Saxon mean field: mean-field values of `obmd`, `obdens`, norm, radii and kinetic energy from the occupied functions instead of the links (`MeanField::sum_over_pairs`), so exact. `obmd` mean field of 48Ca at 3 fm^-1 was a factor 3 too small; norm, radii and kinetic energy with correlations are 1.5 to 3 times closer to the values without a cut (now 2e-5, 2e-6, 7e-5 for 48Ca) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
