@@ -4,6 +4,7 @@
  * @file kinenergy_iso_ob.h
  * @brief One-body kinetic energy in the LCA, isospin resolved (pp, nn, np) in a single pass.
  */
+#include <vector>
 #include "nucleus_iso.h"
 #include "operator_virtual_iso_ob.h"
 #include "relative_selection.h"
@@ -156,6 +157,8 @@ protected:
 
     /// recompute the tabulated expansion coefficients and exponents (after a change of nu or hard)
     void init_tables();
+    /// recompute gaussian (after a change of exponents)
+    void init_gaussians();
 
     /**
      * @brief Radial integral of one correlation function acting to the right, \f$\langle \phi_A | T\, f \phi_B\rangle\f$,
@@ -163,18 +166,31 @@ protected:
      *
      * Contains the centre-of-mass kinetic energy term (cm kinetic energy times the overlap) and, for equal N, the relative
      * kinetic energy term. The correlation function, matrix element and sign are applied by the caller.
+     * @param type correlation function (CENTRAL, TENSOR or SPINISOSPIN)
      * @param nA relative n of the bra
      * @param lA relative l of the bra
      * @param nB relative n of the ket (carries the correlation function)
      * @param lB relative l of the ket
      * @param equalN true if the cm radial quantum numbers of bra and ket are equal (the relative kinetic term only contributes then)
      * @param kin_cm [fm^-2] centre-of-mass kinetic energy matrix element between the cm states of bra and ket
-     * @param powers array of 11 normalised expansion coefficients \f$ a_\lambda / \nu^{\lambda/2} \f$ of the correlation function
-     * @param nlambda number of terms of the expansion to use
-     * @param expo dimensionless exponent \f$ b/\nu \f$ of the correlation function
      * @return [fm^-2] sum including the HO normalisation factors
      */
-    double one_sided_radial(int nA, int lA, int nB, int lB, bool equalN, double kin_cm, const double* powers, int nlambda, double expo) const;
+    double one_sided_radial( int type, int nA, int lA, int nB, int lB, bool equalN, double kin_cm ) const;
+
+    /// Types of a radial function: with one of the correlation functions, or the oscillator function alone
+    enum { CENTRAL, TENSOR, SPINISOSPIN, PLAIN, TYPES };
+    /**
+     * @brief Coefficients of the powers of x in f(x) R_nl(x) x^-l exp(x^2/2), without the exponential of f; the oscillator function is normalised.
+     * @param type which f
+     * @param n radial quantum number
+     * @param l orbital angular momentum
+     * @return coefficient of x^p for p = 0, 1, ...
+     */
+    std::vector<double> powers( int type, int n, int l ) const;
+    /// Exponents of f in units of nu, for the types
+    double exponents[TYPES];
+    /// gaussian[X][Y][k] = Gamma(k/2) s^(-k/2), twice the integral of x^(k-1) exp(-s x^2), s = 1 + exponents of X and Y
+    std::vector<double> gaussian[TYPES][TYPES];
 
     /// tabulated \f$ a_\lambda/\nu^{\lambda/2}\f$ of the central correlation function
     double central_pow_norm[11];
@@ -182,12 +198,6 @@ protected:
     double tensor_pow_norm[11];
     /// tabulated \f$ a_\lambda/\nu^{\lambda/2}\f$ of the spin-isospin correlation function
     double spinisospin_pow_norm[11];
-    /// dimensionless exponent \f$ b_c/\nu \f$ of the central correlation function
-    double exp_c;
-    /// dimensionless exponent \f$ b_t/\nu \f$ of the tensor correlation function
-    double exp_t;
-    /// dimensionless exponent \f$ b_s/\nu \f$ of the spin-isospin correlation function
-    double exp_s;
 
 protected:
     /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first

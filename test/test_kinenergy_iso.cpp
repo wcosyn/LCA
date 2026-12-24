@@ -43,7 +43,8 @@ struct KinTest : public kinenergy_iso_ob {
     void set_constant_spinisospin(double c0) {
         for (int i = 0; i < 11; i++) spinisospin_pow_norm[i] = 0.;
         spinisospin_pow_norm[0] = c0;
-        exp_s = 0.;
+        exponents[SPINISOSPIN] = 0.;
+        init_gaussians();
     }
 };
 

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <vector>
 using std::endl;
 using std::cerr;
 
@@ -207,10 +208,13 @@ double binomial( double n, int k )
 
 double hiGamma( int two_n)
 {
-    if( two_n == 2 ) return 1.;
-    if( two_n == 1 ) return sqrt(M_PI);
-    if( two_n <= 0 ) throw Error("hiGamma: argument " + std::to_string(two_n) + "/2 is not positive"); // the recursion would not end
-    return (two_n-2)/2. * hiGamma( two_n-2);
+    static const std::vector<double> table = [] {
+        std::vector<double> t = { 0., std::sqrt( M_PI ), 1. };
+        for( int k= 3; k <= 342; k++ ) t.push_back( (k-2)/2.*t[k-2] ); // the next one is larger than a double
+        return t;
+    }();
+    if( two_n <= 0 ) throw Error("hiGamma: argument " + std::to_string(two_n) + "/2 is not positive");
+    return two_n < (int)table.size()? table[two_n] : HUGE_VAL;
 }
 
 double laguerre_coeff( double nu, int n, int l, int i)

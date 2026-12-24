@@ -59,6 +59,13 @@ public:
     const Projections& reference() const { return ref; }
     /// @return <(jA LA)J M| T^1.T^1 |(jB LB)J M> divided by the matrix element at the reference() projections (does not depend on M)
     double ratio( int J ) const;
+    /**
+     * @brief The matrix element at the reference() projections without the radial and the relative part, if T^1(cm) is a radial function times the unit vector of R.
+     *
+     * It contains the reduced matrix element <LB 0 1 0|LA 0> sqrt((2LB+1)/(2LA+1)) of the unit vector, so that R/(this number) depends on LA, LB only through
+     * the radial integral.
+     */
+    double unit_vector() const;
 
 private:
     double G( const Projections& m ) const;

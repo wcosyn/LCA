@@ -117,8 +117,8 @@ namespace {
 /// The sums of the link strengths that go with one relative matrix element
 struct RelativeSum {
     int a, b; ///< a link with these relative parts
-    lca::VectorCoupling::Projections m; ///< the projections that belong to the weight, for T = 0 with 1
-    IsoMatrixElement diagonal, centre; ///< equal T: strengths with the same c.m. state, strengths times centre_scalar(); otherwise [centre] strengths times centre_vector()
+    const lca::VectorCoupling* coupling; ///< for T = 0 with 1: angular part of the first link
+    IsoMatrixElement diagonal, centre; ///< equal T: strengths with the same c.m. state, strengths times centre_scalar(); otherwise [centre] strengths times centre_vector() and the angular part
 };
 
 } // namespace
@@ -131,16 +131,16 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
     const lca::ProjectedLinks::Links links = nucleus->projected_links().links();
     /*
      * V = sum over the projections of (link strength)*(matrix element) is (weight)*(matrix element at one set of projections). The weights are added for all links with the
-     * same relative states (T = 0 with 1: and the same L), as the dependence on N, N' is known.
+     * same relative states, as the dependence on N, L, N', L' is known.
      */
-    std::map< std::array<int, 12>, RelativeSum > sums;
+    std::map< std::array<int, 9>, RelativeSum > sums;
     std::map< std::array<int, 4>, lca::VectorCoupling > couplings;
     for( size_t i= 0; i < links.size(); i++ ) {
         const lca::ProjectedLinks::Link link = links[i];
         const State& a = states[link.a];
         const State& b = states[link.b];
         const double order = link.a == link.b? 0.5 : 1.; // the matrix elements (a,b) and (b,a) are added below
-        std::array<int, 12> key = {{ a.S, a.n, a.l, a.j, a.T, b.n, b.l, b.j, b.T, -1, -1, 0 }};
+        const std::array<int, 9> key = {{ a.S, a.n, a.l, a.j, a.T, b.n, b.l, b.j, b.T }};
         if( a.T == b.T ) {
             const double centre = a.L == b.L? centre_scalar( a.N, b.N, a.L ) : 0.;
             if( a.j != b.j || a.L != b.L || ( a.N != b.N && centre == 0. ) ) {
@@ -150,7 +150,7 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
             for( size_t k= 0; k < link.s.size(); k++ ) { // the matrix element does not depend on J
                 weight+= link.s[k]*order;
             }
-            RelativeSum& sum = sums.insert( { key, { link.a, link.b, {}, {}, {} } } ).first->second;
+            RelativeSum& sum = sums.insert( { key, { link.a, link.b, nullptr, {}, {} } } ).first->second;
             if( a.N == b.N ) sum.diagonal+= weight;
             sum.centre+= weight*centre;
         } else {
@@ -169,9 +169,7 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
             for( size_t k= 0; k < link.s.size(); k++ ) {
                 weight+= link.s[k]*( order*coupling.ratio( link.Jmin+(int)k ) );
             }
-            key[9]= a.L;
-            key[10]= b.L;
-            sums.insert( { key, { link.a, link.b, coupling.reference(), {}, {} } } ).first->second.centre+= weight*centre;
+            sums.insert( { key, { link.a, link.b, &coupling, {}, {} } } ).first->second.centre+= weight*( centre*coupling.unit_vector() );
         }
     }
     const auto vanishes = []( const IsoMatrixElement& w ) { // the strengths cancel, only rounding noise left
@@ -200,7 +198,8 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& p
             const double Y = centre == 0.? 0. : element( 0, 0, 1, 0, m )/centre, X = element( 0, 0, 0, 0, m )-Y*centre_scalar( 0, 0, 0 );
             results[i]= list[i]->diagonal*X+list[i]->centre*Y;
         } else {
-            results[i]= list[i]->centre*( element( 0, a.L, 0, b.L, list[i]->m )/centre_vector( 0, a.L, 0, b.L ) );
+            const lca::VectorCoupling& coupling = *list[i]->coupling;
+            results[i]= list[i]->centre*( element( 0, a.L, 0, b.L, coupling.reference() )/( centre_vector( 0, a.L, 0, b.L )*coupling.unit_vector() ) );
         }
     }
     IsoMatrixElement sum;

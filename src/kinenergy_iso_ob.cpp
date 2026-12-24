@@ -20,9 +20,36 @@ void kinenergy_iso_ob::init_tables()
         tensor_pow_norm[i]= lca::get_tensor_pow( i )/ pow( sqrtnu, i );
         spinisospin_pow_norm[i]= lca::get_spinisospin_pow( i )/ pow( sqrtnu, i );
     }
-    exp_c= lca::get_central_exp( central_type )/nu;
-    exp_t= lca::get_tensor_exp()/nu;
-    exp_s= lca::get_spinisospin_exp()/nu;
+    exponents[CENTRAL]= lca::get_central_exp( central_type )/nu;
+    exponents[TENSOR]= lca::get_tensor_exp()/nu;
+    exponents[SPINISOSPIN]= lca::get_spinisospin_exp()/nu;
+    exponents[PLAIN]= 0.;
+    init_gaussians();
+}
+
+void kinenergy_iso_ob::init_gaussians()
+{
+    for( int X= 0; X < TYPES; X++ ) {
+        for( int Y= 0; Y < TYPES; Y++ ) {
+            const double root = sqrt( 1.+exponents[X]+exponents[Y] );
+            std::vector<double>& g = gaussian[X][Y];
+            g.assign( 1, 0. );
+            for( int k= 1; k <= 300; k++ ) g.push_back( lca::hiGamma( k )*pow( root, -k ) );
+        }
+    }
+}
+
+std::vector<double> kinenergy_iso_ob::powers( int type, int n, int l ) const
+{
+    static const double one[1] = { 1. };
+    const double* f = type == CENTRAL? central_pow_norm : type == TENSOR? tensor_pow_norm : type == SPINISOSPIN? spinisospin_pow_norm : one;
+    const int terms = type == PLAIN? 1 : type == TENSOR? 10 : 11;
+    std::vector<double> c( 2*n+terms, 0. );
+    for( int i= 0; i <= n; i++ ) {
+        const double a = lca::laguerre_coeff( n, l, i )*lca::ho_norm( n, l );
+        for( int lambda= 0; lambda < terms; lambda++ ) c[2*i+lambda]+= a*f[lambda];
+    }
+    return c;
 }
 
 double kinenergy_iso_ob::ho_kinetic(int nA, int nB, int l) const
@@ -56,35 +83,24 @@ double kinenergy_iso_ob::get_me( const IsoPaircoef& pcA, const IsoPaircoef& pcB,
     return me;
 }
 
-double kinenergy_iso_ob::one_sided_radial(int nA, int lA, int nB, int lB, bool equalN, double kin_cm, const double* powers, int nlambda, double expo) const
+double kinenergy_iso_ob::one_sided_radial( int type, int nA, int lA, int nB, int lB, bool equalN, double kin_cm ) const
 {
-    double sum= 0.;
-    for( int i= 0; i < nA+1; i++ ) {
-        const double anli= lca::laguerre_coeff( nA, lA, i );
-        for( int j= 0; j < nB+1; j++ ) {
-            const double anlj= lca::laguerre_coeff( nB, lB, j );
-            for( int lambda= 0; lambda < nlambda; lambda++ ) {
-                const double alambda= powers[lambda];
-                // Term 1, the cm kinetic energy
-                int N= -3-2*i-2*j-lambda-lA-lB;
-                sum+= 0.5* kin_cm* anli* anlj* alambda* lca::hiGamma( 3+2*i+2*j+lambda+lA+lB )* pow( 1.+expo, 0.5*N );
-                // Term 2, the relative kinetic energy (only for equal cm states)
-                if( equalN ) {
-                    const int lp= lA;
-                    const double e= 0.5+expo;
-                    N= 2*j+lB+lambda;     // power of r of the correlated function times the ket
-                    const double ea= 0.5;
-                    const int Na= 2*i+lA; // power of r of the bra
-                    const double fint=
-                        ( ea*ea*(lp+lp*lp-N*(N+1)) + e*e*(lp+lp*lp-Na*(Na+1))
-                          + e*ea*( 3+2*lp*(1+lp)+ 3*N+ 3*Na+ 2*N*Na ) )
-                        * lca::hiGamma( 1+N+Na )/ pow( sqrt(e+ea), 5+N+Na );
-                    sum+= 0.5* nu* anli* anlj* alambda* fint;
-                }
+    const std::vector<double> bra= powers( PLAIN, nA, lA ), ket= powers( type, nB, lB );
+    const std::vector<double>& G = gaussian[PLAIN][type];
+    const double ea= 0.5, e= 0.5+exponents[type], s2= ( ea+e )*( ea+e );
+    double cm= 0., relative= 0.;
+    for( int p= 0; p < (int)bra.size(); p+= 2 ) {
+        const int Na= lA+p; // power of r of the bra
+        for( int q= 0; q < (int)ket.size(); q++ ) {
+            const int N= lB+q; // power of r of the correlated function times the ket
+            const double c= bra[p]*ket[q];
+            cm+= c*G[3+Na+N]; // the cm kinetic energy
+            if( equalN ) {    // the relative kinetic energy (only for equal cm states)
+                relative+= c*( ea*ea*(lA+lA*lA-N*(N+1)) + e*e*(lA+lA*lA-Na*(Na+1)) + e*ea*( 3+2*lA*(1+lA)+ 3*N+ 3*Na+ 2*N*Na ) )*G[1+Na+N];
             }
         }
     }
-    return sum* lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
+    return 0.5*( kin_cm*cm+nu*relative/s2 );
 }
 
 double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const lca::RelativeSelection& params, const Isolinkstrength& /*link*/)
@@ -113,11 +129,11 @@ double kinenergy_iso_ob::get_me_corr_right( const IsoPaircoef& pcA, const IsoPai
     double sum= 0.;
     double cen, ten, iso;
     if( bcentral && get_central_me( lA, lB, cen ) )
-        sum-= cen* one_sided_radial( nA, lA, nB, lB, equalN, kin_cm, central_pow_norm, 11, exp_c );
+        sum-= cen* one_sided_radial( CENTRAL, nA, lA, nB, lB, equalN, kin_cm );
     if( tensor && get_tensor_me( lA, lB, S, j, T, ten ) )
-        sum+= ten* one_sided_radial( nA, lA, nB, lB, equalN, kin_cm, tensor_pow_norm, 10, exp_t );
+        sum+= ten* one_sided_radial( TENSOR, nA, lA, nB, lB, equalN, kin_cm );
     if( spinisospin && get_spinisospin_me( lA, lB, S, T, iso ) )
-        sum+= iso* one_sided_radial( nA, lA, nB, lB, equalN, kin_cm, spinisospin_pow_norm, 11, exp_s );
+        sum+= iso* one_sided_radial( SPINISOSPIN, nA, lA, nB, lB, equalN, kin_cm );
     return sum;
 }
 
@@ -150,9 +166,13 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPair
 
     // the three correlation functions: central (sign -), tensor (+), spin-isospin (+), see norm_iso_ob::get_me_corr_both
     const bool on[3]= { bcentral, tensor, spinisospin };
-    const double* pw[3]= { central_pow_norm, tensor_pow_norm, spinisospin_pow_norm };
-    const double ex[3]= { exp_c, exp_t, exp_s };
     const double sgn[3]= { -1., 1., 1. };
+    std::vector<double> bra[3], ket[3];
+    for( int X= 0; X < 3; X++ ) {
+        if( !on[X] ) continue;
+        bra[X]= powers( X, nA, lA );
+        ket[X]= powers( X, nB, lB );
+    }
 
     double sum= 0.;
     for( int lp= j-1; lp <= j+1; lp++ ) {
@@ -166,42 +186,31 @@ double kinenergy_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPair
         get_spinisospin_me( lp, lA, S, T, mA[2] );
         get_spinisospin_me( lp, lB, S, T, mB[2] );
 
-        for( int i= 0; i < nA+1; i++ ) {
-            const double anli= lca::laguerre_coeff( nA, lA, i );
-            for( int jj= 0; jj < nB+1; jj++ ) {
-                const double anlj= lca::laguerre_coeff( nB, lB, jj );
-                for( int lambdai= 0; lambdai < 11; lambdai++ ) {
-                    for( int lambdaj= 0; lambdaj < 11; lambdaj++ ) {
-                        const int Ni= 2*i+lA+lambdai;   // power of r of bra part
-                        const int Nj= 2*jj+lB+lambdaj;  // power of r of ket part
-                        double cm_sum= 0., rel_sum= 0.;
-                        for( int X= 0; X < 3; X++ ) { // correlation function on the bra side
-                            if( !on[X] || mA[X] == 0. ) continue;
-                            for( int Y= 0; Y < 3; Y++ ) { // correlation function on the ket side
-                                if( !on[Y] || mB[Y] == 0. ) continue;
-                                const double pre= sgn[X]* sgn[Y]* mA[X]* mB[Y]* pw[X][lambdai]* pw[Y][lambdaj];
-                                // Term 1, cm kinetic energy: overlap integral
-                                cm_sum+= pre* pow( 1.+ ex[X]+ ex[Y], -0.5*( 3+2*i+2*jj+lambdai+lambdaj+lA+lB ) );
-                                // Term 2, relative kinetic energy (symmetric form, exponents e_X, e_Y of the two functions)
-                                if( equalN ) {
-                                    const double ea= 0.5+ ex[X];
-                                    const double e= 0.5+ ex[Y];
-                                    const double fint=
-                                        ( ea*ea*(lp+lp*lp-Nj*(Nj+1)) + e*e*(lp+lp*lp-Ni*(Ni+1))
-                                          + ea*e*( 3+2*lp*(1+lp)+ 3*Ni+ 3*Nj+ 2*Ni*Nj ) )
-                                        / pow( sqrt(ea+e), 5+Ni+Nj );
-                                    rel_sum+= pre* fint;
-                                }
-                            }
+        for( int X= 0; X < 3; X++ ) { // correlation function on the bra side
+            if( !on[X] || mA[X] == 0. ) continue;
+            for( int Y= 0; Y < 3; Y++ ) { // correlation function on the ket side
+                if( !on[Y] || mB[Y] == 0. ) continue;
+                const std::vector<double>& G = gaussian[X][Y];
+                const double ea= 0.5+ exponents[X], e= 0.5+ exponents[Y], s2= ( ea+e )*( ea+e );
+                double cm_sum= 0., rel_sum= 0.;
+                for( int p= 0; p < (int)bra[X].size(); p++ ) {
+                    const int Ni= lA+p; // power of r of bra part
+                    for( int q= 0; q < (int)ket[Y].size(); q++ ) {
+                        const int Nj= lB+q; // power of r of ket part
+                        const double c= bra[X][p]*ket[Y][q];
+                        // Term 1, cm kinetic energy: overlap integral
+                        cm_sum+= c*G[3+Ni+Nj];
+                        // Term 2, relative kinetic energy (symmetric form, exponents e_X, e_Y of the two functions)
+                        if( equalN ) {
+                            rel_sum+= c*( ea*ea*(lp+lp*lp-Nj*(Nj+1)) + e*e*(lp+lp*lp-Ni*(Ni+1)) + ea*e*( 3+2*lp*(1+lp)+ 3*Ni+ 3*Nj+ 2*Ni*Nj ) )*G[1+Ni+Nj];
                         }
-                        sum+= 0.5* kin_cm* anli* anlj* cm_sum* lca::hiGamma( 3+2*i+2*jj+lambdai+lambdaj+lA+lB );
-                        if( equalN ) sum+= 0.5* nu* anli* anlj* rel_sum* lca::hiGamma( 1+Ni+Nj );
                     }
                 }
+                sum+= 0.5*sgn[X]*sgn[Y]*mA[X]*mB[Y]*( kin_cm*cm_sum+nu*rel_sum/s2 );
             }
         }
     }
-    return sum* lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
+    return sum;
 }
 
 
@@ -265,15 +274,15 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pc
     const double me_cm= cross_cm_radial( NA, LA, NB, LB );
     if( me_cm == 0. ) return 0.;
 
-    // correlation functions: 0 central (sign -), 1 tensor, 2 spin-isospin; "plain" side: f = 1
-    const bool on[3]= { bcentral, tensor, spinisospin };
-    const double* pw[3]= { central_pow_norm, tensor_pow_norm, spinisospin_pow_norm };
-    const int nlam[3]= { 11, 10, 11 };
-    const double ex[3]= { exp_c, exp_t, exp_s };
-    const double sgn[3]= { -1., 1., 1. };
-    const double one= 1.;
+    // correlation functions: central (sign -), tensor, spin-isospin; f = 1 on a side without correlation operator
+    const bool on[TYPES]= { bcentral, tensor, spinisospin, true };
+    const double sgn[TYPES]= { -1., 1., 1., 1. };
+    std::vector<double> bra[TYPES], ket[TYPES];
+    for( int X= 0; X < TYPES; X++ ) {
+        if( on[X] && corr_bra == ( X != PLAIN ) ) bra[X]= powers( X, nA, lA );
+        if( on[X] && corr_ket == ( X != PLAIN ) ) ket[X]= powers( X, nB, lB );
+    }
 
-    const double no= lca::ho_norm( nA, lA )* lca::ho_norm( nB, lB );
     double total= 0.;
     for( int lpA= ( corr_bra ? jA-1 : lA ); lpA <= ( corr_bra ? jA+1 : lA ); lpA++ ) {
         if( lpA < 0 ) continue;
@@ -284,52 +293,37 @@ double kinenergy_iso_ob::cross_me( const IsoPaircoef& pcA, const IsoPaircoef& pc
             if( angular == 0. ) continue;
 
             // angular-spin-isospin matrix elements of the correlation operators (bra: lpA <- lA, ket: lpB <- lB)
-            double mA[3]= {1., 0., 0.}, mB[3]= {1., 0., 0.};
+            double mA[TYPES]= {0., 0., 0., 1.}, mB[TYPES]= {0., 0., 0., 1.};
             if( corr_bra ) {
-                get_central_me( lpA, lA, mA[0] );
-                get_tensor_me( lpA, lA, S, jA, TA, mA[1] );
-                get_spinisospin_me( lpA, lA, S, TA, mA[2] );
+                get_central_me( lpA, lA, mA[CENTRAL] );
+                get_tensor_me( lpA, lA, S, jA, TA, mA[TENSOR] );
+                get_spinisospin_me( lpA, lA, S, TA, mA[SPINISOSPIN] );
             }
             if( corr_ket ) {
-                get_central_me( lpB, lB, mB[0] );
-                get_tensor_me( lpB, lB, S, jB, TB, mB[1] );
-                get_spinisospin_me( lpB, lB, S, TB, mB[2] );
+                get_central_me( lpB, lB, mB[CENTRAL] );
+                get_tensor_me( lpB, lB, S, jB, TB, mB[TENSOR] );
+                get_spinisospin_me( lpB, lB, S, TB, mB[SPINISOSPIN] );
             }
-            const int nXb= corr_bra ? 3 : 1, nYk= corr_ket ? 3 : 1;
 
             double me_r= 0.;
-            for( int X= 0; X < nXb; X++ ) {
-                if( corr_bra && ( !on[X] || mA[X] == 0. ) ) continue;
-                const int nlx= corr_bra ? nlam[X] : 1;
-                const double exx= corr_bra ? ex[X] : 0.;
-                for( int Y= 0; Y < nYk; Y++ ) {
-                    if( corr_ket && ( !on[Y] || mB[Y] == 0. ) ) continue;
-                    const int nly= corr_ket ? nlam[Y] : 1;
-                    const double exy= corr_ket ? ex[Y] : 0.;
-                    const double sg= ( corr_bra ? sgn[X]* mA[X] : 1. )* ( corr_ket ? sgn[Y]* mB[Y] : 1. );
-                    const double sexp= 1.+ exx+ exy;
-                    const double c2= 1.+ 2.*exy; // 2 x (exponent of the ket Gaussian): -x^(N+1) term of the derivative
-                    for( int i= 0; i < nA+1; i++ ) {
-                        const double anli= lca::laguerre_coeff( nA, lA, i );
-                        for( int jj= 0; jj < nB+1; jj++ ) {
-                            const double anlj= lca::laguerre_coeff( nB, lB, jj );
-                            for( int li= 0; li < nlx; li++ ) {
-                                const double wi= corr_bra ? pw[X][li] : one;
-                                for( int lj= 0; lj < nly; lj++ ) {
-                                    const double wj= corr_ket ? pw[Y][lj] : one;
-                                    const int Ni= 2*i+ lA+ li;
-                                    const int Nj= 2*jj+ lB+ lj;
-                                    const double d= ( lpA == lpB+ 1 ) ? ( Nj- lpB ) : ( Nj+ lpB+ 1 );
-                                    const double integral= 0.5* ( d* lca::hiGamma( 2+ Ni+ Nj )* pow( sexp, -0.5*( 2+ Ni+ Nj ) )
-                                                                  - c2* lca::hiGamma( 4+ Ni+ Nj )* pow( sexp, -0.5*( 4+ Ni+ Nj ) ) );
-                                    me_r+= sg* wi* wj* anli* anlj* integral;
-                                }
-                            }
+            for( int X= 0; X < TYPES; X++ ) {
+                if( bra[X].empty() || mA[X] == 0. ) continue;
+                for( int Y= 0; Y < TYPES; Y++ ) {
+                    if( ket[Y].empty() || mB[Y] == 0. ) continue;
+                    const std::vector<double>& G = gaussian[X][Y];
+                    const double c2= 1.+ 2.*exponents[Y]; // 2 x (exponent of the ket Gaussian): -x^(N+1) term of the derivative
+                    double sum= 0.;
+                    for( int p= 0; p < (int)bra[X].size(); p++ ) {
+                        for( int q= 0; q < (int)ket[Y].size(); q++ ) {
+                            const int Ni= lA+p, Nj= lB+q;
+                            const double d= ( lpA == lpB+ 1 ) ? ( Nj- lpB ) : ( Nj+ lpB+ 1 );
+                            sum+= bra[X][p]*ket[Y][q]*( d*G[2+Ni+Nj]-c2*G[4+Ni+Nj] );
                         }
                     }
+                    me_r+= 0.5*sgn[X]*sgn[Y]*mA[X]*mB[Y]*sum;
                 }
             }
-            total+= angular* me_r* no;
+            total+= angular* me_r;
         }
     }
     // T_proton - T_neutron = 2 u P.p = -2 nu grad_X.grad_x (units hbar^2/2m), np_p gets half of 2x this via the link factors
