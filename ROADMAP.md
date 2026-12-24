@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #173 (#174 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #174 (#175 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -189,6 +189,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #172 | three-body part of the two-body distributions: nested values of x, as in `obwd` since #168: most of them need the relative states of low energy only (`lca::Interpolation`, shared). 4 threads: all four S, T of 208Pb 2 -> 1 min, 208Pb 16 -> 12 s, Woods-Saxon 108Ag 42 -> 31 s, 208Pb 12.5 -> 8.6 min; output unchanged |
 | #173 | `obwd` 2 to 3 times faster: radial functions after the tensor operator expanded in oscillator functions, interchange of bra and ket used (9 instead of 18 numbers per coefficient, half of the pairs), loops ordered for the cache, no denormal numbers, strengths collected in parallel. 4 threads: 48Ca 0.8 -> 0.4 s, 208Pb 16 -> 5 s, Woods-Saxon 48Ca 47 -> 18 s, 208Pb 7 -> 2.7 min; output unchanged |
 | #174 | `obmd` and `obdens` with a Woods-Saxon mean field 2 to 4 times faster: strengths of all links added in coefficients of oscillator functions, as in `obwd`, instead of one relative integral per pair of functions; `shifted_products.h` shared by both. 4 threads, `obmd` 48Ca 6 -> 1.7 s, 108Ag 13 -> 6.5 s, 208Pb 72 -> 27 s, `obdens` 208Pb 54 -> 25 s; output unchanged |
+| #175 | two small fixes: brackets in memory belong to their directory (`MapRecMosh`: a second directory in the same process was ignored, files were not written there), files of the old Woods-Saxon branch named by A and Z (`<A>_<Z>_<nljt>.dat`: nuclei with the same A read each other's files). `test_recmosh_cache`, `test_ws_nucleus` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
