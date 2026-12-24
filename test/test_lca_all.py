@@ -152,6 +152,8 @@ for extra, tag, suffix in (([], "hardcore", ""), (["--central", "vmc"], "vmc", "
 os.remove(os.path.join(batch, "logs", "He4.tbmd_rel.done"))
 check("ok 1" in regenerate("--steps", "tbmd_td,tbmd_rel").stdout, "--steps: only the missing step")
 check("ok 1" in regenerate("--steps", "tbmd_angles").stdout and len(glob.glob(os.path.join(batch, "He4", "hardcore_all_a45_b25", "dens_td.*angles0-30-60-90"))) == 3, "optional step tbmd_angles")
+check("ok 2" in regenerate("--meanfield", "ws", "--steps", "radius,tbmd_rel").stdout and len(os.listdir(os.path.join(batch, "He4", "hardcore_all_a45_b25_ws"))) > 2
+      and os.path.exists(os.path.join(batch, "logs_ws", "He4.radius.done")), "Woods-Saxon mean field: own directory and logs")
 check(regenerate("--steps", "tbmd").returncode != 0, "unknown step rejected")
 check(regenerate("--central", "soft").returncode == 2, "unknown central correlation rejected")
 
