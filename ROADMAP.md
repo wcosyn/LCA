@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #160 (#161 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #161 (#162 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -11,17 +11,15 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **A. Waiting on the owner**
 - Spectral function (section 4): the owner does it last and will supply papers/method.
-- Argonne rho_ST(q) tables of 4He and 12C (the site refuses automated downloads): then the comparison with `mS=`, `mT=` in the two-body notebook.
 
 **B. Correctness checks (small, could change results)**
-- Three-body part of the two-body distributions: the independent calculation from Cartesian orbitals covers the s and p shells, not yet the sd shell.
 - `createRecMosh` ignores its path argument once an object is cached in memory (static map keyed on the quantum numbers, documented, not changed).
 - Woods-Saxon branch: the expansion files are named by A only (runs for different Z with the same A need separate directories); expansions with 7-8 oscillator functions (16O) reach pair energies 14, above the 12 where the Moshinsky recursion is accurate (the coefficients there are small); 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs.
 
 **C. Features**
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Density rho(r)**: a charge density (proton size, centre-of-mass correction) to compare with electron scattering; a cell in the one-body notebook.
-- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: S, T of the measured pair (see A), Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
+- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: S, T of the measured pair (`mS=`, `mT=`) against the Argonne tables rho_ST(q) of 4He and 12C (the owner has downloaded them; add them with their citation to `notebooks/vmc_tables/`), Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon wave functions in the iso setup** (idea, not started): `obmd`, `obwd`, norms, radii and kinetic energy with a Woods-Saxon instead of an oscillator mean field. Now `WSNucleusNP/PP` build pairs per species with all projections (no nn, no link strengths) and are not connected to these operators. Route: a Woods-Saxon state is a sum over n of oscillator states with the same l and j, so in `lca::ProjectedLinks(pairs, mosh)` the overlap R_J(a) of a shell pair becomes a sum over oscillator pairs, sum_ij c_i d_j R_J(a; ij); weights, recoupling and the integrals stay as they are. To do and to watch:
   1. The strengths are grouped by oscillator energy now (`EnergyShell`), because a shell pair has one energy; with expansions there are also links between different energies. Check that all matrix elements (norm, radius, kinetic energy: `n` and `N` different on the two sides) allow them.
   2. One R_J for pp, nn and np is shared now; protons and neutrons have different functions, so three are needed. The np pairs are already ordered (neutron shell, proton shell), nothing there assumes equal functions; check the normalisation of like nucleons in the same shell.
@@ -184,6 +182,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #159 | S and T of the measured pair in the three-body part of `tbmd_td` and `tbmd_rel` (`mS=`, `mT=`, Python `measured=`): `lca::SpectatorDensity` with the operators sigma2.sigma3 and the exchange of the charges of the measured nucleons; manual section with derivation, numbers of pairs per S, T and shares against k; tests against Cartesian orbitals (4He, 12C), `density_rel` (7Li) and sum rules |
 | #160 | density rho(r) of every isospin channel, per correlation function and with the selections of pair states: `obdens`, step `obdens` of `lca_all`, Python `Nucleus.obdens`, `Runner.obdens`, `read_density`; `lca::OneBodyDensity` with `lca::Space::Coordinate` (same sum over one multipole, radial functions in r); manual section with formula and results; `test_density` |
 | #161 | three-body part of the two-body distributions (`lca::SpectatorDensity`) faster, output unchanged: closed shells of the third index added before the projection, one projection at a time, coefficients per (j, j'), radial integrals instead of all integrals D in memory (no more repeated sums for `terms=yes`); all S, T of the measured pair from one calculation (`mS=each mT=each`, Python `"each"`); `terms=yes` is the default of `tbmd_td` too; 208Pb `tbmd_td` with terms 157 -> 30 s, all four S, T 5 min (one of them took more than 28 min); this to-do list has open items only |
+| #162 | `test_tbmd_closed_shells Z N`: n2(k, P, theta) (mean field, two-body and three-body part, per charge of the correlated pair and spectator, S and T of the measured pair, k = (k_n - k_p)/2) of any closed j shells up to 0f7/2, also N != Z, against an independent calculation from Cartesian orbitals; 14C, 22O, 28Si, 32S, 34Si, 40Ca, 48Ca agree, no error found |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
