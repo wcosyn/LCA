@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #158 (#159 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #158 (#159 and #160 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -63,7 +63,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
      k = 1 fm^-1 except in the steep fall, 0.5-1.05 times the VMC values above it, np/pp ratio within about 20% at every k. Single nucleons: (2 pi)^-3 int d^3k rho = number of nucleons, so n(k) = rho / (2 pi^2); tables saved for 4He, 9Be, 12C, 16O, 40Ca (16O gives 7.988).
      The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
-- **Density rho(r)** per channel and correlation function: the case x = 0 of the same formula, as cheap as `obmd` (finite sum over one multipole). Not in the code now, only the radii are.
+- (done in #160) **Density rho(r)** per channel and correlation function: driver `obdens`, `lca.Nucleus.obdens`, `lca::OneBodyDensity` in coordinate space. Still possible: a charge density (proton size, centre-of-mass correction) to compare with electron scattering, the split by pair of shells, a cell in the one-body notebook.
 - Python: bindings done in #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`) and #153 (`tbmd_rel`, `tbmd_td`). Open: pip packaging that includes the library and the data (now the repository must stay in place), pair counting, parts per shell pair; the `PairsPerShell.*` tables and the stdout-only `rms_iso` check are not wrapped.
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
 
@@ -225,6 +225,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #157 | `norm_tb`, `density_rel`, `density_td`: every matrix element written once (templates on the type of the states, `two_body_states.h`), 3650 -> 750 lines, sums unchanged. Found with it: `density_rel` (`tbmd_rel_triplets`) with `S=` or `T=` left out the interference of states of the correlated pair of opposite parity; fixed, `test_measured_spin` |
 | #158 | `tbmd_td odd=yes` (Python `odd=True`): odd multipoles of the np pairs with k = (k_n - k_p)/2, i.e. which nucleon is faster, in all three parts; manual section with derivation, sum rule and results (neutron faster below 1.1 fm^-1, proton above); tests against labelled pair states and against np_p, np_n of `obmd` |
 | #159 | S and T of the measured pair in the three-body part of `tbmd_td` and `tbmd_rel` (`mS=`, `mT=`, Python `measured=`): `lca::SpectatorDensity` with the operators sigma2.sigma3 and the exchange of the charges of the measured nucleons; manual section with derivation, numbers of pairs per S, T and shares against k; tests against Cartesian orbitals (4He, 12C), `density_rel` (7Li) and sum rules |
+| #160 | density rho(r) of every isospin channel, per correlation function and with the selections of pair states: `obdens`, step `obdens` of `lca_all`, Python `Nucleus.obdens`, `Runner.obdens`, `read_density`; `lca::OneBodyDensity` with `lca::Space::Coordinate` (same sum over one multipole, radial functions in r); manual section with formula and results; `test_density` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

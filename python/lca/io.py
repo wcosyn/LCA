@@ -32,7 +32,7 @@ _NAME_RE = re.compile(
 
 
 #: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
-_TREE_RE = re.compile(r"^(?P<kind>obmd|obwd)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?P<selection>(?:_(?:nA|lA|nB|lB|S|T)\d+)*)\.dat$")
+_TREE_RE = re.compile(r"^(?P<kind>obmd|obwd|obdens)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?P<selection>(?:_(?:nA|lA|nB|lB|S|T)\d+)*)\.dat$")
 _TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+?)(?:_q(?P<qmax>\d+))?"
                      r"(?:_kmax(?P<kmax>[0-9.eE+-]+))?(?:_kstep(?P<kstep>[0-9.eE+-]+))?(?:_rmax(?P<rmax>[0-9.eE+-]+))?(?:_rstep(?P<rstep>[0-9.eE+-]+))?$")
 
@@ -193,6 +193,41 @@ def read_distribution(path):
     cols = {name: rows[:, 1 + i] for i, name in enumerate(COLUMNS)}
     header = read_header(path)
     return Distribution(rows[:, 0], cols, header, _meta(path, header), path)
+
+
+class Density:
+    """Density rho(r) of a channel (``obdens``): ``r`` (fm) and the columns and other attributes of ``Distribution``, in fm^-3; int r^2 rho dr = number of nucleons."""
+
+    def __init__(self, r, cols, header, meta=None, path=None):
+        self.r = r
+        self.columns = cols
+        for name, v in cols.items():
+            setattr(self, name, v)
+        self.norms = header["norms"]
+        self.provenance = header["provenance"]
+        self.params = header["params"]
+        self.meta = meta or {}
+        self.path = path
+
+    def integral(self, column="total", power=0):
+        """int r^2 r^power rho(r) dr on the grid (trapezoid)."""
+        return _trap(self.r ** (2 + power) * self.columns[column], self.r)
+
+    def rms(self, column="total"):
+        """Root-mean-square radius on the grid (fm)."""
+        return float(np.sqrt(self.integral(column, 2) / self.integral(column)))
+
+    def __repr__(self):
+        return "Density(%s, %d r points, r=[%g, %g])" % (self.meta.get("channel", self.path), len(self.r), self.r[0], self.r[-1])
+
+
+def read_density(path):
+    """Read a density file (``obdens.<channel>.dat``)."""
+    rows = _data(path)
+    if rows.shape[1] != 1 + len(COLUMNS):
+        raise ValueError("%s: expected %d columns, found %d" % (path, 1 + len(COLUMNS), rows.shape[1]))
+    header = read_header(path)
+    return Density(rows[:, 0], {name: rows[:, 1 + i] for i, name in enumerate(COLUMNS)}, header, _meta(path, header), path)
 
 
 class Wigner:
@@ -649,14 +684,13 @@ def read_pairs(path):
 
 
 def load_channels(directory, kind="dens", name=None, selection=None):
-    """Read all files of a run in ``directory`` into {channel: Distribution|Wigner}.
+    """Read all files of a run in ``directory`` into {channel: Distribution|Wigner|Density}.
 
-    ``kind`` is ``"dens"`` or ``"wigner"``; ``name`` restricts to one nucleus name. ``directory`` is the output directory of the
+    ``kind`` is ``"dens"``, ``"wigner"`` or ``"obdens"`` (tree layout only); ``name`` restricts to one nucleus name. ``directory`` is the output directory of the
     legacy layout or a run directory ``<name>/<tag>`` of the tree layout (see ``find_run``). ``selection``: the files of
     this selection of pair states (``{"nA": 0, "S": 1}``, tree layout only; default: the files with all states)."""
-    prefix = "dens_iso_ob" if kind == "dens" else "wigner_iso_ob"
-    tree_prefix = "obmd." if kind == "dens" else "obwd."
-    reader = read_distribution if kind == "dens" else read_wigner
+    prefix, tree_prefix, reader = {"dens": ("dens_iso_ob", "obmd.", read_distribution), "wigner": ("wigner_iso_ob", "obwd.", read_wigner),
+                                   "obdens": ("obdens.", "obdens.", read_density)}[kind]
     res = {}
     for fn in sorted(os.listdir(directory)):
         if not (fn.startswith(prefix) or (fn.startswith(tree_prefix) and fn.endswith(".dat"))):

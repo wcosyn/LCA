@@ -92,6 +92,13 @@ class Runner:
             outdir = lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, kmax, kstep))
         return lio.load_channels(outdir, "dens", name, selection)
 
+    def obdens(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, rmax=None, rstep=None, selection=None):
+        """Run ``obdens A Z name <central> <outdir> [options]`` and return {channel: Density}. ``rmax``, ``rstep``: the radii (default 15 and 0.1 fm). ``selection`` as in ``obmd``."""
+        outdir = os.path.join(self.workdir, "out", "obdens_%s_%s" % (name, central))
+        os.makedirs(outdir, exist_ok=True)
+        self._run("obdens", [A, Z, name, central, outdir] + self._options(a, b, None, correlations, "tree", rmax=rmax, rstep=rstep) + self._selection(selection, "tree"))
+        return lio.load_channels(lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, None, None, rmax, rstep)), "obdens", name, selection)
+
     def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree", kmax=None, kstep=None, rmax=None, rstep=None, selection=None):
         """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}.
         ``kmax``, ``kstep``, ``rmax``, ``rstep``: the grids (fm^-1, fm; default as in the driver). ``selection`` as in ``obmd``."""

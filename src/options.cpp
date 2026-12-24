@@ -46,6 +46,11 @@ std::vector<double> Grid::r(int A) const {
     return values;
 }
 
+std::vector<double> Grid::density_r() const {
+    if (!(rmax >= 0. && rstep >= 0.)) throw std::invalid_argument("rmax and rstep must be positive");
+    return equal_steps(rmax > 0. ? rmax : 15., rstep > 0. ? rstep : 0.1, R_LIMIT, "r");
+}
+
 std::vector<double> PairGrid::k() const { return equal_steps(kmax, kstep, LIMIT, "k"); }
 
 std::vector<double> PairGrid::P() const {

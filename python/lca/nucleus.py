@@ -123,6 +123,14 @@ class Nucleus:
         result = self._nucleus.obmd(s, self.threads, self._selection(selection))
         return self._distributions(result, s, selection, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
 
+    def obdens(self, central="hardcore", correlations="all", a=45., b=25., r=None, selection=None):
+        """Densities rho(r) in fm^-3, {channel: Density}, at the distances ``r`` (fm, ascending, <= 20; default 0 to 15 in steps of 0.1). The integral of r^2 rho(r)
+        is the number of nucleons; r is the distance from the centre of the oscillator potential, as for the radii. ``selection`` as in ``obmd``."""
+        s = self._settings(central, correlations, a, b)
+        r = np.arange(151) * 0.1 if r is None else np.atleast_1d(np.asarray(r, dtype=float))
+        result = self._nucleus.obdens(s, self.threads, self._selection(selection), list(r))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Density(result["r"], cols, header, meta))
+
     def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
         """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one
         calculation: less than a second up to A = 48, about 15 s for 208Pb. ``cut`` (fm^-1): the integrals ``high`` are over k > cut; the other arguments as in ``obmd``."""

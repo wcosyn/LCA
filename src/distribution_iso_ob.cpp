@@ -103,17 +103,23 @@ void distribution_iso_ob<Integrand>::write(const std::string& outputdir, const s
 
 template <class Integrand>
 void distribution_iso_ob<Integrand>::write_files(const std::vector<std::string>& names, double& intmf, double& intcorr, int nA, int lA, int nB, int lB) {
+    write_result(names, [&] { return compute_on_grid(nA, lA, nB, lB); }, intmf, intcorr, nA, lA, nB, lB);
+}
+
+template <class Integrand>
+void distribution_iso_ob<Integrand>::write_result(const std::vector<std::string>& names, const std::function<lca::ObDistribution()>& calculate, double& intmf, double& intcorr, int nA, int lA, int nB, int lB) {
     typedef lca::ObDistribution D;
     const time_t now = time(nullptr);
     const int mass = nucleus->getA(), Z = nucleus->getZ();
     std::ofstream files[D::CHANNELS]; // opened before the calculation, so that a wrong directory is noticed at once
     for (int i = 0; i < D::CHANNELS; i++) lca::open_out(files[i], names[i]);
 
-    const D result = compute_on_grid(nA, lA, nB, lB);
-    const bool has_r = !result.r.empty();
+    const D result = calculate();
+    const bool has_k = !result.k.empty(), has_r = has_k && !result.r.empty(); // without k: a density, r is the first column
+    const std::vector<double>& first = has_k ? result.k : result.r;
     const size_t nr = has_r ? result.r.size() : 1;
-    const double kstep = result.k[1]; // the grids start at 0
-    const int kdigits = options::grid_precision(result.k);
+    const double kstep = first[1]; // the grids start at 0
+    const int kdigits = options::grid_precision(first);
     const int rdigits = !has_r || grid.default_r() ? 3 : options::grid_precision(result.r); // the default step is not a round number, its files have 4 digits
 
     for (int i = 0; i < D::CHANNELS; i++) {
@@ -131,15 +137,16 @@ void distribution_iso_ob<Integrand>::write_files(const std::vector<std::string>&
             << Traits<Integrand>::NORM_LABEL;
         for (int j = 0; j < 4; j++) out << norm.getValue(j) << " ";
         out << norm.norm_p(mass, Z) << " " << norm.norm_n(mass, Z) << " " << norm.norm(mass, Z) << "\n";
-        out << "#  " << std::setw(6) << (has_r ? "k[fm^-1]" : "k ");
+        if (!has_k) out << "# the integral of r^2 rho(r) dr is the number of nucleons: divide by 4 pi for nucleons per fm^3\n";
+        out << "#  " << std::setw(6) << (has_r ? "k[fm^-1]" : has_k ? "k " : "r[fm]");
         if (has_r) out << "   " << std::setw(10) << "r[fm]";
         for (const char* column : {"mf", "corr", "total", "central", "tensor", "spin/iso", "ce/te", "ce/si", "te/si "}) out << "   " << std::setw(10) << column;
         out << "\n"
             << std::scientific << std::setprecision(3);
 
         double integrals[3] = {0., 0., 0.}; // sums over the grid: mf, corr, total
-        for (size_t point = 0; point < result.k.size() * nr; point++) {
-            const double k = result.k[point / nr];
+        for (size_t point = 0; point < first.size() * nr; point++) {
+            const double k = first[point / nr];
             double weight = kstep * k * k;
             out << std::setprecision(kdigits) << std::setw(10) << k;
             if (has_r) {

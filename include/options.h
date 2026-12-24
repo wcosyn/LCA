@@ -58,6 +58,12 @@ struct Grid {
      * @throws std::invalid_argument for a value out of range or too many points (also of the two grids together)
      */
     std::vector<double> r(int A) const;
+    /**
+     * @brief The radii of the density (`obdens`); the default is 0 to 15 fm in steps of 0.1 fm for every nucleus.
+     * @return [fm] values from 0 to rmax
+     * @throws std::invalid_argument for a value out of range or too many points
+     */
+    std::vector<double> density_r() const;
     /** @brief Whether the radii are those of the default. @return true if neither rmax nor rstep is set */
     bool default_r() const { return rmax == 0. && rstep == 0.; }
     /** @brief The settings that differ from the default, for directory names, e.g. "_kmax15_kstep0.05"; empty for the default grids. @return the text */

@@ -125,6 +125,26 @@ class TestCore(unittest.TestCase):
         normalised = d.normalise("triplet")
         np.testing.assert_allclose(normalised["mf1"] / normalised["mf"], d["mf1"] / d["mf"], rtol=1e-12)
 
+    def test_density(self):
+        """rho(r) against the driver files (4 digits), its moments against norms and radii, a selection, wrong values."""
+        n = self.nucleus(7, 3, "Li7")
+        rho = n.obdens(central="vmc", b=20.)
+        with lca.Runner(threads=2) as r:
+            for ref, new in ((r.obdens(7, 3, "Li7", "vmc", b=20), rho), (r.obdens(7, 3, "Li7", rmax=6, rstep=0.25, selection={"lA": 1, "S": 1}), n.obdens(r=np.arange(25) * 0.25, selection={"lA": 1, "S": 1}))):
+                self.assertEqual(sorted(ref), sorted(lio.CHANNELS))
+                for ch in ref:
+                    np.testing.assert_allclose(new[ch].r, ref[ch].r, atol=1e-12)
+                    for c in lio.COLUMNS:
+                        np.testing.assert_allclose(new[ch].columns[c], ref[ch].columns[c], rtol=6e-4, atol=1e-12, err_msg="%s %s" % (ch, c))
+        self.assertAlmostEqual(rho["all_p"].integral(), 3., delta=1e-6)
+        self.assertAlmostEqual(rho["all_n"].integral(), 4., delta=1e-6)
+        radii = n.radius(central="vmc", b=20.)
+        self.assertAlmostEqual(rho["all"].rms(), radii["all"]["LCA3"], delta=1e-6)
+        self.assertAlmostEqual(rho["all"].rms("mf"), radii["all"]["IPM"], delta=0.05)
+        for wrong in (dict(r=[]), dict(r=[2., 1.]), dict(r=[21.]), dict(r=[-1.]), dict(selection={"S": 2})):
+            with self.assertRaises(ValueError, msg=str(wrong)):
+                n.obdens(**wrong)
+
     def test_measured_pair(self):
         """S and T of the measured pair: sums for every column, integrals, normalisation of all states, exchange symmetry."""
         n = self.nucleus(7, 3)

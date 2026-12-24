@@ -257,6 +257,17 @@ inline void check_grid(const options::Grid& grid, int A, bool wigner) {
 }
 
 /**
+ * @brief Check the radii of the density (`obdens`) before the calculation starts.
+ * @param grid the grids
+ * @throws Error for a step larger than the range or too many points
+ */
+inline void check_density_grid(const options::Grid& grid) {
+    try {
+        grid.density_r();
+    } catch (const std::invalid_argument& e) { throw Error(e.what()); }
+}
+
+/**
  * @brief Accept the central correlation as `central=hardcore|vmc` (or `--central=...`) instead of the positional argument.
  *
  * The drivers `obmd`, `obwd` and `kinenergy` take the central correlation as a positional argument (`slot`). If a token

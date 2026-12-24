@@ -12,16 +12,27 @@ density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& no
 lca::ObDistribution density_iso_ob3::compute(const std::vector<double>& k, int nA, int lA, int nB, int lB) {
     check_selection(nA, lA, nB, lB);
     lca::ObDistribution result(k);
-    options::Settings s;
-    s.central = central_type;
-    s.corr = options::Correlations(bcentral, tensor, spinisospin);
     lca::StateSelection selected; // the links() have the one of select()
     selected.nA = nA;
     selected.lA = lA;
     selected.nB = nB;
     selected.lB = lB;
-    const lca::OneBodyDensity density(links(), s, nu, k, selected);
-    for (size_t i = 0; i < k.size(); i++) {
+    one_body(result, k, lca::Space::Momentum, selected);
+    return result;
+}
+
+lca::ObDistribution density_iso_ob3::compute_density(const std::vector<double>& r) {
+    lca::ObDistribution result({}, r);
+    one_body(result, r, lca::Space::Coordinate, lca::StateSelection());
+    return result;
+}
+
+void density_iso_ob3::one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected) {
+    options::Settings s;
+    s.central = central_type;
+    s.corr = options::Correlations(bcentral, tensor, spinisospin);
+    const lca::OneBodyDensity density(links(), s, nu, points, selected, 1., space);
+    for (size_t i = 0; i < points.size(); i++) {
         // factor 1/(A-1) because a one-body operator is calculated as a two-body operator; norm: denominator matrix element
         const IsoMatrixElement mf = density.mean_field(i) / norm * (1. / (A - 1));
         std::array<IsoMatrixElement, 6> parts = density.terms(i);
@@ -32,7 +43,11 @@ lca::ObDistribution density_iso_ob3::compute(const std::vector<double>& k, int n
         }
         result.store(i, mf, corr, mf + corr, parts, 1.);
     }
-    return result;
+}
+
+void density_iso_ob3::write_density_files(const std::vector<std::string>& files) {
+    double mf, corr;
+    write_result(files, [&] { return compute_density(grid.density_r()); }, mf, corr, -1, -1, -1, -1);
 }
 
 lca::ObDistribution density_iso_ob3::compute_multipoles(const std::vector<double>& k, int nA, int lA, int nB, int lB) {

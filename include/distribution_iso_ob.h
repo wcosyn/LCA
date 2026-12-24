@@ -14,6 +14,7 @@
 #include "relative_selection.h"
 
 #include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -128,6 +129,13 @@ public:
     int get_qmax() const { return qmax; }
 
 protected:
+    /**
+     * @brief Opens the files, calculates and writes them: a momentum distribution, a Wigner distribution or a density, depending on the grids of the result.
+     * @param names the seven file names @param calculate gives the values @param[out] intmf see write() @param[out] intcorr see write()
+     * @param nA see write() @param lA see write() @param nB see write() @param lB see write()
+     */
+    void write_result(const std::vector<std::string>& names, const std::function<lca::ObDistribution()>& calculate, double& intmf, double& intcorr, int nA, int lA, int nB, int lB);
+
     // members of the (dependent) base class that are used here and in the derived classes
     using operator_virtual_iso_ob<Params>::nucleus;
     using operator_virtual_iso_ob<Params>::central_type;
