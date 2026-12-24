@@ -223,12 +223,12 @@ public:
      * @param threads number of OpenMP threads
      * @param selection nA, lA, nB, lB, S, T of the correlated pair
      * @param k relative momenta @param P pair momenta, empty for n2(k)
-     * @param Kmax largest multipole @param angles angles [degrees]
+     * @param Kmax largest multipole @param odd odd multipoles of the np pairs @param angles angles [degrees]
      * @param parts all, 2b or 3b @param triplets split by triplet @param terms split by correlation function
      * @return list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
      */
     py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<double>& k, const std::vector<double>& P,
-                   int Kmax, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
+                   int Kmax, bool odd, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
         check(s);
         const bool relative = P.empty();
         check_momenta(k, "k", relative ? double(density_rel::K_LIMIT) : double(options::PairGrid::LIMIT));
@@ -236,8 +236,10 @@ public:
             check_momenta(P, "P", options::PairGrid::LIMIT);
         if (k.size() * std::max<std::size_t>(P.size(), 1) > options::PairGrid::MAX_POINTS)
             throw py::value_error("more than " + std::to_string(options::PairGrid::MAX_POINTS) + " points (P, k)");
-        if (Kmax < 0 || Kmax % 2 != 0 || Kmax > 40)
-            throw py::value_error("Kmax must be an even number from 0 to 40");
+        if (Kmax < 0 || (Kmax % 2 != 0 && !odd) || Kmax > 40)
+            throw py::value_error("Kmax must be an even number from 0 to 40 (odd numbers only with odd=True)");
+        if (odd && Kmax == 0 && angles.empty())
+            throw py::value_error("odd=True needs Kmax or angles");
         if (angles.size() > 20)
             throw py::value_error("at most 20 angles");
         for (double angle : angles)
@@ -250,6 +252,7 @@ public:
         static_cast<lca::StateSelection&>(r.sel) = to_selection(selection);
         r.settings = s;
         r.Kmax = Kmax;
+        r.odd = odd;
         r.angles = angles;
         r.two_body = parts != "3b";
         r.three_body = parts != "2b";
@@ -391,5 +394,5 @@ PYBIND11_MODULE(_core, m) {
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
-        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
+        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }

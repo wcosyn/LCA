@@ -81,7 +81,9 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             run.normalised = value == "yes";
         } else if (key == "Kmax") {
             run.Kmax = cli::parse_int(value, key, 0, 40);
-            if (run.Kmax % 2) throw cli::Error("Kmax must be even: the odd multipoles vanish");
+        } else if (key == "odd") {
+            cli::parse_choice(value, key, {"yes", "no"});
+            run.odd = value == "yes";
         } else if (key == "angles") {
             std::istringstream list(value);
             for (std::string angle; std::getline(list, angle, ',');) run.angles.push_back(cli::parse_double(angle, key, 0., 180.));
@@ -99,6 +101,9 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             *momenta.at(key) = cli::parse_double(value, key, 1e-3, options::PairGrid::LIMIT);
         }
     }
+    if (run.Kmax % 2 && !run.odd) throw cli::Error("Kmax must be even: the odd multipoles vanish, except for np pairs with odd=yes");
+    if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
+    if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;

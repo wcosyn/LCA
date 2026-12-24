@@ -17,7 +17,7 @@ The limits are $|\cos\theta|\leq1$. Because the Jacobian from $(\vec p_1,\vec p_
 \begin{align}\label{eq:tbm_q}
 M(p)=\int_0^\infty\!\mathrm{d}q\,q^2\int_{-1}^1\!\mathrm{d}\cos\theta_{12}\;n_2(k,P,\theta)\, .
 \end{align}
-$\int p^2\mathrm{d}p\,M(p)$ is the number of pairs. $n_2$ is symmetric in $\theta\to\pi-\theta$, so for np pairs $M$ is the average of the case that nucleon 1 is the proton and the case that it is the neutron.
+$\int p^2\mathrm{d}p\,M(p)$ is the number of pairs. Without the odd multipoles $n_2$ is symmetric in $\theta\to\pi-\theta$, so for np pairs $M$ is the average of the case that nucleon 1 is the proton and the case that it is the neutron. With them (Sec.~\ref{ssec:tba_odd}) the two cases are separate, see Eq.~\eqref{eq:tbm_np}.
 
 \subsection{With fewer variables}
 \begin{itemize}
@@ -50,6 +50,13 @@ S(p)=\sum_{\alpha\gamma}c_{\alpha\gamma}R_\alpha(p)R_\gamma(p)\, ,\qquad\int\mat
 \end{align}
 with $(l_\alpha,j_\alpha)=(l_\gamma,j_\gamma)$. The integral is the norm of the term.
 \end{itemize}
+
+\emph{np pairs with the odd multipoles.} With $\vec k=(\vec p_n-\vec p_p)/2$ the nucleon at $p$ is known to be the neutron ($\cos\theta$ as in Eq.~\eqref{eq:tbm_M}) or the proton ($-\cos\theta$). The average $\frac12$ disappears; for the neutron
+\begin{align}\label{eq:tbm_np}
+\text{mean field:}\;\;M=(A-1)\,n^{\mathrm{mf}}_{np_n}\, ,\qquad\text{two-body part:}\;\;M=\Delta n_{np_n}\, ,\nonumber\\
+\text{three-body part:}\;\;M_{t_1np}=N_{\mathrm{sp}}\,\Delta n_{t_1n}\, ,\qquad M_{t_1pn}=S_{t_1pn}\, ,
+\end{align}
+and the same for the proton with n and p interchanged. In the first term of the three-body part the nucleon at $p$ is always the correlated one and in the second always the spectator, so here $\Delta n$ and $S$ are separated at every $p$, not only at large $p$. ($\Delta n_{t_1n}$: channel nn or np$_n$.)
 
 \emph{The sum.} Added over the charges ($\sum N_{\mathrm{sp}}=A-2$), not divided by norms:
 \begin{align}\label{eq:tbm_sum}

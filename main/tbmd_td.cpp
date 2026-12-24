@@ -20,20 +20,22 @@ int main(int argc, char* argv[]) {
     run.sel.pairs = "each";
     run.terms = false;
     driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
-                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [angles=0,30,90] [triplets=yes|no] [terms=no|yes]\n"
+                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=no|yes]\n"
                           "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
                           "        Kmax=2, 4, ...: adds the multipoles K = 2 ... Kmax of the angle theta between k and P, n2(k,P,theta) = 1/2 sum_K n_K(k,P) P_K(cos theta);\n"
                           "        angles=: adds n2(k,P,theta) at these angles [degrees];\n"
+                          "        odd=yes: np pairs with k = (k_n-k_p)/2 (neutron minus proton): also the odd K, and the angles theta and 180-theta differ\n"
+                          "        (theta < 90: the neutron is the faster one); without it the average of both;\n"
                           "        nA=, lA=, nB=, lB=, S=, T=: only these states of the correlated pair (n, l of bra and ket before the correlation operator acts);\n"
                           "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
                           "        terms=yes: adds the correlated part of n2(k,P) per correlation function: central, tensor, spiniso and the interference terms;\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
-        cli::check_argc(argc, 3, 24);
+        cli::check_argc(argc, 3, 25);
         spec = driver::parse_nucleus(argv, 1);
-        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "angles", "triplets", "terms"}, run);
+        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms"}, run);
         run.settings.grid = options::Grid(); // the grids of tbmd_td are in run.grid
         try { run.grid.P(); } catch (const std::invalid_argument& e) { throw cli::Error(e.what()); }
         cli::check_data_dir();

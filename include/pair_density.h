@@ -6,6 +6,8 @@
  *   n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta),   K = 0, 2, 4, ...
  * n_0 is n2(k, P), the distribution integrated over the angle. The sum ends: K is at most twice the largest c.m. orbital momentum, the largest relative one
  * and the largest j of the pair states.
+ * For an np pair with k = (k_n - k_p)/2, neutron minus proton, there are also odd K (option odd): |k_n|^2 - |k_p|^2 = 2 k P cos(theta), so they tell which of the
+ * two nucleons is the faster one. They come from the interference of T = 0 with T = 1 and vanish if protons and neutrons fill the same shells.
  * Mean field and two-body part (the measured pair is the correlated one). The three-body part is in lca::SpectatorDensity (spectator_density.h).
  *
  * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
@@ -40,17 +42,18 @@ public:
      * @param s central correlation function, correlations switched on, a and b (grid and qmax are not used)
      * @param k [fm^-1] relative momenta |k1 - k2|/2
      * @param P [fm^-1] pair momenta |k1 + k2|
-     * @param Kmax largest multipole, even; multipoles above largest_multipole() vanish
+     * @param Kmax largest multipole, even unless odd is set; multipoles above largest_multipole() vanish
      * @param selection selection of pair states by n, l, S, T
-     * @throws lca::Error for a negative or odd Kmax
+     * @param odd also the odd multipoles, with k = (k_n - k_p)/2 for np pairs (they vanish for pp and nn); without it the np pairs are averaged over k and -k
+     * @throws lca::Error for a negative Kmax, or an odd one without odd
      */
-    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection() );
+    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false );
 
     /**
      * @brief n_K(k, P), not divided by a norm.
      * @param type pp, nn, np or all pairs
      * @param part mean field or two-body correlated part
-     * @param K multipole, 0, 2, ..., Kmax
+     * @param K multipole, 0, 2, ..., Kmax, with has_odd() 0, 1, 2, ..., Kmax
      * @param iP index of P
      * @param ik index of k
      * @return [fm^6]
@@ -60,7 +63,7 @@ public:
      * @brief n2(k, P, theta) = 1/2 sum_K n_K P_K(cos theta).
      * @param type pp, nn, np or all pairs
      * @param part mean field or two-body correlated part
-     * @param costheta cosine of the angle between k and P
+     * @param costheta cosine of the angle between k and P (with has_odd() and np pairs k = (k_n - k_p)/2)
      * @param iP index of P
      * @param ik index of k
      * @return [fm^6]
@@ -72,18 +75,22 @@ public:
     const std::vector<double>& P() const { return Ps; }
     /// @return the Kmax that was asked for
     int kmax() const { return Kmax; }
+    /// @return true if the odd multipoles were calculated
+    bool has_odd() const { return step == 1; }
     /**
      * @brief The largest K that does not vanish for reasons of angular momentum.
      * @param nucleus the nucleus
      * @param tensor true if the tensor correlation is on (it raises the relative orbital momentum by 2)
+     * @param odd include the odd multipoles of the np pairs
      * @return the multipole
      */
-    static int largest_multipole( const NucleusIso& nucleus, bool tensor );
+    static int largest_multipole( const NucleusIso& nucleus, bool tensor, bool odd = false );
 
 private:
-    size_t index( Part part, int K, size_t iP, size_t ik ) const { return ((size_t( part )*(Kmax/2+1)+K/2)*Ps.size()+iP)*ks.size()+ik; }
+    size_t index( Part part, int K, size_t iP, size_t ik ) const { return ((size_t( part )*(Kmax/step+1)+K/step)*Ps.size()+iP)*ks.size()+ik; }
     std::vector<double> ks, Ps;
     int Kmax;
+    int step; ///< of the multipoles: 1 with the odd ones, otherwise 2
     std::array<std::vector<double>, 3> values; ///< pp, nn, np
 };
 
@@ -126,7 +133,8 @@ class SpectatorGrid;
 /// What write_pair_density() writes
 struct PairOutput {
     PairDensity::Type type = PairDensity::PP; ///< type of the measured pair: PP, NN or NP; the sum of the three is left to the reader (python: lca.add_pairs)
-    int Kmax = 0; ///< largest multipole of the columns mf<K>, corr<K>, 3b<K>, even
+    int Kmax = 0; ///< largest multipole of the columns mf<K>, corr<K>, 3b<K>, even unless odd is set
+    bool odd = false; ///< np pairs: also the odd multipoles and k = (k_n - k_p)/2 in the columns at an angle; no effect on the columns of pp and nn
     std::vector<double> angles; ///< [degrees] angles between k and P with columns of their own
     double norm = 1.; ///< everything is divided by this number
     bool normalised = false; ///< for the file name
@@ -197,8 +205,8 @@ struct PairTable {
 };
 /**
  * @brief The columns of n2(k, P) of one pair type, see write_pair_density() for their names and meaning.
- * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for
- * @param three three-body part on the grid of density with out.Kmax and out.angles, or nullptr to leave it out
+ * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for; has_odd() as out.odd
+ * @param three three-body part on the grid of density with out.Kmax, out.angles and out.odd, or nullptr to leave it out
  * @param out which columns; they are divided by out.norm
  * @param terms the two-body part per correlation function, needed if out.terms is set and the two-body part is included
  * @return the columns
@@ -218,7 +226,7 @@ std::string integral_lines(const PairTable& table, const std::vector<int>& split
 std::vector<int> spectator_channels(PairDensity::Type type);
 
 /**
- * @brief Writes one pair type to a file: P, k, the columns mf, corr, 3b, total of n2(k, P) (integrated over the angle); for K = 2, 4, ... mf<K>, corr<K>, 3b<K>; for
+ * @brief Writes one pair type to a file: P, k, the columns mf, corr, 3b, total of n2(k, P) (integrated over the angle); for K = 2, 4, ... (np pairs with out.odd: 1, 2, 3, ...) mf<K>, corr<K>, 3b<K>; for
  *        every angle mf@<angle>, corr@<angle>, 3b@<angle>, total@<angle> = n2(k, P, theta); the integrals of n2(k, P) at the end.
  *
  * With out.triplets the columns 3b[pp+p], 3b[np+p], ... (correlated pair + spectator) follow, for K = 0, then 3b<K>[...] and 3b@<angle>[...]; they add up to the 3b columns.

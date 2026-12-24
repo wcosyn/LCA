@@ -1,6 +1,7 @@
 """Tests of the compiled module (``lca.Nucleus``) against the drivers. ctest sets LCA_REQUIRE_CORE: 1 (built with -DNMD_PYTHON=ON) = a missing
 module is an error, 0 = skip."""
 import os
+import re
 import tempfile
 import threading
 import unittest
@@ -82,7 +83,9 @@ class TestCore(unittest.TestCase):
             for how in ("none", "pair", "triplet"):
                 x, y = (d, ref) if how == "none" else (d.normalise(how), ref.normalise(how))
                 for column in y.columns:   # interference terms that vanish are noise of 1e-14
-                    np.testing.assert_allclose(x[column], y[column], rtol=2e-5, atol=1e-10, err_msg="%s %s %s" % (pairs, column, how))
+                    # odd multipoles: the sum of channels with opposite signs, each printed with 6 digits
+                    atol = 1e-6 * np.max(np.abs(y[column])) if re.match(r"(mf|corr|3b)[13](\[|$)", column) else 1e-10
+                    np.testing.assert_allclose(x[column], y[column], rtol=2e-5, atol=atol, err_msg="%s %s %s" % (pairs, column, how))
 
     def test_pair_distributions_match_the_drivers(self):
         """Li7: pp, nn and np all differ (N != Z)."""
@@ -94,8 +97,31 @@ class TestCore(unittest.TestCase):
             grid = dict(k=np.arange(7) * 0.5, P=np.arange(5) * 0.4)
             options = dict(kmax=3, kstep=0.5, Pmax=1.6, Pstep=0.4)
             self.compare_pairs(n.tbmd_td(Kmax=2, angles=(90, 0, 30, 30), terms=True, **grid), r.tbmd_td(7, 3, "Li7", Kmax=2, angles="0,30,90", terms="yes", **options))
+            odd = n.tbmd_td(Kmax=3, odd=True, angles=(30, 150), **grid)
+            self.compare_pairs(odd, r.tbmd_td(7, 3, "Li7", Kmax=3, odd="yes", angles="30,150", **options))
             self.compare_pairs(n.tbmd_td(parts="3b", central="vmc", **grid), r.tbmd_td(7, 3, "Li7", "vmc", parts="3b", **options))
             self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
+
+    def test_odd_multipoles(self):
+        """np pairs of 7Li with k = (k_n - k_p)/2: sum rule for the kinetic energies, the average over theta and 180 - theta; pp unchanged."""
+        n = self.nucleus(7, 3)
+        k, P = np.arange(41) * 0.1, np.arange(41) * 0.125
+        grid = dict(k=k, P=P, angles=(30, 150))
+        odd, even = n.tbmd_td(Kmax=3, odd=True, **grid), n.tbmd_td(Kmax=2, **grid)
+        d, e = odd["np"], even["np"]
+        # int kP n_1/3 = NZ/2 (<p^2>_n - <p^2>_p); mean field: protons (2*3/2 + 5/2)/3, neutrons (2*3/2 + 2*5/2)/4 nu
+        nu = 938. * (45. * 7 ** (-1. / 3) - 25. * 7 ** (-2. / 3)) / 197.327 ** 2
+        moment = np.sum(d["mf1"] * k ** 3 * P[:, None] ** 3) * 0.1 * 0.125 / 3
+        self.assertAlmostEqual(moment, 12 * 0.5 * (2. - 11. / 6) * nu, delta=2e-4)
+        for column in ("mf", "corr", "3b"):
+            np.testing.assert_allclose(d[column], e[column], rtol=1e-12)
+            np.testing.assert_allclose(0.5 * (d[column + "@30"] + d[column + "@150"]), e[column + "@30"], rtol=1e-9, atol=1e-15)
+        self.assertGreater(np.max(np.abs(d["total@30"] - d["total@150"])), 1e-3 * np.max(d["total@30"]))
+        self.assertIn("3b1[np+p]", d.columns)
+        self.assertNotIn("mf1", odd["pp"].columns)
+        self.assertEqual(list(odd["pp"].columns), list(even["pp"].columns))
+        normalised = d.normalise("triplet")
+        np.testing.assert_allclose(normalised["mf1"] / normalised["mf"], d["mf1"] / d["mf"], rtol=1e-12)
 
     def test_pair_grids_and_norms(self):
         """Any ascending list of points; the integral on a good grid is the number of pairs for both ways to normalise."""
@@ -138,7 +164,7 @@ class TestCore(unittest.TestCase):
                       dict(k=[1.], selection={"S": 2}), dict(k=[1.], selection={"x": 0})):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_rel(**wrong)
-        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
+        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(odd=True), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
                       dict(k=np.linspace(0, 5, 501), P=np.linspace(0, 5, 501))):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_td(**dict(dict(k=[1.], P=[1.]), **wrong))

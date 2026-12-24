@@ -7,7 +7,7 @@ $n_2(k,P,\theta)$ is the number of pairs per $k^2\mathrm{d}k\,P^2\mathrm{d}P\,\m
 \begin{align}\label{eq:tba_def}
 n_2(k,P,\theta)=\frac12\sum_{K}n_K(k,P)\,P_K(\cos\theta)\, ,\qquad n_K(k,P)=(2K+1)\int_{-1}^{1}\mathrm{d}\cos\theta\,P_K(\cos\theta)\,n_2(k,P,\theta)\, .
 \end{align}
-$P_0=1$ and the integral of $P_{K>0}$ vanishes, so $n_0(k,P)=n_2(k,P)$. The odd $K$ drop out: they change sign when the two nucleons are interchanged ($\vec k\to-\vec k$), and both orders are counted. (For an np pair with $\vec k$ defined as pointing from n to p they need not vanish. They come from the interference of $T=0$ with $T=1$ and are not calculated.)
+$P_0=1$ and the integral of $P_{K>0}$ vanishes, so $n_0(k,P)=n_2(k,P)$. The odd $K$ drop out: they change sign when the two nucleons are interchanged ($\vec k\to-\vec k$), and both orders are counted. For np pairs the two nucleons can be told apart; Sec.~\ref{ssec:tba_odd} keeps the odd $K$.
 
 \subsection{Matrix elements}
 The pair states are $\ket{a;\mathcal JM}=\ket{[n(lS)j,\,NL]\mathcal JM;T}$. The operator is a scalar, so only the link strengths projected on $\mathcal J$ are needed, $s_{\mathcal J}(a,b)$ of Eq.~\eqref{eq:msum_s}. With $C_{KQ}=\sqrt{4\pi/(2K+1)}\,Y_{KQ}$ the Legendre polynomial is the scalar product
@@ -28,6 +28,51 @@ The phase comes from the Fourier transforms and is $\pm1$ because of parity. $\p
 The two-body part is the correlated result minus the mean field.
 
 \emph{Selection rules.} $K=0$ requires $l'_a=l'_b$ and $L_a=L_b$, the conditions in \texttt{density\_td}. $K>0$ needs orbital momentum in both the relative and the c.m.\ motion: $K\leq l'_a+l'_b$, $K\leq L_a+L_b$ and $K\leq j_a+j_b$. The sum over $K$ ends: $K=0$ for $^4$He, $K\leq2$ for the $p$ shell, $K\leq6$ for $^{48}$Ca, $K\leq12$ for $^{208}$Pb. Nothing is truncated.
+
+\subsection{np pairs: which nucleon is faster (odd multipoles)}
+\label{ssec:tba_odd}
+\emph{What they measure.} For an np pair take $\vec k=(\vec p_n-\vec p_p)/2$, neutron minus proton. Then
+\begin{align}\label{eq:tba_faster}
+p_n^2-p_p^2=2\,\vec k\cdot\vec P=2kP\cos\theta\, ,
+\end{align}
+so the neutron is the faster nucleon for $\theta<90^\circ$ and the proton for $\theta>90^\circ$. Even $K$ are the same for $\theta$ and $\pi-\theta$; the odd $K$ are the difference. Counting both orders of the pair averages it away. $n_2(k,P)$ and $n_2(k)$ do not contain it, because the integral of $P_K$ over the angle vanishes. The mean cosine is
+\begin{align}
+\braket{\cos\theta}=\frac{n_1(k,P)}{3\,n_0(k,P)}\, .
+\end{align}
+($n_1(k,P)$ is the multipole $K=1$, not the one-body distribution $n_1(p)$.)
+
+\emph{Where they come from.} Exchanging the charges changes the sign of the part $T=0$ of a pair state relative to $T=1$. With $\hat P_{np}$ the projector on ``nucleon 1 is the neutron, nucleon 2 the proton'',
+\begin{align}
+\braket{TM_T{=}0|\hat P_{np}|T'M_T{=}0}=\tfrac12\quad(T=T')\, ,\qquad=-\tfrac12\quad(T\neq T')\, ,
+\end{align}
+and $+\frac12$ for $T\neq T'$ with $\hat P_{pn}$. (The overall sign for $T\neq T'$ depends on the order in $\braket{\frac12t_1\frac12t_2|T0}$; here the proton is $t=+\frac12$.) $P_K(\cos\theta)$ also changes sign between the two orders if $K$ is odd. So $T=T'$ gives the even $K$ only and $T\neq T'$ the odd $K$ only. This fits the rest: $l+S+T$ is odd and $S$ is conserved, so $T\neq T'$ means $l_a-l_b$ odd, by parity $L_a-L_b$ odd, and both reduced matrix elements in Eq.~\eqref{eq:tba_master} need odd $K$.
+
+Eq.~\eqref{eq:tba_master} holds for odd $K$ with $\delta_{T_aT_b}\to1-\delta_{T_aT_b}$ and the strengths $s^{np_n}_{\mathcal J}-s^{np_p}_{\mathcal J}$ in place of the sum $s^{np_n}_{\mathcal J}+s^{np_p}_{\mathcal J}$. These are the links that make np$_p$ and np$_n$ differ in the one-body distributions, and Eq.~\eqref{eq:tba_faster} is the $\vec P\cdot\vec p$ term of the kinetic energy. The three-body part needs nothing new: its density $n(\vec p_2,\vec p_3)$ knows the charges $t_2$ and $t_3$, so a channel (n,\,p) is taken at $\theta$ and a channel (p,\,n) at $\pi-\theta$.
+
+\emph{When they vanish.} If protons and neutrons fill the same shells (same oscillator functions, no Coulomb force), interchanging them changes nothing: $^4$He, $^{12}$C, $^{16}$O, $^{40}$Ca, also open shells with $N=Z$.
+
+\emph{Sum rules.} From Eq.~\eqref{eq:tba_faster}, for an exact wave function,
+\begin{align}\label{eq:tba_sumrule}
+\frac13\int\!\!\int k^2\mathrm{d}k\,P^2\mathrm{d}P\;kP\;n_1(k,P)=\frac12\sum_{np\text{ pairs}}\braket{p_n^2-p_p^2}=\frac{NZ}2\big(\braket{p^2}_n-\braket{p^2}_p\big)\, ,
+\end{align}
+with $\braket{p^2}$ per neutron and per proton: the odd part shows at which $k$ and $P$ the difference in kinetic energy arises. In the LCA it holds exactly for the mean field ($^7$Li: $\frac12(2-\frac{11}6)\nu=0.0335$\,fm$^{-2}$ per pair), and for the two-body part with the correlated np part of the kinetic energy. For the sum there are the terms of the spectator (Sec.~\ref{sec:twobody_marginal}). More than this second moment is fixed: the distributions of the neutron and of the proton follow separately, Eq.~\eqref{eq:tbm_np}.
+
+\emph{What it looks like.} $\braket{\cos\theta}$ at fixed $k$, averaged over $P$ (hard-core central, tensor and spin-isospin correlations; two- and three-body part included):
+\begin{center}
+\begin{tabular}{r|rr|rr|rr|rr}
+&\multicolumn{2}{c|}{$^{9}$Be}&\multicolumn{2}{c|}{$^{48}$Ca}&\multicolumn{2}{c|}{$^{56}$Fe}&\multicolumn{2}{c}{$^{208}$Pb}\\
+$k$ [fm$^{-1}$]&mf&total&mf&total&mf&total&mf&total\\\hline
+0.5&0.032&0.030&0.075&0.066&0.011&0.012&0.056&0.055\\
+1.0&0.023&0.008&0.079&0.044&0.043&0.027&0.108&0.070\\
+1.2&0.017&$-0.027$&0.082&$-0.021$&0.047&$-0.001$&0.120&$-0.013$\\
+1.5&0.011&$-0.073$&0.084&$-0.102$&0.043&$-0.041$&0.112&$-0.122$\\
+2.0&0.006&$-0.064$&0.083&$-0.100$&0.030&$-0.040$&0.088&$-0.118$\\
+3.0&0.002&$-0.028$&0.071&$-0.083$&0.013&$-0.029$&0.058&$-0.099$
+\end{tabular}
+\end{center}
+In the mean field the neutrons are faster, they fill the higher shells. With correlations the sign changes near $k=1.1$--$1.2$\,fm$^{-1}$: above it the proton is the faster one. The VMC central function gives the same for $^{48}$Ca (change near 1.1\,fm$^{-1}$, $-0.115$ at 2\,fm$^{-1}$).
+
+This is mostly counting. The two-body part is almost symmetric ($|\braket{\cos\theta}|<0.02$ for $k\geq1.5$\,fm$^{-1}$). The negative values come from the three-body part, where one measured nucleon is a fast one from a correlated pair and the other a slow spectator, at $P\approx2k$ and $\cos\theta\approx\pm1$. If only np pairs were correlated, there would be $(N-1)C_{np}$ of these pairs with a fast proton and a neutron as spectator, and $(Z-1)C_{np}$ with a fast neutron (Eq.~\eqref{eq:tbs_norms}). The calculated ratio at $k=1.5$--3\,fm$^{-1}$ is 1.34 for $^9$Be and 1.45--1.46 for $^{48}$Ca, against $\frac{N-1}{Z-1}=1.33$ and 1.42. It is the pair version of the statement that in a neutron-rich nucleus a proton is more often part of a correlated pair than a neutron. The correlated nn pairs work against it, $2Z\,C_{nn}$ with a fast neutron against $2N\,C_{pp}$ with a fast proton.
 
 \subsection{Closed shells}
 Only the direct term of Eq.~\eqref{eq:tbc_det} depends on $\theta$. For $^{16}$O, $y_1y_2=\frac{(y+Y)^2}4-yY\cos^2\theta$ gives (all pairs)
@@ -52,8 +97,11 @@ $P$ [fm$^{-1}$]&$k$ [fm$^{-1}$]&mean field&with 2-body part&mean field&with 2-bo
 \subsection{In the code}
 \texttt{lca::PairDensity} (\texttt{pair\_density.h}). The strengths $s_{\mathcal J}$ are those of the one-body distributions and contain the pp, nn and np pairs. Links with the same c.m.\ functions are added first, so the grid in $P$ costs almost nothing: $^{12}$C takes 0.05\,s, $^{208}$Pb 1\,s. The older \texttt{density\_td} (sum over the pairs for every $(k,P)$, $K=0$ only) is the reference in the tests.
 
+The odd multipoles are the option \texttt{odd=yes} of \texttt{tbmd\_td} (\texttt{odd=True} in Python), off by default. They are in the file of the np pairs: the columns \texttt{mf1}, \texttt{corr1}, \texttt{3b1}, \texttt{mf3}, \dots, and \texttt{angles=} then distinguishes $\theta$ from $180^\circ-\theta$.
+
 \emph{Checks.}
 \begin{itemize}
 \item \texttt{test\_pair\_density}: $K=0$ against \texttt{density\_td}, per pair type; the sum over $K$ against the density at a point, $\sum_{\mathrm{pairs}}|\mathrm{amplitude}|^2$ with explicit spherical harmonics, for the open-shell nuclei $^7$Li and $^9$Be; the mean field of $^{16}$O and $^{40}$Ca against $\rho\rho$ and $|\rho|^2$ of Eq.~\eqref{eq:tbc_det} at several angles.
+\item Odd $K$: \texttt{test\_pair\_density}, the density of a neutron at $\vec p_n$ and a proton at $\vec p_p$ from the pair states, $T=0$ and 1 added coherently, for $^7$Li and $^9$Be ($10^{-13}$), and zero for $^{12}$C. \texttt{test\_pair\_marginal}: the one-body distributions np$_n$ and np$_p$ separately, all three parts. A wrong sign of the odd terms fails both.
 \item \texttt{test\_tbmd\_threebody}: mean field and two-body part at several angles from the Cartesian orbitals of Sec.~\ref{sec:twobody_pshell} for $^4$He, $^{12}$C and $^{16}$O ($10^{-11}$).
 \end{itemize}

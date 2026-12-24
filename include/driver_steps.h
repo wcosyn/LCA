@@ -157,7 +157,7 @@ struct PairCalculation {
 /**
  * @brief n2(k, P) and its dependence on the angle, as `tbmd_td`.
  * @param nuc the nucleus
- * @param run what to calculate: selection, settings, Kmax, angles, parts, triplets, terms (the grids are not used)
+ * @param run what to calculate: selection, settings, Kmax, odd, angles, parts, triplets, terms (the grids are not used)
  * @param k [fm^-1] relative momenta, ascending
  * @param P [fm^-1] pair momenta, ascending
  * @return the calculation

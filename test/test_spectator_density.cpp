@@ -111,19 +111,19 @@ int main() {
         for (size_t ik = 0; ik < some_k.size(); ik++)
             for (int c = 0; c < lca::SpectatorChannel::COUNT; c++) {
                 const double value = density.channel_multipoles(some_k[ik], some_P[iP], 2)[1][c];
-                CHECK_NEAR(grid.get(1, iP, ik)[c], value, 1e-7 * std::fabs(density.multipoles(some_k[ik], some_P[iP], 0)[0][2]));
-                CHECK_NEAR(grid.get(2, iP, ik)[c], density.channels_at_angle(some_k[ik], some_P[iP], std::sqrt(0.75))[c], 1e-7 * density.at_angle(PairDensity::ALL, some_k[ik], some_P[iP], std::sqrt(0.75)));
+                CHECK_NEAR(grid.multipole(2, iP, ik)[c], value, 1e-7 * std::fabs(density.multipoles(some_k[ik], some_P[iP], 0)[0][2]));
+                CHECK_NEAR(grid.at_angle(0, iP, ik)[c], density.channels_at_angle(some_k[ik], some_P[iP], std::sqrt(0.75))[c], 1e-7 * density.at_angle(PairDensity::ALL, some_k[ik], some_P[iP], std::sqrt(0.75)));
                 double sum = 0.;
                 for (int t = 0; t < SpectatorDensity::TERMS; t++) {
                     const double term = grid.terms(iP, ik)[t][c];
-                    double reference = only[t].get(0, iP, ik)[c];
-                    if (t > 2) reference -= only[t == 5 ? 1 : 0].get(0, iP, ik)[c] + only[t == 3 ? 1 : 2].get(0, iP, ik)[c];
+                    double reference = only[t].multipole(0, iP, ik)[c];
+                    if (t > 2) reference -= only[t == 5 ? 1 : 0].multipole(0, iP, ik)[c] + only[t == 3 ? 1 : 2].multipole(0, iP, ik)[c];
                     term_error = std::max(term_error, std::fabs(term - reference));
                     largest_term[t] = std::max(largest_term[t], std::fabs(term));
                     sum += term;
                 }
                 scale = std::max(scale, std::fabs(sum));
-                term_error = std::max(term_error, std::fabs(sum - grid.get(0, iP, ik)[c]));
+                term_error = std::max(term_error, std::fabs(sum - grid.multipole(0, iP, ik)[c]));
             }
     std::cout << "[test] 7Li, terms per correlation function: deviation " << term_error / scale << " of the maximum" << std::endl;
     CHECK(term_error < 1e-12 * scale);

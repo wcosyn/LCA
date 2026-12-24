@@ -139,13 +139,13 @@ class Nucleus:
         result = self._nucleus.obwd(s, self.threads, self._selection(selection))
         return self._distributions(result, s, selection, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))
 
-    def _pair_distributions(self, s, selection, k, P, Kmax, angles, parts, triplets, terms):
+    def _pair_distributions(self, s, selection, k, P, Kmax, odd, angles, parts, triplets, terms):
         if P is not None and len(np.shape(P)) != 1 or len(np.shape(k)) != 1:
             raise ValueError("k and P are lists of momenta")
         k, P = np.array(k, dtype=float), None if P is None else np.array(P, dtype=float)
         if P is not None and not len(P):
             raise ValueError("no values of P")
-        result = self._nucleus.pairs(s, self.threads, self._selection(selection), k, [] if P is None else P, Kmax, list(angles), parts, triplets, terms)
+        result = self._nucleus.pairs(s, self.threads, self._selection(selection), k, [] if P is None else P, Kmax, bool(odd), list(angles), parts, triplets, terms)
         provenance = dict(self._header(s)["provenance"], normalised="no")
         del provenance["qmax"]
         if parts != "all":
@@ -167,18 +167,20 @@ class Nucleus:
         Not divided by the norms, as the files of the driver: ``dist.normalise("pair")`` or ``("triplet")`` does that with the exact norms;
         ``lca.add_pairs(result.values())`` gives all pairs."""
         s = self._settings(central, correlations, a, b)
-        return self._pair_distributions(s, selection, np.arange(50) * 0.1 if k is None else k, None, 0, (), parts, triplets, terms)
+        return self._pair_distributions(s, selection, np.arange(50) * 0.1 if k is None else k, None, 0, False, (), parts, triplets, terms)
 
-    def tbmd_td(self, central="hardcore", correlations="all", a=45., b=25., k=None, P=None, Kmax=0, angles=(), parts="all", triplets=True, terms=False, selection=None):
+    def tbmd_td(self, central="hardcore", correlations="all", a=45., b=25., k=None, P=None, Kmax=0, odd=False, angles=(), parts="all", triplets=True, terms=False, selection=None):
         """Two-body momentum distribution n2(k, P) (pairs per k^2 dk P^2 dP, P = |k1 + k2|), {"pp", "nn", "np": PairDistribution}.
 
         ``k``, ``P``: ascending momenta in fm^-1, any spacing, up to 20, at most 250000 points (default 0 to 4.95 in steps of 0.05). Arrays [index of P,
         index of k]. ``angles`` (degrees, at most 20): also n2(k, P, theta), theta between k and P, in the columns ``total@30`` ..., per dcos(theta);
         n2(k, P) is its integral over cos(theta). ``Kmax`` (even): also the multipoles ``mf2``, ... of the angle; for the three-body part use
-        ``angles``, its multipoles do not end. The other arguments, the columns and the norms are as in ``tbmd_rel``."""
+        ``angles``, its multipoles do not end. ``odd=True``: for the np pairs k is (k_n - k_p)/2, neutron minus proton, instead of the average over both
+        directions. Then there are odd multipoles (``mf1``, ``mf3``, ...), and theta and 180 - theta differ: k_n^2 - k_p^2 = 2 k P cos(theta), the neutron
+        is the faster one for theta < 90. They vanish if protons and neutrons fill the same shells. The other arguments, the columns and the norms are as in ``tbmd_rel``."""
         s = self._settings(central, correlations, a, b)
         grid = np.arange(100) * 0.05
-        return self._pair_distributions(s, selection, grid if k is None else k, grid if P is None else P, Kmax, angles, parts, triplets, terms)
+        return self._pair_distributions(s, selection, grid if k is None else k, grid if P is None else P, Kmax, odd, angles, parts, triplets, terms)
 
     def pair_numbers(self, selection=None):
         """Numbers of pp, nn and np pairs of the mean field, {"pp", "nn", "np"}, with ``selection`` those in the selected states of relative motion:
