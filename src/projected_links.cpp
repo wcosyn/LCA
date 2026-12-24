@@ -250,7 +250,7 @@ public:
     double product( size_t a, size_t b, int J, int type ) const
     {
         const Matrix& m = matrices[J];
-        const double *x = &m.values[0]+position( a, J )*m.columns, *y = &m.values[0]+position( b, J )*m.columns;
+        const double *x = m.values.data()+position( a, J )*m.columns, *y = m.values.data()+position( b, J )*m.columns;
         double sum= 0.;
         #pragma omp simd reduction( + : sum )
         for( int k= m.begin[type]; k < m.begin[type+1]; k++ ) sum+= x[k]*y[k];
@@ -454,7 +454,7 @@ ProjectedLinks::ProjectedLinks( const ProjectedLinks& all, const StateSelection&
     for( Stored link : all.stored ) {
         const double weight = selection.weight( state_list[link.a], state_list[link.b] );
         if( weight == 0. ) continue;
-        const double* source = &all.strengths[link.first];
+        const double* source = all.strengths.data()+link.first;
         link.first= strengths.size();
         stored.push_back( link );
         for( int i= 0; i < 3*link.count; i++ ) strengths.push_back( source[i]*weight );

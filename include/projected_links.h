@@ -223,7 +223,7 @@ private:
     Link link( size_t i ) const
     {
         const Stored& x = stored[i];
-        return { x.a, x.b, x.Jmin, Strengths( &strengths[x.first], x.count, state_list[x.a].T == state_list[x.b].T? 1. : -1. ) };
+        return { x.a, x.b, x.Jmin, Strengths( strengths.data()+x.first, x.count, state_list[x.a].T == state_list[x.b].T? 1. : -1. ) };
     }
 
     std::vector<State> state_list;
