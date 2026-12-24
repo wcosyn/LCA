@@ -27,6 +27,8 @@ Pairs of nucleons, all with AV18 + Urbana X, papers [1] and [2] (q = relative mo
 | `c12_qNN.table` | 12C | np, pp pairs, function of q | 28-Apr-19 |
 | `he4_QNN.table` | 4He | np, pp pairs, function of Q | 11-Sep-13 |
 | `c12_QNN.table` | 12C | np, pp pairs, function of Q | 04-May-19 |
+| `he4_qST.table` | 4He | pairs with spin S and isospin T, function of q | 30-Oct-13 |
+| `c12_qST.table` | 12C | the same | 28-Apr-19 |
 | `he4.tabtot.table` | 4He | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
 | `c12.tabtot.table` | 12C | the same | 18 May 2021 |
 
