@@ -3,7 +3,7 @@
 /**
  * @file relative_selection.h
  * @brief Selections of pair states by their quantum numbers: lca::RelativeSelection, the parameter of the norm, radius and kinetic-energy operators, and
- *        lca::StateSelection of the two-body momentum distributions.
+ *        lca::StateSelection (correlated pair) and lca::MeasuredPair of the two-body momentum distributions.
  */
 #include <string>
 
@@ -15,6 +15,23 @@ struct RelativeSelection {
     int lA = -1; ///< relative orbital momentum l of the bra
     int nB = -1; ///< relative n of the ket
     int lB = -1; ///< relative orbital momentum l of the ket
+};
+
+/**
+ * @brief Selection of the **measured** pair in the two-body momentum distributions by its total spin and isospin; -1 (default) = all.
+ *
+ * In the mean field and the two-body part the measured pair is the correlated one, in the three-body part it shares one nucleon with it.
+ */
+struct MeasuredPair {
+    int S = -1; ///< total spin of the two measured nucleons
+    int T = -1; ///< their total isospin
+
+    /// @return true if something is selected
+    bool any() const { return S >= 0 || T >= 0; }
+    /// @return the selected values as "_mS0_mT1", empty without selection (for file names)
+    std::string tag() const { return ( S >= 0? "_mS"+std::to_string( S ) : "" )+( T >= 0? "_mT"+std::to_string( T ) : "" ); }
+    /// @return the selected values as " mS=0 mT=1", empty without selection
+    std::string describe() const { return ( S >= 0? " mS="+std::to_string( S ) : "" )+( T >= 0? " mT="+std::to_string( T ) : "" ); }
 };
 
 /**
@@ -47,6 +64,19 @@ struct StateSelection {
         const auto bra = [&]( const State& s ) { return is( nA, s.n ) && is( lA, s.l ); };
         const auto ket = [&]( const State& s ) { return is( nB, s.n ) && is( lB, s.l ); };
         return 0.5*( ( bra( a ) && ket( b ) )+( bra( b ) && ket( a ) ) );
+    }
+    /**
+     * @brief The selection for the mean field and the two-body part, where the measured pair is the correlated one.
+     * @param measured S and T of the measured pair
+     * @return this selection with S and T of both; if they contradict each other, a selection without any state (S or T = 2)
+     */
+    StateSelection with( const MeasuredPair& measured ) const
+    {
+        const auto both = []( int a, int b ) { return a < 0? b : b < 0 || a == b? a : 2; };
+        StateSelection result = *this;
+        result.S= both( S, measured.S );
+        result.T= both( T, measured.T );
+        return result;
     }
     /// @return the selected values as "_nA0_S1", empty without selection (for file names, see options::file_suffix)
     std::string tag() const { return text( "_", "" ); }

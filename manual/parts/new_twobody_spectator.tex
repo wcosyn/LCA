@@ -183,7 +183,111 @@ with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_
 
 The selected terms add up to the full distribution, except for $T$: for $M_T=0$ the terms $T\neq T'$ belong to neither $T=0$ nor $T=1$. They cancel in the mean field and the two-body part, where both nucleons are measured. In the three-body part they distinguish the proton from the neutron of the np pair, also for measured pp and nn pairs. At $x=0$ they vanish, so the norms add up. The spectators can be counted for every selection, so the three-body norms are Eq.~\eqref{eq:tbs_norms} with the selected part of $C_{pp}$, $C_{nn}$, $C_{np}$.
 
-$S$, $T$ of the \emph{measured} pair 23 are not available here, because Eqs.~\eqref{eq:tbs_direct} and \eqref{eq:tbs_exchange} are summed over the spins of nucleons 2 and 3. \texttt{density\_rel} (driver \texttt{tbmd\_rel\_triplets}) has them from its three-nucleon states.
+$S$, $T$ here are those of the correlated pair 12. Those of the measured pair 23 are the subject of the next section.
+
+\subsection{Spin and isospin of the measured pair}
+\label{ssec:tbs_measured}
+\texttt{mS=}, \texttt{mT=} in \texttt{tbmd\_td} and \texttt{tbmd\_rel} (\texttt{lca::MeasuredPair}) keep only measured pairs with total spin $S$, isospin $T$. In the mean field and the two-body part the measured pair is the correlated one, so these are $S$, $T$ of the states. In the three-body part Eq.~\eqref{eq:tbs_direx} gets a projector on nucleons 2 and 3,
+\begin{align}\label{eq:tbs_projector}
+\mathcal P_{S=1}=\tfrac14(3+\vec\sigma_2\cdot\vec\sigma_3)\, ,\qquad \mathcal P_{S=0}=\tfrac14(1-\vec\sigma_2\cdot\vec\sigma_3)\, ,
+\end{align}
+and the same with $\vec\tau$. So next to the unit operator, the result so far, two new operators are needed: $\vec\sigma_2\cdot\vec\sigma_3$, and for np pairs the exchange of the two charges,
+\begin{align}\label{eq:tbs_projector_T}
+\mathcal P_{T=1}=\tfrac12(1+\mathcal E_{23})\, ,\quad \mathcal P_{T=0}=\tfrac12(1-\mathcal E_{23})\, ,\qquad \mathcal E_{23}\ket{t_2t_3}=\ket{t_3t_2}\qquad(t_2\neq t_3)\, .
+\end{align}
+Two like nucleons have $T=1$.
+
+\emph{Direct term.} It does not contribute to either. $\sum_{m_c}\phi_c^\dagger\vec\sigma\phi_c(\vec p_3)$ would be an axial vector made of $\vec p_3$ only, so it is zero, and $\braket{c|\tau_\pm|c}=0$. A spectator that is not exchanged has no spin or isospin correlation with nucleon 2: its pairs have the statistical shares: $\frac34$ with $S=1$, and $\frac12$ of the np pairs with $T=1$. All other shares come from the exchange term, i.e.\ from the Pauli principle.
+
+\emph{Spin.} In the exchange term $\delta^{(3)}(\hat{\vec p}_2-\vec p_2)\,\delta^{(3)}(\hat{\vec p}_3-\vec p_3)\,\vec\sigma_2\cdot\vec\sigma_3$ is summed over all $m$, and as before only the same $\lambda$ for 2 and 3 remains, $\sum_\mu C^*_{\lambda\mu}(2)C_{\lambda\mu}(3)$. With $\vec\sigma_2\cdot\vec\sigma_3$ it is recoupled to an operator on 2 times one on 3,
+\begin{align}\label{eq:tbs_recouple}
+\big(C_\lambda(2)\cdot C_\lambda(3)\big)\big(\vec\sigma_2\cdot\vec\sigma_3\big)=\sum_{\kappa=|\lambda-1|}^{\lambda+1}(-)^{\lambda+1-\kappa}\,[C_\lambda\otimes\sigma]_\kappa(2)\cdot[C_\lambda\otimes\sigma]_\kappa(3)\, .
+\end{align}
+The exchange term is Eq.~\eqref{eq:tbs_exchange} with $\braket{\alpha||C_\lambda||\gamma}\,G^\lambda$ replaced by a sum over $\kappa$:
+\begin{align}\label{eq:tbs_spin}
+n^{\sigma}_{t_2t_3}(\vec p_2,\vec p_3)=&-\frac{2}{(4\pi)^2}\sum_{\lambda}(2\lambda+1)P_\lambda(\cos\theta_{23})\sum_{\alpha\gamma}\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\,R_\alpha(p_3)R_\gamma(p_3)\nonumber\\
+&\times\sum_\kappa\braket{\alpha||[C_\lambda\sigma]_\kappa||\gamma}\sum_\beta w(\alpha\beta\gamma)\,G^{\lambda\kappa}_{\alpha\gamma,\beta}(p_2)\, .
+\end{align}
+The sign of Eq.~\eqref{eq:tbs_recouple} cancels against the one from interchanging bra and ket in the element of nucleon 3. $\lambda$ runs over the same values as before, $\lambda\leq l_\alpha+l_\gamma$ with $l_\alpha+l_\gamma+\lambda$ even. With $\vec x$ along $z$, Eq.~\eqref{eq:tbs_code} becomes
+\begin{align}\label{eq:tbs_Gspin}
+G^{\lambda\kappa}_{\alpha\gamma,\beta}(p)=\frac2\pi(-i)^\lambda\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\sum_{q=-1}^{1}\braket{\lambda0\,1q|\kappa q}\sum_m(-)^{j_\alpha-m}\begin{pmatrix}j_\alpha&\kappa&j_\gamma\\-m&q&m-q\end{pmatrix}\Gamma^q_{\alpha\gamma,\beta}(m;x)\, ,\nonumber\\
+\Gamma^q_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}{}_{\mathrm a}\!\braket{\alpha m,\beta m_\beta|e^{ixp_{2z}}\,\sigma_q(2)|\gamma\,m\!-\!q,\beta m_\beta}_{\mathrm a}\, .
+\end{align}
+The sum over $q$ separates $\lambda=\kappa\pm1$. $(m,q)$ and $(-m,-q)$ give the same.
+
+The c.m.\ matrix does not change. In the relative one $C_{u0}$ is replaced by $\sum_k\braket{u0\,1q|kq}\,[C_u\sigma_2]_{kq}$, with
+\begin{align}\label{eq:tbs_ninej}
+\braket{(l'_aS)j_a||[C_u\sigma_2]_k||(l'_bS')j_b}&=\sqrt{(2j_a+1)(2j_b+1)(2k+1)}\begin{Bmatrix}l'_a&l'_b&u\\S&S'&1\\j_a&j_b&k\end{Bmatrix}\braket{l'_a||C_u||l'_b}\braket{S||\sigma_2||S'}\, ,\nonumber\\
+\braket{S||\sigma_2||S'}&=(-)^S\sqrt{6(2S+1)(2S'+1)}\begin{Bmatrix}\frac12&S&\frac12\\S'&\frac12&1\end{Bmatrix}\, .
+\end{align}
+$S\neq S'$ is allowed: a singlet and a triplet state of the correlated pair interfere. With $l+S+T$ odd this also connects relative states of opposite parity for the same $T$.
+
+\emph{Isospin.} $\mathcal E_{23}$ gives the exchange term with $t_\gamma\neq t_\alpha$: nucleon 2 changes from $t_\gamma$ to $t_\alpha$, nucleon 3 from $t_\alpha$ to $t_\gamma$. Nucleon 1 keeps its charge, $t_1=t_\beta$. In the pair 12 the operator raises or lowers the charge of nucleon 2, so it connects a like pair ($T=1$) with an np pair. The charge factor of Eq.~\eqref{eq:tbs_pair} is
+\begin{center}
+\begin{tabular}{l|l|ccc}
+bra & ket & $(T,T')=(1,1)$ & $(1,0)$ & $(0,1)$\\ \hline
+like, $t_\beta=t_\alpha$ & np & $\frac12$ & $-\frac12$ & --\\
+np, $t_\beta=t_\gamma$ & like & $\frac12$ & -- & $-\frac12$
+\end{tabular}
+\end{center}
+with the order (nucleon 1, nucleon 2) of the np states as elsewhere in the code; the relative sign is the one of the exchange of the two nucleons.
+
+\emph{Split by triplet.} Bra and ket have a different correlated pair: for ppn, pp$+$n (measured p from the pp pair) interferes with np$+$p; for pnn, nn$+$p with np$+$n. For given $T$ the split of Sec.~\ref{ssec:tbs_split} by correlated pair is therefore not unique for np. The output gives half of the interference to each of the two columns. The triplet stays definite, so the sum per triplet and its norm are not affected.
+
+\emph{Norms.} The sum rule of counting spectators does not hold for given $S$, $T$ of the measured pair. The integral is the value at $x=0$ as before (it is in the header), but the norms that divide the distributions remain those of all states, Eq.~\eqref{eq:tbs_norms}. So the parts add up to the full distribution:
+\begin{align}
+\sum_{S}n_2^{S}=\sum_Tn_2^T=n_2
+\end{align}
+for every $\vec k$, $\vec P$, pair type and channel. No interference is left over, unlike for $S$, $T$ of the correlated pair.
+
+\emph{Numbers of pairs.} The integrals of all parts, each pair type divided by its norm:
+\begin{center}
+\begin{tabular}{ll|cccc|c}
+ & & $S,T=1,0$ & $0,1$ & $0,0$ & $1,1$ & $T=1$\\ \hline
+$^4$He & mean field & 3 & 3 & 0 & 0 & 3\\
+ & hard core & 2.98 & 2.78 & 0 & 0.24 & 3.02\\
+ & VMC & 2.98 & 2.74 & 0 & 0.28 & 3.02\\ \hline
+$^{12}$C & mean field & 17.33 & 16 & 3.67 & 29 & 45\\
+ & hard core & 17.16 & 15.53 & 3.66 & 29.65 & 45.18\\
+ & VMC & 17.18 & 15.43 & 3.68 & 29.71 & 45.14\\ \hline
+$^{16}$O & mean field & 30 & 30 & 6 & 54 & 84\\
+ & hard core & 29.54 & 28.59 & 6.19 & 55.68 & 84.28\\
+ & VMC & 29.63 & 28.57 & 6.16 & 55.64 & 84.21
+\end{tabular}
+\end{center}
+The correlations move pairs from $S,T=0,1$ to $1,1$. For $^4$He this is the tensor operator alone; with only the central and spin-isospin operators the numbers stay 3, 3, 0, 0. All nucleons are in the $0s$ shell there, so the spins and isospins of every pair are antisymmetric. The central and spin-isospin operators keep that, the tensor operator changes the spin of nucleon 2 without regard to nucleon 3. The number of $T=0$ pairs hardly changes. It cannot change: for a nucleus with isospin 0, $\sum_{i<j}\vec\tau_i\cdot\vec\tau_j$ fixes the number of $T=1$ pairs at $\frac38A(A-2)$, the mean-field value, and the correlation operators are isoscalar. The LCA is within 0.8\% for $^4$He and 0.4\% for $^{12}$C and $^{16}$O. 
+
+\emph{Where the difference comes from.} Not from the numerics, but from the terms of the operator that the LCA keeps. For a correlated pair 12 the measured pair is 12 (two-body part), 13 or 23 (three-body part) or a pair 34 without a correlated nucleon. The last one is a four-body term and left out. Only with all pairs does the isoscalar $\hat l_{12}$ leave the number of $T=1$ pairs unchanged. The norm corrects for the missing term if the pairs 34 have the average share of $T=1$, but they do not: in $^4$He, with total isospin 0, 34 has the same $T$ as 12, and the tensor operator acts mostly on $T=0$. So mostly $T=0$ pairs are missing. In $^4$He there is one pair 34 for every 12, and its term equals the two-body part. Before the division by the norm (hard core):
+\begin{center}
+\begin{tabular}{l|cc}
+ & $T=0$ & $T=1$\\ \hline
+mean field & 3 & 3\\
+two-body part (12) & 0.388 & 0.266\\
+three-body part (13, 23) & 1.185 & 1.429\\
+sum in the LCA & 4.573 & 4.695\\ \hline
+left out (34) & 0.388 & 0.266\\
+sum of all & 4.961 & 4.961
+\end{tabular}
+\end{center}
+With the term 34 both are equal, as they must be (VMC: 4.022 for both). This is a check of the three-body part too. Terms such as $\hat l_{12}^\dagger\hat l_{13}$ are also left out, but they are not the reason: they are isoscalar and would leave the number unchanged by themselves.
+
+\emph{Shares as a function of $k$.} Percentage of the pairs with $S,T=1,1$ in $n_2(k)$, all parts; $l$ of the measured pair is odd:
+\begin{center}
+\begin{tabular}{ll|cccccccc}
+\multicolumn{2}{r|}{$k$ [fm$^{-1}$]} & 0.25 & 0.5 & 1.0 & 1.5 & 2.0 & 2.5 & 3.0 & 4.0\\ \hline
+$^4$He pp & hard core & 0.4 & 1.3 & 21 & 63 & 37 & 22 & 8 & 0.1\\
+ & VMC & 0.5 & 1.5 & 27 & 72 & 59 & 40 & 15 & 0.4\\
+$^{12}$C pp & hard core & 33 & 65 & 73 & 73 & 71 & 70 & 60 & 19\\
+ & VMC & 33 & 66 & 72 & 75 & 74 & 70 & 55 & 26\\
+$^{12}$C np & hard core & 10 & 28 & 34 & 32 & 30 & 27 & 18 & 4\\
+ & VMC & 11 & 28 & 33 & 34 & 30 & 22 & 11 & 3
+\end{tabular}
+\end{center}
+In $^4$He they are absent in the mean field and in the two-body part. They come from the three-body part, where that dominates, around 1.5\,fm$^{-1}$: this is the minimum of the $s$-wave pp pairs. At large $k$ the two-body part takes over, with the $S,T$ of the correlated pair: 1,0 for np (deuteron-like) and 0,1 for pp.
+
+\emph{$k=0$.} Two nucleons with the same momentum cannot have $S=T$ (np with 0,0 or 1,1): spin and isospin together are symmetric then. The mean field, the two-body part and the terms of the three-body part linear in $\hat l$ vanish there, because $\psi$ is antisymmetric in 2 and 3. The quadratic term $\hat l_{12}^\dagger\hat l_{12}$ does not, because $\hat l_{12}\psi$ is not antisymmetric in 2 and 3. The terms $\hat l_{12}^\dagger\hat l_{13}$ that would cancel it are of higher order in the expansion and left out. What remains is small: in $^7$Li 0.05\% ($S,T=0,0$) and 0.2\% (1,1) of the np distribution at $k=0$.
+
+\emph{Computing time.} Three $q$, $S\neq S'$ and two orders of the states instead of one make it slower: \texttt{tbmd\_td} for one $S,T$ takes 1.2\,s for $^{48}$Ca and 21\,s for $^{108}$Ag; $^{208}$Pb needs more than 15 minutes.
 
 \subsection{Checks}
 \texttt{checks/threebody\_checks.py} has the formulas of this section with the recoupling coefficients, independent of the code.
@@ -196,5 +300,6 @@ $S$, $T$ of the \emph{measured} pair 23 are not available here, because Eqs.~\eq
 \item \texttt{test\_tbmd\_threebody}: \texttt{lca::SpectatorDensity} at points $(k,P,\theta)$, per pair type, against the wave function of Sec.~\ref{sec:twobody_pshell} from Cartesian orbitals, with the charges of nucleons 2 and 3 fixed and a numerical integral over $\vec p_1$. $^4$He and $^{12}$C agree to $10^{-8}$ of the value with a fine rule, also where it is $10^{-3}$ of the maximum (the test uses a coarser rule and requires $10^{-5}$). This covers correlations, charges and angles at the same time.
 \item The same test for every $t_1t_2t_3$ of Sec.~\ref{ssec:tbs_split}: the charges of all three nucleons are fixed in the Cartesian calculation.
 \item \texttt{test\_pair\_marginal}: the integral over one nucleon against \texttt{obmd}, Sec.~\ref{sec:twobody_marginal}.
+\item $S$, $T$ of the measured pair (Sec.~\ref{ssec:tbs_measured}): \texttt{test\_tbmd\_threebody} does the same for every selection of $S$ and $T$, per $t_1t_2t_3$, with the projectors \eqref{eq:tbs_projector}, \eqref{eq:tbs_projector_T} applied to the Cartesian wave function ($^4$He, $^{12}$C, $<4\cdot10^{-7}$). \texttt{test\_state\_selection}: $n_2(k)$ of $^7$Li, where $N\neq Z$ and the shell is open, against \texttt{density\_rel} for all $S$, $T$, for each correlation function, also combined with a selection of $n$, $l$ of the correlated pair (4 printed digits), and the sums over $S$ and $T$ for $^7$Li and $^{18}$O.
 \item \texttt{test\_spectator\_density}: norms per pair type and per $t_1t_2t_3$ for nine nuclei from $^3$H to $^{48}$Ca, multipoles against angles, numerical settings.
 \end{itemize}

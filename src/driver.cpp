@@ -12,6 +12,7 @@
 #include "projected_links.h"
 #include "provenance.h"
 #include "spectator_density.h"
+#include <cmath>
 #include <algorithm>
 #include <iostream>
 #include <sstream>
@@ -76,6 +77,10 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             if (run.each_allowed) cli::parse_choice(value, key, {"pp", "nn", "np", "each"});
             else cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
             sel.pairs = value;
+        } else if (key == "mS") {
+            run.measured.S = cli::parse_int(value, key, 0, 1);
+        } else if (key == "mT") {
+            run.measured.T = cli::parse_int(value, key, 0, 1);
         } else if (key == "normalised") {
             cli::parse_choice(value, key, {"yes", "no"});
             run.normalised = value == "yes";
@@ -104,6 +109,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.Kmax % 2 && !run.odd) throw cli::Error("Kmax must be even: the odd multipoles vanish, except for np pairs with odd=yes");
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
+    if (run.odd && run.measured.T >= 0) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
@@ -171,6 +177,7 @@ void print_pair_norms(const std::string& driver, const PairNorms& norms, const l
     if (out.normalised) std::cout << label + "divided by the norm " << out.norm << std::endl;
     std::cout << label + "normalisation mf\t" << norms.pairs[type] / out.norm << std::endl;
     std::cout << label + "normalisation 2b corr\t" << norms.two_body[type] / out.norm << std::endl;
+    if (std::isnan(norms.three_body[type])) return; // a selection of the measured pair without the three-body part
     std::cout << label + "normalisation 3b corr\t" << norms.three_body[type] / out.norm << (three_body ? "" : " (not in the file)") << std::endl;
     for (int i = 0; i < lca::SpectatorChannel::COUNT && out.triplets; i++) {
         const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
@@ -183,13 +190,14 @@ std::vector<std::string> norm_notes(const PairNorms& norms, int type, const Pair
     const auto text = [](double x) { std::ostringstream s; s.precision(9); s << x; return s.str(); };
     const std::string name = type == 0 ? "pp" : type == 1 ? "nn" : "np";
     std::vector<std::string> lines = {"not normalised. Integrals over k^2 dk P^2 dP (exact, not from the grid) and norms:",
-                                      "integral mf = " + text(in_file.pairs[type]) + (selected ? "" : " (number of " + name + " pairs)"), "integral corr = " + text(in_file.two_body[type]),
-                                      "integral 3b = " + text(in_file.three_body[type])};
+                                      "integral mf = " + text(in_file.pairs[type]) + (selected ? "" : " (number of " + name + " pairs)"), "integral corr = " + text(in_file.two_body[type])};
+    const bool known = !std::isnan(in_file.three_body[type]);
+    if (known) lines.push_back("integral 3b = " + text(in_file.three_body[type]));
     std::array<std::string, 2> columns, triplet;
     for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
         const lca::SpectatorChannel c = lca::SpectatorChannel::at(i);
         if (c.type() != type) continue;
-        lines.push_back("integral 3b[" + c.name() + "] = " + text(in_file.channels[i]));
+        if (known) lines.push_back("integral 3b[" + c.name() + "] = " + text(in_file.channels[i]));
         columns[c.partner] += " 3b[" + c.name() + "]";
         triplet[c.partner] = c.triplet();
     }
@@ -226,6 +234,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("name", spec.name);
     provenance::set("pairs", run.sel.pairs);
     if (run.sel.any()) provenance::set("selection", run.sel.describe().substr(1));
+    if (run.measured.any()) provenance::set("measured", run.measured.describe().substr(1));
     provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]

@@ -1,7 +1,7 @@
 // Test: shape of the three-body part of n2(k) (density_rel) for p-shell nuclei against an independent calculation.
 //
 // Also n2(k, P, theta) from the same amplitudes at a point: mean field and two-body part (lca::PairDensity) and, per type of the measured pair, the three-body
-// part (lca::SpectatorDensity).
+// part (lca::SpectatorDensity), also for every total spin and isospin of the measured pair.
 //
 //   test_tbmd_threebody He4 | C12 | O16 [vmc|hardcore] [print]   (vmc: VMC central correlation, a = 40, b = 10)
 //
@@ -390,8 +390,39 @@ static Channels charge_trace(int mx, int my, const std::array<int, 3>& perm) {
     return sum;
 }
 
+/// As charge_trace(), with an operator P(1) that also exchanges the charges of nucleons 2 and 3 (one proton, one neutron); half of it to each of the two channels
+static Channels charge_exchange_trace(int mx, int my, const std::array<int, 3>& perm) {
+    Channels sum = {};
+    for (int t = 0; t < 8; t++) {
+        const int bra[3] = {t & 1, t >> 1 & 1, t >> 2 & 1}, ket[3] = {bra[perm[0]], bra[perm[1]], bra[perm[2]]};
+        for (int m = 0; m < 4; m++) { // charges at the measurement: c1, c2, 1 - c2 in the bra, c1, 1 - c2, c2 in the ket
+            const int c1 = m & 1, c2 = m >> 1;
+            if (bra[2] != 1 - c2 || ket[2] != c2) continue;
+            const auto tau = [&](const int* s, int second, int power) {
+                const double same = s[0] == c1 && s[1] == second, swapped = s[1] == c1 && s[0] == second;
+                return power ? 2. * swapped - same : same;
+            };
+            const double value = 0.5 * tau(bra, c2, mx) * tau(ket, 1 - c2, my);
+            sum[lca::SpectatorChannel{1 - c1, 1 - c2, c2}.index()] += value;
+            sum[lca::SpectatorChannel{1 - c1, c2, 1 - c2}.index()] += value;
+        }
+    }
+    return sum;
+}
+
+/// Pauli matrix i = 0, 1, 2 applied to a spinor; the unit matrix for i = 3
+static std::array<Complex, 2> pauli(int i, Complex up, Complex down) {
+    if (i == 0) return {down, up};
+    if (i == 1) return {-I * down, I * up};
+    if (i == 2) return {up, -down};
+    return {up, down};
+}
+
+/// The three-body part for S = 0, 1 and T = 0, 1 of nucleons 2 and 3: [S][T]
+using SpinIsospin = std::array<std::array<Channels, 2>, 2>;
+
 /// Three-body part for nucleon 2 (of the correlated pair) with momentum p2 along z and the spectator with p3 in the xz plane: density in d^3p2 d^3p3 for the charges of the three nucleons
-static Channels three_body_density(int A, double p2, double p3, double cos23) {
+static SpinIsospin three_body_density(int A, double p2, double p3, double cos23) {
     const auto orb = orbitals(A);
     const size_t n = orb.size();
     const double range = 6.5 * std::sqrt(nu);
@@ -401,20 +432,26 @@ static Channels three_body_density(int A, double p2, double p3, double cos23) {
     static const double sign[6] = {1., -1., -1., -1., 1., 1.};
     const Vec q3 = {p3 * std::sqrt(std::max(0., 1. - cos23 * cos23)), 0., p3 * cos23};
     const double g = std::pow(M_PI * nu, -0.75) * std::exp(-0.5 * p3 * p3 / nu);
-    Matrix M(n * n); // spectator: sum over the spin of c(p3)^* d(p3)
-    Complex trace = 0.;
+    std::array<Matrix, 4> M; // spectator: c(p3)^+ sigma_i d(p3), i = 3: without sigma
+    std::array<Complex, 4> trace = {};
     std::vector<std::array<Complex, 2>> phi(n);
     for (size_t o = 0; o < n; o++)
         for (int t = 0; t < 2; t++) {
             phi[o][t] = orb[o][t] * g;
             for (int d = 0; d < 3; d++) phi[o][t] += orb[o][2 * (d + 1) + t] * (-I) * std::sqrt(2. / nu) * q3[d] * g;
         }
-    for (size_t o = 0; o < n; o++) {
-        for (size_t d = 0; d < n; d++) M[o * n + d] = std::conj(phi[o][0]) * phi[d][0] + std::conj(phi[o][1]) * phi[d][1];
-        trace += M[o * n + o];
+    for (int i = 0; i < 4; i++) {
+        M[i].resize(n * n);
+        for (size_t o = 0; o < n; o++) {
+            for (size_t d = 0; d < n; d++) {
+                const std::array<Complex, 2> x = pauli(i, phi[d][0], phi[d][1]);
+                M[i][o * n + d] = std::conj(phi[o][0]) * x[0] + std::conj(phi[o][1]) * x[1];
+            }
+            trace[i] += M[i][o * n + o];
+        }
     }
-    double sum[lca::SpectatorChannel::COUNT] = {};
-    #pragma omp parallel for collapse(3) schedule(dynamic, nphi) reduction(+ : sum[:lca::SpectatorChannel::COUNT])
+    double sum[4 * lca::SpectatorChannel::COUNT] = {}; // the unit operator, sigma2.sigma3, the exchange of the charges, both
+    #pragma omp parallel for collapse(3) schedule(dynamic, nphi) reduction(+ : sum[:4 * lca::SpectatorChannel::COUNT])
     for (int iz = 0; iz < nz; iz++)
         for (int ix = 0; ix < nx; ix++)
             for (int ip = 0; ip < nphi; ip++) {
@@ -430,26 +467,44 @@ static Channels three_body_density(int A, double p2, double p3, double cos23) {
                             if (x == BARE) V[2][i][f] = v[i][f];
                         }
                 }
-                std::vector<PairAmplitude> L(3, PairAmplitude(n * n, std::array<Complex, 4>{})), R = L; // as in three_body()
-                for (int x = 0; x < 3; x++)
-                    for (size_t p = 0; p < n; p++) for (size_t q = 0; q < n; q++) for (size_t o = 0; o < n; o++) for (int f = 0; f < 4; f++) {
-                        L[x][p * n + q][f] += M[o * n + p] * V[x][o * n + q][f];
-                        R[x][p * n + q][f] += M[o * n + q] * V[x][p * n + o][f];
-                    }
-                const double w = 2. * M_PI / nphi * Kx.x[ix] * Kx.w[ix] * Kz.w[iz] * std::sqrt(8.); // d^3p1 = sqrt(8) d^3K
-                const auto add = [&](int x, int y, double factor) {
-                    const auto d = direct_exchange(V[x], V[y], n), l = direct_exchange(V[x], L[y], n), r = direct_exchange(V[x], R[y], n);
-                    const Complex value[6] = {d[0] * trace, d[1] * trace, r[0], l[0], r[1], l[1]};
-                    for (int p = 0; p < 6; p++) {
-                        const Channels c = charge_trace(x == 1, y == 1, perms[p]);
-                        for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) sum[i] += factor * w * sign[p] * c[i] * value[p].real();
-                    }
-                };
-                for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) add(x, y, 1.);
-                add(2, 2, -1.);
+                for (int i = 0; i < 4; i++) {
+                    std::vector<PairAmplitude> W = V; // sigma_i on nucleon 2
+                    for (PairAmplitude& v : W)
+                        for (std::array<Complex, 4>& f : v)
+                            for (int s1 = 0; s1 < 2; s1++) {
+                                const std::array<Complex, 2> changed = pauli(i, f[2 * s1], f[2 * s1 + 1]);
+                                f[2 * s1] = changed[0];
+                                f[2 * s1 + 1] = changed[1];
+                            }
+                    std::vector<PairAmplitude> L(3, PairAmplitude(n * n, std::array<Complex, 4>{})), R = L; // as in three_body()
+                    for (int x = 0; x < 3; x++)
+                        for (size_t p = 0; p < n; p++) for (size_t q = 0; q < n; q++) for (size_t o = 0; o < n; o++) for (int f = 0; f < 4; f++) {
+                            L[x][p * n + q][f] += M[i][o * n + p] * W[x][o * n + q][f];
+                            R[x][p * n + q][f] += M[i][o * n + q] * W[x][p * n + o][f];
+                        }
+                    const double w = 2. * M_PI / nphi * Kx.x[ix] * Kx.w[ix] * Kz.w[iz] * std::sqrt(8.); // d^3p1 = sqrt(8) d^3K
+                    const auto add = [&](int x, int y, double factor) {
+                        const auto d = direct_exchange(V[x], W[y], n), l = direct_exchange(V[x], L[y], n), r = direct_exchange(V[x], R[y], n);
+                        const Complex value[6] = {d[0] * trace[i], d[1] * trace[i], r[0], l[0], r[1], l[1]};
+                        for (int p = 0; p < 6; p++) {
+                            const Channels c[2] = {charge_trace(x == 1, y == 1, perms[p]), charge_exchange_trace(x == 1, y == 1, perms[p])};
+                            for (int kind = 0; kind < 2; kind++)
+                                for (int j = 0; j < lca::SpectatorChannel::COUNT; j++) sum[(2 * kind + (i < 3)) * lca::SpectatorChannel::COUNT + j] += factor * w * sign[p] * c[kind][j] * value[p].real();
+                        }
+                    };
+                    for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) add(x, y, 1.);
+                    add(2, 2, -1.);
+                }
             }
-    Channels result;
-    std::copy(std::begin(sum), std::end(sum), result.begin());
+    SpinIsospin result;
+    for (int j = 0; j < lca::SpectatorChannel::COUNT; j++) {
+        const lca::SpectatorChannel c = lca::SpectatorChannel::at(j);
+        const auto kind = [&](int i) { return sum[i * lca::SpectatorChannel::COUNT + j]; };
+        for (int S = 0; S < 2; S++) { // projectors (3 + sigma2.sigma3)/4 and (1 - sigma2.sigma3)/4; T: like nucleons 1, np 1/2 plus or minus the exchange
+            const auto spin = [&](int i) { return S ? 0.75 * kind(i) + 0.25 * kind(i + 1) : 0.25 * (kind(i) - kind(i + 1)); };
+            for (int T = 0; T < 2; T++) result[S][T][j] = c.measured == c.spectator ? T * spin(0) : 0.5 * (spin(0) + (T ? 1. : -1.) * spin(2));
+        }
+    }
     return result;
 }
 
@@ -457,13 +512,19 @@ static Channels three_body_density(int A, double p2, double p3, double cos23) {
 static void check_spectator(int A, const std::string& cache) {
     NucleusIso iso(DATA_MOSH_DIR, cache, A, A / 2);
     const lca::SpectatorDensity density(iso, settings, 8.);
+    std::vector<std::vector<lca::SpectatorDensity>> measured(3); // [S+1][T+1]
+    for (int S = -1; S < 2; S++) for (int T = -1; T < 2; T++) measured[S + 1].emplace_back(iso, settings, 5., lca::StateSelection(), false, lca::MeasuredPair{S, T});
     double worst = 0., maximum = 0.;
     for (const Vec& p : std::vector<Vec>{{0.6, 0.8, 0.9}, {2., 3., 0.2}}) { // k, P, theta
         Channels reference = {};
+        SpinIsospin separate = {};
         for (double kPu : {p[0] * p[1] * std::cos(p[2]), -p[0] * p[1] * std::cos(p[2])}) {
             const double sum = p[1] * p[1] / 4. + p[0] * p[0], p2 = std::sqrt(sum + kPu), p3 = std::sqrt(sum - kPu);
-            const Channels r = three_body_density(A, p2, p3, (p[1] * p[1] / 4. - p[0] * p[0]) / (p2 * p3));
-            for (size_t i = 0; i < r.size(); i++) reference[i] += 0.5 * 8. * M_PI * M_PI * r[i];
+            const SpinIsospin r = three_body_density(A, p2, p3, (p[1] * p[1] / 4. - p[0] * p[0]) / (p2 * p3));
+            for (int S = 0; S < 2; S++) for (int T = 0; T < 2; T++) for (size_t i = 0; i < reference.size(); i++) {
+                separate[S][T][i] += 0.5 * 8. * M_PI * M_PI * r[S][T][i];
+                reference[i] += 0.5 * 8. * M_PI * M_PI * r[S][T][i];
+            }
         }
         const double u = std::cos(p[2]), pp = density.at_angle(lca::PairDensity::PP, p[0], p[1], u), np = density.at_angle(lca::PairDensity::NP, p[0], p[1], u);
         CHECK_NEAR(density.at_angle(lca::PairDensity::NN, p[0], p[1], u), pp, 1e-9 * std::fabs(pp));
@@ -479,6 +540,21 @@ static void check_spectator(int A, const std::string& cache) {
         }
         std::cout << "[test] three-body part at k = " << p[0] << ", P = " << p[1] << ", theta = " << p[2] << ": pp " << pp << ", np " << np << ", deviation " << error << std::endl;
         CHECK(error < 1e-5);
+        // S and T of the measured pair
+        for (int S = -1; S < 2; S++)
+            for (int T = -1; T < 2; T++) {
+                const Channels value = measured[S + 1][T + 1].channels_at_angle(p[0], p[1], u);
+                double worst_channel = 0., total[2] = {0., 0.};
+                for (size_t i = 0; i < value.size(); i++) {
+                    double expected = 0.;
+                    for (int s = 0; s < 2; s++) for (int t = 0; t < 2; t++) if ((S < 0 || s == S) && (T < 0 || t == T)) expected += separate[s][t][i];
+                    const int type = lca::SpectatorChannel::at(i).type();
+                    if (type != 1) total[type / 2] += expected;
+                    worst_channel = std::max(worst_channel, std::fabs(value[i] - expected) / types[type]);
+                }
+                std::cout << "[test]   measured S = " << S << ", T = " << T << ": pp " << total[0] << ", np " << total[1] << ", deviation " << worst_channel << std::endl;
+                CHECK(worst_channel < 1e-5);
+            }
     }
     const Rule rP = rule(60, 0., 12.);
     for (double k : {0.2, 1.4}) {

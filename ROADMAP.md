@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #157 (#158 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #158 (#159 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -19,8 +19,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Woods-Saxon branch: the pairs are correct since #135. Open: the expansion files are named by A only (runs for different Z with the same A need separate directories); expansions with 7-8 oscillator functions (16O) reach pair energies 14, above the 12 where the Moshinsky recursion is accurate (the coefficients there are small); 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs.
 
 **C. Features**
-- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the stretch goal in 3, and the open point in 1. History:
-  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Selections of S and T of the measured pair in `density_rel` are checked since #157 without correlation functions (`test_measured_spin`, 6Li, exact relation; terms of opposite parity were missing). Still open: the same with correlation functions, sd shell.
+- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the point in 1. History:
+  1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Selections of S and T of the measured pair in `density_rel` are checked since #157 without correlation functions (`test_measured_spin`, 6Li, exact relation; terms of opposite parity were missing), and with them since #159 (7Li, against `lca::SpectatorDensity`; 4He and 12C against Cartesian orbitals). Still open: sd shell.
   2. (done in #142 for `tbmd_td`) pp / nn / np split by the type of the measured pair in the three-body part, each with its own norm (`driver::pair_norms`). `tbmd_rel` too since #147.
      Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
      operator conserves the charge of its pair, so the spectators can be counted. With C_pp, C_nn, C_np the correlated two-body norms (`pairs=pp|nn|np`, or from the channels of `norm_iso_ob`):
@@ -35,9 +35,8 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
      ppn and pnn over the types is derived only, so it is the test of the split. Norm / number of pairs for 7Li: pp 1.717, nn 1.622, np 1.641, all 1.646.
   3. (done in #142) Three-body part of `tbmd_td` without triplets: `lca::SpectatorDensity`, manual section "Three-body part: correlated pair and spectator" (derivation #141), options `parts=`, `angles=`; since #143 split by triplet and correlated pair (`triplets=yes`). Since #146 with the selections `nA lA nB lB S T` of the correlated pair (`lca::StateSelection`). `tbmd_rel` uses it since #147 (`lca::RelativeDensity`), with the columns per correlation function from one pass over the pair states; `tbmd_td` has these columns with `terms=yes` since #150.
      The three-nucleon states (`Triplet`, `Threebodycoef`, `density_rel`, `norm_tb`) stay in the repo as the slow reference (owner's decision), driver `tbmd_rel_triplets`.
-     **Stretch goal** (owner's interest, there are existing calculations to compare with): S and T of the *measured* pair in the three-body part, i.e. of the spectator and one nucleon of the correlated pair. The new method sums over the
-     spin of the measured nucleons and knows their charges only: T needs the exchange term with the charges of nucleons 2 and 3 interchanged, S the spin-exchange operator (1 + sigma2.sigma3)/2 between them, so a one-body operator with spin
-     (rank 1) next to exp(i x p2). Needs a derivation; reference: `density_rel` with `S=`, `T=` (correct since #157 only).
+     S and T of the *measured* pair (former stretch goal, done in #159): `mS=`, `mT=`, `lca::MeasuredPair`, manual section "Spin and isospin of the measured pair". To compare with: the Argonne rho_ST(q) tables (4He, 12C; not downloaded yet), then
+     into the two-body notebook. One calculation could give all four S, T (same integrals, other factors), 108Ag 21 s and 208Pb more than 15 minutes per selection now.
   4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); the norm per type of the measured pair is in `tbmd_td`, see item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. (settled in #147) Speed: `tbmd_rel` 16O 29 -> 0.2 s; `density_rel` is only a reference, no further optimisation. The rest in #150: `tbmd_td` 208Pb with the three-body part from over 4 minutes to 39 s, `tbmd_rel` 108Ag 47 -> 8 s.
@@ -54,7 +53,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   1. (done, `notebooks/one_body.ipynb`) One-body momentum distributions, in the style of the owner's existing Colab notebook (link with the owner). That one rescales its input by integrals, because it mixes files with different normalisations. The new one must not:
      the numbers come normalised from the code (`lca.Nucleus`). If a plot needs a normalisation that the code does not give, extend the code, not the notebook.
   2. (done, `notebooks/wigner.ipynb`) Wigner distributions: figures of Cosyn, Ryckebusch, PLB 820, 136526 (2021) as inspiration, plot scripts in `~/Calculations/Momdistr`.
-  3. (done, `notebooks/two_body.ipynb`; still possible: the S, T tables of the measured pair, Norfolk interactions) Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,
+  3. (done, `notebooks/two_body.ipynb`; still possible: S, T of the measured pair (#159) with the Argonne tables, Norfolk interactions) Two-body distributions: no fixed list. Obvious candidates: pp / nn / np n2(k) and their ratios, split per correlation function, ppp against ppn in the three-body part, n2(k, P) maps, the angle between k and P,
      selections of S, T, the limit n2 -> n1 at large momenta.
      Comparison with the variational Monte Carlo tables of the Argonne group (owner's request): two-nucleon distributions https://www.phy.anl.gov/theory/research/momenta2/norfolk.html (Norfolk interactions), the single-nucleon ones on a
      neighbouring page (for notebook 1; such comparisons are in earlier papers). Light nuclei only, where the LCA is least reliable, so expect differences. Papers: arXiv:1309.3794 (AV18 + Urbana X), arXiv:2210.02421 (Norfolk), see `docs/LITERATURE.md`. These tables are the only files the notebooks read. The site refuses automated
@@ -225,6 +224,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #156 | `obmd` split by pair of shells (`lca::ShellPairDensity`, all pairs in one calculation: 48Ca 0.3 s, 208Pb 15 s): `shells=yes\|pairs`, a table of all pairs, n(k) by shell and by pair of shells; `lca.Nucleus.obmd_shells` |
 | #157 | `norm_tb`, `density_rel`, `density_td`: every matrix element written once (templates on the type of the states, `two_body_states.h`), 3650 -> 750 lines, sums unchanged. Found with it: `density_rel` (`tbmd_rel_triplets`) with `S=` or `T=` left out the interference of states of the correlated pair of opposite parity; fixed, `test_measured_spin` |
 | #158 | `tbmd_td odd=yes` (Python `odd=True`): odd multipoles of the np pairs with k = (k_n - k_p)/2, i.e. which nucleon is faster, in all three parts; manual section with derivation, sum rule and results (neutron faster below 1.1 fm^-1, proton above); tests against labelled pair states and against np_p, np_n of `obmd` |
+| #159 | S and T of the measured pair in the three-body part of `tbmd_td` and `tbmd_rel` (`mS=`, `mT=`, Python `measured=`): `lca::SpectatorDensity` with the operators sigma2.sigma3 and the exchange of the charges of the measured nucleons; manual section with derivation, numbers of pairs per S, T and shares against k; tests against Cartesian orbitals (4He, 12C), `density_rel` (7Li) and sum rules |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.
