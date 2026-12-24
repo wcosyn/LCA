@@ -5,6 +5,7 @@
  * @brief One-body momentum distribution as a Fourier integral over one variable, without a sum over multipoles that has to be cut off.
  */
 #include "isomatrixelement.h"
+#include "nucleus_iso.h"
 #include "options.h"
 #include "projected_links.h"
 #include "relative_selection.h"
@@ -120,6 +121,20 @@ public:
      */
     ShellPairDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, double cut,
                      const StateSelection& selection = StateSelection(), double refine = 1.);
+
+    /**
+     * @brief The same for the mean field of the nucleus, with any radial functions (defined in spectator_density.cpp).
+     *
+     * There are too many links between the states of different oscillator energies to have them for every pair of shells. The correlated part is the direct term of SpectatorDensity
+     * without spectator: matrix products of the pair states, with the same radial integrals for all pairs of shells and correlation functions. The mean field
+     * comes from the functions of the shells.
+     * @param nucleus the nucleus
+     * @param s settings the nucleus was made with
+     * @param p [fm^-1] momenta
+     * @param cut [fm^-1] lower limit of ShellPart::high
+     * @param quanta energy of the pair states above two nucleons in the last shell, see SpectatorDensity::Accuracy (negative: the default)
+     */
+    ShellPairDensity(const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& p, double cut, int quanta = -1);
 
     /// @return the parts, one per channel and pair of shells with a non-zero number of pairs; the sum of a channel is OneBodyDensity
     const std::vector<ShellPart>& parts() const { return list; }

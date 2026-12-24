@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
             calculation.select(type);
             const lca::PairOutput& out = calculation.out;
             driver::print_pair_norms("tbmd_td", calculation.integrals, out, run.three_body);
-            lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z, calculation.terms.get());
+            lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z);
         }
     }
     return 0;

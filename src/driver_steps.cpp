@@ -164,11 +164,12 @@ void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
 ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     nuc.check(s);
-    if (!nuc.mean_field().oscillator()) throw lca::Error("the split by pairs of shells is only there for the oscillator mean field");
+    const bool oscillator = nuc.mean_field().oscillator();
+    if (!oscillator && selection.any()) throw lca::Error("the split by pairs of shells with a selection of pair states is only there for the oscillator mean field");
     ShellSplit result;
     result.k = k;
     result.cut = cut;
-    result.pairs = lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection).parts();
+    result.pairs = oscillator ? lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection).parts() : lca::ShellPairDensity(nuc, s, k, cut).parts();
     std::map<std::pair<bool, int>, ShellSplit::Single> shells; // neutrons (true) after protons
     for (lca::ShellPart& part : result.pairs) {
         const double norm = norms.total.getValue(part.channel);
@@ -391,9 +392,7 @@ std::vector<PairCalculation> compute_tbmd_td(const NucleusIso& nuc, const PairRu
         c.out.angles = run.angles;
         c.out.terms = run.terms;
         const lca::StateSelection both = run.sel.with(measured[i]);
-        c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), both, run.odd);
-        if (run.terms)
-            c.terms = std::make_unique<lca::PairTerms>(nuc, run.settings, k, P, both);
+        c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), both, run.odd, run.terms);
         set_measured_integrals(c, one, run.three_body ? &spectators[i].channel_norms() : nullptr);
         if (run.three_body)
             c.three = std::make_unique<lca::SpectatorGrid>(spectators[i], k, P, c.out.Kmax, c.out.angles, run.terms, run.odd);

@@ -45,9 +45,10 @@ public:
      * @param Kmax largest multipole, even unless odd is set; multipoles above largest_multipole() vanish
      * @param selection selection of pair states by n, l, S, T
      * @param odd also the odd multipoles, with k = (k_n - k_p)/2 for np pairs (they vanish for pp and nn); without it the np pairs are averaged over k and -k
+     * @param split also the two-body part for K = 0 per correlation function, see term()
      * @throws lca::Error for a negative Kmax, or an odd one without odd
      */
-    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false );
+    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false, bool split = false );
 
     /**
      * @brief n_K(k, P), not divided by a norm.
@@ -69,6 +70,18 @@ public:
      * @return [fm^6]
      */
     double at_angle( Type type, Part part, double costheta, size_t iP, size_t ik ) const;
+    /**
+     * @brief The two-body part for K = 0 per correlation function, not divided by a norm; the terms add up to get( type, TWO_BODY, 0, iP, ik ).
+     * @param type PP, NN or NP
+     * @param term index in PairTerms::names()
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     * @throws lca::Error without split in the constructor
+     */
+    double term( Type type, int term, size_t iP, size_t ik ) const;
+    /// @return true if the terms per correlation function were calculated
+    bool has_terms() const { return split; }
     /// @return the relative momenta [fm^-1]
     const std::vector<double>& k() const { return ks; }
     /// @return the pair momenta [fm^-1]
@@ -91,41 +104,15 @@ private:
     std::vector<double> ks, Ps;
     int Kmax;
     int step; ///< of the multipoles: 1 with the odd ones, otherwise 2
-    std::array<std::vector<double>, 3> values; ///< pp, nn, np
+    bool split; ///< with the terms per correlation function
+    std::array<std::vector<double>, 3> values; ///< pp, nn, np: [quantity][P][k], mean field and two-body part for every K, then the terms
 };
 
-/**
- * @brief The two-body correlated part of n2(k, P) (K = 0) per correlation function. The correlated part is quadratic in the correlation operator:
- *        central, tensor, spin-isospin, and the interference of two of them. The terms add up to PairDensity::TWO_BODY.
- */
-class PairTerms
-{
-public:
+/// The terms of the correlated part per correlation function. It is quadratic in the correlation operator: central, tensor, spin-isospin, and the interference of two of them
+struct PairTerms {
     static constexpr int COUNT = 6; ///< number of terms
     /// @return the column names: central, tensor, spiniso, and the interference ce/te, ce/si, te/si
     static const std::array<std::string, COUNT>& names();
-    /**
-     * @brief Calculates the terms, from PairDensity with one and with two correlation functions.
-     * @param nucleus the nucleus
-     * @param s central correlation function, correlations switched on, a and b
-     * @param k [fm^-1] relative momenta
-     * @param P [fm^-1] pair momenta
-     * @param selection selection of pair states by n, l, S, T
-     */
-    PairTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, const StateSelection& selection = StateSelection() );
-    /**
-     * @brief One term, not divided by a norm; 0 for correlations that are switched off.
-     * @param type PP, NN or NP
-     * @param term index in names()
-     * @param iP index of P
-     * @param ik index of k
-     * @return [fm^6]
-     */
-    double get( PairDensity::Type type, int term, size_t iP, size_t ik ) const { return values.at( term )[( type-PairDensity::PP )*points+iP*momenta+ik]; }
-
-private:
-    size_t momenta, points; ///< number of k, of (P, k)
-    std::array<std::vector<double>, COUNT> values; ///< [term][type, P, k]
 };
 
 class SpectatorGrid;
@@ -209,11 +196,10 @@ struct PairTable {
  * @param density mean field and two-body part; its kmax() must be at least out.Kmax, and largest_multipole() if angles are asked for; has_odd() as out.odd
  * @param three three-body part on the grid of density with out.Kmax, out.angles and out.odd, or nullptr to leave it out
  * @param out which columns; they are divided by out.norm
- * @param terms the two-body part per correlation function, needed if out.terms is set and the two-body part is included
  * @return the columns
- * @throws lca::Error if out.type is ALL, the multipoles of density are not sufficient, or three or terms does not have what out asks for
+ * @throws lca::Error if out.type is ALL, or density or three do not have what out asks for
  */
-PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const PairTerms* terms = nullptr);
+PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out);
 /**
  * @brief The integrals of the parts, for the end of a file and the screen.
  * @param table the columns
@@ -242,10 +228,9 @@ std::vector<int> spectator_channels(PairDensity::Type type);
  * @param s the settings, for the header
  * @param A mass number
  * @param Z number of protons
- * @param terms the two-body part per correlation function, needed if out.terms is set and the two-body part is written
- * @throws lca::Error if out.type is ALL, the file cannot be written, the multipoles of density are not sufficient, or three or terms does not have what out asks for
+ * @throws lca::Error if out.type is ALL, the file cannot be written, or density or three do not have what out asks for
  */
-void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms = nullptr );
+void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z );
 
 }
 #endif

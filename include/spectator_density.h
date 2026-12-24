@@ -14,7 +14,6 @@
 #include "nucleus_iso.h"
 #include "options.h"
 #include "pair_density.h"
-#include "wavefunctionp.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -58,7 +57,11 @@ public:
         double nodes = 1.; ///< factor for the number of nodes of all integrals
         double range = 1.; ///< factor for the upper limit of the Fourier variable x
         double step = 0.02; ///< [fm^-1] step of the table of F(p2)
+        /// Other functions than the oscillator ones: energy of the pair states, in oscillator quanta above two nucleons in the last shell; larger components are left out. Negative: default_quanta()
+        int quanta = -1;
     };
+    /// @param A mass number @return the default of Accuracy::quanta: smaller for heavy nuclei, whose functions need fewer and whose calculation takes long
+    static int default_quanta( int A );
     /**
      * @brief Calculates the functions F.
      * @param nucleus the nucleus (A, Z and the directory of the Moshinsky brackets are used)
@@ -161,8 +164,8 @@ public:
 private:
     /// Without the functions F @param nu oscillator parameter @param pmax largest momentum @param step step of the tables @param split keep the TERMS apart
     SpectatorDensity( double nu, double pmax, double step, bool split );
-    /// Sets table, columns and norms. @param F [term][part][channel][x] the Fourier transforms @param x nodes of x, the last one is x = 0
-    void make_table( const std::vector<double>& F, const Nodes& x );
+    /// Sets table, columns and norms. @param F [(term, part, channel)][x] the Fourier transforms, empty if zero @param x nodes of x, the last one is x = 0
+    void make_table( const std::vector<std::vector<double>>& F, const Nodes& x );
     /// One term of the sum over the spectator functions
     struct Term {
         int lambda; ///< multipole of the angle between p2 and p3
@@ -181,8 +184,12 @@ private:
     double pmax; ///< [fm^-1] largest nucleon momentum
     double step; ///< [fm^-1] step of the tables
     double range3; ///< [fm^-1] the spectator functions vanish above
-    MapWavefunctionP bare; ///< oscillator functions in momentum space
-    std::vector<std::array<int, 2>> functions; ///< the different (n, l) of the shells
+    /// A radial function of a spectator
+    struct Function {
+        int l; ///< orbital angular momentum
+        MeanField::Expansion c; ///< coefficients of the oscillator functions, empty for a shell without nucleons
+    };
+    std::vector<Function> functions; ///< the different ones of the shells (protons and neutrons)
     std::vector<Term> terms;
     int lambda_max = 0; ///< largest multipole in terms
     std::vector<Column> columns;

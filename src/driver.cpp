@@ -149,8 +149,6 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
     if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
-    if (run.settings.mean_field != options::MeanField::Oscillator && run.three_body)
-        throw cli::Error("meanfield=ws: the three-body part is only there for the oscillator, add parts=2b");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;

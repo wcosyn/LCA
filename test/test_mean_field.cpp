@@ -1,4 +1,4 @@
-// Usage: test_mean_field oscillator|wigner|woods-saxon
+// Usage: test_mean_field oscillator|wigner|woods-saxon|three-body
 // Test: a mean field with other radial functions than the oscillator ones (lca::MeanField, the second constructor of lca::ProjectedLinks), manual section "Woods-Saxon mean field".
 // (1) Oscillator functions of another nu', expanded in those of nu, must give the ordinary calculation with nu': norm, radius, kinetic energy, momentum
 //     distribution, density, Wigner distribution, two-body distribution, per isospin channel and correlation term. Exact when the expansion is complete.
@@ -7,6 +7,7 @@
 //     no dependence on the oscillator parameter of the expansion. Momentum distribution of the mean field against a numerical Bessel transform, also in the tail.
 //     The mean field is a sum over the functions (MeanField::sum_over_pairs()); (1) compares the one from the links as well.
 // (4) What is not there for another mean field throws.
+// (5) (1) and (2) for the three-body part of the two-body distributions (lca::SpectatorDensity) and the split by pairs of shells (lca::ShellPairDensity).
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
@@ -33,6 +34,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -306,8 +308,9 @@ void woods_saxon_nucleus() {
         return false;
     };
     CHECK(throws([&] { nuc->getIsoPaircoefs(); }));
-    CHECK(throws([&] { lca::SpectatorDensity(*nuc, s, 2.); }));
-    CHECK(throws([&] { driver::compute_shell_split(*nuc, s, driver::Norms(), k, 1., {}); }));
+    CHECK(throws([&] { driver::compute_shell_split(*nuc, s, driver::Norms(), k, 1., selection); }));
+    CHECK(throws([&] { lca::SpectatorDensity(*nuc, options::Settings(), 2.); }));
+    CHECK(throws([&] { lca::ShellPairDensity(*nuc, options::Settings(), k, 1.); }));
     CHECK(throws([&] { nuc->check(options::Settings()); }));
     options::Settings other = s;
     other.a = 40.;
@@ -317,6 +320,140 @@ void woods_saxon_nucleus() {
     CHECK(throws([&] { lca::MeanField::woods_saxon(A, Z, s.nu(A), 1); }));    // 0d5/2 has two quanta
     CHECK(throws([&] { lca::MeanField::woods_saxon(20, 2, s.nu(20), 12); })); // the last neutrons are not bound
     CHECK(throws([&] { lca::MeanField({{{{1., 0.1}}, {{1.}}}}, 0.3, "not normalised"); }));
+}
+
+/// (5) all values of the three-body part at some k and P: [selection of S and T] channels and terms
+std::vector<std::vector<double>> three_body(const NucleusIso& nucleus, const options::Settings& s, int quanta, bool swap = false) {
+    lca::SpectatorDensity::Accuracy accuracy;
+    accuracy.quanta = quanta;
+    std::vector<lca::MeasuredPair> measured(3);
+    measured[1].S = 1, measured[1].T = 0;
+    measured[2].S = 0, measured[2].T = 1;
+    std::vector<std::vector<double>> all;
+    for (const lca::SpectatorDensity& x : lca::SpectatorDensity::calculate(nucleus, s, 3.5, measured, accuracy, {}, true)) {
+        std::vector<double> values;
+        for (double k : {0.2, 1., 2.})
+            for (double P : {0.3, 1.5}) {
+                lca::SpectatorDensity::TermChannels terms;
+                std::vector<lca::SpectatorDensity::Channels> v = x.channel_multipoles(k, P, 3, &terms, true);
+                for (size_t K = 1; swap && K < v.size(); K += 2) // k = (k_n - k_p)/2 changes its sign
+                    for (double& y : v[K]) y = -y;
+                v.insert(v.end(), terms.begin(), terms.end());
+                for (const lca::SpectatorDensity::Channels& c : v)
+                    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) values.push_back(c[swap ? 7 - i : i]); // 7 - i: the other charges
+            }
+        for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) values.push_back(x.channel_norms()[swap ? 7 - i : i]);
+        all.push_back(values);
+    }
+    return all;
+}
+
+/// (5) the numbers of all parts of the split, in the order channel, shells; the shells of an np pair are those of the neutron and of the proton
+std::map<std::array<int, 3>, std::vector<double>> split(const lca::ShellPairDensity& density, bool swap = false) {
+    std::map<std::array<int, 3>, std::vector<double>> all;
+    const std::array<int, 4> other = {{1, 0, 3, 2}};
+    for (const lca::ShellPart& x : density.parts()) {
+        const bool turn = swap && x.channel > 1;
+        std::vector<double>& values = all[{{swap ? other[x.channel] : x.channel, turn ? x.i2 : x.i1, turn ? x.i1 : x.i2}}];
+        std::vector<lca::ShellPart::Terms> list = x.n;
+        list.push_back(x.norm);
+        list.push_back(x.high);
+        for (const lca::ShellPart::Terms& t : list) {
+            values.push_back(t.mf);
+            values.insert(values.end(), t.terms.begin(), t.terms.end());
+        }
+        values.push_back(x.pairs);
+    }
+    return all;
+}
+
+void compare_parts(const char* what, const std::map<std::array<int, 3>, std::vector<double>>& a, const std::map<std::array<int, 3>, std::vector<double>>& b, double tolerance) {
+    CHECK(a.size() == b.size());
+    Largest all;
+    for (const auto& x : a) {
+        CHECK(b.count(x.first) == 1);
+        if (b.count(x.first))
+            for (size_t i = 0; i < x.second.size(); i++) all.add(x.second[i], b.at(x.first)[i]);
+    }
+    all.check(what, tolerance);
+}
+
+/// (5)
+void spectator(const std::string& cache) {
+    const std::vector<double> p = {0., 0.5, 1.4, 3.};
+    {
+        const int A = 7, Z = 3, quanta = 7;
+        const double f = 0.97;
+        options::Settings s, t;
+        t.a *= f;
+        t.b *= f;
+        const double nu2 = s.nu(A), nu = t.nu(A);
+        const NucleusIso ordinary(cache, cache, A, Z);
+        const std::unique_ptr<NucleusIso> expanded = nucleus(cache, A, Z, scaled(Z, nu2, nu, quanta), scaled(A - Z, nu2, nu, quanta), nu);
+        const std::vector<std::vector<double>> x = three_body(*expanded, t, 6), y = three_body(ordinary, s, 6);
+        for (size_t m = 0; m < x.size(); m++) {
+            Largest all;
+            for (size_t i = 0; i < x[m].size(); i++) all.add(x[m][i], y[m][i]);
+            all.check(m == 0 ? "three-body part" : m == 1 ? "three-body part, S,T = 1,0" : "three-body part, S,T = 0,1", 1e-6);
+        }
+        const auto old = split(lca::ShellPairDensity(lca::shell_pairs(A, Z), cache, s, nu2, p, 1.5));
+        compare_parts("split by shells, oscillator", split(lca::ShellPairDensity(ordinary, s, p, 1.5)), old, 1e-9);
+        compare_parts("split by shells", split(lca::ShellPairDensity(*expanded, t, p, 1.5, 8)), old, 1e-6);
+    }
+    { // Full neutron shells 0s1/2 and 1s1/2: their functions can be rotated into each other without a change of the nucleus. Then protons and neutrons have different functions
+      // and the ordinary calculation is still the reference, also for the term that exchanges the charges (T of the measured pair)
+        const int A = 18, Z = 2;
+        const options::Settings s;
+        const double c = std::cos(0.7), d = std::sin(0.7);
+        const std::unique_ptr<NucleusIso> rotated = nucleus(cache, A, Z, {{1.}}, {{c, d}, {1.}, {1.}, {1.}, {-d, c}}, s.nu(A));
+        const std::vector<std::vector<double>> x = three_body(*rotated, s, 0), y = three_body(NucleusIso(cache, cache, A, Z), s, 0);
+        for (size_t m = 0; m < x.size(); m++) {
+            Largest all;
+            for (size_t i = 0; i < x[m].size(); i++) all.add(x[m][i], y[m][i]);
+            all.check("three-body part, rotated", 1e-10);
+        }
+    }
+    { // interchange of protons and neutrons
+        const int A = 7, Z = 3, quanta = 5;
+        const options::Settings s;
+        const double nu = s.nu(A);
+        const Functions wide = scaled(Z, 0.85 * nu, nu, quanta), narrow = scaled(A - Z, 1.1 * nu, nu, quanta);
+        const std::unique_ptr<NucleusIso> a = nucleus(cache, A, Z, wide, narrow, nu), b = nucleus(cache, A, A - Z, narrow, wide, nu), c = nucleus(cache, A, Z, narrow, narrow, nu);
+        const std::vector<std::vector<double>> x = three_body(*a, s, 2), y = three_body(*b, s, 2, true), z = three_body(*c, s, 2);
+        for (size_t m = 0; m < x.size(); m++) {
+            Largest all, functions;
+            for (size_t i = 0; i < x[m].size(); i++) {
+                all.add(x[m][i], y[m][i]);
+                functions.add(x[m][i], z[m][i]);
+            }
+            all.check("three-body part, p <-> n", 1e-12);
+            CHECK(functions.difference > 0.01 * functions.value); // the functions of the protons matter
+        }
+        compare_parts("split by shells, p <-> n", split(lca::ShellPairDensity(*a, s, p, 1.5, 4)), split(lca::ShellPairDensity(*b, s, p, 1.5, 4), true), 1e-12);
+    }
+    { // Woods-Saxon: the integrals follow from the norms of the correlated pairs, the shells add up to the whole distribution
+        const int A = 7, Z = 3;
+        options::Settings s;
+        s.mean_field = options::MeanField::WoodsSaxon;
+        s.quanta = 7;
+        const std::unique_ptr<NucleusIso> nuc = driver::make_nucleus({A, Z, "Li7"}, s);
+        const driver::PairNorms norms = driver::pair_norms(*nuc, s);
+        const lca::SpectatorDensity density(*nuc, s, 2.);
+        for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) CHECK_NEAR(density.channel_norms()[i], norms.channels[i], 3e-3 * norms.three_body[2]);
+        const lca::OneBodyDensity whole(nuc->projected_links(), s, s.nu(A), p);
+        std::vector<std::array<double, 4>> sum(p.size(), std::array<double, 4>{});
+        const lca::ShellPairDensity shells(*nuc, s, p, 1.5);
+        for (const lca::ShellPart& x : shells.parts())
+            for (size_t i = 0; i < p.size(); i++) sum[i][x.channel] += x.n[i].corr();
+        Largest all;
+        for (size_t i = 0; i < p.size(); i++)
+            for (int c = 0; c < 4; c++) {
+                double value = 0.;
+                for (const IsoMatrixElement& term : whole.terms(i)) value += term.getValue(c);
+                all.add(sum[i][c], value);
+            }
+        all.check("Woods-Saxon, sum of the shells", 5e-3);
+    }
 }
 
 } // namespace
@@ -334,8 +471,10 @@ int main(int argc, char** argv) {
     } else if (part == "woods-saxon") {
         against_wswf();
         woods_saxon_nucleus();
+    } else if (part == "three-body") {
+        spectator(cache);
     } else {
-        std::fprintf(stderr, "usage: test_mean_field oscillator|wigner|woods-saxon\n");
+        std::fprintf(stderr, "usage: test_mean_field oscillator|wigner|woods-saxon|three-body\n");
         return 2;
     }
     return test_report();

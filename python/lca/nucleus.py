@@ -32,7 +32,7 @@ class Nucleus:
 
     ``meanfield="ws"``: the nucleons are in the shells of a Woods-Saxon potential instead of an oscillator; ``a`` and ``b`` then only choose the
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
-    with it: ``obmd_shells`` and the three-body part of ``tbmd_rel`` and ``tbmd_td`` (use ``parts="2b"``).
+    with it: ``obmd_shells`` with a selection of pair states.
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""

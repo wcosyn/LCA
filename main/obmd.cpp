@@ -37,7 +37,7 @@ int main(int argc, char* argv[]) {
         outputdir = argv[7];
         run = cli::parse_run_options(argv, 8, argc, {"kmax", "kstep"}, &selection, &shells);
         cli::check_grid(run.grid, spec.A, false);
-        if (shells != "no" && run.mean_field != options::MeanField::Oscillator) throw cli::Error("shells=" + shells + " is only there for meanfield=ho");
+        if (shells != "no" && run.mean_field != options::MeanField::Oscillator && selection.any()) throw cli::Error("shells=" + shells + " with a selection of pair states is only there for meanfield=ho");
         run.central = central;
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();

@@ -56,24 +56,6 @@ Nodes oscillator_rule(int n, double nu);
  */
 void bessel_table( int lmax, double q, const std::vector<double>& x, std::vector<std::vector<double>>& table );
 
-/// Relative wave function of a pair state in one partial wave lp: without and with the correlation operator, for all momenta
-struct RelativeWave {
-    int lp; ///< orbital angular momentum after the correlation operator
-    std::vector<double> bare; ///< without correlation operator, empty if lp is not that of the state
-    std::vector<double> full; ///< including the correlation operator
-    std::array<std::vector<double>, 3> correlated; ///< full minus bare: the parts of the central, tensor and spin-isospin operator, empty if zero
-};
-
-/**
- * @brief The partial waves of a pair state; the correlation operator conserves S, j and T.
- * @param a the state
- * @param wf the radial wave functions
- * @param on correlation operators that are included
- * @param ks [fm^-1] relative momenta k = (k1-k2)/2 (the oscillator momentum is sqrt(2) k)
- * @return the waves that do not vanish
- */
-std::vector<RelativeWave> partial_waves( const ProjectedLinks::State& a, const WavefunctionP& wf, const options::Correlations& on, const std::vector<double>& ks );
-
 /**
  * @brief Reduced matrix element of the spherical harmonics C_K = sqrt(4pi/(2K+1)) Y_K.
  * @param l orbital angular momentum of the bra

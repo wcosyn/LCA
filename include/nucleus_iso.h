@@ -47,8 +47,8 @@ public:
      * @brief A nucleus with other radial functions than those of the oscillator (manual, section "Woods-Saxon mean field").
      *
      * All quantities made from projected_links() are available: norm, radii, kinetic energy, the one-body distributions, the mean field and the two-body part of
-     * the two-body distributions. The pair states with projections, the three-body part (lca::SpectatorDensity) and the split by shells
-     * (lca::ShellPairDensity) are not: they throw lca::Error.
+     * the two-body distributions; also the three-body part (lca::SpectatorDensity) and the split by shells (the second constructor of lca::ShellPairDensity). The
+     * pair states with projections are not: they throw lca::Error.
      * @param inputdir directory of the Moshinsky brackets
      * @param resultdir as inputdir
      * @param A mass number
