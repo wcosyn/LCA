@@ -134,6 +134,14 @@ add_test(NAME test_tbmd_threebody_C12 COMMAND test_tbmd_threebody C12)
 add_test(NAME test_tbmd_threebody_He4_vmc COMMAND test_tbmd_threebody He4 vmc)
 set_tests_properties(test_tbmd_threebody_He4_vmc test_tbmd_threebody_He4 test_tbmd_threebody_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
 
+# n2(k, P, theta) for closed j shells up to the sd shell, N != Z too (heavier ones, e.g. 48Ca = 20 28, by hand: a minute)
+add_executable(test_tbmd_closed_shells test_tbmd_closed_shells.cpp)
+target_link_libraries(test_tbmd_closed_shells ${LIBS} nmd)
+target_compile_definitions(test_tbmd_closed_shells PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
+add_test(NAME test_tbmd_closed_shells_O22 COMMAND test_tbmd_closed_shells 8 14)
+add_test(NAME test_tbmd_closed_shells_S32 COMMAND test_tbmd_closed_shells 16 16 vmc)
+set_tests_properties(test_tbmd_closed_shells_O22 test_tbmd_closed_shells_S32 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
+
 # Woods-Saxon side branch (WSWF, WSexpansion) for 16O proton shells
 add_executable(test_ws test_ws.cpp)
 target_link_libraries(test_ws ${LIBS} nmd)
