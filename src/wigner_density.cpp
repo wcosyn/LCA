@@ -102,10 +102,119 @@ const Four* four(const double* p) {
 /// All links with the same relative functions of bra and ket and the same rank
 struct Entry {
     int a, b, rank, degree;       ///< functions, rank, degree of the product of the functions
-    const std::vector<int>* classes;
+    std::vector<int> classes;     ///< types of bra and ket with a strength
     std::vector<int> centres;     ///< c.m. pairs
     std::vector<double> strengths; ///< [c.m. pair][class][channel]
 };
+
+/**
+ * The entries in terms of the oscillator functions with the angular momentum l' after the operator. The function r^2 R_nl(r) of a tensor operator is r^l'
+ * times a polynomial in r^2 times the same Gaussian, i.e. a finite sum of functions R_n'l'(r), so all operators and all l with the same l' share a few
+ * functions and the pairs of them are much fewer than the entries.
+ * @param[in,out] functions old functions, replaced by the new ones
+ * @param[in,out] entries sorted out by the new pairs of functions; a type without strength is left out
+ * @param centres number of c.m. pairs
+ * @param nu oscillator parameter
+ */
+void merge_functions(std::vector<Function>& functions, std::vector<Entry>& entries, size_t centres, double nu) {
+    struct Part {
+        int function;
+        double factor;
+    };
+    std::map<Function, int> known;
+    std::vector<Function> merged;
+    std::vector<std::vector<Part>> parts;
+    for (const Function& f : functions) {
+        const int nmax = (f.degree() - f.lp) / 2;
+        std::vector<double> c(nmax + 1, 0.);
+        if (f.tensor) {
+            const Nodes rule = oscillator_rule(f.degree() + 2, nu);
+            std::vector<double> R(f.n + 1), Rp(nmax + 1);
+            for (size_t i = 0; i < rule.x.size(); i++) {
+                oscillator(f.n, f.l, rule.x[i], nu, R.data());
+                oscillator(nmax, f.lp, rule.x[i], nu, Rp.data());
+                for (int n = 0; n <= nmax; n++)
+                    c[n] += rule.w[i] * rule.x[i] * rule.x[i] * R[f.n] * Rp[n];
+            }
+        } else
+            c[f.n] = 1.;
+        parts.push_back({});
+        for (int n = 0; n <= nmax; n++)
+            if (std::fabs(c[n]) * nu > 1e-13 || (!f.tensor && c[n] != 0.))
+                parts.back().push_back({position(known, merged, Function{n, f.lp, f.lp, 0}), c[n]});
+    }
+    // groups of entries with the same angular momenta: they do not share new entries
+    std::map<std::array<int, 3>, std::vector<int>> by_waves;
+    for (size_t i = 0; i < entries.size(); i++)
+        by_waves[{{functions[entries[i].a].lp, functions[entries[i].b].lp, entries[i].rank}}].push_back(i);
+    std::vector<std::vector<int>> groups;
+    for (auto& g : by_waves)
+        groups.push_back(std::move(g.second));
+    std::vector<std::vector<Entry>> out(groups.size());
+#pragma omp parallel
+    {
+        std::vector<int> where(centres, -1);
+#pragma omp for schedule(dynamic, 1)
+        for (size_t g = 0; g < groups.size(); g++) {
+            struct Source {
+                int entry;
+                double factor;
+            };
+            std::map<std::pair<int, int>, std::vector<Source>> targets;
+            for (int i : groups[g])
+                for (const Part& a : parts[entries[i].a])
+                    for (const Part& b : parts[entries[i].b])
+                        targets[{a.function, b.function}].push_back({i, a.factor * b.factor});
+            std::vector<double> sum;
+            for (const auto& target : targets) {
+                Entry e;
+                e.a = target.first.first;
+                e.b = target.first.second;
+                e.rank = entries[groups[g][0]].rank;
+                e.degree = merged[e.a].degree() + merged[e.b].degree();
+                std::array<bool, CLASSES> present{};
+                sum.clear();
+                for (const Source& source : target.second) {
+                    const Entry& old = entries[source.entry];
+                    const size_t width = old.classes.size() * CHANNELS;
+                    for (int c : old.classes)
+                        present[c] = true;
+                    for (size_t j = 0; j < old.centres.size(); j++) {
+                        int& index = where[old.centres[j]];
+                        if (index < 0) {
+                            index = e.centres.size();
+                            e.centres.push_back(old.centres[j]);
+                            sum.resize(sum.size() + WIDTH, 0.);
+                        }
+                        const double* in = &old.strengths[j * width];
+                        for (size_t c = 0; c < old.classes.size(); c++)
+                            for (int i = 0; i < CHANNELS; i++)
+                                sum[(size_t)index * WIDTH + old.classes[c] * CHANNELS + i] += source.factor * in[c * CHANNELS + i];
+                    }
+                }
+                for (int c = 0; c < CLASSES; c++)
+                    if (present[c])
+                        e.classes.push_back(c);
+                e.strengths.reserve(e.centres.size() * e.classes.size() * CHANNELS);
+                for (size_t j = 0; j < e.centres.size(); j++) {
+                    where[e.centres[j]] = -1;
+                    for (int c : e.classes)
+                        e.strengths.insert(e.strengths.end(), &sum[j * WIDTH + c * CHANNELS], &sum[j * WIDTH + c * CHANNELS] + CHANNELS);
+                }
+                out[g].push_back(std::move(e));
+            }
+            for (int i : groups[g]) { // not needed any more
+                std::vector<double>().swap(entries[i].strengths);
+                std::vector<int>().swap(entries[i].centres);
+            }
+        }
+    }
+    entries.clear();
+    for (auto& g : out)
+        for (Entry& e : g)
+            entries.push_back(std::move(e));
+    functions = std::move(merged);
+}
 
 /// Contribution of one relative pair to the coefficients of one c.m. index and one class
 struct Factor {
@@ -363,7 +472,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                         const int* known = known_entry.find(pair);
                         const int number = known ? *known : known_entry.insert(pair, (int)entries.size());
                         if (!known)
-                            entries.push_back({wa.function, wb.function, K, fa.degree() + fb.degree(), &list, {}, {}});
+                            entries.push_back({wa.function, wb.function, K, fa.degree() + fb.degree(), list, {}, {}});
                         Entry& entry = entries[number];
                         const size_t width = list.size() * CHANNELS;
                         const unsigned long long key = ((unsigned long long)number << 32) + centre;
@@ -384,11 +493,12 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 }
             }
         }
-        // products with the same degree have the same number of coefficients
-        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.degree < b.degree; });
     }
     if (entries.empty())
         return;
+    const size_t unmerged = entries.size();
+    merge_functions(functions, entries, centres.size(), nu);
+    std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.degree < b.degree; }); // the same degree: the same number of coefficients
     int mmax = 0;
     size_t strengths = 0;
     for (const Entry& e : entries) {
@@ -396,7 +506,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         strengths += e.centres.size();
     }
     const double t1 = omp_get_wtime();
-    logger::debug() << "[WignerDensity] " << functions.size() << " functions, " << entries.size() << " relative pairs, " << centres.size() << " c.m. pairs, " << strengths
+    logger::debug() << "[WignerDensity] " << functions.size() << " functions, " << entries.size() << " relative pairs (from " << unmerged << "), " << centres.size() << " c.m. pairs, " << strengths
                     << " strengths, degree " << degree << " = " << relative_degree << " + " << centre_degree << ", m <= " << mmax << ", strengths " << t1 - start << " s" << std::endl;
 
     /*
@@ -509,7 +619,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     for (int type = 0; type < CLASSES; type++) {
                         factors.clear();
                         for (size_t j = 0; j < chunk.size(); j++) {
-                            const std::vector<int>& classes = *chunk[j].entry->classes;
+                            const std::vector<int>& classes = chunk[j].entry->classes;
                             if (k < chunk[j].used)
                                 for (size_t c = 0; c < classes.size(); c++)
                                     if (classes[c] == type)
@@ -530,7 +640,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             for (const Entry& e : entries) {
                 if (e.rank < m || (m == 0 && ((functions[e.a].lp + functions[e.b].lp + e.rank) & 1)) || count(m, std::min(e.degree, highest)) == 0)
                     continue;
-                const int types = e.classes->size(), width = types * CHANNELS;
+                const int types = e.classes.size(), width = types * CHANNELS;
                 const size_t first = G.size();
                 int used = 0;
                 for (int c : e.centres)
