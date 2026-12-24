@@ -168,7 +168,7 @@ int main() {
                 worst = std::max(worst, std::fabs(x - y));
             }
     // integrated over P and the angle: relative() against the multipole K = 0 on a rule for P
-    const double pmax = SpectatorDensity::largest_momentum(calcium, standard, 2.5);
+    const double pmax = 12.;
     const SpectatorDensity wide(calcium, standard, pmax);
     const int nodes = 80;
     gsl_integration_glfixed_table* rule_P = gsl_integration_glfixed_table_alloc(nodes);
@@ -191,7 +191,18 @@ int main() {
         CHECK(error < 1e-7 * total);
     }
     gsl_integration_glfixed_table_free(rule_P);
-    CHECK(throws([&] { wide.relative(2.6); }));
+    CHECK(throws([&] { wide.relative(6.1); }));
+    // without the tables of n2(k, P), with a shorter range of x and the smallest pmax: the same n2(k) and norms
+    SpectatorDensity::Accuracy relative_only;
+    relative_only.relative_only = true;
+    const SpectatorDensity nk_only(calcium, standard, 5., relative_only);
+    const double largest = wide.relative(0.)[3];
+    CHECK(largest > 1.);
+    for (double k : {0., 0.7, 1.6, 2.5})
+        for (size_t c = 0; c < SpectatorDensity::Channels().size(); c++) CHECK_NEAR(nk_only.relative(k)[c], wide.relative(k)[c], 1e-12 * largest);
+    CHECK_NEAR(nk_only.norm(PairDensity::ALL) / wide.norm(PairDensity::ALL), 1., 1e-9);
+    CHECK(throws([&] { nk_only.at_angle(PairDensity::ALL, 1., 1., 0.); }));
+    CHECK(throws([&] { nk_only.relative(2.6); }));
 
     std::cout << "[test] 40Ca, finer rules: deviation " << worst / maximum << " of the maximum" << std::endl;
     CHECK(worst < 1e-8 * maximum);

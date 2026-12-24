@@ -167,15 +167,34 @@ $V$ contains the pair states, the c.m.\ matrix and the sums over $m$, $m_\beta$,
 
 \emph{Order of the sums.} The weight of a shell $\beta$ is the same for all closed shells, so these are added first. For every $q$, $m$ the products of the pair states are made for one $(S,S',m_j)$ at a time, a matrix that stays in the cache. The $3j$ symbols depend on $j_a$, $j_b$ and the rank only, not on $n$ and $l$. The $\mathcal D$ are never calculated: they are sums $\mathcal D_i(x)=\sum_rM_{ir}D_r(x)$ of radial integrals with fixed coefficients, so $\sum_i\mathcal D_i(x)V_i(x)=\sum_rD_r(x)\big[\sum_iM_{ir}V_i(x)\big]$, and the bracket is needed for the coefficients $c_n$ of $V$ only.
 
-The functions $F(p_2)$ of shells $\alpha$, $\gamma$ with the same $n$, $l$ and different $j$ belong to the same $R_\alpha(p_3)R_\gamma(p_3)$ and are added. They are tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
-
-Time with 4 threads: \texttt{tbmd\_td} with the terms per correlation function $^{48}$Ca 0.9\,s, $^{108}$Ag 4\,s, $^{208}$Pb 23\,s (1\,GB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C.
-
-\emph{Only $k$.} \texttt{tbmd\_rel} (\texttt{lca::RelativeDensity}) does this integral. For fixed $\vec k$, $\vec p_2=\vec p_3+2\vec k$ and $\mathrm{d}^3P=8\,\mathrm{d}^3p_3$, so
-\begin{align}
-n_2^{\mathrm{3b}}(k)=8\int_0^\infty\!\mathrm{d}p_3\,p_3^2\int_{-1}^1\!\mathrm{d}u\;n_2^{\mathrm{3b}}(k,P,\theta)\, ,\qquad p_2^2=p_3^2+4k^2+4kp_3u\, ,
+\emph{Products of spectator functions.} $R_\alpha(p)R_\gamma(p)$ is $p^{l_\alpha+l_\gamma}$ times a polynomial in $p^2$ times $e^{-p^2/\nu}$. With $l_\alpha+l_\gamma-\lambda$ even and not negative it is a finite sum of oscillator functions of angular momentum $\lambda$ with $\nu/2$,
+\begin{align}\label{eq:tbs_product}
+R_\alpha(p)R_\gamma(p)=\sum_{n}c^{\alpha\gamma\lambda}_{n}\,\bar R_{n\lambda}(p)\, ,\qquad c^{\alpha\gamma\lambda}_{n}=\int\mathrm{d}p\,p^2\,\bar R_{n\lambda}R_\alpha R_\gamma\, ,\qquad 2n+\lambda\leq E_\alpha+E_\gamma\, .
 \end{align}
-with $n_2^{\mathrm{3b}}(k,P,\theta)$ a function of $p_2$, $p_3$ and $\cos\theta_{23}=(p_3+2ku)/p_2$. The orbitals limit $p_3$ and the integrand is smooth. The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together with the same $V$, Eq.~\eqref{eq:tbs_few}. \texttt{tbmd\_td terms=yes} writes them for $n_2(k,P)$.
+$E$ is the number of quanta of the shell. All pairs of shells are added in the few terms $(\lambda,n)$:
+\begin{align}\label{eq:tbs_terms}
+n(\vec p_2,\vec p_3)=\sum_{\lambda n}P_\lambda(\cos\theta_{23})\,\bar R_{n\lambda}(p_3)\,F_{\lambda n}(p_2)\, ,\qquad F_{\lambda n}(p)=\frac2\pi\int_0^\infty\!\mathrm{d}x\,x^2\,j_\lambda(px)\,F_{\lambda n}(x)\, ,
+\end{align}
+25 terms for $^{108}$Ag. This $F_{\lambda n}(x)$ contains everything else: the pair matrix elements, the weights and $c_n$.
+
+$F_{\lambda n}(p_2)$ is tabulated (step 0.02\,fm$^{-1}$, 8-point Lagrange interpolation). With more nodes and a finer table the result changes by $2\cdot10^{-9}$ of the maximum. The multipoles $K$ in $\theta$ are integrals over $p_3$ instead of $\theta$, $kP\,\mathrm{d}\cos\theta=-2p_3\,\mathrm{d}p_3$: the orbitals limit $p_3$, so the narrow peak is no problem.
+
+Time with 4 threads: \texttt{tbmd\_td} with the terms per correlation function and $n_2(k)$: $^{48}$Ca 0.6\,s, $^{108}$Ag 1.9\,s, $^{208}$Pb 16\,s (1\,GB). \texttt{parts=2b} leaves this part out. Integrated over $P$ and $\theta$ it gives the three-body part of $n_2(k)$, for which \texttt{density\_rel} needs 9\,s for $^{12}$C.
+
+\emph{Only $k$: the integral over $\vec P$.} \texttt{tbmd\_rel} (\texttt{lca::RelativeDensity}) needs the distribution integrated over $\vec P$. For fixed $\vec k$, $\vec p_2=\vec p_3+2\vec k$ and $\mathrm{d}^3P=8\,\mathrm{d}^3p_3$. The integral over $\vec p_3$ can be done before the one over $x$. With $\hat x$ the direction of $\vec x$,
+\begin{align}
+j_\lambda(p_2x)\,P_\lambda(\hat p_2\cdot\hat p_3)&=\frac{i^\lambda}{4\pi}\int\!\mathrm{d}\Omega_x\,e^{-i\vec p_2\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)\, ,\\
+\int\!\mathrm{d}^3p_3\,\bar R_{n\lambda}(p_3)\,e^{-i\vec p_3\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)&=4\pi(-i)^\lambda\,O_{\lambda n}(x)\, ,\qquad O_{\lambda n}(x)=\int_0^\infty\!\mathrm{d}p\,p^2\,\bar R_{n\lambda}(p)\,j_\lambda(px)\, .
+\end{align}
+In the product, $e^{-i\vec p_2\cdot\vec x}=e^{-i\vec p_3\cdot\vec x}e^{-2i\vec k\cdot\vec x}$, the phases $i^\lambda(-i)^\lambda$ cancel, and only $\int\mathrm{d}\Omega_x\,e^{-2i\vec k\cdot\vec x}=4\pi j_0(2kx)$ is left:
+\begin{align}\label{eq:tbs_relative}
+\int\!\mathrm{d}^3P\;n(\vec p_2,\vec p_3)=64\int_0^\infty\!\mathrm{d}x\,x^2\,j_0(2kx)\,\sum_{\lambda n}F_{\lambda n}(x)\,O_{\lambda n}(x)\, .
+\end{align}
+$O$ is the transform of an oscillator function, so an oscillator function again, $O_{\lambda n}(x)=\sqrt{\pi/2}\,R_{n\lambda}(x)$ with $\nu/2$ (sign such that $\bar R_{n\lambda}$ is $\sqrt{2/\pi}$ times the transform of $R_{n\lambda}$). $n_2^{\mathrm{3b}}(k)$ is thus one Fourier integral, like $n(p)$ in Sec.~\ref{sec:ob_fourier}; with Eq.~\eqref{eq:tbs_kP} it is $n_2^{\mathrm{3b}}(k)=4\pi\int\mathrm{d}^3P\,n$. No momentum above $2k$ is needed. A numerical integral over $\vec p_3$ (before) needs $F(p_2)$ up to $2k$ plus the largest $p_3$: for fixed $k$ the strength is at $P\approx2k$. The product $F\,O$ falls off as $e^{-\frac38\nu x^2}$, $F$ alone as $e^{-\frac18\nu x^2}$, so the range of $x$ is shorter too. For the mean field and the two-body part the integral over $P$ is $\delta_{NN'}\delta_{LL'}$; a Gauss rule does it exactly.
+
+$F_{\lambda n}(x)$ does not depend on $k$ and $P$. \texttt{tbmd\_td relative=yes} therefore writes $n_2(k,P)$ and $n_2(k)$ from one calculation.
+
+The correlated part is quadratic in the correlation operator, so three terms with one function and three interference terms are all of it. They differ only in the product $\phi_{A,l'_a}\phi_{B,l'_b}$ in $D^u$, Eq.~\eqref{eq:tbs_DE}, and are calculated together with the same $V$, Eq.~\eqref{eq:tbs_few}. \texttt{tbmd\_td terms=yes} writes them for $n_2(k,P)$.
 
 \emph{Norm.} \texttt{normalised=yes} divides pp, nn and np pairs each by the ratio of Eq.~\eqref{eq:tbs_norms} to their number of pairs. There is no file for all pairs; they are the sum of the three after the normalisation, as in \texttt{obmd}. Without \texttt{normalised=yes} the norms are in the header, also those of Eq.~\eqref{eq:tbm_tripletnorm}.
 
@@ -289,7 +308,7 @@ In $^4$He they are absent in the mean field and in the two-body part. They come 
 
 \emph{$k=0$.} Two nucleons with the same momentum cannot have $S=T$ (np with 0,0 or 1,1): spin and isospin together are symmetric then. The mean field, the two-body part and the terms of the three-body part linear in $\hat l$ vanish there, because $\psi$ is antisymmetric in 2 and 3. The quadratic term $\hat l_{12}^\dagger\hat l_{12}$ does not, because $\hat l_{12}\psi$ is not antisymmetric in 2 and 3. The terms $\hat l_{12}^\dagger\hat l_{13}$ that would cancel it are of higher order in the expansion and left out. What remains is small: in $^7$Li 0.05\% ($S,T=0,0$) and 0.2\% (1,1) of the np distribution at $k=0$.
 
-\emph{Computing time.} Three $q$, $S\neq S'$ and two orders of the states instead of one make it slower. But every selection is a combination of the same four parts: rank 0 and 1 of the spin operator, without and with the exchange of the charges. \texttt{mS=each mT=each} calculates these once and writes all four $S,T$. \texttt{tbmd\_td} for the four together, with the terms per correlation function: $^{48}$Ca 3\,s, $^{108}$Ag 20\,s, $^{208}$Pb 5\,min (1.5\,GB) (4 threads).
+\emph{Computing time.} Three $q$, $S\neq S'$ and two orders of the states instead of one make it slower. But every selection is a combination of the same four parts: rank 0 and 1 of the spin operator, without and with the exchange of the charges. \texttt{mS=each mT=each} calculates these once and writes all four $S,T$. \texttt{tbmd\_td} for the four together, with the terms per correlation function: $^{48}$Ca 2\,s, $^{108}$Ag 10\,s, $^{208}$Pb 2\,min (1.9\,GB) (4 threads).
 
 \subsection{Checks}
 \texttt{checks/threebody\_checks.py} has the formulas of this section with the recoupling coefficients, independent of the code.

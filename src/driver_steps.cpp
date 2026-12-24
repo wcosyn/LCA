@@ -371,17 +371,12 @@ void set_measured_integrals(PairCalculation& c, const PairRun& run, const lca::S
 }
 } // namespace
 
-PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P) {
-    return std::move(compute_tbmd_td(nuc, run, {run.measured}, k, P).front());
-}
-
-std::vector<PairCalculation> compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P) {
+namespace {
+/** @brief n2(k, P) with a three-body part that is there already. @param nuc the nucleus @param run what is calculated @param measured the selections of the measured pair @param spectators the three-body part for each of them, empty without it @param k relative momenta @param P pair momenta @return a calculation for every selection */
+std::vector<PairCalculation> grids(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<lca::SpectatorDensity>& spectators, const std::vector<double>& k, const std::vector<double>& P) {
     const int largest = lca::PairDensity::largest_multipole(nuc, run.settings.corr.tensor, run.odd);
     if (run.Kmax > largest)
         lca::logger::info() << "[tbmd_td] the multipoles K > " << largest << " of the mean field and the two-body part vanish" << std::endl;
-    std::vector<lca::SpectatorDensity> spectators;
-    if (run.three_body)
-        spectators = lca::SpectatorDensity::calculate(nuc, run.settings, k.back() + 0.5 * P.back(), measured, lca::SpectatorDensity::Accuracy(), run.sel, run.terms);
     std::vector<PairCalculation> result;
     for (size_t i = 0; i < measured.size(); i++) {
         PairRun one = run;
@@ -401,14 +396,8 @@ std::vector<PairCalculation> compute_tbmd_td(const NucleusIso& nuc, const PairRu
     return result;
 }
 
-PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k) {
-    return std::move(compute_tbmd_rel(nuc, run, {run.measured}, k).front());
-}
-
-std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k) {
-    std::vector<lca::SpectatorDensity> spectators;
-    if (run.three_body)
-        spectators = lca::SpectatorDensity::calculate(nuc, run.settings, lca::SpectatorDensity::largest_momentum(nuc, run.settings, k.back()), measured, lca::SpectatorDensity::Accuracy(), run.sel, run.terms);
+/** @brief n2(k) with a three-body part that is there already. @param nuc the nucleus @param run what is calculated @param measured the selections of the measured pair @param spectators the three-body part for each of them, empty without it @param k relative momenta @return a calculation for every selection */
+std::vector<PairCalculation> relatives(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<lca::SpectatorDensity>& spectators, const std::vector<double>& k) {
     std::vector<PairCalculation> result;
     for (size_t i = 0; i < measured.size(); i++) {
         PairRun one = run;
@@ -419,6 +408,54 @@ std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairR
         result.push_back(std::move(c));
     }
     return result;
+}
+} // namespace
+
+PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P) {
+    return std::move(compute_tbmd_td(nuc, run, {run.measured}, k, P).front());
+}
+
+std::vector<PairCalculation> compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P) {
+    return compute_tbmd(nuc, run, measured, k, P, {}).grid;
+}
+
+PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k) {
+    return std::move(compute_tbmd_rel(nuc, run, {run.measured}, k).front());
+}
+
+std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k) {
+    std::vector<lca::SpectatorDensity> spectators;
+    lca::SpectatorDensity::Accuracy accuracy;
+    accuracy.relative_only = true;
+    if (run.three_body)
+        spectators = lca::SpectatorDensity::calculate(nuc, run.settings, 2. * k.back(), measured, accuracy, run.sel, run.terms);
+    return relatives(nuc, run, measured, spectators, k);
+}
+
+PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative) {
+    std::vector<lca::SpectatorDensity> spectators;
+    const double pmax = std::max(k.back() + 0.5 * P.back(), k_relative.empty() ? 0. : 2. * k_relative.back());
+    if (run.three_body)
+        spectators = lca::SpectatorDensity::calculate(nuc, run.settings, pmax, measured, lca::SpectatorDensity::Accuracy(), run.sel, run.terms);
+    PairDistributions result;
+    result.grid = grids(nuc, run, measured, spectators, k, P);
+    if (!k_relative.empty())
+        result.relative = relatives(nuc, run, measured, spectators, k_relative);
+    return result;
+}
+
+void write_tbmd_rel(std::vector<PairCalculation>& calculations, const NucleusSpec& spec, const PairRun& run) {
+    for (PairCalculation& calculation : calculations) {
+        calculation.record();
+        for (int type = 0; type < 3; type++) {
+            if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
+                continue;
+            calculation.select(type);
+            const lca::PairOutput& out = calculation.out;
+            print_pair_norms("tbmd_rel", calculation.integrals, out, run.three_body);
+            lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), *calculation.relative, run.three_body, out, run.settings, spec.A, spec.Z);
+        }
+    }
 }
 
 } // namespace driver

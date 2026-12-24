@@ -202,6 +202,32 @@ PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, cons
  */
 std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k);
 
+/** @brief Both two-body distributions of one nucleus, one element for every selection of the measured pair. */
+struct PairDistributions {
+    std::vector<PairCalculation> grid;     ///< n2(k, P), as compute_tbmd_td()
+    std::vector<PairCalculation> relative; ///< n2(k), as compute_tbmd_rel(); empty if it was not asked for
+};
+
+/**
+ * @brief compute_tbmd_td() and compute_tbmd_rel() together: the sums over the pair states of the three-body part, almost all of the time, are done once for both.
+ * @param nuc the nucleus
+ * @param run what to calculate (run.measured and the grids are not used)
+ * @param measured the selections, see PairRun::measured_pairs()
+ * @param k [fm^-1] relative momenta of n2(k, P), ascending
+ * @param P [fm^-1] pair momenta of n2(k, P), ascending
+ * @param k_relative [fm^-1] relative momenta of n2(k), ascending; empty: leave it out
+ * @return the calculations
+ */
+PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative);
+
+/**
+ * @brief Writes the files of `tbmd_rel` into the working directory and prints the norms.
+ * @param calculations from compute_tbmd_rel() or compute_tbmd()
+ * @param spec the nucleus
+ * @param run what was calculated; settings.grid is the grid of k
+ */
+void write_tbmd_rel(std::vector<PairCalculation>& calculations, const NucleusSpec& spec, const PairRun& run);
+
 } // namespace driver
 
 #endif

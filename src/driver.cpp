@@ -123,6 +123,9 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
         } else if (key == "normalised") {
             cli::parse_choice(value, key, {"yes", "no"});
             run.normalised = value == "yes";
+        } else if (key == "relative") {
+            cli::parse_choice(value, key, {"yes", "no"});
+            run.relative = value == "yes";
         } else if (key == "Kmax") {
             run.Kmax = cli::parse_int(value, key, 0, 40);
         } else if (key == "odd") {

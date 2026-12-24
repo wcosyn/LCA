@@ -38,16 +38,7 @@ int main(int argc, char* argv[]) {
     });
     driver::begin_pair_run(argc, argv, spec, run);
     const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec, run.settings);
-    for (driver::PairCalculation& calculation : driver::compute_tbmd_rel(*nucleus, run, run.measured_pairs(), run.settings.grid.k())) {
-        calculation.record();
-        for (int type = 0; type < 3; type++) {
-            if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
-                continue;
-            calculation.select(type);
-            const lca::PairOutput& out = calculation.out;
-            driver::print_pair_norms("tbmd_rel", calculation.integrals, out, run.three_body);
-            lca::write_relative_density(lca::relative_density_file(".", spec.name, run.settings, out, run.three_body, run.terms), *calculation.relative, run.three_body, out, run.settings, spec.A, spec.Z);
-        }
-    }
+    std::vector<driver::PairCalculation> calculations = driver::compute_tbmd_rel(*nucleus, run, run.measured_pairs(), run.settings.grid.k());
+    driver::write_tbmd_rel(calculations, spec, run);
     return 0;
 }

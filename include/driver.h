@@ -136,6 +136,7 @@ struct PairRun {
     bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
     bool triplets = true;        ///< three-body part split by correlated pair and spectator (`triplets=no`: not split)
     bool terms = true;           ///< columns per correlation function (`terms=yes|no`; on by default)
+    bool relative = false;       ///< `tbmd_td` also writes the files of `tbmd_rel` (`relative=yes`)
     /// @return the selections of the measured pair that each_S and each_T stand for, in the order (S, T) = (0, 0), (0, 1), (1, 0), (1, 1); otherwise only measured
     std::vector<lca::MeasuredPair> measured_pairs() const;
 };
@@ -145,7 +146,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles parts triplets terms`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles parts triplets terms relative`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)

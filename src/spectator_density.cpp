@@ -25,6 +25,7 @@ namespace {
 const int CORRELATION_TERMS = SpectatorDensity::TERMS;
 const int XVALUES = 8; ///< number of values of the Fourier variable x that are calculated together
 typedef double XVector __attribute__( ( vector_size( XVALUES*sizeof( double ) ) ) ); ///< numbers for XVALUES values of x (GCC and Clang)
+const double RELATIVE_RANGE = 0.6; ///< range of x if only n2(k) is asked for, relative to the one of n2(k, P): exp(-3/8 nu x^2) instead of exp(-1/8 nu x^2); 0.5 gives the same to 1e-13 of the maximum, 0.4 to 1e-9
 const int STENCIL = 8; ///< points of the Lagrange interpolation in the table of F(p2)
 
 double sign( int power ) { return power & 1? -1. : 1.; }
@@ -1073,6 +1074,26 @@ int highest_quanta( const Occupation& filled, const MeanField& field )
 }
 
 /// [fm^-1] the functions of the spectator vanish above this momentum
+/**
+ * @brief Expansion of a product of two radial functions in momentum space in oscillator functions with nu/2 and angular momentum lambda: a polynomial times exp(-p^2/nu), so it is finite.
+ * @param c the first function @param l its angular momentum @param d the second one @param lp its angular momentum @param nu oscillator parameter of both
+ * @param lambda angular momentum of the oscillator functions: l+lp-lambda is even and not negative
+ * @param p rule from 0 to the end of the functions
+ * @return the coefficients of oscillator( n, lambda, p, 2/nu ), empty if one of the functions is
+ */
+std::vector<double> product_expansion( const MeanField::Expansion& c, int l, const MeanField::Expansion& d, int lp, double nu, int lambda, const Nodes& p )
+{
+    if( c.empty() || d.empty() ) return {};
+    const int nmax = c.size()+d.size()-2+( l+lp-lambda )/2;
+    std::vector<double> result( nmax+1, 0. ), value( nmax+1 );
+    for( size_t i= 0; i < p.x.size(); i++ ) {
+        const double f = p.w[i]*p.x[i]*p.x[i]*momentum_function( c, l, nu, p.x[i] )*momentum_function( d, lp, nu, p.x[i] );
+        oscillator( nmax, lambda, p.x[i], 2./nu, value.data() );
+        for( int n= 0; n <= nmax; n++ ) result[n]+= f*value[n];
+    }
+    return result;
+}
+
 double spectator_range( double nu, int highest ) { return std::sqrt( nu )*(std::sqrt( 2.*highest+3. )+6.); }
 
 /// Add the channels of a pair type (index 0 pp, 1 nn, 2 np)
@@ -1097,11 +1118,15 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     const MeanField& field = nucleus.mean_field();
     const bool several = !field.oscillator(); // the pair states have several oscillator energies, and their functions depend on the charge
     std::vector<SpectatorDensity> results;
-    for( size_t i= 0; i < measured.size(); i++ ) results.push_back( SpectatorDensity( s.nu( nucleus.getA() ), pmax, accuracy.step, split ) );
+    for( size_t i= 0; i < measured.size(); i++ ) results.push_back( SpectatorDensity( s.nu( nucleus.getA() ), pmax, accuracy.relative_only? 0. : accuracy.step, split ) );
     if( results.empty() ) return results;
     const double nu = results[0].nu;
     std::vector<Term> terms;
-    std::vector<Function> functions;
+    struct Function { // radial function of a spectator
+        int l;
+        MeanField::Expansion c; // empty for a shell without nucleons
+    };
+    std::vector<Function> functions; // the different ones
     const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
     const int shells = std::max( filled[0].size(), filled[1].size() );
     const int highest = highest_quanta( filled );
@@ -1116,10 +1141,8 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     }
     const int Emax = 2*highest+( several? ( accuracy.quanta < 0? default_quanta( nucleus.getA() ) : accuracy.quanta ) : 0 ); // of a pair state
     const double root = std::sqrt( nu ), edge = std::sqrt( 2.*Emax+3. ); // edge: classical limit of the largest momentum of a pair state / root
-    for( SpectatorDensity& result : results ) {
-        result.functions= functions;
-        result.range3= spectator_range( nu, highest_quanta( filled, field ) );
-    }
+    const double range3 = spectator_range( nu, highest_quanta( filled, field ) );
+    for( SpectatorDensity& result : results ) result.range3= range3;
     if( nucleus.getA() < 3 || !( s.corr.central || s.corr.tensor || s.corr.spinisospin ) ) {
         return results;
     }
@@ -1133,7 +1156,8 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     const int ranks = spins? 2 : 1;
     const PairVectors pairs( basis, filled, field, nucleus.getInputdir() );
     // rules for x and for the relative and c.m. momentum; the c.m. function limits x, the momentum p2 the relative one
-    const double xmax = accuracy.range*(16.+0.5*Emax)/root;
+    double xmax = accuracy.range*(16.+0.5*Emax)/root;
+    if( accuracy.relative_only ) xmax*= RELATIVE_RANGE; // the spectator functions limit x too
     const double kappamax = std::max( 22., std::sqrt( 2. )*pmax+root*(edge+6.) ), Kmax = root*(edge+7.);
     const auto count = [&]( double phase, int more ) { return int( accuracy.nodes*(0.55*phase+more) ); }; // a Gauss-Legendre rule needs half the phase and some
     Nodes x = gauss_legendre( count( xmax*(pmax+8.), 40 ), 0., xmax );
@@ -1142,15 +1166,28 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     const size_t nx = x.x.size();
     const Waves waves( basis, s, nu, gauss_legendre( count( kappamax*xmax/std::sqrt( 2. ), 60 ), 0., kappamax ), gauss_legendre( count( Kmax*xmax/std::sqrt( 2. ), 40 ), 0., Kmax ) );
 
-    // The terms (lambda, alpha <= gamma): their positions, and the factor <alpha||C_lambda||gamma> of the exchange term, with the spin operator
+    // The products of two spectator functions, expanded in oscillator functions: the terms (lambda, n) of the result
+    const Nodes p3 = gauss_legendre( 80+4*highest_quanta( filled, field ), 0., range3 );
+    std::vector<size_t> first_term; // [lambda]
+    for( int lambda= 0; lambda <= 2*highest; lambda++ ) {
+        first_term.push_back( terms.size() );
+        for( int n= 0; 2*n+lambda <= 2*highest_quanta( filled, field ); n++ ) terms.push_back( { lambda, n } );
+    }
+    struct Product {
+        size_t first; // index of n = 0 in terms
+        std::vector<double> c; // [n]
+    };
+    std::vector<Product> products3;
+
+    // The combinations (lambda, alpha <= gamma): their products, and the factor <alpha||C_lambda||gamma> of the exchange term, with the spin operator
     // <alpha||[C_lambda sigma]_kappa||gamma> for every kappa. The spectator functions do not depend on j,
     // shells with the same n and l are added in one term
     struct Shells {
-        std::array<size_t, 4> term; // [ta + 2 tc], the charges of alpha and gamma
+        std::array<size_t, 4> product; // [ta + 2 tc], the charges of alpha and gamma: index in products3
         double factor;
     };
     std::map<std::array<int, 5>, Shells> position; // rank, lambda, kappa, alpha, gamma
-    std::map<std::array<int, 3>, size_t> known_terms;
+    std::map<std::array<int, 3>, size_t> known_products;
     for( int al= 0; al < shells; al++ ) {
         for( int ga= al; ga < shells; ga++ ) {
             const int ja = Shell::shells[al].getTwo_j(), jc = Shell::shells[ga].getTwo_j(), la = Shell::shells[al].getL(), lc = Shell::shells[ga].getL();
@@ -1164,9 +1201,9 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                         entry.factor= factor;
                         for( int charges= 0; charges < 4; charges++ ) {
                             const int f = function[charges & 1][al], g = function[charges >> 1][ga];
-                            const auto known = known_terms.insert( {{{ lambda, std::min( f, g ), std::max( f, g ) }}, terms.size() } );
-                            if( known.second ) terms.push_back( { lambda, std::min( f, g ), std::max( f, g ) } );
-                            entry.term[charges]= known.first->second;
+                            const auto known = known_products.insert( {{{ lambda, std::min( f, g ), std::max( f, g ) }}, products3.size() } );
+                            if( known.second ) products3.push_back( { first_term[lambda], product_expansion( functions[f].c, functions[f].l, functions[g].c, functions[g].l, nu, lambda, p3 ) } );
+                            entry.product[charges]= known.first->second;
                         }
                     }
                 }
@@ -1308,15 +1345,19 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                 sums.sum();
 
                 // adds a row times the factors for the isospins of the two pair states, [T + 2 T']
-                const auto add = [&]( bool exchanged, size_t row, size_t term, const SpectatorChannel& channel, const std::array<double, 4>& isospin, double w ) {
+                std::vector<double> value( nx );
+                const auto add = [&]( bool exchanged, size_t row, const Product& product, const SpectatorChannel& channel, const std::array<double, 4>& isospin, double w ) {
                     for( int part= 0; part < parts; part++ ) {
-                        std::vector<double>& target = F[rank][exchanged][term*width+part*CHANNELS+channel.index()];
-                        if( target.empty() ) target.assign( nx, 0. );
                         const FourierSums::Classes* e = sums.values( row, part );
                         for( size_t ix= 0; ix < nx; ix++ ) {
                             double sum= 0.;
                             for( int c= 0; c < 4; c++ ) sum+= isospin[c]*(e[ix][c]+e[ix][c+4]);
-                            target[ix]+= w*sum;
+                            value[ix]= w*sum;
+                        }
+                        for( size_t n= 0; n < product.c.size(); n++ ) {
+                            std::vector<double>& target = F[rank][exchanged][( product.first+n )*width+part*CHANNELS+channel.index()];
+                            if( target.empty() ) target.assign( nx, 0. );
+                            RelativeProducts::axpy( nx, product.c[n], value.data(), target.data() );
                         }
                     }
                 };
@@ -1324,7 +1365,7 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                     for( size_t g= 0; g < ngroups; g++ ) {
                         const double w = weights[weights_of[species]][groups[g][0]];
                         if( w == 0. ) continue;
-                        for( size_t l= 0; l < lambdas.size(); l++ ) add( exchanged, l*ngroups+g, lambdas[l]->term[( species & 1 )+2*( species >> 2 )], channel, isospin, w );
+                        for( size_t l= 0; l < lambdas.size(); l++ ) add( exchanged, l*ngroups+g, products3[lambdas[l]->product[( species & 1 )+2*( species >> 2 )]], channel, isospin, w );
                     }
                 };
                 #pragma omp critical( spectator_density )
@@ -1339,10 +1380,15 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                         for( size_t g= 0; direct && g < ngroups; g++ ) { // direct term: the spectator is in a shell sp
                             if( groups[g][0] >= (int)filled[tb].size() ) continue;
                             for( int t3= 0; t3 < 2; t3++ ) {
+                                Product all = { first_term[0], {} };
                                 for( int sp= 0; sp < (int)filled[t3].size(); sp++ ) {
                                     const double w = 0.5*( Shell::shells[sp].getTwo_j()+1. )*direct_weight( ta, tb, groups[g][0], t3, sp );
-                                    if( w != 0. ) add( false, exchange+g, position.at( {{ 0, 0, 0, sp, sp }} ).term[3*t3], { t1, t2, t3 }, isospin, w );
+                                    const std::vector<double>& c = products3[position.at( {{ 0, 0, 0, sp, sp }} ).product[3*t3]].c;
+                                    if( w == 0. ) continue;
+                                    if( all.c.size() < c.size() ) all.c.resize( c.size(), 0. );
+                                    for( size_t n= 0; n < c.size(); n++ ) all.c[n]+= w*c[n];
                                 }
+                                if( !all.c.empty() ) add( false, exchange+g, all, { t1, t2, t3 }, isospin, 1. );
                             }
                         }
                     }
@@ -1375,8 +1421,7 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                 }
             }
         }
-        results[m].terms= terms;
-        results[m].make_table( sum, x );
+        results[m].make_table( terms, sum, x );
     }
     return results;
 }
@@ -1524,25 +1569,57 @@ ShellPairDensity::ShellPairDensity( const NucleusIso& nucleus, const options::Se
     }
 }
 
-void SpectatorDensity::make_table( const std::vector<std::vector<double>>& F, const Nodes& x )
+void SpectatorDensity::make_table( const std::vector<Term>& all, const std::vector<std::vector<double>>& F, const Nodes& x )
 {
     const size_t nx = x.x.size(), width = ( split? TERMS : 1 )*CHANNELS;
-    // F(p2) = 2/pi int x^2 dx j_lambda(p2 x) F(x)
-    const size_t points = size_t( std::ceil( pmax/step ) )+STENCIL;
-    for( size_t i= 0; i < terms.size()*width; i++ ) {
-        const Term& t = terms[i/width];
-        if( F[i].empty() ) continue;
-        const double* f = F[i].data();
-        if( t.lambda == 0 ) { // the integral over the spectator; functions of a proton and a neutron need not be orthogonal
-            const MeanField::Expansion &a = functions[t.alpha].c, &c = functions[t.gamma].c;
-            double overlap= t.alpha == t.gamma? 1. : 0.;
-            for( size_t n= 0; t.alpha != t.gamma && n < std::min( a.size(), c.size() ); n++ ) overlap+= a[n]*c[n];
-            if( overlap != 0. ) norms[i%width%CHANNELS]+= 2.*overlap*f[nx-1];
+    // only what does not vanish
+    const auto used = [&]( size_t i ) { return !F[i].empty() && std::any_of( F[i].begin(), F[i].end(), []( double value ) { return std::fabs( value ) > 1e-15; } ); };
+    std::vector<bool> used_part( width, false );
+    std::vector<size_t> index; // of terms in all
+    for( size_t t= 0; t < all.size(); t++ ) {
+        bool any = false;
+        for( size_t part= 0; part < width; part++ ) {
+            if( used( t*width+part ) ) used_part[part]= any= true;
         }
-        if( std::any_of( f, f+nx, []( double value ) { return std::fabs( value ) > 1e-15; } ) ) columns.push_back( { i/width, int( i%width ) } );
-        lambda_max= std::max( lambda_max, t.lambda );
+        if( !any ) continue;
+        terms.push_back( all[t] );
+        index.push_back( t );
     }
-    table.resize( points*columns.size() );
+    for( size_t part= 0; part < width; part++ ) if( used_part[part] ) parts.push_back( part );
+    if( terms.empty() ) return;
+    nodes= x.x;
+    fourier.assign( width*nx, 0. );
+    lambda_max= terms.back().lambda;
+    std::vector<int> nmax( lambda_max+1, 0 );
+    for( const Term& t : terms ) nmax[t.lambda]= std::max( nmax[t.lambda], t.n );
+
+    // n2(k): the Fourier transform of the function of p3 is again an oscillator function, O(x) = sqrt(pi/2) (-1)^n R_n,lambda(x) with nu/2; at x = 0 it is the integral over p3
+    #pragma omp parallel
+    {
+        std::vector<std::vector<double>> R( lambda_max+1 );
+        #pragma omp for schedule( static )
+        for( size_t ix= 0; ix < nx; ix++ ) {
+            const double weight = 32./M_PI*x.w[ix]*x.x[ix]*x.x[ix];
+            for( int lambda= 0; lambda <= lambda_max; lambda++ ) {
+                R[lambda].resize( nmax[lambda]+1 );
+                oscillator( nmax[lambda], lambda, x.x[ix], 0.5*nu, R[lambda].data() );
+            }
+            for( size_t t= 0; t < terms.size(); t++ ) {
+                const double O = std::sqrt( 0.5*M_PI )*sign( terms[t].n )*R[terms[t].lambda][terms[t].n];
+                for( const int part : parts ) {
+                    const std::vector<double>& f = F[index[t]*width+part];
+                    if( f.empty() ) continue;
+                    fourier[part*nx+ix]+= weight*O*f[ix];
+                    if( ix == nx-1 && terms[t].lambda == 0 ) norms[part%CHANNELS]+= 2.*O*f[ix];
+                }
+            }
+        }
+    }
+    if( step <= 0. ) return;
+
+    // F(p2) = 2/pi int x^2 dx j_lambda(p2 x) F(x)
+    const size_t points = size_t( std::ceil( pmax/step ) )+STENCIL, columns = terms.size()*parts.size();
+    table.assign( points*columns, 0. );
     #pragma omp parallel
     {
         std::vector<std::vector<double>> j;
@@ -1552,8 +1629,13 @@ void SpectatorDensity::make_table( const std::vector<std::vector<double>>& F, co
             for( std::vector<double>& values : j ) {
                 for( size_t ix= 0; ix < nx; ix++ ) values[ix]*= 2./M_PI*x.w[ix]*x.x[ix]*x.x[ix];
             }
-            for( size_t c= 0; c < columns.size(); c++ ) {
-                table[ip*columns.size()+c]= dot3( j[terms[columns[c].term].lambda], F[columns[c].term*width+columns[c].part].data() );
+            double* value = table.data()+ip*columns;
+            for( size_t t= 0; t < terms.size(); t++ ) {
+                for( const int part : parts ) {
+                    const std::vector<double>& f = F[index[t]*width+part];
+                    if( !f.empty() ) *value= dot3( j[terms[t].lambda], f.data() );
+                    value++;
+                }
             }
         }
     }
@@ -1563,30 +1645,41 @@ SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, doub
 {
     Channels sum = {};
     if( separate ) *separate= TermChannels{};
+    if( step <= 0. ) {
+        throw Error( "SpectatorDensity: calculated for relative() only (Accuracy::relative_only)" );
+    }
     if( p2 > pmax*(1.+1e-12) || p3 > pmax*(1.+1e-12) ) {
         throw Error( "SpectatorDensity: nucleon momentum "+std::to_string( std::max( p2, p3 ) )+" fm^-1 is larger than pmax = "+std::to_string( pmax ) );
     }
-    if( columns.empty() || p3 > range3 ) {
+    if( terms.empty() || p3 > range3 ) {
         return sum;
     }
-    std::vector<double> spectator, legendre( lambda_max+1 ), F( columns.size(), 0. ), angle;
+    // the functions of p3 and of the angle
+    std::vector<double> legendre( lambda_max+1 ), R( terms.back().n+terms.size()+1 ), factor( terms.size() );
     gsl_sf_legendre_Pl_array( lambda_max, std::max( -1., std::min( 1., cos23 ) ), legendre.data() );
-    for( const Function& f : functions ) spectator.push_back( f.c.empty()? 0. : momentum_function( f.c, f.l, nu, p3 ) );
+    for( size_t t= 0; t < terms.size(); ) {
+        size_t end= t; // of the terms with this lambda, n ascending
+        while( end < terms.size() && terms[end].lambda == terms[t].lambda ) end++;
+        const int nmax = terms[end-1].n;
+        if( (int)R.size() <= nmax ) R.resize( nmax+1 );
+        oscillator( nmax, terms[t].lambda, p3, 2./nu, R.data() );
+        for( ; t < end; t++ ) factor[t]= legendre[terms[t].lambda]*R[terms[t].n];
+    }
 
     // Lagrange interpolation in the table, exact at its points
     const double t = p2/step;
     const int first = std::max( 0, int( t )-STENCIL/2+1 );
+    const size_t width = parts.size();
+    std::array<double, TERMS*CHANNELS> values = {};
     for( int i= 0; i < STENCIL; i++ ) {
         double c= 1.;
         for( int j= 0; j < STENCIL; j++ ) if( j != i ) c*= (t-first-j)/(i-j);
-        RelativeProducts::axpy( columns.size(), c, table.data()+( first+i )*columns.size(), F.data() );
+        const double* row = table.data()+( first+i )*terms.size()*width;
+        for( size_t n= 0; n < terms.size(); n++ ) RelativeProducts::axpy( width, c*factor[n], row+n*width, values.data() );
     }
-    for( const Term& term : terms ) angle.push_back( legendre[term.lambda]*spectator[term.alpha]*spectator[term.gamma] );
-    for( size_t i= 0; i < columns.size(); i++ ) {
-        const int part = columns[i].part;
-        const double value = angle[columns[i].term]*F[i];
-        sum[part%CHANNELS]+= value;
-        if( separate ) (*separate)[part/CHANNELS][part%CHANNELS]+= value;
+    for( size_t i= 0; i < width; i++ ) {
+        sum[parts[i]%CHANNELS]+= values[i];
+        if( separate ) (*separate)[parts[i]/CHANNELS][parts[i]%CHANNELS]= values[i];
     }
     return sum;
 }
@@ -1661,33 +1754,27 @@ std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( do
     return result;
 }
 
-double SpectatorDensity::largest_momentum( const NucleusIso& nucleus, const options::Settings& s, double k )
-{
-    const Occupation filled = {{ occupation( nucleus.getZ() ), occupation( nucleus.getA()-nucleus.getZ() ) }};
-    return 2.*k+spectator_range( s.nu( nucleus.getA() ), highest_quanta( filled, nucleus.mean_field() ) );
-}
-
 SpectatorDensity::Channels SpectatorDensity::relative( double k, TermChannels* separate ) const
 {
     if( separate && !split ) {
         throw Error( "SpectatorDensity: the terms per correlation function were not calculated" );
     }
-    if( separate ) *separate= TermChannels{};
-    TermChannels at_point;
-    // p2 = p3+2k, so for fixed k the integral over P is 8 times the one over p3, which the spectator functions limit
-    static const Nodes unit = gauss_legendre( 48, 0., 1. );
+    if( 2.*k > pmax*(1.+1e-12) ) {
+        throw Error( "SpectatorDensity: relative momentum "+std::to_string( k )+" fm^-1 is larger than pmax/2 = "+std::to_string( pmax/2. ) );
+    }
     Channels sum = {};
-    for( size_t i= 0; i < unit.x.size(); i++ ) {
-        const double p3 = range3*unit.x[i];
-        for( size_t j= 0; j < unit.x.size(); j++ ) {
-            const double u = 2.*unit.x[j]-1., p2 = std::sqrt( std::max( 0., p3*p3+4.*k*k+4.*k*p3*u ) );
-            const Channels n = density( p2, p3, p2 > 0.? (p3+2.*k*u)/p2 : 0., separate? &at_point : nullptr );
-            const double w = 8.*p3*p3*range3*unit.w[i]*2.*unit.w[j];
-            for( int c= 0; c < CHANNELS; c++ ) sum[c]+= w*n[c];
-            for( int t= 0; t < TERMS && separate; t++ ) {
-                for( int c= 0; c < CHANNELS; c++ ) (*separate)[t][c]+= w*at_point[t][c];
-            }
-        }
+    if( separate ) *separate= TermChannels{};
+    if( fourier.empty() ) {
+        return sum;
+    }
+    // for fixed k the integral over P is one over p3, with p2 = p3+2k; it is in fourier, only the direction of x is left
+    const size_t nx = nodes.size();
+    std::vector<double> j( nx );
+    for( size_t ix= 0; ix < nx; ix++ ) j[ix]= sph_bessel_jl( 0, 2.*k*nodes[ix] );
+    for( size_t part= 0; part < fourier.size()/nx; part++ ) {
+        const double value = dot3( j, fourier.data()+part*nx );
+        sum[part%CHANNELS]+= value;
+        if( separate ) (*separate)[part/CHANNELS][part%CHANNELS]= value;
     }
     return sum;
 }
