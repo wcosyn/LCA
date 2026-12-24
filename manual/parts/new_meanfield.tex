@@ -33,7 +33,18 @@ Nothing else changes: the matrix elements between the states $a=n(lS)j\,NL\,T$ a
 \item Protons and neutrons have different functions. The strengths of pp, nn and np pairs are no longer one number times three weights; they are separate sums.
 \item An oscillator pair has one energy, $2n+l+2N+L=2n_1+l_1+2n_2+l_2$, so only states $a,b$ of equal energy are linked. Now all states of equal parity are. There are many more links, most of them small.
 \end{itemize}
-The states of one pair of shells reach $2Q$ quanta. Links with $|s_J^{ab}|$ below a cut are left out, $10^{-6}A$ for light nuclei and $5\cdot10^{-8}A^2$ for $A>20$. Because $\sum_a s^{aa}$ is the norm, this shows as a missing part of the mean-field norm: $3\cdot10^{-5}$ for $^{16}$O, $7\cdot10^{-5}$ for $^{48}$Ca, $4\cdot10^{-4}$ for $^{208}$Pb. The correlated part of $n(p)$ changes by $6\cdot10^{-4}$ or less with a cut that is ten times smaller ($^{48}$Ca, at 0, 1.5 and 3 fm$^{-1}$). The mean-field part is not converged where it is very small: at $3$ fm$^{-1}$, where it is about $10^{-5}$ of the correlated part, the smaller cut makes it 2.8 times larger.
+The states of one pair of shells reach $2Q$ quanta. Links with $|s_J^{ab}|$ below a cut are left out, $10^{-6}A$ for light nuclei and $5\cdot10^{-8}A^2$ for $A>20$. Because $\sum_a s^{aa}$ is the norm, this shows as a missing part of the mean-field norm: $3\cdot10^{-5}$ for $^{16}$O, $7\cdot10^{-5}$ for $^{48}$Ca, $4\cdot10^{-4}$ for $^{208}$Pb. The correlated part of $n(p)$ changes by $6\cdot10^{-4}$ or less with a cut that is ten times smaller ($^{48}$Ca, at 0, 1.5 and 3 fm$^{-1}$). The mean field would suffer more: at $3$ fm$^{-1}$, where it is about $10^{-5}$ of the total, it comes out a factor 3 too small. It is therefore not taken from the links.
+
+\subsection{Mean field without links}
+In a pair sum of a one-body operator, $\sum_{a<b}\braket{ab|\hat O(1)+\hat O(2)|ab-ba}$, the exchange terms are $\braket{a|\hat O|b}\braket{b|a}=0$, and every nucleon is in as many pairs as it has partners. With $S_\tau=\sum_{a\in\tau}\braket{a|\hat O|a}$ the channels are
+\begin{align}\label{eq:mf_sum}
+pp:\;(Z-1)\,S_p\, ,\qquad nn:\;(N-1)\,S_n\, ,\qquad np_p:\;N\,S_p\, ,\qquad np_n:\;Z\,S_n\, ,
+\end{align}
+also for open shells (occupation averaged over the states of the shell). They add up to $(A-1)(S_p+S_n)$. $\braket{a|\hat O|a}$ is 1 for the norm, $R_a(p)^2$ for $n(p)$, $R_a(r)^2$ for $\rho(r)$, and for the radius and the kinetic energy, with the expansion Eq.~\eqref{eq:mf_expansion},
+\begin{align}
+\nu\braket{r^2}\,,\;\braket{p^2}/\nu=\sum_n\Big[c_n^2\big(2n+l+\tfrac32\big)\mp2\,c_nc_{n-1}\sqrt{n(n+l+\tfrac12)}\Big]
+\end{align}
+($-$ for $r^2$). The links are still used for the correlated terms, for selected pair states, for the Wigner distribution and for the two-body distributions. $^{48}$Ca, compared with a cut that is 30 times smaller: norm $6\cdot10^{-5}\to2\cdot10^{-5}$, radius $7\cdot10^{-6}\to2\cdot10^{-6}$, kinetic energy $1.1\cdot10^{-4}\to7\cdot10^{-5}$ (relative deviation, with the mean field from the links and from Eq.~\eqref{eq:mf_sum}).
 
 \subsection{Which oscillator?}
 For $Q\to\infty$ the result does not depend on $\nu$. It is taken from \texttt{a}, \texttt{b} as before, which is close to the best choice, so few terms suffice. The default is $Q=$ (quanta of the last shell) $+10$ (\texttt{quanta=}). $^{16}$O, hard core, $Q=11\to17$: correlated norm $0.55909\to0.55906$, mean-field radius $2.5453\to2.5455$ fm, kinetic energy with correlations $33.801\to33.800$ MeV, $n(p)$ to $2\cdot10^{-3}$ at every $p$. The mean-field part alone converges slowly in the region where it is much smaller than the correlated part (13\% at $2.5$ fm$^{-1}$, where it is $10^{-3}$ of the total).
@@ -47,7 +58,7 @@ Everything that is a sum over $s_J^{ab}$: norms, radii, kinetic energy, $n(p)$, 
 \item Oscillator functions of another parameter $\nu'=\nu/0.97$, expanded with Eq.~\eqref{eq:mf_expansion}, must reproduce the ordinary calculation with $\nu'$. This uses all new links and all energies. $^{9}$Be, $Q=7$: norm and radius to $2\cdot10^{-8}$, all distributions to $5\cdot10^{-7}$ of the maximum, the size of the omitted terms; with $\nu'=\nu/0.95$ and $Q=12$ it is $10^{-9}$. The Wigner distribution is compared for $^{6}$Li.
 \item Interchange of protons and neutrons with different functions for the two interchanges pp with nn and np$_p$ with np$_n$.
 \item $^{16}$O: the eigenfunctions agree with those of \texttt{WSWF}, which integrates the differential equation, to $3\cdot10^{-5}$ fm$^{-1/2}$ in $rR(r)$, the energies to 5 keV.
-\item $^{17}$O: $\rho(r)$ of the mean field equals the sum of the squared functions.
+\item $^{17}$O: $\rho(r)$ of the mean field equals the sum of the squared functions, $n(p)$ the sum of their squared Bessel transforms, also at $3.5$ fm$^{-1}$. For the oscillator functions of another parameter the mean field from the links and from Eq.~\eqref{eq:mf_sum} agree.
 \end{itemize}
 
 \subsection{Results}

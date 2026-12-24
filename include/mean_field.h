@@ -1,7 +1,10 @@
 #ifndef MEAN_FIELD_H
 #define MEAN_FIELD_H
 
+#include "isomatrixelement.h"
+
 #include <array>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -93,6 +96,17 @@ public:
      * @return [MeV] the eigenvalue, NaN if the functions do not come from a potential
      */
     double energy( Species species, int shell ) const;
+    /**
+     * @brief The mean-field value of a one-body operator, from the occupied functions: no links between pair states, so nothing is left out.
+     *
+     * Every nucleon is in the same number of pairs, and the exchange terms vanish because the functions are orthogonal. With S the sum of the values of all nucleons of a species the channels
+     * are pp = (Z-1) S_p, nn = (N-1) S_n, np_p = N S_p, np_n = Z S_n (manual, section "Woods-Saxon mean field").
+     * @param A mass number
+     * @param Z number of protons
+     * @param value the expectation value for one nucleon: function(expansion, l)
+     * @return the sum over the pairs of the operator of both nucleons, as OneBodyDensity::mean_field(): divide by A-1 for the value of the nucleus
+     */
+    IsoMatrixElement sum_over_pairs( int A, int Z, const std::function<double( const Expansion&, int )>& value ) const;
 
 private:
     std::array<std::vector<Expansion>, 2> functions; ///< empty: oscillator
@@ -100,6 +114,33 @@ private:
     double oscillator_nu = 0.;                       ///< see nu()
     std::string label = "oscillator";
 };
+
+/**
+ * @brief Radial function of an expansion.
+ * @param c the coefficients
+ * @param l orbital angular momentum
+ * @param nu [fm^-2] parameter of the oscillator functions
+ * @param r [fm] distance
+ * @return [fm^-3/2] normalised with r^2 dr, positive at the origin for a single oscillator function
+ */
+double radial_function( const MeanField::Expansion& c, int l, double nu, double r );
+/**
+ * @brief Radial function in momentum space.
+ * @param c the coefficients
+ * @param l orbital angular momentum
+ * @param nu [fm^-2] parameter of the oscillator functions
+ * @param p [fm^-1] momentum
+ * @return [fm^3/2] normalised with p^2 dp, without the phase (-i)^l
+ */
+double momentum_function( const MeanField::Expansion& c, int l, double nu, double p );
+/**
+ * @brief Expectation value of r^2 (sign = -1) or p^2 (sign = +1) in units of the oscillator.
+ * @param c the coefficients
+ * @param l orbital angular momentum
+ * @param sign of the matrix elements between n and n+1
+ * @return nu <r^2> or <p^2>/nu
+ */
+double mean_square( const MeanField::Expansion& c, int l, int sign );
 
 }
 

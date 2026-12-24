@@ -71,6 +71,12 @@ public:
 protected:
     /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
     virtual bool projects_on_J() const override { return true; }
+    /// <r^2>/A
+    virtual bool one_nucleon( const lca::MeanField::Expansion& c, int l, double& value ) const override
+    {
+        value= lca::mean_square( c, l, -1 )/nu/A;
+        return true;
+    }
     /// <NA L|R^2|NB L>, in units of 1/nu
     virtual double centre_scalar( int NA, int NB, int L ) const override
     {

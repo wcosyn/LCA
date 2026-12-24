@@ -123,7 +123,16 @@ public:
      * @brief Replaces the projected links, e.g. by those of a part of the shell pairs or by the reference made from getIsoPaircoefs().
      * @param links the links used from now on by the operators of this nucleus
      */
-    void set_projected_links( std::shared_ptr<const lca::ProjectedLinks> links ) { projected = std::move( links ); }
+    void set_projected_links( std::shared_ptr<const lca::ProjectedLinks> links )
+    {
+        projected = std::move( links );
+        replaced = true;
+    }
+    /**
+     * @brief Tells if mean-field values are to be taken from the functions (lca::MeanField::sum_over_pairs()) and not from the links.
+     * @return true for other functions than the oscillator ones, whose small links are left out; false for the oscillator (the links are exact) and after set_projected_links()
+     */
+    bool mean_field_from_functions() const { return !field->oscillator() && !replaced; }
 
 private:
 
@@ -149,6 +158,7 @@ private:
     mutable std::shared_ptr<const lca::ProjectedLinks> projected; ///< see projected_links()
     std::shared_ptr<const lca::MeanField> field = std::make_shared<const lca::MeanField>(); ///< see mean_field()
     double cut = 0.; ///< for the links, not used for the oscillator
+    bool replaced = false; ///< set_projected_links() was called
 
     std::string inputdir;         ///< Path to input directory
     std::string resultdir;        ///< Path to result/output directory

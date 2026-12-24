@@ -32,9 +32,18 @@ void density_iso_ob3::one_body(lca::ObDistribution& result, const std::vector<do
     s.central = central_type;
     s.corr = options::Correlations(bcentral, tensor, spinisospin);
     const lca::OneBodyDensity density(links(), s, nu, points, selected, 1., space);
+    // The mean field of all states from the occupied functions, if there are links that are left out: they matter where it is very small
+    const bool functions = nucleus->mean_field_from_functions() && !selected_links && !selected.any();
+    const auto mean_field = [&](size_t i) {
+        if (!functions) return density.mean_field(i);
+        return nucleus->mean_field().sum_over_pairs(A, nucleus->getZ(), [&](const lca::MeanField::Expansion& c, int l) {
+            const double value = space == lca::Space::Momentum ? lca::momentum_function(c, l, nu, points[i]) : lca::radial_function(c, l, nu, points[i]);
+            return value * value;
+        });
+    };
     for (size_t i = 0; i < points.size(); i++) {
         // factor 1/(A-1) because a one-body operator is calculated as a two-body operator; norm: denominator matrix element
-        const IsoMatrixElement mf = density.mean_field(i) / norm * (1. / (A - 1));
+        const IsoMatrixElement mf = mean_field(i) / norm * (1. / (A - 1));
         std::array<IsoMatrixElement, 6> parts = density.terms(i);
         IsoMatrixElement corr;
         for (IsoMatrixElement& part : parts) {

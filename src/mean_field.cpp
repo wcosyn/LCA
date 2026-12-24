@@ -167,4 +167,45 @@ double MeanField::energy( Species species, int shell ) const
     return shell >= 0 && shell < (int)list.size()? list[shell] : std::numeric_limits<double>::quiet_NaN();
 }
 
+IsoMatrixElement MeanField::sum_over_pairs( int A, int Z, const std::function<double( const Expansion&, int )>& value ) const
+{
+    std::array<double, 2> sum = {{ 0., 0. }};
+    const std::array<int, 2> number = {{ Z, A-Z }};
+    for( int t= 0; t < 2; t++ ) {
+        for( int shell= 0, left= number[t]; left > 0; shell++ ) {
+            const int nucleons = std::min( left, Shell::shells.at( shell ).getTwo_j()+1 );
+            sum[t]+= nucleons*value( expansion( Species( t ), shell ), Shell::shells[shell].getL() );
+            left-= nucleons;
+        }
+    }
+    const int N = A-Z;
+    return IsoMatrixElement( ( Z-1 )*sum[0], ( N-1 )*sum[1], N*sum[0], Z*sum[1] );
+}
+
+double radial_function( const MeanField::Expansion& c, int l, double nu, double r )
+{
+    std::vector<double> R( c.size() );
+    oscillator( (int)c.size()-1, l, r, nu, R.data() );
+    double sum= 0.;
+    for( size_t n= 0; n < c.size(); n++ ) sum+= c[n]*R[n];
+    return sum;
+}
+
+double momentum_function( const MeanField::Expansion& c, int l, double nu, double p )
+{
+    MeanField::Expansion transformed( c ); // the Bessel transform of R_nl is (-1)^n R_nl(p) with 1/nu
+    for( size_t n= 1; n < c.size(); n+= 2 ) transformed[n]= -c[n];
+    return radial_function( transformed, l, 1./nu, p );
+}
+
+double mean_square( const MeanField::Expansion& c, int l, int sign )
+{
+    double sum= 0.;
+    for( size_t n= 0; n < c.size(); n++ ) {
+        sum+= c[n]*c[n]*( 2.*n+l+1.5 );
+        if( n > 0 ) sum+= 2.*sign*c[n]*c[n-1]*std::sqrt( n*( n+l+0.5 ) );
+    }
+    return sum;
+}
+
 }

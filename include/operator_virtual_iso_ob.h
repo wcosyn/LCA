@@ -161,6 +161,17 @@ protected:
      */
     virtual double centre_vector( int /*NA*/, int /*LA*/, int /*NB*/, int /*LB*/ ) const { return 0.; }
 
+    /**
+     * @brief The mean-field value of the operator for one nucleon, in the units of get_me() (which has the operator of both nucleons of a pair).
+     *
+     * sum_me_coefs() uses it instead of the links if NucleusIso::mean_field_from_functions().
+     * @param c radial function, expanded in oscillator functions with the parameter nu
+     * @param l orbital angular momentum
+     * @param[out] value the expectation value
+     * @return false if the operator does not have it
+     */
+    virtual bool one_nucleon( const lca::MeanField::Expansion& /*c*/, int /*l*/, double& /*value*/ ) const { return false; }
+
     /// The considered nucleus, contains all the information on pairs and coupled states + linkstrengths
     NucleusIso* nucleus;
 

@@ -4,7 +4,8 @@
 //     distribution, density, Wigner distribution, two-body distribution, per isospin channel and correlation term. Exact when the expansion is complete.
 // (2) Interchanging protons and neutrons, with different functions for the two, interchanges the isospin channels.
 // (3) Woods-Saxon functions: energies and functions against the differential equation solved by WSWF; the density of a nucleus against its functions,
-//     no dependence on the oscillator parameter of the expansion.
+//     no dependence on the oscillator parameter of the expansion. Momentum distribution of the mean field against a numerical Bessel transform, also in the tail.
+//     The mean field is a sum over the functions (MeanField::sum_over_pairs()); (1) compares the one from the links as well.
 // (4) What is not there for another mean field throws.
 #include "check.h"
 #include "correlation_functions.h"
@@ -27,6 +28,7 @@
 #include "wigner_density.h"
 #include "wswf.h"
 #include <algorithm>
+#include <gsl/gsl_sf_bessel.h>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -122,6 +124,22 @@ void other_parameter(const std::string& cache, int A, int Z, double f, int quant
         corr.check("Wigner, terms", tolerance);
         return;
     }
+    // the same with the mean field from the links
+    const std::unique_ptr<NucleusIso> linked = expanded->share();
+    CHECK(expanded->mean_field_from_functions() && linked->mean_field_from_functions() && !ordinary.mean_field_from_functions());
+    linked->set_projected_links(std::shared_ptr<const lca::ProjectedLinks>(&expanded->projected_links(), [](const lca::ProjectedLinks*) {}));
+    CHECK(!linked->mean_field_from_functions() && !linked->share()->mean_field_from_functions());
+    std::printf(" mean field from the links\n");
+    compare_operator<norm_iso_ob>("norm", *linked, t, ordinary, s, tolerance);
+    compare_operator<rms_iso_ob>("radius", *linked, t, ordinary, s, tolerance);
+    compare_operator<kinenergy_iso_ob>("kinetic energy", *linked, t, ordinary, s, tolerance);
+    {
+        norm_iso_ob x(expanded.get(), ONE, t), y(linked.get(), ONE, t); // a selection cannot be made with the functions
+        const lca::RelativeSelection some = {0, 1, 0, 1};
+        for (int c = 0; c < 4; c++) CHECK_NEAR(x.sum_me_coefs(some).getValue(c), y.sum_me_coefs(some).getValue(c), 1e-14);
+        CHECK(x.sum_me_coefs(some).getValue(2) < 0.9 * x.sum_me_coefs({}).getValue(2));
+    }
+    std::printf(" mean field from the functions\n");
     compare_operator<norm_iso_ob>("norm", *expanded, t, ordinary, s, tolerance);
     compare_operator<rms_iso_ob>("radius", *expanded, t, ordinary, s, tolerance);
     compare_operator<kinenergy_iso_ob>("kinetic energy", *expanded, t, ordinary, s, tolerance);
@@ -243,10 +261,40 @@ void woods_saxon_nucleus() {
                 left -= filled;
             }
             const double value = rho.values[4 + species][lca::ObDistribution::TOTAL][i];
-            CHECK_NEAR(value, expected, 1e-4 * centre); // links below the cut are left out
+            CHECK_NEAR(value, expected, 1e-13 * centre);
             worst = std::max(worst, std::fabs(value - expected) / centre);
         }
     std::printf("  17O: density of the mean field, deviation %.1e of the centre\n", worst);
+
+    // n(p) against the Bessel transform of the functions; far above the Fermi momentum the links that are left out would matter
+    const std::vector<double> p = {0., 0.7, 1.5, 2.5, 3.5};
+    const lca::ObDistribution n = density.compute(p, -1, -1, -1, -1);
+    density_iso_ob3 half(nuc.get(), driver::compute_norms(*nuc, s).total, s);
+    lca::StateSelection selection;
+    selection.T = 1;
+    half.select(selection);
+    const lca::ObDistribution triplet = half.compute(p, -1, -1, -1, -1);
+    const lca::Nodes rule = lca::gauss_legendre(300, 0., 16.);
+    worst = 0.;
+    for (int species = 0; species < 2; species++)
+        for (size_t i = 0; i < p.size(); i++) {
+            double expected = 0.;
+            int left = species ? A - Z : Z;
+            for (int shell = 0; left > 0; shell++) {
+                const Shell& h = Shell::shells[shell];
+                const int filled = std::min(left, h.getTwo_j() + 1);
+                const lca::MeanField::Expansion c = nuc->mean_field().expansion(lca::Species(species), shell);
+                double transform = 0.;
+                for (size_t k = 0; k < rule.x.size(); k++) transform += rule.w[k] * rule.x[k] * rule.x[k] * gsl_sf_bessel_jl(h.getL(), p[i] * rule.x[k]) * function(c, h.getL(), rule.x[k], s.nu(A));
+                expected += filled * 2. / M_PI * transform * transform;
+                left -= filled;
+            }
+            const double value = n.values[4 + species][lca::ObDistribution::TOTAL][i];
+            CHECK_NEAR(value / expected, 1., 1e-7);
+            worst = std::max(worst, std::fabs(value / expected - 1.));
+            CHECK(triplet.values[4 + species][lca::ObDistribution::TOTAL][i] < value); // a selection still comes from the links
+        }
+    std::printf("  17O: n(p) of the mean field, relative deviation %.1e up to %.1f fm^-1\n", worst, p.back());
 
     // (4)
     s.corr = {true, true, true};
