@@ -1,4 +1,6 @@
 #include "pair_density.h"
+#include "correlation_functions.h"
+#include "dot.h"
 #include "lca_error.h"
 #include "log.h"
 #include "pair_waves.h"
@@ -64,7 +66,7 @@ struct RelativeFunctions {
     std::vector<Function> functions;
     std::vector<std::vector<Wave>> waves; ///< of every state
 
-    RelativeFunctions( const std::vector<State>& states, const WavefunctionP& wf, const options::Correlations& on, const std::vector<double>& ks ) : waves( states.size() )
+    RelativeFunctions( const std::vector<State>& states, const WavefunctionP& wf, const options::Settings& settings, double nu, const std::vector<double>& ks ) : waves( states.size() )
     {
         std::vector<std::array<int, 4>> keys; // n, l, lp, spin-isospin factor (tensor: 0)
         std::map<std::array<int, 4>, int> known;
@@ -77,29 +79,54 @@ struct RelativeFunctions {
         for( size_t a= 0; a < states.size(); a++ ) {
             const State& s = states[a];
             add( a, s.l, (4*s.S-3)*(4*s.T-3), 1. );
-            for( int lp= s.l < 2? s.l : s.l-2; on.tensor && lp <= s.l+2; lp+= 2 ) {
+            for( int lp= s.l < 2? s.l : s.l-2; settings.corr.tensor && lp <= s.l+2; lp+= 2 ) {
                 double tensor= 0.;
                 if( tensor_me( lp, s.l, s.S, s.j, s.T, tensor ) && tensor != 0. ) add( a, lp, 0, tensor );
             }
         }
         functions.resize( keys.size() );
-        #pragma omp parallel for schedule( dynamic, 1 )
+        if( ks.empty() ) return;
+        // the correlation function times R_nl, transformed with a Gauss rule: the closed form (MapWavefunctionP) needs a hypergeometric function per power of r
+        const double range = 8.; // [fm] of the relative coordinate, the correlation functions are negligible beyond
+        const double root = std::sqrt( 2. ); // k sqrt(2) is the momentum of the oscillator coordinate (r1-r2)/sqrt(2)
+        const Nodes r = gauss_legendre( int( 0.55*range*root*ks.back() )+60, 0., range );
+        int lmax= 0;
+        std::vector<std::array<std::vector<double>, 3>> products( keys.size() ); // [function][as in Function::f][r], empty if there is no integral
         for( size_t i= 0; i < keys.size(); i++ ) {
-            const std::array<int, 4>& q = keys[i];
-            const auto values = [&]( const MapWavefunctionP& map, double factor ) {
-                std::vector<double> v;
-                for( const double k : ks ) v.push_back( factor*map.get( q[0], q[1], q[2], k*std::sqrt( 2. ) ) ); // momentum of the oscillator coordinate (r1-r2)/sqrt(2)
-                return v;
-            };
+            const int n = keys[i][0], l = keys[i][1], g = keys[i][3];
             Function& f = functions[i];
-            f.lp= q[2];
-            f.tensor= q[3] == 0;
-            if( f.tensor ) {
-                f.f[0]= values( wf.tensor, 1. );
-            } else {
-                f.f[0]= values( wf.bare, 1. );
-                if( on.central ) f.f[1]= values( wf.central, 1. );
-                if( on.spinisospin ) f.f[2]= values( wf.spinisospin, q[3] );
+            f.lp= keys[i][2];
+            f.tensor= g == 0;
+            lmax= std::max( lmax, f.lp );
+            std::vector<double> R( n+1 );
+            for( size_t j= 0; j < r.x.size(); j++ ) {
+                const double x = r.x[j];
+                oscillator( n, l, x, nu, R.data() );
+                const double c = std::sqrt( 2./M_PI )*r.w[j]*x*x*R[n];
+                if( f.tensor ) {
+                    products[i][0].push_back( c*tensor_fit( x ) );
+                } else {
+                    if( settings.corr.central ) products[i][1].push_back( c*( settings.central == options::Central::HardCore? min_central_fit_Hard( x ) : min_central_fit_VMC( x ) ) );
+                    if( settings.corr.spinisospin ) products[i][2].push_back( c*g*spinisospin_fit( x ) );
+                }
+            }
+            for( int c= 0; c < 3; c++ ) {
+                if( !products[i][c].empty() || ( c == 0 && !f.tensor ) ) f.f[c].assign( ks.size(), 0. );
+            }
+        }
+        #pragma omp parallel
+        {
+            std::vector<std::vector<double>> bessel;
+            #pragma omp for schedule( dynamic, 1 )
+            for( size_t ik= 0; ik < ks.size(); ik++ ) {
+                bessel_table( lmax, root*ks[ik], r.x, bessel );
+                for( size_t i= 0; i < keys.size(); i++ ) {
+                    Function& f = functions[i];
+                    if( !f.tensor ) f.f[0][ik]= wf.bare.get( keys[i][0], f.lp, f.lp, root*ks[ik] );
+                    for( int c= 0; c < 3; c++ ) {
+                        if( !products[i][c].empty() ) f.f[c][ik]= dot( products[i][c].data(), bessel[f.lp].data(), r.x.size() );
+                    }
+                }
             }
         }
     }
@@ -120,8 +147,9 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     }
     const ProjectedLinks& projected = nucleus.projected_links();
     const std::vector<State>& states = projected.states();
-    const WavefunctionP wf( s.central, s.nu( nucleus.getA() ) );
-    const RelativeFunctions relative_functions( states, wf, s.corr, ks );
+    const double nu = s.nu( nucleus.getA() );
+    const WavefunctionP wf( s.central, nu );
+    const RelativeFunctions relative_functions( states, wf, s, nu, ks );
     typedef RelativeFunctions::Function Function;
     const std::vector<Function>& functions = relative_functions.functions;
 
