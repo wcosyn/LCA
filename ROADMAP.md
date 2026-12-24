@@ -25,7 +25,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
-- 208Pb with 4 threads: `obwd` 13 s, 0.3 GB, `tbmd_td` with `tbmd_rel` 16 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (2 min) and Woods-Saxon (`obwd` 7 min, two-body distributions @PBWS@): profile these next.
+- 208Pb with 4 threads: `obwd` 13 s, 0.3 GB, `tbmd_td` with `tbmd_rel` 16 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (2 min) and Woods-Saxon (`obwd` 7 min, two-body distributions 12.5 min, 3.6 GB): profile these next.
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
