@@ -5,6 +5,7 @@
 #include "projected_links.h"
 #include "provenance.h"
 #include "spectator_density.h"
+#include "tensor_me.h"
 #include "wavefunctionp.h"
 #include <gsl/gsl_sf_legendre.h>
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <unordered_map>
 
 namespace lca {
 
@@ -43,26 +45,85 @@ int PairDensity::largest_multipole( const NucleusIso& nucleus, bool tensor, bool
     return largest;
 }
 
-PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd )
-    : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 )
+namespace {
+
+/**
+ * The different relative functions of the pair states after the correlation operator, at all momenta: states that differ in j only share them. The tensor function has no
+ * factor, the matrix element of S12 is part of the strengths; the factor of the spin-isospin function belongs to the function.
+ */
+struct RelativeFunctions {
+    struct Function {
+        int lp; ///< orbital angular momentum
+        bool tensor;
+        std::array<std::vector<double>, 3> f; ///< bare, central, spin-isospin, or only f[0]: tensor; empty if zero
+    };
+    struct Wave {
+        int function;
+        double factor;
+    };
+    std::vector<Function> functions;
+    std::vector<std::vector<Wave>> waves; ///< of every state
+
+    RelativeFunctions( const std::vector<State>& states, const WavefunctionP& wf, const options::Correlations& on, const std::vector<double>& ks ) : waves( states.size() )
+    {
+        std::vector<std::array<int, 4>> keys; // n, l, lp, spin-isospin factor (tensor: 0)
+        std::map<std::array<int, 4>, int> known;
+        const auto add = [&]( size_t a, int lp, int g, double factor ) {
+            const std::array<int, 4> key = {{ states[a].n, states[a].l, lp, g }};
+            const auto found = known.insert( { key, (int)keys.size() } );
+            if( found.second ) keys.push_back( key );
+            waves[a].push_back( { found.first->second, factor } );
+        };
+        for( size_t a= 0; a < states.size(); a++ ) {
+            const State& s = states[a];
+            add( a, s.l, (4*s.S-3)*(4*s.T-3), 1. );
+            for( int lp= s.l < 2? s.l : s.l-2; on.tensor && lp <= s.l+2; lp+= 2 ) {
+                double tensor= 0.;
+                if( tensor_me( lp, s.l, s.S, s.j, s.T, tensor ) && tensor != 0. ) add( a, lp, 0, tensor );
+            }
+        }
+        functions.resize( keys.size() );
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t i= 0; i < keys.size(); i++ ) {
+            const std::array<int, 4>& q = keys[i];
+            const auto values = [&]( const MapWavefunctionP& map, double factor ) {
+                std::vector<double> v;
+                for( const double k : ks ) v.push_back( factor*map.get( q[0], q[1], q[2], k*std::sqrt( 2. ) ) ); // momentum of the oscillator coordinate (r1-r2)/sqrt(2)
+                return v;
+            };
+            Function& f = functions[i];
+            f.lp= q[2];
+            f.tensor= q[3] == 0;
+            if( f.tensor ) {
+                f.f[0]= values( wf.tensor, 1. );
+            } else {
+                f.f[0]= values( wf.bare, 1. );
+                if( on.central ) f.f[1]= values( wf.central, 1. );
+                if( on.spinisospin ) f.f[2]= values( wf.spinisospin, q[3] );
+            }
+        }
+    }
+};
+
+} // namespace
+
+PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd, bool split )
+    : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 ), split( split )
 {
     nucleus.check( s );
     if( Kmax < 0 || Kmax%step ) {
         throw Error( "PairDensity: Kmax must not be negative, and even without the odd multipoles" );
     }
-    const int multipoles = Kmax/step+1;
+    const int multipoles = Kmax/step+1, quantities = 2*multipoles+( split? PairTerms::COUNT : 0 ); // mean field, two-body part (every K), terms
     for( std::vector<double>& v : values ) {
-        v.assign( 2*multipoles*Ps.size()*ks.size(), 0. );
+        v.assign( quantities*Ps.size()*ks.size(), 0. );
     }
     const ProjectedLinks& projected = nucleus.projected_links();
     const std::vector<State>& states = projected.states();
     const WavefunctionP wf( s.central, s.nu( nucleus.getA() ) );
-
-    std::vector< std::vector<RelativeWave> > waves( states.size() );
-    #pragma omp parallel for schedule( dynamic, 4 )
-    for( size_t a= 0; a < states.size(); a++ ) {
-        waves[a]= partial_waves( states[a], wf, s.corr, ks );
-    }
+    const RelativeFunctions relative_functions( states, wf, s.corr, ks );
+    typedef RelativeFunctions::Function Function;
+    const std::vector<Function>& functions = relative_functions.functions;
 
     // links with the same c.m. functions: their relative parts are added first
     const ProjectedLinks::Links links = projected.links();
@@ -84,48 +145,73 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         by_cm[key].push_back( i );
     }
     std::vector< std::pair< std::array<int,4>, std::vector<size_t> > > groups( by_cm.begin(), by_cm.end() );
-    std::vector< std::array<std::vector<double>, 3> > relative( groups.size() ); // [part][K][k]
+    std::vector< std::array<std::vector<double>, 3> > relative( groups.size() ); // [type][quantity][k]
 
     #pragma omp parallel for schedule( dynamic, 1 )
     for( size_t g= 0; g < groups.size(); g++ ) {
-        for( std::vector<double>& v : relative[g] ) {
-            v.assign( 2*multipoles*ks.size(), 0. );
-        }
-        std::map< std::array<int,9>, double > known; // angular factors
+        // the strengths of every pair of functions and multipole; there are much less of them than links
+        std::map< std::array<int,8>, std::vector<double> > known; // angular factors for all J from Jmin
+        std::unordered_map< size_t, std::array<double, 3> > strengths; // ((function of A)*functions + function of B)*multipoles + K/step
         for( size_t number : groups[g].second ) {
             const ProjectedLinks::Link link = links[number];
             const State& a = states[link.a];
             const State& b = states[link.b];
             const double order = ( link.a == link.b? 1. : 2. )*selection.weight( a, b ); // (a,b) and (b,a)
-            for( const RelativeWave& A : waves[link.a] ) {
-                for( const RelativeWave& B : waves[link.b] ) {
-                    for( int K= std::max( std::abs( A.lp-B.lp ), std::abs( a.L-b.L ) ); K <= std::min( std::min( Kmax, a.j+b.j ), std::min( A.lp+B.lp, a.L+b.L ) ); K+= 2 ) {
+            for( const RelativeFunctions::Wave& A : relative_functions.waves[link.a] ) {
+                for( const RelativeFunctions::Wave& B : relative_functions.waves[link.b] ) {
+                    const int lA = functions[A.function].lp, lB = functions[B.function].lp;
+                    for( int K= std::max( std::abs( lA-lB ), std::abs( a.L-b.L ) ); K <= std::min( std::min( Kmax, a.j+b.j ), std::min( lA+lB, a.L+b.L ) ); K+= 2 ) {
+                        std::vector<double>& factors = known[{{ K, a.S, lA, a.j, a.L*64+b.L, lB, b.j, link.Jmin }}];
+                        while( factors.size() < link.s.size() ) factors.push_back( angular( K, a.S, lA, a.j, a.L, lB, b.j, b.L, link.Jmin+(int)factors.size() ) );
                         IsoMatrixElement strength;
-                        for( size_t i= 0; i < link.s.size(); i++ ) {
-                            const int J = link.Jmin+(int)i;
-                            const std::array<int,9> key = {{ K, a.S, A.lp, a.j, a.L*64+b.L, B.lp, b.j, J, 0 }};
-                            const auto found = known.insert( std::make_pair( key, 0. ) );
-                            if( found.second ) {
-                                found.first->second= angular( K, a.S, A.lp, a.j, a.L, B.lp, b.j, b.L, J );
-                            }
-                            strength+= link.s[i]*(order*found.first->second);
-                        }
-                        const double v[3] = { strength.pp_res, strength.nn_res, a.T == b.T? strength.np_p_res+strength.np_n_res : strength.np_n_res-strength.np_p_res }; // neutron minus proton for odd K
-                        const bool mf = !A.bare.empty() && !B.bare.empty();
-                        for( int type= 0; type < 3; type++ ) {
-                            if( v[type] == 0. ) {
-                                continue;
-                            }
-                            double* bare = relative[g][type].data()+(K/step)*ks.size();
-                            double* corr = bare+multipoles*ks.size();
-                            for( size_t i= 0; i < ks.size(); i++ ) {
-                                const double uncorrelated = mf? A.bare[i]*B.bare[i] : 0.;
-                                bare[i]+= v[type]*uncorrelated;
-                                corr[i]+= v[type]*(A.full[i]*B.full[i]-uncorrelated);
-                            }
-                        }
+                        for( size_t i= 0; i < link.s.size(); i++ ) strength+= link.s[i]*factors[i];
+                        const double w = order*A.factor*B.factor;
+                        std::array<double, 3>& sum = strengths[( size_t( std::min( A.function, B.function ) )*functions.size()+std::max( A.function, B.function ) )*multipoles+K/step];
+                        sum[0]+= w*strength.pp_res;
+                        sum[1]+= w*strength.nn_res;
+                        sum[2]+= w*( a.T == b.T? strength.np_p_res+strength.np_n_res : strength.np_n_res-strength.np_p_res ); // neutron minus proton for odd K
                     }
                 }
+            }
+        }
+
+        for( std::vector<double>& v : relative[g] ) v.assign( quantities*ks.size(), 0. );
+        std::vector<double> product( ks.size() );
+        for( const auto& entry : strengths ) {
+            const size_t m = entry.first%multipoles, pair = entry.first/multipoles;
+            const Function &A = functions[pair/functions.size()], &B = functions[pair%functions.size()];
+            const auto add = [&]( int quantity ) {
+                for( int type= 0; type < 3; type++ ) {
+                    const double w = entry.second[type];
+                    if( w == 0. ) continue;
+                    double* target = relative[g][type].data()+quantity*ks.size();
+                    #pragma omp simd
+                    for( size_t i= 0; i < product.size(); i++ ) target[i]+= w*product[i];
+                }
+            };
+            // x y, for two different functions x y + y x of the two states
+            const auto correlated = [&]( int term, const std::vector<double>& x, const std::vector<double>& y, const std::vector<double>* u = nullptr, const std::vector<double>* v = nullptr ) {
+                const bool first = !x.empty() && !y.empty(), second = u && !u->empty() && !v->empty();
+                if( !first && !second ) return;
+                for( size_t i= 0; i < product.size(); i++ ) product[i]= ( first? x[i]*y[i] : 0. )+( second? (*u)[i]*(*v)[i] : 0. );
+                add( multipoles+m );
+                if( split && m == 0 ) add( 2*multipoles+term );
+            };
+            if( A.tensor && B.tensor ) {
+                correlated( 1, A.f[0], B.f[0] );
+            } else if( A.tensor || B.tensor ) {
+                const Function &t = A.tensor? A : B, &x = A.tensor? B : A;
+                correlated( 1, x.f[0], t.f[0] );
+                correlated( 3, x.f[1], t.f[0] );
+                correlated( 5, x.f[2], t.f[0] );
+            } else {
+                for( size_t i= 0; i < product.size(); i++ ) product[i]= A.f[0][i]*B.f[0][i];
+                add( m );
+                correlated( 0, A.f[1], B.f[1] );
+                correlated( 0, A.f[0], B.f[1], &A.f[1], &B.f[0] );
+                correlated( 2, A.f[2], B.f[2] );
+                correlated( 2, A.f[0], B.f[2], &A.f[2], &B.f[0] );
+                correlated( 4, A.f[1], B.f[2], &A.f[2], &B.f[1] );
             }
         }
     }
@@ -137,18 +223,24 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
             const std::array<int,4>& c = groups[g].first;
             const double cm = wf.bare.get( c[0], c[1], c[1], Q )*wf.bare.get( c[2], c[3], c[3], Q );
             for( int type= 0; type < 3; type++ ) {
-                for( int part= 0; part < 2; part++ ) {
-                    for( int m= 0; m < multipoles; m++ ) {
-                        const double* source = relative[g][type].data()+(part*multipoles+m)*ks.size();
-                        double* target = values[type].data()+index( Part( part ), step*m, iP, 0 );
-                        for( size_t i= 0; i < ks.size(); i++ ) {
-                            target[i]+= cm*source[i];
-                        }
+                for( int quantity= 0; quantity < quantities; quantity++ ) {
+                    const double* source = relative[g][type].data()+quantity*ks.size();
+                    double* target = values[type].data()+( quantity*Ps.size()+iP )*ks.size();
+                    #pragma omp simd
+                    for( size_t i= 0; i < ks.size(); i++ ) {
+                        target[i]+= cm*source[i];
                     }
                 }
             }
         }
     }
+}
+
+double PairDensity::term( Type type, int term, size_t iP, size_t ik ) const
+{
+    if( !split ) throw Error( "PairDensity: the terms per correlation function were not calculated" );
+    if( type == ALL || term < 0 || term >= PairTerms::COUNT ) throw Error( "PairDensity: no such term" );
+    return values[type-PP].at( ( ( 2*( Kmax/step+1 )+term )*Ps.size()+iP )*ks.size()+ik );
 }
 
 double PairDensity::get( Type type, Part part, int K, size_t iP, size_t ik ) const
@@ -170,25 +262,6 @@ const std::array<std::string, PairTerms::COUNT>& PairTerms::names()
 {
     static const std::array<std::string, COUNT> n = {{ "central", "tensor", "spiniso", "ce/te", "ce/si", "te/si" }};
     return n;
-}
-
-PairTerms::PairTerms( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, const StateSelection& selection )
-    : momenta( k.size() ), points( k.size()*P.size() )
-{
-    const std::array<std::array<int, 2>, COUNT> functions = {{ {{ 0, 0 }}, {{ 1, 1 }}, {{ 2, 2 }}, {{ 0, 1 }}, {{ 0, 2 }}, {{ 1, 2 }} }};
-    const std::array<bool, 3> on = {{ s.corr.central, s.corr.tensor, s.corr.spinisospin }};
-    for( int t= 0; t < COUNT; t++ ) {
-        const int f = functions[t][0], g = functions[t][1];
-        values[t].assign( 3*points, 0. );
-        if( !on[f] || !on[g] ) continue;
-        options::Settings part = s;
-        part.corr= options::Correlations( f == 0, f == 1 || g == 1, g == 2 );
-        const PairDensity density( nucleus, part, k, P, 0, selection );
-        for( size_t i= 0; i < 3*points; i++ ) {
-            const double both = density.get( PairDensity::Type( PairDensity::PP+i/points ), PairDensity::TWO_BODY, 0, i%points/momenta, i%points%momenta );
-            values[t][i]= both-( f == g? 0. : values[f][i]+values[g][i] );
-        }
-    }
 }
 
 std::array<int,2> pair_projections( PairDensity::Type type )
@@ -299,13 +372,13 @@ std::vector<int> spectator_channels(PairDensity::Type type) {
     return channels;
 }
 
-PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const PairTerms* terms) {
+PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, const PairOutput& out) {
     if (out.type == PairDensity::ALL)
         throw Error("pair_table: one pair type at a time");
     if( density.kmax() < out.Kmax ) {
         throw Error("pair_table: the multipoles were calculated up to K = " + std::to_string(density.kmax()) + " only");
     }
-    if( out.terms && ( ( out.two_body && !terms ) || ( three && !three->has_terms() ) ) ) {
+    if( out.terms && ( ( out.two_body && !density.has_terms() ) || ( three && !three->has_terms() ) ) ) {
         throw Error("pair_table: the terms per correlation function were not calculated");
     }
     if (density.has_odd() != out.odd || (three && three->has_odd() != out.odd)) {
@@ -347,7 +420,7 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
     for (size_t point = 0; point < points; point++) {
         const size_t iP = point / momenta, ik = point % momenta;
         for (int t = 0; t < PairTerms::COUNT && out.terms; t++) {
-            double sum = out.two_body ? terms->get(out.type, t, iP, ik) : 0.;
+            double sum = out.two_body ? density.term(out.type, t, iP, ik) : 0.;
             for (const int c : channels)
                 sum += three->terms(iP, ik)[t][c];
             table.values[terms_first + t][point] = sum / out.norm;
@@ -383,8 +456,8 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
     return table;
 }
 
-void write_pair_density(const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z, const PairTerms* terms) {
-    const PairTable table = pair_table(density, three, out, terms);
+void write_pair_density(const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z) {
+    const PairTable table = pair_table(density, three, out);
     const std::vector<double>&ks = density.k(), &Ps = density.P();
     const std::vector<int> split = three && out.triplets ? spectator_channels(out.type) : std::vector<int>();
     std::ofstream file;

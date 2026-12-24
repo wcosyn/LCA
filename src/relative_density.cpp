@@ -39,16 +39,15 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
         }
         return sum;
     };
-    const PairDensity density( nucleus, s, ks, Ps, 0, selection.with( measured ) );
+    const PairDensity density( nucleus, s, ks, Ps, 0, selection.with( measured ), false, terms );
     const Types mf = integrated( density, PairDensity::MF ), two = integrated( density, PairDensity::TWO_BODY );
     for( int type= 0; type < 3; type++ ) pair[type]= {{ mf[type], two[type] }};
     if( terms ) {
-        const PairTerms separate( nucleus, s, ks, Ps, selection.with( measured ) );
         for( int type= 0; type < 3; type++ ) {
             for( int t= 0; t < TERMS; t++ ) {
                 term_two[type][t].assign( ks.size(), 0. );
                 for( int i= 0; i < nodes; i++ ) {
-                    for( size_t ik= 0; ik < ks.size(); ik++ ) term_two[type][t][ik]+= weights[i]*Ps[i]*Ps[i]*separate.get( PairDensity::Type( PairDensity::PP+type ), t, i, ik );
+                    for( size_t ik= 0; ik < ks.size(); ik++ ) term_two[type][t][ik]+= weights[i]*Ps[i]*Ps[i]*density.term( PairDensity::Type( PairDensity::PP+type ), t, i, ik );
                 }
             }
         }

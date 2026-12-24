@@ -1,6 +1,5 @@
 #include "pair_waves.h"
 #include "sphbessel.h"
-#include "tensor_me.h"
 #include "threej.h"
 #include <gsl/gsl_sf_bessel.h>
 #include <gsl/gsl_sf_coupling.h>
@@ -86,37 +85,6 @@ void bessel_table( int lmax, double q, const std::vector<double>& x, std::vector
     }
 }
 
-
-std::vector<RelativeWave> partial_waves( const ProjectedLinks::State& a, const WavefunctionP& wf, const options::Correlations& on, const std::vector<double>& ks )
-{
-    std::vector<RelativeWave> waves;
-    for( int lp= a.l < 2? a.l : a.l-2; lp <= a.l+2; lp+= 2 ) {
-        const bool same = lp == a.l;
-        double tensor= 0.;
-        if( on.tensor && !tensor_me( lp, a.l, a.S, a.j, a.T, tensor ) ) {
-            tensor= 0.;
-        }
-        if( !same && tensor == 0. ) {
-            continue;
-        }
-        const double factor[3] = { same && on.central? 1. : 0., tensor, same && on.spinisospin? (4.*a.S-3.)*(4.*a.T-3.) : 0. };
-        const MapWavefunctionP* const functions[3] = { &wf.central, &wf.tensor, &wf.spinisospin };
-        RelativeWave w = { lp, {}, std::vector<double>( ks.size(), 0. ), {} };
-        if( same ) {
-            for( size_t i= 0; i < ks.size(); i++ ) w.bare.push_back( wf.bare.get( a.n, a.l, lp, ks[i]*std::sqrt( 2. ) ) ); // momentum of the oscillator coordinate (r1-r2)/sqrt(2)
-            w.full= w.bare;
-        }
-        for( int f= 0; f < 3; f++ ) {
-            if( factor[f] == 0. ) continue;
-            for( size_t i= 0; i < ks.size(); i++ ) {
-                w.correlated[f].push_back( factor[f]*functions[f]->get( a.n, a.l, lp, ks[i]*std::sqrt( 2. ) ) );
-                w.full[i]+= w.correlated[f][i];
-            }
-        }
-        waves.push_back( std::move( w ) );
-    }
-    return waves;
-}
 
 double reduced( int l, int K, int lp )
 {

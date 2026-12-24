@@ -50,7 +50,34 @@ also for open shells (occupation averaged over the states of the shell). They ad
 For $Q\to\infty$ the result does not depend on $\nu$. It is taken from \texttt{a}, \texttt{b} as before, which is close to the best choice, so few terms suffice. The default is $Q=$ (quanta of the last shell) $+10$ (\texttt{quanta=}). $^{16}$O, hard core, $Q=11\to17$: correlated norm $0.55909\to0.55906$, mean-field radius $2.5453\to2.5455$ fm, kinetic energy with correlations $33.801\to33.800$ MeV, $n(p)$ to $2\cdot10^{-3}$ at every $p$. The mean-field part alone converges slowly in the region where it is much smaller than the correlated part (13\% at $2.5$ fm$^{-1}$, where it is $10^{-3}$ of the total).
 
 \subsection{What is available}
-Everything that is a sum over $s_J^{ab}$: norms, radii, kinetic energy, $n(p)$, $\rho(r)$, Wigner distribution, mean field and correlated two-body part of $n_2$. Not the three-body part of $n_2$ (\texttt{SpectatorDensity} builds its pair states from single oscillator shells) and not the split of $n(p)$ by pairs of shells; the code refuses them.
+Everything that is a sum over $s_J^{ab}$: norms, radii, kinetic energy, $n(p)$, $\rho(r)$, Wigner distribution, mean field and correlated two-body part of $n_2$. The three-body part of $n_2$ and the split of $n(p)$ by pairs of shells do not use $s_J^{ab}$, see the next section. The split together with a selection of pair states is refused.
+
+\subsection{Three-body part and split by shells}
+\label{ssec:mf_threebody}
+Eqs.~\eqref{eq:tbs_code} and \eqref{eq:tbs_few} hold with the pair states of Eq.~\eqref{eq:mf_overlap},
+\begin{align}
+\ket{\alpha m\tau_1,\beta m_\beta\tau_2}_{\mathrm a}=\sum_{aNLM_L}\Big[\sum_{J}\braket{j_\alpha m\,j_\beta m_\beta|JM}\braket{j_am_jLM_L|JM}\,R_J^{a}(\alpha\tau_1\,\beta\tau_2)\Big]\ket{a\,m_j;NLM_L}\, .
+\end{align}
+They have all energies of one parity and depend on the charges, so the sums are done for every $\tau_\alpha$, $\tau_\beta$, $\tau_\gamma$ separately. Components with more than $E_{\max}$ quanta are left out,
+\begin{align}
+E_{\max}=2\,(\text{quanta of the last shell})+q\, ,\qquad q=8\;(A\le60)\, ,\quad q=4\;(A>60)\, .
+\end{align}
+Time and memory grow fast with $q$. Relative deviation for $^{48}$Ca from the values with $q=10$ (largest of all channels):
+\begin{center}
+\begin{tabular}{c|cccc|cc}
+$q$ & $k=0.5$ & 1.5 & 3 fm$^{-1}$ & norm & time & memory\\\hline
+4 & $2\cdot10^{-3}$ & $5\cdot10^{-3}$ & $1\cdot10^{-2}$ & $3\cdot10^{-3}$ & 4 s & 0.4 GB\\
+6 & $3\cdot10^{-4}$ & $3\cdot10^{-3}$ & $3\cdot10^{-3}$ & $7\cdot10^{-4}$ & 9 s & 0.8 GB\\
+8 & $7\cdot10^{-5}$ & $1\cdot10^{-3}$ & $1\cdot10^{-3}$ & $2\cdot10^{-4}$ & 20 s & 1.6 GB
+\end{tabular}
+\end{center}
+For a selection of $T$ of the measured pair the operator exchanges the charges of nucleons 2 and 3. The spectator is then a proton in the bra and a neutron in the ket, or the other way round, and $\int p^2R^p_\alpha R^n_\gamma\,\mathrm dp\neq\delta_{\alpha\gamma}$: the norm of these terms contains the overlap of the two functions.
+
+\emph{Split of $n(p)$.} The correlated part for the pair of shells $\alpha\beta$ is the trace, without a spectator,
+\begin{align}
+n_{\alpha\beta}(p)=\frac2\pi\int_0^\infty\!\mathrm dx\,x^2j_0(px)\;4w_{\alpha\beta}\sum_{m>0,\,m_\beta}{}_{\mathrm a}\!\braket{\alpha m,\beta m_\beta|e^{ixp_{2z}}P_\tau(2)|\alpha m,\beta m_\beta}_{\mathrm a}\Big|_{\text{corr}-\text{uncorr}}\, ,
+\end{align}
+with $P_\tau$ the projector on the charge and $w$ the weight of the pair of shells (Eq.~\eqref{eq:msum_shells}); 4 = two nucleons times $\pm m$. The radial integrals are common to all pairs of shells. The mean field follows from the functions as in Eq.~\eqref{eq:mf_sum}, for one pair of shells: the number of pairs times $R_\alpha^2+R_\beta^2$. No links are needed, $E_{\max}$ is the only cut. For $^{16}$O the sum over the shells agrees with \texttt{obmd} to $3\cdot10^{-3}$ for $p\le1$ fm$^{-1}$, $10^{-2}$ at 2.5 and $4\cdot10^{-4}$ at 3.5 and above.
 
 \subsection{Checks}
 \texttt{test\_mean\_field}:
@@ -59,6 +86,8 @@ Everything that is a sum over $s_J^{ab}$: norms, radii, kinetic energy, $n(p)$, 
 \item Interchange of protons and neutrons with different functions for the two interchanges pp with nn and np$_p$ with np$_n$.
 \item $^{16}$O: the eigenfunctions agree with those of \texttt{WSWF}, which integrates the differential equation, to $3\cdot10^{-5}$ fm$^{-1/2}$ in $rR(r)$, the energies to 5 keV.
 \item $^{17}$O: $\rho(r)$ of the mean field equals the sum of the squared functions, $n(p)$ the sum of their squared Bessel transforms, also at $3.5$ fm$^{-1}$. For the oscillator functions of another parameter the mean field from the links and from Eq.~\eqref{eq:mf_sum} agree.
+\item Three-body part of $n_2$ and split by shells: the first two checks for $^{7}$Li, all channels, terms per correlation function, odd multipoles and $S$, $T$ of the measured pair: $3\cdot10^{-7}$ and $10^{-15}$.
+\item Full neutron shells $0s_{1/2}$ and $1s_{1/2}$ ($^{18}$He): their functions are rotated into each other. The nucleus is the same, but protons and neutrons have different functions. The three-body part agrees with the ordinary one to $10^{-15}$, also for given $T$. This is the only check that sees a wrong charge in the exchange term.
 \end{itemize}
 
 \subsection{Results}

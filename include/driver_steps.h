@@ -141,14 +141,13 @@ void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::
 /** @brief Wigner distributions of all channels (`obwd.<channel>.dat` or the legacy `wigner_iso_ob2*` files); arguments as write_radius(). @param selection only these pair states */
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
 
-/** @brief The two-body momentum distributions of one nucleus, for all pair types: the calculation of `tbmd_td` (density, three, terms) or `tbmd_rel` (relative). */
+/** @brief The two-body momentum distributions of one nucleus, for all pair types: the calculation of `tbmd_td` (density, three) or `tbmd_rel` (relative). */
 struct PairCalculation {
     PairNorms norms;                                ///< norms of all states
     PairNorms integrals;                            ///< integrals of the parts: those of the selection if there is one, otherwise the same as norms
     lca::PairOutput out;                            ///< the columns; the type and the norm are set by select()
     std::unique_ptr<lca::PairDensity> density;      ///< `tbmd_td`: mean field and two-body part
     std::unique_ptr<lca::SpectatorGrid> three;      ///< `tbmd_td`: three-body part, null without it
-    std::unique_ptr<lca::PairTerms> terms;          ///< `tbmd_td`: two-body part per correlation function, null without it
     std::unique_ptr<lca::RelativeDensity> relative; ///< `tbmd_rel`
     bool three_body = true;                         ///< the three-body part was calculated
 
@@ -160,7 +159,7 @@ struct PairCalculation {
     /// Record the selection of the measured pair in the provenance; call it before the files are written
     void record() const;
     /// @return the columns of the selected type
-    lca::PairTable table() const { return relative ? lca::relative_table(*relative, three_body, out) : lca::pair_table(*density, three.get(), out, terms.get()); }
+    lca::PairTable table() const { return relative ? lca::relative_table(*relative, three_body, out) : lca::pair_table(*density, three.get(), out); }
 };
 
 /**
