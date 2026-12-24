@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #174 (#175 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #174 (#175 and #176 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -24,7 +24,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
-- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 9 min, 3.6 GB).
+- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB).
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -190,6 +190,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #173 | `obwd` 2 to 3 times faster: radial functions after the tensor operator expanded in oscillator functions, interchange of bra and ket used (9 instead of 18 numbers per coefficient, half of the pairs), loops ordered for the cache, no denormal numbers, strengths collected in parallel. 4 threads: 48Ca 0.8 -> 0.4 s, 208Pb 16 -> 5 s, Woods-Saxon 48Ca 47 -> 18 s, 208Pb 7 -> 2.7 min; output unchanged |
 | #174 | `obmd` and `obdens` with a Woods-Saxon mean field 2 to 4 times faster: strengths of all links added in coefficients of oscillator functions, as in `obwd`, instead of one relative integral per pair of functions; `shifted_products.h` shared by both. 4 threads, `obmd` 48Ca 6 -> 1.7 s, 108Ag 13 -> 6.5 s, 208Pb 72 -> 27 s, `obdens` 208Pb 54 -> 25 s; output unchanged |
 | #175 | two small fixes: brackets in memory belong to their directory (`MapRecMosh`: a second directory in the same process was ignored, files were not written there), files of the old Woods-Saxon branch named by A and Z (`<A>_<Z>_<nljt>.dat`: nuclei with the same A read each other's files). `test_recmosh_cache`, `test_ws_nucleus` |
+| #176 | two-body distributions with a Woods-Saxon mean field faster: products of the pair states as complete matrices, functions after the tensor operator expanded in oscillator functions (half of the radial integrals), several tasks summed in one pass through the table of integrals, correlation functions transformed with a Gauss rule (also in `PairDensity`). 4 threads, `tbmd_td relative=yes`: 48Ca 18 -> 14 s, 108Ag 43 -> 22 s, 208Pb 8.6 -> 5.1 min and 3.6 -> 2.9 GB, oscillator 208Pb 19 -> 15 s; `obmd shells=pairs` 48Ca 19 -> 8 s; output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
