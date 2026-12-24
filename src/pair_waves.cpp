@@ -1,4 +1,5 @@
 #include "pair_waves.h"
+#include "lca_error.h"
 #include "sphbessel.h"
 #include "threej.h"
 #include <gsl/gsl_sf_bessel.h>
@@ -34,13 +35,41 @@ Nodes gauss_legendre( int n, double a, double b )
     return r;
 }
 
+namespace {
+/// The numbers in the recursion of oscillator() that do not depend on r, for l < SIZE and n < SIZE
+struct OscillatorConstants {
+    static const int SIZE = 64;
+    std::array<double, SIZE> first;                      ///< [l] sqrt(2/Gamma(l+3/2))
+    std::array<std::array<double, SIZE>, SIZE> inverse;  ///< [l][n] 1/sqrt(n (n+l+1/2))
+    std::array<std::array<double, SIZE>, SIZE> previous; ///< [l][n] sqrt((n-1)(n+l-1/2)/(n (n+l+1/2)))
+    OscillatorConstants() {
+        for (int l = 0; l < SIZE; l++) {
+            const double a = l + 0.5;
+            first[l] = std::sqrt(2. / std::tgamma(l + 1.5));
+            inverse[l][0] = previous[l][0] = 0.;
+            for (int n = 1; n < SIZE; n++) {
+                inverse[l][n] = 1. / std::sqrt(n * (n + a));
+                previous[l][n] = std::sqrt((n - 1.) * (n - 1. + a)) * inverse[l][n];
+            }
+        }
+    }
+};
+} // namespace
+
 void oscillator(int nmax, int l, double r, double nu, double* out) {
-    const double t = nu * r * r, a = l + 0.5;
-    out[0] = std::sqrt(2. * std::pow(nu, l + 1.5) / std::tgamma(l + 1.5)) * std::pow(r, l) * std::exp(-0.5 * t);
+    static const OscillatorConstants table;
+    if (l >= OscillatorConstants::SIZE || nmax >= OscillatorConstants::SIZE)
+        throw Error("oscillator: n = " + std::to_string(nmax) + ", l = " + std::to_string(l) + " is too large");
+    const double root = std::sqrt(nu), y = root * r, t = y * y, a = l + 0.5;
+    double power = 1.;
+    for (int i = 0; i < l; i++)
+        power *= y;
+    const std::array<double, OscillatorConstants::SIZE>&inverse = table.inverse[l], &previous = table.previous[l];
+    out[0] = table.first[l] * root * std::sqrt(root) * power * std::exp(-0.5 * t);
     if (nmax > 0)
-        out[1] = (1. + a - t) / std::sqrt(1. + a) * out[0];
+        out[1] = (1. + a - t) * inverse[1] * out[0];
     for (int n = 2; n <= nmax; n++)
-        out[n] = ((2. * n - 1. + a - t) * out[n - 1] - std::sqrt((n - 1.) * (n - 1. + a)) * out[n - 2]) / std::sqrt(n * (n + a));
+        out[n] = (2. * n - 1. + a - t) * inverse[n] * out[n - 1] - previous[n] * out[n - 2];
 }
 
 Nodes oscillator_rule(int n, double nu) {
@@ -106,6 +135,41 @@ double angular( int K, int S, int lA, int jA, int LA, int lB, int jB, int LB, in
     }
     const int phase = (lA+LA-lB-LB)/2; // even difference: parity
     return (2.*K+1.)*(phase & 1? -1. : 1.)*radial*sum;
+}
+
+Interpolation::Interpolation(std::vector<double> candidates, int number, double nu) : nu(nu) {
+    while ((int)nodes.size() < number) {
+        size_t best = 0;
+        double largest = -1.;
+        for (size_t i = 0; i < candidates.size(); i++) {
+            double value = std::exp(-0.25 * nu * candidates[i] * candidates[i]);
+            for (double x : nodes)
+                value *= nu * std::fabs(candidates[i] * candidates[i] - x * x);
+            if (value > largest) {
+                largest = value;
+                best = i;
+            }
+        }
+        nodes.push_back(candidates[best]);
+        candidates.erase(candidates.begin() + best);
+    }
+}
+
+Interpolation::Weights Interpolation::weights(double x) const {
+    Weights w;
+    for (int odd = 0; odd < 2; odd++) {
+        for (size_t n = 1; n <= nodes.size(); n++) {
+            std::vector<double> row(n);
+            for (size_t i = 0; i < n; i++) {
+                row[i] = std::exp(0.25 * nu * (nodes[i] * nodes[i] - x * x)) * (odd ? x / nodes[i] : 1.);
+                for (size_t j = 0; j < n; j++)
+                    if (j != i)
+                        row[i] *= (x * x - nodes[j] * nodes[j]) / (nodes[i] * nodes[i] - nodes[j] * nodes[j]);
+            }
+            w[odd].push_back(row);
+        }
+    }
+    return w;
 }
 
 } // namespace lca
