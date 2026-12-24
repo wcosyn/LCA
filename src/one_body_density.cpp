@@ -125,8 +125,8 @@ struct Wave {
 /// The relative functions and the c.m. states of a list of pair states, with the integration rules and the integrals that do not depend on the strengths
 class Basis {
 public:
-    /// Arguments as OneBodyDensity
-    Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine);
+    /// Arguments as OneBodyDensity. For the density kappa, K are the positions, and everything that depends on nu alone has 1/nu
+    Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space = Space::Momentum);
 
     /// @brief Number of a c.m. pair in centre_pairs(), which is made if it is new. @param a, b indices of the pair states @return the number
     int centre_pair(int a, int b) {
@@ -160,7 +160,7 @@ public:
     std::vector<std::vector<Wave>> waves;   ///< of every pair state
     Nodes x, kappa, K;                      ///< rules: Fourier variable, relative and c.m. momentum
     const options::Settings& settings;      ///< correlation functions
-    double nu;                              ///< oscillator parameter
+    double nu;                              ///< oscillator parameter of the momentum space functions, 1/nu for the density
 
 private:
     std::vector<int> centre_of;
@@ -170,8 +170,8 @@ private:
     int quanta = 0; // largest number of oscillator quanta of a pair
 };
 
-Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine)
-    : waves(states.size()), settings(s), nu(nu) {
+Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space)
+    : waves(states.size()), settings(s), nu(space == Space::Momentum ? nu : 1. / nu) {
     std::map<std::array<int, 4>, int> known_function;
     std::map<std::array<int, 2>, int> known_centre;
     for (size_t i = 0; i < states.size(); i++) {
@@ -190,7 +190,7 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
      * Rules. The c.m. functions limit K, and with sqrt(2) p1 = K+kappa also kappa. E(x) is a polynomial times exp(-nu x^2/8), which limits x. The
      * number of nodes follows from the largest frequency of the integrand.
      */
-    const double root = std::sqrt(nu), pmax = *std::max_element(p.begin(), p.end()), size = std::sqrt(2. * quanta + 3.);
+    const double root = std::sqrt(this->nu), pmax = *std::max_element(p.begin(), p.end()), size = std::sqrt(2. * quanta + 3.);
     const double xmax = refine * (16. + 0.5 * quanta) / root;
     const double kappamax = M_SQRT2 * pmax + refine * root * (size + 6.) + 2., Kmax = refine * root * (size + 7.);
     const auto count = [&](double phase, int least) { return (int)(refine * (0.6 * phase + least)); };
@@ -198,8 +198,30 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
     kappa = gauss_legendre(count(kappamax * xmax * M_SQRT1_2, 60), 0., kappamax);
     K = gauss_legendre(count(Kmax * xmax * M_SQRT1_2, 40), 0., Kmax);
 
-    const WavefunctionP wf(s.central, nu);
     functions.resize(labels.size());
+    centre_waves.resize(centre.size());
+    if (space == Space::Coordinate) {
+        const auto central = s.central == options::Central::HardCore ? min_central_fit_Hard : min_central_fit_VMC; // -g_c
+        for (size_t i = 0; i < labels.size(); i++) {
+            const std::array<int, 4>& q = labels[i];
+            functions[i].q = q;
+            for (double r : kappa.x) {
+                const double R = uncorrelatedradialwf(q[1], q[2], r, nu);
+                if (q[0]) {
+                    functions[i].f[0].push_back(tensor_fit(r) * R);
+                } else {
+                    functions[i].f[0].push_back(R);
+                    functions[i].f[1].push_back(s.corr.central ? central(r) * R : 0.);
+                    functions[i].f[2].push_back(s.corr.spinisospin ? spinisospin_fit(r) * R : 0.);
+                }
+            }
+        }
+        for (size_t c = 0; c < centre.size(); c++)
+            for (double r : K.x)
+                centre_waves[c].push_back(uncorrelatedradialwf(centre[c][0], centre[c][1], r, nu));
+        return;
+    }
+    const WavefunctionP wf(s.central, nu);
 #pragma omp parallel for schedule(dynamic, 1)
     for (size_t i = 0; i < labels.size(); i++) {
         const std::array<int, 4>& q = labels[i];
@@ -211,7 +233,6 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
                 functions[i].f[f].push_back(q[0] ? wf.tensor.get(q[1], q[2], q[3], k) : on[f] ? plain[f]->get(q[1], q[2], q[3], k)
                                                                                               : 0.);
     }
-    centre_waves.resize(centre.size());
     for (size_t c = 0; c < centre.size(); c++)
         for (double q : K.x)
             centre_waves[c].push_back(wf.bare.get(centre[c][0], centre[c][1], centre[c][1], q));
@@ -284,13 +305,13 @@ void Basis::transform(const std::vector<double>& p, const std::vector<double>& F
 
 } // namespace
 
-OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection, double refine)
+OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection, double refine, Space space)
     : mf(p.size()), corr(p.size()) {
     if (p.empty())
         return;
     typedef ProjectedLinks::State State;
     const std::vector<State>& states = links.states();
-    Basis basis(states, s, nu, p, refine); // the states are products of few relative functions and few c.m. states
+    Basis basis(states, s, nu, p, refine, space); // the states are products of few relative functions and few c.m. states
     const std::vector<std::vector<Wave>>& waves = basis.waves;
     const std::vector<std::array<int, 4>>& labels = basis.labels;
 
@@ -334,7 +355,9 @@ OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Setti
                             if (std::all_of(v, v + CHANNELS, [](double y) { return std::fabs(y) < 1e-14; }))
                                 continue;
                             Strength& sum = sums[{{swapped ? wb.function : wa.function, swapped ? wa.function : wb.function, u}}].insert({pair_of[i], Strength{}}).first->second;
-                            const double weight = (u & 1 ? -order : order) * wa.factor * wb.factor;
+                            double weight = (u & 1 ? -order : order) * wa.factor * wb.factor;
+                            if (space == Space::Coordinate && ((la + a.L - lb - b.L) / 2) & 1)
+                                weight = -weight; // angular() has the phases i^(la+La-lb-Lb) of the momentum space functions
                             for (int f = 0; f < FACTORS; f++)
                                 for (int c = 0; c < CHANNELS; c++)
                                     sum[f * CHANNELS + c] += weight * g[f] * v[c];

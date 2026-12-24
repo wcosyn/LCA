@@ -1,6 +1,6 @@
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_spectator_density test_pair_marginal test_one_body_density test_shell_pair_density test_wigner_fourier)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_spectator_density test_pair_marginal test_one_body_density test_density test_shell_pair_density test_wigner_fourier)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -209,6 +209,9 @@ cli_bad_arg_test(rms_calc_bad_limit rms_calc 0)
 cli_bad_arg_test(rms_calc_not_int rms_calc many)
 cli_bad_arg_test(rms_calc_bad_variants rms_calc 1 variants=lca2)
 cli_bad_arg_test(rms_calc_bad_option rms_calc 1 foo=bar)
+cli_bad_arg_test(obdens_no_kmax obdens 4 2 He4 hard . kmax=5)
+cli_bad_arg_test(obdens_rmax obdens 4 2 He4 hard . rmax=30)
+cli_bad_arg_test(obdens_legacy obdens 4 2 He4 hard . layout=legacy)
 cli_bad_arg_test(tbmd_rel_noargs tbmd_rel)
 cli_bad_arg_test(tbmd_rel_Z_gt_A tbmd_rel 4 9 He4)
 cli_bad_arg_test(tbmd_rel_bad_spin tbmd_rel 4 2 He4 S=2)

@@ -15,13 +15,22 @@
 
 namespace lca {
 
+/// The variable of a one-body distribution
+enum class Space {
+    Momentum,  ///< n(p)
+    Coordinate ///< the density rho(r)
+};
+
 /**
- * @brief The one-body momentum distribution n(p) of all isospin channels from the projected links of a nucleus, not normalised.
+ * @brief The one-body momentum distribution n(p) or the density rho(r) of all isospin channels from the projected links of a nucleus, not normalised.
  *
  * The operator exp(i x.p1) with p1 = (K+kappa)/sqrt(2) is a product of a relative and a c.m. operator. Averaged over the directions of x its
  * matrix element between two pair states is a finite sum over one multipole u (triangle rules) of D^u(x) E^u(x), two one-dimensional integrals over the
  * relative and the c.m. momentum, and n(p) = (2/pi) int x^2 j0(px) F(x) dx. Nothing is truncated (manual, section "One-body momentum
  * distribution as a Fourier integral"). density_iso_ob3::compute() uses it; density_iso_ob3::compute_multipoles() is the older independent calculation.
+ *
+ * The density rho(r) is the same formula with r1 = (R+rho)/sqrt(2) instead of p1: the radial functions are f(rho) R_nl(rho) instead of their Bessel transforms,
+ * and the phases i^l of the momentum space functions are absent.
  */
 class OneBodyDensity {
 public:
@@ -32,22 +41,24 @@ public:
      * @param links projected link strengths of the nucleus
      * @param s central type and correlation switches (the oscillator parameter is given separately, the other settings are not used)
      * @param nu [fm^-2] oscillator parameter
-     * @param p [fm^-1] momenta
+     * @param p [fm^-1] momenta, or [fm] radii
      * @param selection selection of the pair states before the correlation operator
      * @param refine factor for the numbers of nodes and the limits of the integrals (1: the standard rules; larger to check them)
+     * @param space momentum distribution or density
      */
-    OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection = StateSelection(), double refine = 1.);
+    OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection = StateSelection(), double refine = 1.,
+                   Space space = Space::Momentum);
 
     /**
      * @brief Mean field.
      * @param ip index of the momentum
-     * @return [fm^3] sum over the pairs of the distribution of both nucleons (np: tagged on the proton and on the neutron). Divide by A-1 for the mean field of the nucleus
+     * @return [fm^3, density fm^-3] sum over the pairs of the distribution of both nucleons (np: tagged on the proton and on the neutron). Divide by A-1 for the mean field of the nucleus
      */
     const IsoMatrixElement& mean_field(std::size_t ip) const { return mf[ip]; }
     /**
      * @brief Correlated part.
      * @param ip index of the momentum
-     * @return [fm^3] the six terms
+     * @return [fm^3, density fm^-3] the six terms
      */
     const std::array<IsoMatrixElement, TERMS>& terms(std::size_t ip) const { return corr[ip]; }
     /// @return the largest multipole u that occurs

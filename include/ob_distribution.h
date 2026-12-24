@@ -20,19 +20,19 @@ struct ObDistribution {
     /// columns, in the order of the output files
     enum Column { MF, CORR, TOTAL, CENTRAL, TENSOR, SPINISOSPIN, CENTRAL_TENSOR, CENTRAL_SPINISOSPIN, TENSOR_SPINISOSPIN, COLUMNS };
 
-    std::vector<double> k; ///< [fm^-1] one-nucleon momenta
-    std::vector<double> r; ///< [fm] positions (Wigner distribution), empty for a momentum distribution
-    /// values[channel][column][ik*nr + ir] (nr = 1 for a momentum distribution)
+    std::vector<double> k; ///< [fm^-1] one-nucleon momenta, empty for a density
+    std::vector<double> r; ///< [fm] positions (Wigner distribution, density), empty for a momentum distribution
+    /// values[channel][column][ik*nr + ir] (nr = 1 for a momentum distribution, nk = 1 for a density)
     std::array<std::array<std::vector<double>, COLUMNS>, CHANNELS> values;
 
     /**
      * @brief Set the grid and make room for the values.
-     * @param momenta [fm^-1] momenta
+     * @param momenta [fm^-1] momenta, empty for a density
      * @param positions [fm] positions, empty for a momentum distribution
      */
     ObDistribution(const std::vector<double>& momenta, const std::vector<double>& positions = {}) : k(momenta), r(positions) {
         for (auto& channel : values)
-            for (auto& column : channel) column.assign(k.size() * (r.empty() ? 1 : r.size()), 0.);
+            for (auto& column : channel) column.assign((k.empty() ? 1 : k.size()) * (r.empty() ? 1 : r.size()), 0.);
     }
 
     /**

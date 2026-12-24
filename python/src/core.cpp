@@ -81,7 +81,7 @@ py::array_t<double> to_array(const std::vector<double>& v, const std::vector<py:
 /** @brief {"k", "r" (Wigner only), "values": list per channel of a list per column of arrays}. @param d the distribution @return the dict */
 py::dict to_dict(const lca::ObDistribution& d) {
     const py::ssize_t nk = d.k.size(), nr = d.r.size();
-    const std::vector<py::ssize_t> shape = d.r.empty() ? std::vector<py::ssize_t>{nk} : std::vector<py::ssize_t>{nk, nr};
+    const std::vector<py::ssize_t> shape = d.k.empty() ? std::vector<py::ssize_t>{nr} : d.r.empty() ? std::vector<py::ssize_t>{nk} : std::vector<py::ssize_t>{nk, nr};
     py::list channels;
     for (const auto& channel : d.values) {
         py::list columns;
@@ -162,6 +162,18 @@ public:
             density_iso_ob3 density(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
             density.select(selected);
             return density.compute(s.grid.k());
+        }));
+    }
+
+    /// @return the density, see to_dict() (k is empty)
+    py::dict obdens(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<double>& r) {
+        check(s);
+        check_momenta(r, "r", options::Grid::R_LIMIT);
+        const lca::StateSelection selected = to_selection(selection);
+        return to_dict(run(threads, [&] {
+            density_iso_ob3 density(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
+            density.select(selected);
+            return density.compute_density(r);
         }));
     }
 
@@ -401,6 +413,7 @@ PYBIND11_MODULE(_core, m) {
         .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
+        .def("obdens", &PyNucleus::obdens, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("r"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));

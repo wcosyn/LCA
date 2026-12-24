@@ -4,7 +4,7 @@ C++17 code that computes nuclear short-range-correlation observables of closed- 
 **Low-order Correlation Operator Approach**: a harmonic-oscillator (HO) mean field dressed with central, tensor and
 spin-isospin correlation operators, expanded to low order. Per isospin channel (pp, nn, np; protons, neutrons, all) it gives
 
-- one-body **momentum distributions** n(k) (`obmd`) and **Wigner distributions** W(k, r) (`obwd`),
+- one-body **momentum distributions** n(k) (`obmd`), **densities** rho(r) (`obdens`) and **Wigner distributions** W(k, r) (`obwd`),
 - **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
 - two-body **momentum distributions** of the relative and pair momentum, n2(k), n2(k, P) and with the angle between them (`tbmd_rel`, `tbmd_td`), per type of the measured pair and with the three-body part split by triplet (ppp, ppn, ...).
 
@@ -49,11 +49,12 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | driver | usage | output |
 |---|---|---|
 | `obmd` | `obmd A Z name all iso hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all\|none\|central,tensor,spinisospin] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [shells=no\|yes\|pairs]` | 7 files `<outputdir>/<name>/<tag>/obmd.<channel>.dat`, one per isospin channel (the arguments `all iso` are fixed; the former pair-based modes are only in the git tag `legacy-final`) |
+| `obdens` | `obdens A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [rmax=15] [rstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | density rho(r): 7 files `<outputdir>/<name>/<tag>/obdens.<channel>.dat`, columns as `obmd` with r [fm] instead of k. The integral of r^2 rho(r) dr is the number of nucleons (divide by 4 pi for nucleons per fm^3); r is the distance from the centre of the oscillator potential, as for the radii |
 | `obwd` | `obwd A Z name hardcore\|vmc [a=45] [b=25] [qmax=18] [correlations=...] [layout=tree\|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1]` | 7 files `./<name>/<tag>/obwd.<channel>.dat` |
 | `normob_iso` | `normob_iso [number of nuclei 1-19] [hardcore\|vmc]` | `../results/norms.dat` (hardcore) or `norms_VMC.dat` |
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [layout=tree\|legacy]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
-| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
+| `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=...] [layout=...] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obdens,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=each\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [correlations=...] [normalised=no\|yes] [kmax=4.9] [kstep=0.1] [parts=all\|2b\|3b] [triplets=yes\|no] [terms=yes\|no] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [mS=0\|1] [mT=0\|1]` | relative two-nucleon momentum distribution n2(k) per type of the measured pair, `dens_rel.*` in the cwd: columns `k mf corr 3b total`, then `3b[...]` (`triplets`) and the correlated part per correlation function, `central tensor spiniso ce/te ce/si te/si` (`terms`). It is `tbmd_td` integrated over P and the angle |
 | `tbmd_rel_triplets` | `tbmd_rel_triplets A Z name [pairs=all\|pp\|nn\|np] [nA=] ... [T=0\|1] [qmax=10] [normalised=no\|yes] ...` | the former `tbmd_rel` with three-nucleon states, slow (12C 9 s, 16O 29 s), kept as reference. Differences: `S`, `T` select the *measured* pair, also in the three-body part; there `pairs=` selects the triplets (`pp`: ppp, `np`: ppn and pnn); one file `dens_rel.00.*` for all pairs with one norm |
 | `tbmd_td` | `tbmd_td A Z name [pairs=each\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [correlations=...] [normalised=no\|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no\|yes] [angles=0,30,90] [parts=all\|2b\|3b] [triplets=yes\|no] [terms=no\|yes] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [mS=0\|1] [mT=0\|1]` | the same as a function of the relative momentum k and the pair momentum P, and of the angle between them, `dens_td.*` in the cwd; columns `P k mf corr 3b total` |
@@ -153,6 +154,8 @@ hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 f
 default is added to the directory name (`_kmax15_kstep0.05`), and more digits of k and r are printed if the step needs them. The time grows with the number of points. Example: for 4He the
 kinetic energy per proton from n(k) is 26.2 MeV with the default grid and 27.758 MeV with `kmax=15`; `kinenergy`, which has no grid, gives 27.759 MeV.
 
+`obdens` has its own radius grid, 0 to 15 fm in steps of 0.1 fm by default (`rmax`, `rstep`, same limits).
+
 **Grids of the two-body distributions.** `tbmd_td`: `kmax`, `kstep` for the relative and `Pmax`, `Pstep` for the pair momentum (limit 20 fm^-1, 250000 points (P, k)), `angles=` and `Kmax=` for the angle.
 `tbmd_rel`: `kmax` (at most 10), `kstep`. Values that are not the default are added to the file names. All grids of the drivers have equal steps and start at 0; the classes of the library
 (`lca::PairDensity`, `lca::SpectatorGrid`, `lca::RelativeDensity`) take any list of points.
@@ -172,7 +175,7 @@ One directory per run, named by the settings (`layout=tree`, the default since #
 
 ```
 <outputdir>/<name>/<tag>/obmd.<channel>.dat       (obwd: ./<name>/<tag>/obwd.<channel>.dat)
-<outputdir>/<name>/<tag>/obmd.provenance.json
+<outputdir>/<name>/<tag>/obmd.provenance.json      (obdens: the same with obdens)
 ```
 
 with `<tag>` = `<hardcore|vmc>_<all|letters of c,t,s>_a<a>_b<b>` (plus the grid if it is not the default, e.g. `_kmax15`), e.g. `He4/vmc_all_a45_b25` (results from before #152: `..._b25_q18`), and `<channel>` = `pp`, `nn`, `np_p`, `np_n`, `all_p`, `all_n`, `all` (`all_p` = proton distribution of all pairs: legacy `00.p`; `np_p` = legacy `-11.p`). A run restricted to a pair of shells gets `.shell<nA>_<lA>_<nB>_<lB>` before `.dat`. Python: `lca.find_run(outdir, name)` gives the directory, `lca.load_channels(dir)` reads it, `lca.parse_filename` returns name, tag and settings. (`include/output_layout.h`.)
@@ -197,7 +200,7 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 
 ### Batch runs: `tools/regenerate/regenerate.py`
 
-`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel,tbmd_angles] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, in the tree layout. Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), followed by `tbmd_td` and `tbmd_rel` for the two-body distributions (`terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers; the files are in the same directory of the nucleus). `--steps` selects the steps, e.g. `--steps tbmd_td,tbmd_rel`. The step `tbmd_angles` is not in the default: n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). The default `--out` holds the reference results (section 8), so give another directory for a new series, best one that is not synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. Copy the finished series afterwards. Output never goes into the repository. Needs `make install`.
+`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel,tbmd_angles] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, in the tree layout. Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obdens,obwd`; `--wigner` limits the Wigner distributions to some nuclei), followed by `tbmd_td` and `tbmd_rel` for the two-body distributions (`terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers; the files are in the same directory of the nucleus). `--steps` selects the steps, e.g. `--steps tbmd_td,tbmd_rel`. The step `tbmd_angles` is not in the default: n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). The default `--out` holds the reference results (section 8), so give another directory for a new series, best one that is not synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. Copy the finished series afterwards. Output never goes into the repository. Needs `make install`.
 
 ## 3. Layout
 
@@ -244,6 +247,7 @@ c12.kinenergy()["all"]["T_LCA"]                     # 31.5 (MeV per nucleon)
 c12.norms()["total"]["total"]                       # 1.4349
 mom = c12.obmd()                                    # {channel: Distribution}, on the default k grid
 long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; for obwd also rmax, rstep
+rho = c12.obdens(central="vmc")["all_p"]            # density rho(r): rho.r, rho.total, rho.tensor, rho.rms()
 spin1 = c12.obmd(selection={"S": 1})                # only these pair states (nA, lA, nB, lB, S, T), also in obwd
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
 
@@ -265,7 +269,7 @@ for a in (40, 45, 50):                              # every method takes the set
     print(a, c12.radius(a=a, b=25, central="vmc", correlations=["central", "tensor"])["all"]["LCA3"])
 ```
 
-The numbers are those of the drivers `radius`, `kinenergy`, `obmd` (`obmd_shells`: `shells=pairs`), `obwd`, `tbmd_rel` and `tbmd_td`, with full precision instead of the printed digits. Wrong values raise
+The numbers are those of the drivers `radius`, `kinenergy`, `obmd` (`obmd_shells`: `shells=pairs`), `obdens`, `obwd`, `tbmd_rel` and `tbmd_td`, with full precision instead of the printed digits. Wrong values raise
 `ValueError`. In `norms()`, as in the file headers, `p` and `n` are parts of the norm per nucleon (p + n = total); the table `norms.dat` has them multiplied by A/Z and A/N.
 One calculation runs at a time (it uses `threads` OpenMP threads), other Python threads can continue. With `multiprocessing` use the start method `spawn` or `forkserver`.
 Large nuclei need as much memory as the drivers (section 8).
@@ -327,7 +331,7 @@ files unchanged, and builds the Docker image. The image contains the Python pack
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, the Woods-Saxon side branch (radial states, HO expansion, `WSNucleus*` for 4He, and against the oscillator nucleus for 9Li to 18O), and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
-code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The full suite (183 tests) takes about a minute (`ctest -j4`); tests that are sensitive
+code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The full suite (187 tests) takes about a minute (`ctest -j4`); tests that are sensitive
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 

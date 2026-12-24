@@ -200,6 +200,17 @@ ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, cons
     return result;
 }
 
+void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection) {
+    density_iso_ob3 density(&nuc, norms.total, s);
+    density.select(selection);
+    if (selection.any()) provenance::set("selection", selection.describe().substr(1));
+    record_grid("radius grid", "fm", s.grid.density_r());
+    provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative and c.m. position (lca::OneBodyDensity)");
+    density.write_density_files(layout::tree_files("obdens", outputdir, spec.name, s, selection));
+    provenance::write_json(layout::json_stem("obdens", outputdir, spec.name, s, selection));
+    lca::logger::info() << "[obdens] densities of " << spec.name << " written to " << outputdir << std::endl;
+}
+
 void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection) {
     const double cut = 2.;
     const ShellSplit split = compute_shell_split(nuc, s, norms, s.grid.k(), cut, selection);

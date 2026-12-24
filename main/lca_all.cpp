@@ -23,7 +23,7 @@
  * (phase `setup` = nucleus + norm, then one per step), so that a batch script can log the cost of every calculation.
  */
 namespace {
-const std::vector<std::string> kSteps = {"radius", "kinenergy", "obmd", "obwd"};
+const std::vector<std::string> kSteps = {"radius", "kinenergy", "obmd", "obdens", "obwd"};
 
 /// Remove `steps=a,b` / `--steps=a,b` from argv (argc is reduced) and return the list (default radius,kinenergy,obmd).
 std::vector<std::string> take_steps(int& argc, char** argv) {
@@ -45,7 +45,7 @@ std::vector<std::string> take_steps(int& argc, char** argv) {
     while (std::getline(ss, item, ',')) {
         bool known = false;
         for (const std::string& k : kSteps) known = known || k == item;
-        if (!known) throw cli::Error("steps= must be a comma-separated list of radius, kinenergy, obmd, obwd, not '" + item + "'");
+        if (!known) throw cli::Error("steps= must be a comma-separated list of radius, kinenergy, obmd, obdens, obwd, not '" + item + "'");
         out.push_back(item);
     }
     if (out.empty()) throw cli::Error("steps= is empty");
@@ -59,9 +59,9 @@ double seconds_since(std::chrono::steady_clock::time_point t0) {
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obwd]\n"
+    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obdens,obwd]\n"
         "       several quantities of one nucleus in one run: the nucleus and the norm are computed once, then every step of `steps` (default radius,kinenergy,obmd)\n"
-        "       writes the files of the driver of the same name (radius, kinenergy, obmd, obwd; obwd writes the Wigner distributions into outputdir as well);\n"
+        "       writes the files of the driver of the same name (radius, kinenergy, obmd, obdens, obwd; obwd writes the Wigner distributions into outputdir as well);\n"
         "       prints `[timing] <phase> <seconds>` after the setup (nucleus + norm) and after every step\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument)";
     driver::NucleusSpec spec;
@@ -75,6 +75,10 @@ int main(int argc, char* argv[]) {
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep", "rmax", "rstep"});
         cli::check_grid(run.grid, spec.A, std::count(steps.begin(), steps.end(), "obwd") > 0);
+        if (std::count(steps.begin(), steps.end(), "obdens")) {
+            cli::check_density_grid(run.grid);
+            if (run.layout != options::Layout::Tree) throw cli::Error("the step obdens has the tree layout only");
+        }
         run.central = cli::parse_central(argv[4]);
         outputdir = argv[5];
         cli::check_dir(outputdir, "output directory");
@@ -100,6 +104,7 @@ int main(int argc, char* argv[]) {
         if (step == "radius") driver::write_radius(*nuc, spec, run, norms, outputdir);
         else if (step == "kinenergy") driver::write_kinenergy(*nuc, spec, run, norms, outputdir);
         else if (step == "obmd") driver::write_obmd(*nuc, spec, run, norms, outputdir);
+        else if (step == "obdens") driver::write_obdens(*nuc, spec, run, norms, outputdir);
         else driver::write_obwd(*nuc, spec, run, norms, outputdir);
         lca::logger::info() << "[timing] " << step << " " << seconds_since(t1) << std::endl;
     }

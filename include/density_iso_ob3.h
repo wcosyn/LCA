@@ -3,6 +3,7 @@
 
 #include "density_iso_ob_integrand3.h"
 #include "distribution_iso_ob.h"
+#include "one_body_density.h"
 
 #include <algorithm>
 #include <vector>
@@ -41,6 +42,20 @@ public:
     lca::ObDistribution compute(const std::vector<double>& k, int nA = -1, int lA = -1, int nB = -1, int lB = -1);
 
     /**
+     * @brief The densities rho(r) of all isospin channels, by lca::OneBodyDensity in coordinate space.
+     * @param r [fm] distances from the centre of the oscillator potential
+     * @return [fm^-3] the values with full precision (r is set, k is empty), every channel divided by its norm; the integral of r^2 rho is the number of nucleons.
+     *         The selection of select() applies.
+     */
+    lca::ObDistribution compute_density(const std::vector<double>& r);
+
+    /**
+     * @brief Calculates compute_density() for the radii of the grid (options::Grid::density_r()) and writes a file per channel, like write_files().
+     * @param files the seven file names, in the order of layout::channels()
+     */
+    void write_density_files(const std::vector<std::string>& files);
+
+    /**
      * @brief The same distributions from the master formula (eq:ob_master in the manual) with the sum over multipoles up to qmax. Reference for
      * compute(): other radial integrals and other angular sums, but 10 to 25 times slower.
      * @param k [fm^-1] momenta
@@ -63,6 +78,8 @@ protected:
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) override;
 
 private:
+    /// The values from lca::OneBodyDensity, normalised, stored in result
+    void one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
     /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
 };

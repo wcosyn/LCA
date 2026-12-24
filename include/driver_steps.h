@@ -92,6 +92,13 @@ void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Se
 /** @brief One-body momentum distributions of all channels (`obmd.<channel>.dat` or the legacy `dens_iso_ob5.*` files); arguments as write_radius(). @param selection only these pair states */
 void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
 
+/**
+ * @brief Writes the density rho(r) of every isospin channel: `obdens.<channel>.dat` in the tree layout (driver `obdens`).
+ * @param nuc the nucleus @param spec its numbers and name @param s settings; the radii are s.grid.density_r()
+ * @param norms from compute_norms() with the same settings @param outputdir output directory @param selection only these pair states
+ */
+void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
+
 /** @brief The momentum distribution split by pairs of shells, normalised like `obmd`: every channel divided by its own norm. */
 struct ShellSplit {
     /** @brief The nucleons of one species that were in one shell before the correlation operator acted. */

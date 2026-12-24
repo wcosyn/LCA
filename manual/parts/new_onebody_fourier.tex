@@ -1,6 +1,6 @@
 \section{One-body distributions as a Fourier integral}
 \label{sec:ob_fourier}
-A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}).
+A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The density $\rho(r)$ is the same formula in coordinate space (\texttt{obdens}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}).
 
 The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]\mathcal JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{\mathcal J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
 
@@ -121,6 +121,44 @@ new [s] & 0.02 & 0.03 & 0.2 & 0.8 & 4.3
 The memory for $^{208}$Pb goes from 420 to 90\,MB.
 
 \emph{Integrals without $S$, $j$, $T$.} The radial functions $\phi$ depend on $n$, $l$, $l'$ only. $S$, $j$, $T$ of the pair state are in the matrix element of the tensor operator and in the factor $(4S-3)(4T-3)$ of the spin-isospin operator. The code puts these numbers into the strengths and adds the strengths of all links with the same radial functions, so that every integral over $\kappa$ is done once. This was added after the table was made: $^{208}$Pb now takes half the time.
+
+\subsection{The density $\rho(r)$}
+\label{ssec:obf_density}
+With $\hat{\vec r}_1=(\hat{\vec R}+\hat{\vec\rho})/\sqrt2$, $\vec\rho=(\vec r_1-\vec r_2)/\sqrt2$, $\vec R=(\vec r_1+\vec r_2)/\sqrt2$, instead of $\hat{\vec p}_1$ every step above can be repeated. $\vec y$ is the Fourier variable now, and
+\begin{align}\label{eq:obf_density}
+\rho^{\mathrm{corr}}(r)=2\cdot\frac2\pi\int_0^\infty\mathrm dy\,y^2\,j_0(ry)\,\tilde F(y)\, ,
+\end{align}
+with $\tilde F(y)$ the sum \eqref{eq:obf_result} with two changes:
+\begin{itemize}
+\item the radial functions are those in coordinate space, so no Bessel transform of a correlation function is left:
+\begin{align}
+\tilde D^u(y)&=\int_0^\infty\mathrm d\rho\,\rho^2\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\big[\phi_{a,l'_a}\phi_{b,l'_b}-\delta_{l'_al_a}\delta_{l'_bl_b}R_{n_al_a}R_{n_bl_b}\big](\rho)\, ,\nonumber\\
+\tilde E^u(y)&=\int_0^\infty\mathrm dR\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_aL_a}(R)\,R_{N_bL_b}(R)\, ,\nonumber\\
+\phi_{a,l'}(\rho)&=\Big[\delta_{l'l}+\sum_{f=c,t,s}\braket{(l'S)j|\hat O_f|(lS)j}\,f(\rho)\Big]R_{nl}(\rho)\, ;
+\end{align}
+\item the phase $i^{\,l'_a+L_a-l'_b-L_b}$ of Eq.~\eqref{eq:obf_angular} is absent. It belongs to the Fourier transforms of the wave functions.
+\end{itemize}
+The rules of integration are those of the momentum distribution with $\nu\to1/\nu$, and the mean field is projected on oscillator functions in the same way. \texttt{lca::OneBodyDensity} does both cases (\texttt{lca::Space}). The normalisation is that of $n(p)$: $\int r^2\mathrm dr\,\rho(r)$ is the number of nucleons, so $\rho/4\pi$ is the density in nucleons per fm$^3$. Every isospin channel is divided by its own norm. Norm and radius follow from $\tilde F$ at small $y$:
+\begin{align}
+\int_0^\infty\mathrm dr\,r^2\rho=2\tilde F(0)\, ,\qquad\int_0^\infty\mathrm dr\,r^4\rho=-6\,\tilde F''(0)\, ,
+\end{align}
+the operators of the norm and the rms radius. It is also Eq.~\eqref{eq:obf_weyl} integrated over $\vec p$, which sets $\vec x=0$. $r$ is the distance from the centre of the oscillator potential, not from the centre of mass, as for the radii.
+
+\emph{What it looks like.} $\rho(r)$ of the protons divided by that of the mean field (same oscillator parameter):
+\begin{center}
+\begin{tabular}{ll|cccccc|c}
+\multicolumn{2}{r|}{$r$ [fm]} & 0 & 1 & 2 & 3 & 4 & 6 & $\rho_{\mathrm{mf}}(0)/4\pi$ [fm$^{-3}$]\\ \hline
+$^4$He & hard core & 1.16 & 1.10 & 0.95 & 0.82 & 0.76 & 0.76 & 0.106\\
+ & VMC & 0.99 & 1.02 & 1.00 & 0.93 & 0.87 & 0.86 &\\
+$^{12}$C & hard core & 1.33 & 1.23 & 1.05 & 0.88 & 0.76 & 0.70 & 0.077\\
+ & VMC & 1.16 & 1.10 & 1.03 & 0.95 & 0.86 & 0.79 &\\
+$^{48}$Ca & hard core & 1.26 & 1.25 & 1.18 & 1.05 & 0.89 & 0.64 & 0.114\\
+ & VMC & 1.23 & 1.21 & 1.14 & 1.03 & 0.92 & 0.72 &
+\end{tabular}
+\end{center}
+The correlated part is concentrated at small $r$ and the mean field is reduced by the norm, so nucleons move from the surface to the centre. That is why the radii with correlations are smaller than those of the mean field, unless the oscillator parameters are fitted again.
+
+\emph{Checks} (\texttt{test\_density}). Norm and $\braket{r^2}$ per isospin channel against the operators, $3\cdot10^{-12}$; the mean field against the closed form up to 14\,fm, $2\cdot10^{-14}$ of its value there; every correlated term per channel against the Wigner distribution integrated over $p$, $2\cdot10^{-7}$ of the mean field at $r=0$ (VMC; the hard core has a long tail in $p$); finer rules; sums over $S$, $T$. \texttt{obdens} takes 0.1\,s for $^{48}$Ca and 0.6\,s for $^{108}$Ag.
 
 \subsection{The same for the Wigner distribution}
 \label{ssec:obf_wigner}
