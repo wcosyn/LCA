@@ -21,7 +21,8 @@ const int CLASSES = TYPES * TYPES;    // types of bra and ket
 const int WIDTH = CLASSES * CHANNELS; // numbers per coefficient
 const int TERMS = WignerDensity::TERMS;
 const int COLUMNS = TERMS * CHANNELS;
-const int LOCAL = 12; // points of the interpolation in rho
+const int LOCAL = 12;  // points of the interpolation in rho
+const int ANGULAR = 8; // different angular integrals of the products of correlation functions
 
 double sign(int n) {
     return n & 1 ? -1. : 1.;
@@ -98,6 +99,61 @@ struct Entry {
     int a, b, rank;
     std::vector<int> classes;
     std::vector<Strength> strengths;
+};
+
+/**
+ * @brief Interpolation of x^(0 or 1) times a polynomial in x^2 times exp(-nu x^2/4), where a polynomial with fewer terms uses fewer nodes.
+ *
+ * The first n nodes serve the polynomials with n terms. The order (every next node where the Gaussian times the product of the distances is largest,
+ * a weighted Leja sequence) keeps the interpolation stable for every n.
+ */
+class Interpolation {
+public:
+    typedef std::array<std::vector<std::vector<double>>, 2> Weights; ///< [odd][n-1][node]
+
+    /**
+     * @param candidates points from which the nodes are taken
+     * @param number number of nodes
+     * @param nu parameter of the Gaussian
+     */
+    Interpolation(std::vector<double> candidates, int number, double nu) : nu(nu) {
+        while ((int)nodes.size() < number) {
+            size_t best = 0;
+            double largest = -1.;
+            for (size_t i = 0; i < candidates.size(); i++) {
+                double value = std::exp(-0.25 * nu * candidates[i] * candidates[i]);
+                for (double x : nodes)
+                    value *= nu * std::fabs(candidates[i] * candidates[i] - x * x);
+                if (value > largest) {
+                    largest = value;
+                    best = i;
+                }
+            }
+            nodes.push_back(candidates[best]);
+            candidates.erase(candidates.begin() + best);
+        }
+    }
+    /// Weights of the values at the nodes for the value at x
+    Weights weights(double x) const {
+        Weights w;
+        for (int odd = 0; odd < 2; odd++) {
+            for (size_t n = 1; n <= nodes.size(); n++) {
+                std::vector<double> row(n);
+                for (size_t i = 0; i < n; i++) {
+                    row[i] = std::exp(0.25 * nu * (nodes[i] * nodes[i] - x * x)) * (odd ? x / nodes[i] : 1.);
+                    for (size_t j = 0; j < n; j++)
+                        if (j != i)
+                            row[i] *= (x * x - nodes[j] * nodes[j]) / (nodes[i] * nodes[i] - nodes[j] * nodes[j]);
+                }
+                w[odd].push_back(row);
+            }
+        }
+        return w;
+    }
+    std::vector<double> nodes;
+
+private:
+    double nu;
 };
 
 /// Two dimensional grid for the coefficients of products of shifted oscillator functions
@@ -356,28 +412,53 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
 
     /*
      * --- Coefficients Q of chi_tq(rho) Theta_qm (relative) chi_kb(R) Theta_bm (c.m.). As functions of x they are x^(0 or 1) times a polynomial in x^2
-     * times exp(-nu x^2/4), so they are needed at degree/2+2 nodes only.
+     * times exp(-nu x^2/4), so they are needed at a few nodes only. The power of x is at most degree minus the degrees of the two functions, because every
+     * product of functions is a polynomial of that total degree in the coordinates and x. So the numerous coefficients of high degree need the
+     * smallest number of nodes: node number i has the coefficients with a sum of the degrees <= degree-2i, and Interpolation gives all values.
      */
     const Nodes few = oscillator_rule(degree / 2 + 2, 0.5 * nu);
-    const int nfew = few.x.size();
+    const Interpolation nested(few.x, degree / 2 + 1, nu);
+    const int nfew = nested.nodes.size();
     std::vector<std::vector<Index>> lists(mmax + 1);
-    std::vector<std::vector<int>> rows(mmax + 1);    // first coefficient of every c.m. index in Q
-    std::vector<std::vector<int>> lengths(mmax + 1); // number of relative coefficients of every c.m. index
+    std::vector<std::vector<std::vector<int>>> all_rows(mmax + 1), all_lengths(mmax + 1); // [m][node]: first coefficient of every c.m. index in Q, number of relative ones
     std::vector<std::vector<std::vector<double>>> Q(mmax + 1, std::vector<std::vector<double>>(nfew));
     for (int m = 0; m <= mmax; m++) {
         lists[m] = indices(m, std::max(relative_degree, centre_degree));
-        rows[m].push_back(0);
-        for (int k = 0; k < count(m, centre_degree); k++) {
-            lengths[m].push_back(count(m, std::min(relative_degree, degree - lists[m][k].degree())));
-            rows[m].push_back(rows[m].back() + lengths[m].back());
+        for (int i = 0; i < nfew; i++) {
+            std::vector<int> row(1, 0), length;
+            for (int k = 0; k < count(m, std::min(centre_degree, degree - 2 * i)); k++) {
+                length.push_back(count(m, std::min(relative_degree, degree - 2 * i - lists[m][k].degree())));
+                row.push_back(row.back() + length.back());
+            }
+            Q[m][i].assign((size_t)row.back() * WIDTH, 0.);
+            all_rows[m].push_back(row);
+            all_lengths[m].push_back(length);
         }
-        for (auto& q : Q[m])
-            q.assign((size_t)rows[m].back() * WIDTH, 0.);
     }
+    // Q at x from the values at the nodes, out in the order of the first node; types: numbers per coefficient that are wanted
+    const auto coefficients_at = [&](int m, const Interpolation::Weights& weights, int types, std::vector<double>& out) {
+        const std::vector<Index>& list = lists[m];
+        out.assign((size_t)all_rows[m][0].back() * types, 0.);
+        for (int i = 0; i < nfew; i++) {
+            const std::vector<int>&row = all_rows[m][i], &length = all_lengths[m][i];
+            for (size_t k = 0; k < length.size(); k++) {
+                const double* in = &Q[m][i][(size_t)row[k] * WIDTH];
+                double* to = &out[(size_t)all_rows[m][0][k] * types];
+                for (int t = 0; t < length[k]; t++, in += WIDTH, to += types) {
+                    const int power = degree - list[k].degree() - list[t].degree();
+                    const double c = weights[power & 1][power / 2][i];
+#pragma omp simd
+                    for (int e = 0; e < types; e++)
+                        to[e] += c * in[e];
+                }
+            }
+        }
+    };
     const Shifted grid_rel(relative_degree, lmax, nu), grid_cm(centre_degree, lmax, nu);
 #pragma omp parallel for schedule(dynamic, 1)
     for (int ix = 0; ix < nfew; ix++) {
-        const double xi = few.x[ix] * M_SQRT1_2;
+        const double xi = nested.nodes[ix] * M_SQRT1_2;
+        const int highest = degree - 2 * ix; // of the coefficients of this node
         Shifted::Values vr = grid_rel.values(xi), vc = grid_cm.values(xi);
         std::vector<std::vector<double>> fminus, fplus;
         for (const Function& f : functions) {
@@ -396,15 +477,19 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         std::vector<double> G, coefficients;
         for (int m = 0; m <= mmax; m++) {
             const std::vector<Index>& list = lists[m];
-            const int ncm = lengths[m].size();
+            const std::vector<int>&rows = all_rows[m][ix], &lengths = all_lengths[m][ix];
+            const int ncm = lengths.size();
+            if (ncm == 0)
+                continue;
             // c.m. pairs
             std::map<std::pair<int, int>, std::vector<double>> centre_coefficients;
             const auto centre = [&](int c, int K) -> const std::vector<double>& {
                 std::vector<double>& e = centre_coefficients[{c, K}];
                 if (e.empty()) {
                     const auto& q = centres[c];
-                    e.assign(std::max(1, count(m, 2 * (q[0] + q[2]) + q[1] + q[3])), 0.);
-                    grid_cm.project(centre_functions[{{q[0], q[1]}}].first, centre_functions[{{q[2], q[3]}}].second, grid_cm.coupled(vc, q[1], q[3], K, m), m, list, count(m, 2 * (q[0] + q[2]) + q[1] + q[3]), e.data());
+                    const int number = std::min(ncm, count(m, 2 * (q[0] + q[2]) + q[1] + q[3]));
+                    e.assign(std::max(1, number), 0.);
+                    grid_cm.project(centre_functions[{{q[0], q[1]}}].first, centre_functions[{{q[2], q[3]}}].second, grid_cm.coupled(vc, q[1], q[3], K, m), m, list, number, e.data());
                 }
                 return e;
             };
@@ -412,14 +497,14 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 const Function &fa = functions[e.a], &fb = functions[e.b];
                 if (e.rank < m || (m == 0 && ((fa.lp + fb.lp + e.rank) & 1)))
                     continue;
-                const int width = e.classes.size() * CHANNELS, relative = count(m, fa.degree() + fb.degree());
+                const int width = e.classes.size() * CHANNELS, relative = count(m, std::min(fa.degree() + fb.degree(), highest));
                 if (relative == 0)
                     continue;
                 G.assign((size_t)ncm * width, 0.);
                 int used = 0;
                 for (const Strength& strength : e.strengths) {
                     const auto& q = centres[strength.centre];
-                    const int number = count(m, 2 * (q[0] + q[2]) + q[1] + q[3]);
+                    const int number = std::min(ncm, count(m, 2 * (q[0] + q[2]) + q[1] + q[3]));
                     if (number == 0)
                         continue;
                     const std::vector<double>& c = centre(strength.centre, e.rank);
@@ -434,8 +519,8 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 coefficients.resize(relative);
                 grid_rel.project(fminus[e.a], fplus[e.b], grid_rel.coupled(vr, fa.lp, fb.lp, e.rank, m), m, list, relative, coefficients.data());
                 for (int k = 0; k < used; k++) {
-                    double* q = &Q[m][ix][(size_t)rows[m][k] * WIDTH];
-                    const int number = std::min(relative, lengths[m][k]);
+                    double* q = &Q[m][ix][(size_t)rows[k] * WIDTH];
+                    const int number = std::min(relative, lengths[k]);
                     for (size_t c = 0; c < e.classes.size(); c++) {
                         const double* g = &G[k * width + c * CHANNELS];
                         double* out = q + e.classes[c] * CHANNELS;
@@ -459,7 +544,12 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         const Nodes fy = oscillator_rule(degree / 2 + 2, 0.5 / nu);
         const int ny = fy.x.size();
         std::vector<double> R(number + 1);
-        std::vector<std::array<double, CHANNELS>> F(nfew * ny), c(number * number);
+        const int nx = few.x.size();
+        std::vector<std::array<double, CHANNELS>> F(nx * ny), c(number * number);
+        std::vector<std::vector<std::vector<double>>> plain(mmax + 1, std::vector<std::vector<double>>(nx)); // Q without correlation functions at the nodes of the rule
+        for (int m = 0; m <= mmax; m++)
+            for (int ix = 0; ix < nx; ix++)
+                coefficients_at(m, nested.weights(few.x[ix]), CHANNELS, plain[m][ix]);
         for (auto& f : F)
             f.fill(0.);
         for (auto& f : c)
@@ -469,16 +559,16 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             for (int l = 0; l <= degree; l++)
                 oscillator(number, l, fy.x[iy] * M_SQRT1_2, 0.5 / nu, chi[l].data());
             for (int m = 0; m <= mmax; m++) {
-                for (size_t k = 0; k < lengths[m].size(); k++) {
+                for (size_t k = 0; k < all_lengths[m][0].size(); k++) {
                     const Index cm = lists[m][k];
-                    for (int t = 0; t < lengths[m][k]; t++) {
+                    for (int t = 0; t < all_lengths[m][0][k]; t++) {
                         const Index rel = lists[m][t];
                         if (rel.l != cm.l)
                             continue;
                         const double weight = (m ? 2. : 1.) * 2. * M_PI * M_PI * sign(cm.l + rel.n + cm.n) * chi[rel.l][rel.n] * chi[cm.l][cm.n];
-                        for (int ix = 0; ix < nfew; ix++)
+                        for (int ix = 0; ix < nx; ix++)
                             for (int i = 0; i < CHANNELS; i++)
-                                F[ix * ny + iy][i] += weight * Q[m][ix][(size_t)(rows[m][k] + t) * WIDTH + i];
+                                F[ix * ny + iy][i] += weight * plain[m][ix][(size_t)(all_rows[m][0][k] + t) * CHANNELS + i];
                     }
                 }
             }
@@ -497,7 +587,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             for (int b = 0; b < number; b++)
                 for (int i = 0; i < CHANNELS; i++) {
                     double& sum = c[a * number + b][i];
-                    for (int ix = 0; ix < nfew; ix++)
+                    for (int ix = 0; ix < nx; ix++)
                         for (int iy = 0; iy < ny; iy++)
                             sum += few.w[ix] * hx[ix][a] * fy.w[iy] * hy[iy][b] * F[ix * ny + iy][i];
                     sum *= factor * 0.5 * M_PI * sign(a + b);
@@ -532,14 +622,16 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     const double t3 = omp_get_wtime();
 
     /*
-     * --- Correlated terms. Coordinates of the relative integral: u = the distance in a correlation function (|rho-xi/2|, for f on the side of the
-     * ket the mirror image), v = the other distance; rho^2 d rho dcos = u v du dv/xi, |u-xi| < v < u+xi.
+     * --- Correlated terms: integral over the relative coordinate rho, with u = |rho-xi/2| <= v = |rho+xi/2| the distances in the two correlation functions
+     * for cos = c > 0; c < 0 is the mirror image, u and v interchanged. For given rho the integral over c does not depend on the radial quantum number of
+     * the coefficients. It is done in the variable u, 2u du = -rho xi dc, in which the odd powers of a correlation function are smooth; the result
+     * has a kink at rho = xi/2 (u = 0 inside the range), where the integral over rho is split.
      */
     const double root = std::sqrt(nu), pmax = *std::max_element(p.begin(), p.end()), rmax = *std::max_element(r.begin(), r.end());
     const double xmax = refine * (12. + 0.35 * degree) / root, ymax = refine * (12. + 0.35 * degree) * root, umax = 0.5 * (11. + refine);
     const Nodes x = gauss_legendre((int)(refine * (30. + 0.6 * xmax * (pmax + 5.))), 0., xmax);
     const Nodes y = gauss_legendre((int)(refine * (20. + 0.6 * ymax * (rmax + 0.6 * xmax * M_SQRT1_2))), 0., ymax);
-    const Nodes v = gauss_legendre((int)(refine * (16. + 0.3 * degree)), -1., 1.);
+    const Nodes v = gauss_legendre((int)(refine * (20. + 0.7 * degree)), 0., 1.);
     const int nx = x.x.size(), ny = y.x.size(), nv = v.x.size();
     const bool hard = s.central == options::Central::HardCore;
     const auto central = [&](double q) { return !s.corr.central ? 0. : hard ? min_central_fit_Hard(q)
@@ -591,115 +683,141 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             for (size_t ir = 0; ir < nr; ir++)
                 table[((size_t)k * nrho + g) * nr + ir] = sign(all[k].l) * table[((size_t)k * nrho + LOCAL - g) * nr + ir];
 
-    std::vector<std::vector<double>> interpolate[2]; // Q(x) = sum over the nodes, for even and odd powers of x
-    for (int odd = 0; odd < 2; odd++) {
-        std::vector<double> R(nfew);
-        std::vector<std::vector<double>> h;
-        for (double q : few.x) {
-            oscillator(nfew - 1 - odd, odd, q, 0.5 * nu, R.data());
-            h.push_back(R);
-        }
-        for (double q : x.x) {
-            oscillator(nfew - 1 - odd, odd, q, 0.5 * nu, R.data());
-            std::vector<double> row(nfew, 0.);
-            for (int i = 0; i < nfew; i++)
-                for (int n = 0; n < nfew - odd; n++)
-                    row[i] += few.w[i] * h[i][n] * R[n];
-            interpolate[odd].push_back(row);
-        }
-    }
-
     std::vector<std::vector<double>> H(nx, std::vector<double>(nr * COLUMNS, 0.)); // functions of x and r
 #pragma omp parallel
     {
-        const int top = std::max(relative_degree, centre_degree), nchi = relative_degree / 2 + 1;
-        std::vector<double> q, a, Y(harmonic(top + 1, 0)), chi((relative_degree + 1) * nchi), D((size_t)ncm * nrho * COLUMNS);
+        const int top = std::max(relative_degree, centre_degree), nchi = relative_degree / 2 + 1, nq = relative_degree + 1, nb = centre_degree + 1;
+        std::vector<double> q, Y(harmonic(top + 1, 0)), theta(harmonic(top + 1, 0) * nv), D((size_t)ncm * nrho * COLUMNS), S(nq * WIDTH), A, chi;
+        std::vector<double> W[2], product[2]; // even and odd q+b
+        for (int parity = 0; parity < 2; parity++) {
+            W[parity].resize(ANGULAR * nv);
+            product[parity].resize(ANGULAR * nv);
+        }
+        struct Point {
+            double rho;
+            int first;                         // grid points of the interpolation
+            std::array<double, LOCAL> weights; // and their weights
+        };
 #pragma omp for schedule(dynamic, 1)
         for (int ix = 0; ix < nx; ix++) {
             const double xi = x.x[ix] * M_SQRT1_2;
-            struct Point {
-                double rho, f[3], g[3];
-                int first;                         // grid points of the interpolation
-                std::array<double, LOCAL> weights; // and their weights
-                std::vector<double> Y;             // harmonics
-            };
-            // the integral over v has a kink at u = xi because of the odd powers of the correlation functions: a rule on either side
-            const double part = std::min(xi / umax, 1.);
-            Nodes u = gauss_legendre((int)(refine * (12 + 32 * part)), 0., part * umax);
-            if (part < 1.) {
-                const Nodes rest = gauss_legendre((int)(refine * (12 + 32 * (1. - part))), part * umax, umax);
-                u.x.insert(u.x.end(), rest.x.begin(), rest.x.end());
-                u.w.insert(u.w.end(), rest.w.begin(), rest.w.end());
-            }
+            const double part = std::min(0.5 * xi / umax, 1.);
+            Nodes rho = gauss_legendre((int)(refine * (10 + 24 * part)), 0.5 * xi - part * umax, 0.5 * xi);
+            const Nodes rest = gauss_legendre((int)(refine * 34), 0.5 * xi, 0.5 * xi + umax);
+            rho.x.insert(rho.x.end(), rest.x.begin(), rest.x.end());
+            rho.w.insert(rho.w.end(), rest.w.begin(), rest.w.end());
+            const int np = rho.x.size();
             std::vector<Point> points;
-            std::vector<std::vector<double>> functions_at(mmax + 1); // weight times chi_tq(rho) Theta_qm of all points
-            for (size_t iu = 0; iu < u.x.size(); iu++) {
-                const double low = std::fabs(u.x[iu] - xi), high = u.x[iu] + xi, f[3] = {central(u.x[iu]), tensor(u.x[iu]), spin(u.x[iu])};
-                for (int iv = 0; iv < nv; iv++) {
-                    const double d = 0.5 * (low + high) + 0.5 * (high - low) * v.x[iv];
-                    const double rho = std::sqrt(std::max(0.5 * (u.x[iu] * u.x[iu] + d * d) - 0.25 * xi * xi, 0.));
-                    const double weight = 2. * M_PI * u.w[iu] * 0.5 * (high - low) * v.w[iv] * u.x[iu] * d / xi;
-                    const double c = rho > 0. ? std::max(-1., std::min(1., (d * d - u.x[iu] * u.x[iu]) / (2. * xi * rho))) : 0.;
-                    harmonics(top, c, Y.data());
-                    for (int l = 0; l <= relative_degree; l++)
-                        oscillator((relative_degree - l) / 2, l, rho, 2. * nu, &chi[l * nchi]);
-                    for (int m = 0; m <= mmax; m++)
-                        for (int t = 0; t < count(m, relative_degree); t++)
-                            functions_at[m].push_back(weight * (m ? 2. : 1.) * chi[lists[m][t].l * nchi + lists[m][t].n] * Y[harmonic(lists[m][t].l, m)]);
-                    Point point = {rho, {f[0], f[1], f[2]}, {central(d), tensor(d), spin(d)}, (int)(rho / h) + 1, {}, Y};
-                    for (int i = 0; i < LOCAL; i++) {
-                        point.weights[i] = 1.;
-                        for (int k = 0; k < LOCAL; k++)
-                            if (k != i)
-                                point.weights[i] *= (rho / h - (point.first + k - LOCAL / 2)) / (i - k);
+            chi.resize(np * nq * nchi);                 // times the weight of rho
+            A.assign((size_t)harmonic(top + 1, 0) * np * nq * ANGULAR, 0.); // [b m][rho][q][integral]
+            for (int i = 0; i < np; i++) {
+                const double at = rho.x[i], low = std::fabs(at - 0.5 * xi), high = std::min(std::sqrt(at * at + 0.25 * xi * xi), umax);
+                Point point = {at, (int)(at / h) + 1, {}};
+                for (int j = 0; j < LOCAL; j++) {
+                    point.weights[j] = 1.;
+                    for (int k = 0; k < LOCAL; k++)
+                        if (k != j)
+                            point.weights[j] *= (at / h - (point.first + k - LOCAL / 2)) / (j - k);
+                }
+                points.push_back(point);
+                double* radial = &chi[i * nq * nchi];
+                for (int l = 0; l < nq; l++)
+                    oscillator((relative_degree - l) / 2, l, at, 2. * nu, &radial[l * nchi]);
+                for (int j = 0; j < nq * nchi; j++)
+                    radial[j] *= rho.w[i] * at * at;
+                if (high <= low)
+                    continue;
+                for (int j = 0; j < nv; j++) {
+                    const double u = low + (high - low) * v.x[j], d = std::sqrt(2. * at * at + 0.5 * xi * xi - u * u);
+                    const double c = std::max(0., 1. - (high - low) * v.x[j] * (u + low) / (at * xi));
+                    const double weight = 2. * M_PI * v.w[j] * 2. * u * (high - low) / (at * xi);
+                    const double f[3] = {central(u), tensor(u), spin(u)}, g[3] = {central(d), tensor(d), spin(d)};
+                    for (int parity = 0; parity < 2; parity++) {
+                        const double mirror = parity ? -weight : weight;
+                        double* out = &W[parity][j];
+                        out[0] = (weight + mirror) * (f[0] + g[0] + f[0] * g[0]);
+                        out[nv] = weight * f[1] + mirror * g[1];
+                        out[2 * nv] = (weight + mirror) * f[1] * g[1];
+                        out[3 * nv] = weight * f[2] + mirror * g[2];
+                        out[4 * nv] = (weight + mirror) * f[2] * g[2];
+                        out[5 * nv] = weight * f[0] * g[1] + mirror * f[1] * g[0];
+                        out[6 * nv] = weight * f[0] * g[2] + mirror * f[2] * g[0];
+                        out[7 * nv] = weight * f[1] * g[2] + mirror * f[2] * g[1];
                     }
-                    points.push_back(point);
+                    harmonics(top, c, Y.data());
+                    for (size_t k = 0; k < Y.size(); k++)
+                        theta[k * nv + j] = Y[k];
+                }
+                for (int m = 0; m <= mmax; m++) {
+                    for (int l = m; l < nq; l++) {
+                        const double* t = &theta[harmonic(l, m) * nv];
+                        for (int parity = 0; parity < 2; parity++)
+                            for (int e = 0; e < ANGULAR; e++)
+#pragma omp simd
+                                for (int j = 0; j < nv; j++)
+                                    product[parity][e * nv + j] = (m ? 2. : 1.) * t[j] * W[parity][e * nv + j];
+                        for (int b = m; b < nb && b + l <= degree; b++) {
+                            const double *y = &theta[harmonic(b, m) * nv], *in = product[(l + b) & 1].data();
+                            double* out = &A[(((size_t)harmonic(b, m) * np + i) * nq + l) * ANGULAR];
+                            for (int e = 0; e < ANGULAR; e++) {
+                                double sum = 0.;
+#pragma omp simd reduction(+ : sum)
+                                for (int j = 0; j < nv; j++)
+                                    sum += in[e * nv + j] * y[j];
+                                out[e] = sum;
+                            }
+                        }
+                    }
                 }
             }
             std::fill(D.begin(), D.end(), 0.);
+            const Interpolation::Weights weights = nested.weights(x.x[ix]);
             for (int m = 0; m <= mmax; m++) {
                 const std::vector<Index>& list = lists[m];
-                q.assign(Q[m][0].size(), 0.);
-                for (int i = 0; i < nfew; i++)
-                    for (size_t k = 0; k < lengths[m].size(); k++)
-                        for (int t = 0; t < lengths[m][k]; t++) {
-                            const double c = interpolate[(list[k].l + list[t].l) & 1][ix][i];
-                            const double* in = &Q[m][i][(size_t)(rows[m][k] + t) * WIDTH];
-                            double* out = &q[(size_t)(rows[m][k] + t) * WIDTH];
+                const std::vector<int>&rows = all_rows[m][0], &lengths = all_lengths[m][0];
+                coefficients_at(m, weights, WIDTH, q);
+                for (size_t k = 0; k < lengths.size(); k++) {
+                    if (lengths[k] == 0)
+                        continue;
+                    const int b = list[k].l, lmaximum = std::min(relative_degree, degree - list[k].degree());
+                    double* rho_grid = &D[(size_t)place.at({b, list[k].n}) * nrho * COLUMNS];
+                    for (int ip = 0; ip < np; ip++) {
+                        const double *in = &q[(size_t)rows[k] * WIDTH], *radial = &chi[ip * nq * nchi];
+                        std::fill(S.begin(), S.end(), 0.);
+                        for (int t = 0; t < lengths[k]; t++, in += WIDTH) {
+                            const double value = radial[list[t].l * nchi + list[t].n];
+                            double* out = &S[list[t].l * WIDTH];
 #pragma omp simd
                             for (int e = 0; e < WIDTH; e++)
-                                out[e] += c * in[e];
+                                out[e] += value * in[e];
                         }
-                const int number = count(m, relative_degree);
-                for (size_t k = 0; k < lengths[m].size(); k++) {
-                    double* rho_grid = &D[(size_t)place.at({list[k].l, list[k].n}) * nrho * COLUMNS];
-                    for (size_t ip = 0; ip < points.size(); ip++) {
-                        const Point& point = points[ip];
-                        double sum[2][WIDTH] = {}; // even and odd q+b
-                        const double *in = &q[(size_t)rows[m][k] * WIDTH], *at = &functions_at[m][ip * number];
-                        for (int t = 0; t < lengths[m][k]; t++, in += WIDTH) {
-                            double* out = sum[(list[t].l + list[k].l) & 1];
-#pragma omp simd
-                            for (int e = 0; e < WIDTH; e++)
-                                out[e] += at[t] * in[e];
+                        double out[COLUMNS] = {};
+                        for (int l = m; l <= lmaximum; l++) {
+                            const double *a = &A[(((size_t)harmonic(b, m) * np + ip) * nq + l) * ANGULAR], *sum = &S[l * WIDTH], mirror = sign(l + b);
+                            const auto add = [&](int term, double value, int bra, int ket) {
+                                const double* strength = &sum[(bra * TYPES + ket) * CHANNELS];
+                                for (int i = 0; i < CHANNELS; i++)
+                                    out[term * CHANNELS + i] += value * strength[i];
+                            };
+                            add(0, a[0], 0, 0);
+                            add(1, a[1], 1, 0);
+                            add(1, mirror * a[1], 0, 1);
+                            add(1, a[2], 1, 1);
+                            add(2, a[3], 2, 0);
+                            add(2, mirror * a[3], 0, 2);
+                            add(2, a[4], 2, 2);
+                            add(3, a[5], 0, 1);
+                            add(3, mirror * a[5], 1, 0);
+                            add(4, a[6], 0, 2);
+                            add(4, mirror * a[6], 2, 0);
+                            add(5, a[7], 1, 2);
+                            add(5, mirror * a[7], 2, 1);
                         }
-                        const double Yb = point.Y[harmonic(list[k].l, m)], *f = point.f, *g = point.g;
-                        double out[COLUMNS];
-                        for (int i = 0; i < CHANNELS; i++) {
-                            const auto direct = [&](int bra, int ket) { return sum[0][(bra * TYPES + ket) * CHANNELS + i] + sum[1][(bra * TYPES + ket) * CHANNELS + i]; };
-                            const auto mirror = [&](int bra, int ket) { return sum[0][(bra * TYPES + ket) * CHANNELS + i] - sum[1][(bra * TYPES + ket) * CHANNELS + i]; };
-                            out[i] = Yb * f[0] * (direct(0, 0) * (1. + g[0]) + mirror(0, 0));
-                            out[CHANNELS + i] = Yb * f[1] * (direct(1, 0) + direct(1, 1) * g[1] + mirror(0, 1));
-                            out[2 * CHANNELS + i] = Yb * f[2] * (direct(2, 0) + direct(2, 2) * g[2] + mirror(0, 2));
-                            out[3 * CHANNELS + i] = Yb * (f[0] * g[1] * direct(0, 1) + f[1] * g[0] * direct(1, 0));
-                            out[4 * CHANNELS + i] = Yb * (f[0] * g[2] * direct(0, 2) + f[2] * g[0] * direct(2, 0));
-                            out[5 * CHANNELS + i] = Yb * (f[1] * g[2] * direct(1, 2) + f[2] * g[1] * direct(2, 1));
-                        }
-                        double* grid = rho_grid + (size_t)point.first * COLUMNS;
+                        double* grid = rho_grid + (size_t)points[ip].first * COLUMNS;
                         for (int i = 0; i < LOCAL; i++, grid += COLUMNS)
 #pragma omp simd
                             for (int e = 0; e < COLUMNS; e++)
-                                grid[e] += point.weights[i] * out[e];
+                                grid[e] += points[ip].weights[i] * out[e];
                     }
                 }
             }
