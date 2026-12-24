@@ -1,5 +1,6 @@
 #include "wigner_density.h"
 #include "correlation_functions.h"
+#include "flat_key_map.h"
 #include "log.h"
 #include "pair_waves.h"
 #include "sphbessel.h"
@@ -88,18 +89,44 @@ struct Function {
     bool operator<(const Function& o) const { return std::array<int, 4>{{n, l, lp, tensor}} < std::array<int, 4>{{o.n, o.l, o.lp, o.tensor}}; }
 };
 
-/// Strengths with one c.m. pair, for the classes of the relative pair
-struct Strength {
-    int centre;
-    std::array<double, 4 * CHANNELS> s;
-};
+/// Four numbers at a time. Only used by pointer or as a local variable, never as an argument by value (its ABI depends on the compiler flags)
+typedef double Four __attribute__((vector_size(32), aligned(8), may_alias));
+
+Four* four(double* p) {
+    return reinterpret_cast<Four*>(p);
+}
+const Four* four(const double* p) {
+    return reinterpret_cast<const Four*>(p);
+}
 
 /// All links with the same relative functions of bra and ket and the same rank
 struct Entry {
-    int a, b, rank;
-    std::vector<int> classes;
-    std::vector<Strength> strengths;
+    int a, b, rank, degree;       ///< functions, rank, degree of the product of the functions
+    const std::vector<int>* classes;
+    std::vector<int> centres;     ///< c.m. pairs
+    std::vector<double> strengths; ///< [c.m. pair][class][channel]
 };
+
+/// Contribution of one relative pair to the coefficients of one c.m. index and one class
+struct Factor {
+    const double *coefficients, *strength; ///< of the relative index; 4 channels
+};
+
+/// out[t][channel] += sum over the factors of coefficients[t] strength[channel]; four of them in one pass over the memory
+void add_products(const std::vector<Factor>& factors, int number, double* out) {
+    size_t j = 0;
+    for (; j + 4 <= factors.size(); j += 4) {
+        const Factor* f = &factors[j];
+        const Four a = *four(f[0].strength), b = *four(f[1].strength), c = *four(f[2].strength), d = *four(f[3].strength);
+        for (int t = 0; t < number; t++)
+            four(out)[t] += f[0].coefficients[t] * a + f[1].coefficients[t] * b + f[2].coefficients[t] * c + f[3].coefficients[t] * d;
+    }
+    for (; j < factors.size(); j++) {
+        const Four a = *four(factors[j].strength);
+        for (int t = 0; t < number; t++)
+            four(out)[t] += factors[j].coefficients[t] * a;
+    }
+}
 
 /**
  * @brief Interpolation of x^(0 or 1) times a polynomial in x^2 times exp(-nu x^2/4), where a polynomial with fewer terms uses fewer nodes.
@@ -171,12 +198,14 @@ public:
                     chi[l][n * radial.x.size() + i] = 2. * M_PI * R[n] * radial.w[i];
             }
         }
-        theta.resize(harmonic(degree + 1, 0) * angle.x.size());
+        stride = (degree + 4) / 4 * 4;
+        theta.assign((degree + 1) * angle.x.size() * stride, 0.);
         std::vector<double> Y(harmonic(degree + 1, 0));
         for (size_t j = 0; j < angle.x.size(); j++) {
             harmonics(degree, angle.x[j], Y.data());
-            for (size_t h = 0; h < Y.size(); h++)
-                theta[h * angle.x.size() + j] = Y[h] * angle.w[j];
+            for (int m = 0; m <= degree; m++)
+                for (int l = m; l <= degree; l++)
+                    theta[(m * angle.x.size() + j) * stride + l - m] = Y[harmonic(l, m)] * angle.w[j];
         }
     }
 
@@ -252,18 +281,24 @@ public:
         const int nr = radial.x.size(), nc = angle.x.size(), degree = number ? list[number - 1].degree() : -1;
         std::array<double, 128> partial;
         std::vector<double>& rows = work();
-        rows.assign((degree + 1) * nr, 0.);
+        rows.resize((degree + 1) * nr);
+        const double* harmonic_m = &theta[m * nc * stride]; // [angle][l-m]
         for (int i = 0; i < nr; i++) {
             const double *x = &f[i * nc], *y = &g[i * nc], *z = &B[i * nc];
+#pragma omp simd
             for (int j = 0; j < nc; j++)
                 partial[j] = x[j] * y[j] * z[j];
-            for (int l = m; l <= degree; l++) {
-                const double* t = &theta[harmonic(l, m) * nc];
-                double sum = 0.;
-#pragma omp simd reduction(+ : sum)
-                for (int j = 0; j < nc; j++)
-                    sum += partial[j] * t[j];
-                rows[l * nr + i] = sum;
+            for (int first = 0; first <= degree - m; first += 8) { // 8 values of l at a time
+                Four a = {}, b = {};
+                const bool both = first + 4 <= degree - m;
+                for (int j = 0; j < nc; j++) {
+                    const double* t = harmonic_m + j * stride + first;
+                    a += partial[j] * *four(t);
+                    if (both)
+                        b += partial[j] * *four(t + 4);
+                }
+                for (int l = first; l < std::min(first + 8, degree - m + 1); l++)
+                    rows[(l + m) * nr + i] = l < first + 4 ? a[l - first] : b[l - first - 4];
             }
         }
         for (int k = 0; k < number; k++) {
@@ -282,11 +317,11 @@ private:
         return w;
     }
     double nu;
-    int lmax;
+    int lmax, stride;
     Nodes radial, angle;
     size_t points;
     std::vector<std::vector<double>> chi; ///< chi_nl at the radial nodes with weight and the factor 2 pi of the azimuth
-    std::vector<double> theta;            ///< Theta_lm at the angular nodes with weight
+    std::vector<double> theta;            ///< Theta_lm at the angular nodes with weight, [m][angle][l-m]
 };
 
 /// <((la S)ja La)J| T^K(rel).U^K(cm) |((lb S)jb Lb)J>/(2K+1) for unit reduced matrix elements
@@ -347,8 +382,8 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     int degree = 0, relative_degree = 0, centre_degree = 0, lmax = 0;
     {
         // classes of a pair of functions: both plain, tensor on one side, on both sides
-        const std::vector<int> classes[2][2] = {{{0, 2, 6, 8}, {1, 7}}, {{3, 5}, {4}}};
-        std::map<std::array<int, 3>, std::map<int, std::array<double, 4 * CHANNELS>>> sums;
+        static const std::vector<int> classes[2][2] = {{{0, 2, 6, 8}, {1, 7}}, {{3, 5}, {4}}};
+        FlatKeyMap<int> known_entry, known_strength; // number of the entry of two functions and a rank; position of a c.m. pair in an entry
         std::map<std::array<int, 9>, double> known_product;
         for (const ProjectedLinks::Link& link : links.links()) {
             const State &a = states[link.a], &b = states[link.b];
@@ -379,9 +414,22 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                         }
                         if (std::all_of(v.begin(), v.end(), [](double y) { return std::fabs(y) < 1e-14; }))
                             continue;
-                        auto& sum = sums[{{wa.function, wb.function, K}}].insert({centre, {}}).first->second;
+                        const unsigned long long pair = ((unsigned long long)wa.function * functions.size() + wb.function) * 256 + K;
+                        const int* known = known_entry.find(pair);
+                        const int number = known ? *known : known_entry.insert(pair, (int)entries.size());
+                        if (!known)
+                            entries.push_back({wa.function, wb.function, K, fa.degree() + fb.degree(), &list, {}, {}});
+                        Entry& entry = entries[number];
+                        const size_t width = list.size() * CHANNELS;
+                        const unsigned long long key = ((unsigned long long)number << 32) + centre;
+                        const int* place = known_strength.find(key);
+                        const int index = place ? *place : known_strength.insert(key, (int)entry.centres.size());
+                        if (!place) {
+                            entry.centres.push_back(centre);
+                            entry.strengths.resize(entry.strengths.size() + width, 0.);
+                        }
                         for (int c = 0; c < CHANNELS; c++)
-                            sum[column * CHANNELS + c] += wa.factor * wb.factor * v[c];
+                            entry.strengths[index * width + column * CHANNELS + c] += wa.factor * wb.factor * v[c];
                         relative_degree = std::max(relative_degree, fa.degree() + fb.degree());
                         const int cm = 2 * (a.N + b.N) + a.L + b.L;
                         centre_degree = std::max(centre_degree, cm);
@@ -391,12 +439,8 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 }
             }
         }
-        for (auto& sum : sums) {
-            Entry e = {sum.first[0], sum.first[1], sum.first[2], classes[functions[sum.first[0]].tensor][functions[sum.first[1]].tensor], {}};
-            for (const auto& c : sum.second)
-                e.strengths.push_back({c.first, c.second});
-            entries.push_back(std::move(e));
-        }
+        // products with the same degree have the same number of coefficients
+        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.degree < b.degree; });
     }
     if (entries.empty())
         return;
@@ -404,7 +448,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     size_t strengths = 0;
     for (const Entry& e : entries) {
         mmax = std::max(mmax, e.rank);
-        strengths += e.strengths.size();
+        strengths += e.centres.size();
     }
     const double t1 = omp_get_wtime();
     logger::debug() << "[WignerDensity] " << functions.size() << " functions, " << entries.size() << " relative pairs, " << centres.size() << " c.m. pairs, " << strengths
@@ -454,6 +498,9 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             }
         }
     };
+    std::vector<int> centre_degrees;
+    for (const auto& q : centres)
+        centre_degrees.push_back(2 * (q[0] + q[2]) + q[1] + q[3]);
     const Shifted grid_rel(relative_degree, lmax, nu), grid_cm(centre_degree, lmax, nu);
 #pragma omp parallel for schedule(dynamic, 1)
     for (int ix = 0; ix < nfew; ix++) {
@@ -474,62 +521,97 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     values = {grid_cm.function(f, vc.minus), grid_cm.function(f, vc.plus)};
             }
         }
-        std::vector<double> G, coefficients;
+        const int CHUNK = 64; // relative pairs that are added together
+        std::vector<double> G, coefficients, sum;
+        std::vector<Factor> factors;
         for (int m = 0; m <= mmax; m++) {
             const std::vector<Index>& list = lists[m];
             const std::vector<int>&rows = all_rows[m][ix], &lengths = all_lengths[m][ix];
             const int ncm = lengths.size();
             if (ncm == 0)
                 continue;
-            // c.m. pairs
-            std::map<std::pair<int, int>, std::vector<double>> centre_coefficients;
-            const auto centre = [&](int c, int K) -> const std::vector<double>& {
-                std::vector<double>& e = centre_coefficients[{c, K}];
+            // c.m. pairs for every rank, calculated when they are needed
+            std::vector<std::vector<double>> centre_coefficients(centres.size() * (mmax + 1));
+            const auto centre = [&](int c, int K) -> const double* {
+                std::vector<double>& e = centre_coefficients[c * (mmax + 1) + K];
                 if (e.empty()) {
                     const auto& q = centres[c];
-                    const int number = std::min(ncm, count(m, 2 * (q[0] + q[2]) + q[1] + q[3]));
-                    e.assign(std::max(1, number), 0.);
-                    grid_cm.project(centre_functions[{{q[0], q[1]}}].first, centre_functions[{{q[2], q[3]}}].second, grid_cm.coupled(vc, q[1], q[3], K, m), m, list, number, e.data());
+                    e.assign(ncm, 0.);
+                    grid_cm.project(centre_functions[{{q[0], q[1]}}].first, centre_functions[{{q[2], q[3]}}].second, grid_cm.coupled(vc, q[1], q[3], K, m), m, list, std::min(ncm, count(m, centre_degrees[c])), e.data());
                 }
-                return e;
+                return e.data();
             };
-            for (const Entry& e : entries) {
-                const Function &fa = functions[e.a], &fb = functions[e.b];
-                if (e.rank < m || (m == 0 && ((fa.lp + fb.lp + e.rank) & 1)))
-                    continue;
-                const int width = e.classes.size() * CHANNELS, relative = count(m, std::min(fa.degree() + fb.degree(), highest));
-                if (relative == 0)
-                    continue;
-                G.assign((size_t)ncm * width, 0.);
-                int used = 0;
-                for (const Strength& strength : e.strengths) {
-                    const auto& q = centres[strength.centre];
-                    const int number = std::min(ncm, count(m, 2 * (q[0] + q[2]) + q[1] + q[3]));
-                    if (number == 0)
-                        continue;
-                    const std::vector<double>& c = centre(strength.centre, e.rank);
-                    used = std::max(used, number);
-                    for (int k = 0; k < number; k++)
-#pragma omp simd
-                        for (int i = 0; i < width; i++)
-                            G[k * width + i] += c[k] * strength.s[i];
+            struct Member {
+                const Entry* entry;
+                size_t first; // position in G, [class][k][channel]
+                int used;     // number of c.m. indices
+            };
+            std::vector<Member> chunk;
+            const auto flush = [&]() {
+                if (chunk.empty())
+                    return;
+                const int relative = count(m, std::min(chunk.back().entry->degree, highest)); // the largest one
+                coefficients.assign(chunk.size() * relative, 0.);
+                for (size_t j = 0; j < chunk.size(); j++) {
+                    const Entry& e = *chunk[j].entry;
+                    const Function &fa = functions[e.a], &fb = functions[e.b];
+                    grid_rel.project(fminus[e.a], fplus[e.b], grid_rel.coupled(vr, fa.lp, fb.lp, e.rank, m), m, list, count(m, std::min(e.degree, highest)), &coefficients[j * relative]);
                 }
-                if (used == 0)
-                    continue;
-                coefficients.resize(relative);
-                grid_rel.project(fminus[e.a], fplus[e.b], grid_rel.coupled(vr, fa.lp, fb.lp, e.rank, m), m, list, relative, coefficients.data());
-                for (int k = 0; k < used; k++) {
-                    double* q = &Q[m][ix][(size_t)rows[k] * WIDTH];
+                for (int k = 0; k < ncm; k++) {
                     const int number = std::min(relative, lengths[k]);
-                    for (size_t c = 0; c < e.classes.size(); c++) {
-                        const double* g = &G[k * width + c * CHANNELS];
-                        double* out = q + e.classes[c] * CHANNELS;
+                    if (number == 0)
+                        break;
+                    for (int type = 0; type < CLASSES; type++) {
+                        factors.clear();
+                        for (size_t j = 0; j < chunk.size(); j++) {
+                            const std::vector<int>& classes = *chunk[j].entry->classes;
+                            if (k < chunk[j].used)
+                                for (size_t c = 0; c < classes.size(); c++)
+                                    if (classes[c] == type)
+                                        factors.push_back({&coefficients[j * relative], &G[chunk[j].first + (c * ncm + k) * CHANNELS]});
+                        }
+                        if (factors.empty())
+                            continue;
+                        sum.assign(number * CHANNELS, 0.);
+                        add_products(factors, number, sum.data());
+                        double* q = &Q[m][ix][(size_t)rows[k] * WIDTH + type * CHANNELS];
                         for (int t = 0; t < number; t++)
-                            for (int i = 0; i < CHANNELS; i++)
-                                out[t * WIDTH + i] += coefficients[t] * g[i];
+                            *four(q + t * WIDTH) += four(sum.data())[t];
                     }
                 }
+                chunk.clear();
+                G.clear();
+            };
+            for (const Entry& e : entries) {
+                if (e.rank < m || (m == 0 && ((functions[e.a].lp + functions[e.b].lp + e.rank) & 1)) || count(m, std::min(e.degree, highest)) == 0)
+                    continue;
+                const int types = e.classes->size(), width = types * CHANNELS;
+                const size_t first = G.size();
+                int used = 0;
+                for (int c : e.centres)
+                    used = std::max(used, std::min(ncm, count(m, centre_degrees[c])));
+                if (used == 0)
+                    continue;
+                G.resize(first + (size_t)ncm * width, 0.);
+                for (size_t j = 0; j < e.centres.size(); j += 4) {
+                    const int four_or_less = std::min<size_t>(4, e.centres.size() - j);
+                    const double *c[4], *strength = &e.strengths[j * width];
+                    for (int i = 0; i < 4; i++)
+                        c[i] = centre(e.centres[j + (i < four_or_less ? i : 0)], e.rank);
+                    for (int type = 0; type < types; type++) {
+                        Four x[4] = {};
+                        for (int i = 0; i < four_or_less; i++)
+                            x[i] = *four(strength + i * width + type * CHANNELS);
+                        Four* out = four(&G[first + type * ncm * CHANNELS]);
+                        for (int k = 0; k < used; k++)
+                            out[k] += c[0][k] * x[0] + c[1][k] * x[1] + c[2][k] * x[2] + c[3][k] * x[3];
+                    }
+                }
+                chunk.push_back({&e, first, used});
+                if (chunk.size() == CHUNK)
+                    flush();
             }
+            flush();
         }
     }
     const double t2 = omp_get_wtime();
