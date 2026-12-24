@@ -203,7 +203,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
     if( three_body && !out.triplets ) tag << "_notriplets";
-    if( out.terms ) tag << "_terms";
+    if( !out.terms ) tag << "_noterms";
     if( out.normalised ) tag << "_normalised";
     return outputdir+"/dens_td."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag.str() );
 }

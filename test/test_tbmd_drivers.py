@@ -7,6 +7,7 @@ usage: test_tbmd_drivers.py <tbmd_rel_triplets> <tbmd_rel> <tbmd_td> <data/mosh>
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
 - tbmd_td and tbmd_rel_triplets have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
+- mS=each, mT=each: the files of the single selections;
 - the selections of the correlated pair in tbmd_td (values: test_state_selection);
 - tbmd_rel: the same columns as tbmd_rel_triplets and the sum over P of tbmd_td, options and file names;
 - options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
@@ -33,9 +34,13 @@ def check(ok, message):
 def run(exe, *args, ending=None):
     """Run a driver in an empty directory; return its output and the rows of the file it writes (check the ending of its name).
     tbmd_td and tbmd_rel without pairs= write three files (pp, nn, np): their sum, with the P, k of the first."""
-    if exe == td:  # the defaults are pairs=each (tested below) and triplets=yes
+    if exe == td and not any(a.startswith("terms=") for a in args):  # the columns per correlation function (default) have a test of their own
+        args += ("terms=no",)
+    if exe == td:  # the defaults are pairs=each (tested below), triplets=yes and terms=yes
         if ending is not None and "triplets=no" in args:
             ending = re.sub("(_normalised)?$", r"_notriplets\1", ending, count=1)
+        if ending is not None and "terms=no" in args:
+            ending = re.sub("[.]?(_normalised)?$", lambda m: ("_noterms" if len(ending) > 1 else ending) + (m.group(1) or ""), ending, count=1)
     with tempfile.TemporaryDirectory() as work:
         env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=work, OMP_NUM_THREADS="4")
         out = subprocess.run([exe, *args], cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
@@ -172,26 +177,47 @@ for part, corr in (("all", (3, 4)), ("2b", (3,)), ("3b", (2,))):
         for i, r in enumerate(relative):
             integral = sum(0.1 * x[0] ** 2 * x[first + t] for x in rows if x[1] == r[0])
             check(size > 1e-5 and abs(integral - r[-6 + t]) < 1e-3 * size, "tbmd_td terms, parts=%s, term %d, k = %g: %g and %g" % (part, t, r[0], integral, r[-6 + t]))
-run(td, "7", "3", "Li7", *grid, "terms=yes", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5_terms")
+run(td, "7", "3", "Li7", *grid, "terms=yes", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5")
 # pairs=each: the same files as from three runs, from one calculation
-def data(work, *args):
+def data(work, *args, exe=td, options=(*grid, "Kmax=2", "angles=30")):
     env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(work, "cache"), OMP_NUM_THREADS="4")
     os.makedirs(env["LCA_CACHE_DIR"], exist_ok=True)
-    out = subprocess.run([td, "7", "3", "Li7", *grid, "Kmax=2", "angles=30", *args], cwd=work, env=env, stdout=subprocess.PIPE,
+    out = subprocess.run([exe, "7", "3", "Li7", *options, *args], cwd=work, env=env, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, universal_newlines=True)
-    check(out.returncode == 0, "tbmd_td %s: %s" % (args, out.stdout))
+    check(out.returncode == 0, "%s %s: %s" % (exe, args, out.stdout))
     result = {}
-    for path in glob.glob(os.path.join(work, "dens_td.*")):
+    for path in glob.glob(os.path.join(work, "dens_*")):
         with open(path) as f:
             result[os.path.basename(path)] = [line for line in f if not re.match(r"# (provenance|\d{4}-)", line)]
     return result
+
+
+def same(x, y):
+    """The same files with the same comments and numbers; sums in another order (threads) differ in the last bits, columns that cancel are noise."""
+    def split(files):
+        return {name: ([line for line in lines if line.startswith("#") and "integral" not in line], [[float(v) for v in line.split()] for line in lines if not line.startswith("#")]) for name, lines in files.items()}
+    x, y = split(x), split(y)
+    if x.keys() != y.keys() or any(x[name][0] != y[name][0] for name in x):
+        return False
+    size = max(abs(v) for _, rows in x.values() for r in rows for v in r)
+    return all(len(r) == len(q) and all(abs(v - w) < 2e-5 * abs(v) + 1e-12 * size for v, w in zip(r, q)) for name in x for r, q in zip(x[name][1], y[name][1]))
 
 
 with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
     each = data(a)
     for p in ("pp", "nn", "np"):
         single = data(b, "pairs=" + p)
-    check(len(each) == 3 and each == single, "tbmd_td: pairs=each writes the files of the three pair types")
+    check(len(each) == 3 and same(each, single), "tbmd_td: pairs=each writes the files of the three pair types")
+# mS=each, mT=each: the same files as from four (two) runs, from one calculation
+for exe, options in ((td, (*grid, "Kmax=2", "angles=30")), (new, ("kmax=2", "kstep=0.5"))):
+    with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b, tempfile.TemporaryDirectory() as c, tempfile.TemporaryDirectory() as d:
+        each = data(a, "mS=each", "mT=each", exe=exe, options=options)
+        for s in (0, 1):
+            for t in (0, 1):
+                single = data(b, "mS=%d" % s, "mT=%d" % t, exe=exe, options=options)
+        check(len(each) == 12 and same(each, single), "%s: mS=each mT=each writes the files of the four combinations" % exe)
+        each, single = data(c, "mS=1", "mT=each", exe=exe, options=options), {name: lines for name, lines in single.items() if "_mS1_" in name}
+        check(len(each) == 6 and same(each, single), "%s: mS=1 mT=each writes the files of both isospins" % exe)
 
 # selection of the correlated pair: names, sums, printed norms and integrals; without the three-body part S, T, n, l mean the same in tbmd_rel_triplets
 grid7 = (*grid, "triplets=no")

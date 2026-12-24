@@ -157,6 +157,8 @@ struct PairCalculation {
      * @param type 0 pp, 1 nn, 2 np
      */
     void select(int type);
+    /// Record the selection of the measured pair in the provenance; call it before the files are written
+    void record() const;
     /// @return the columns of the selected type
     lca::PairTable table() const { return relative ? lca::relative_table(*relative, three_body, out) : lca::pair_table(*density, three.get(), out, terms.get()); }
 };
@@ -172,6 +174,17 @@ struct PairCalculation {
 PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P);
 
 /**
+ * @brief compute_tbmd_td() for several selections of the measured pair. The expensive sums of the three-body part are done once for all of them.
+ * @param nuc the nucleus
+ * @param run what to calculate (run.measured is not used)
+ * @param measured the selections, see PairRun::measured_pairs()
+ * @param k [fm^-1] relative momenta, ascending
+ * @param P [fm^-1] pair momenta, ascending
+ * @return a calculation for every selection
+ */
+std::vector<PairCalculation> compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P);
+
+/**
  * @brief n2(k), as `tbmd_rel`.
  * @param nuc the nucleus
  * @param run what to calculate: selection, settings, parts, triplets, terms (the grid is not used)
@@ -179,6 +192,16 @@ PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const
  * @return the calculation
  */
 PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k);
+
+/**
+ * @brief compute_tbmd_rel() for several selections of the measured pair, with the expensive sums of the three-body part done once.
+ * @param nuc the nucleus
+ * @param run what to calculate (run.measured is not used)
+ * @param measured the selections, see PairRun::measured_pairs()
+ * @param k [fm^-1] relative momenta, ascending
+ * @return a calculation for every selection
+ */
+std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k);
 
 } // namespace driver
 

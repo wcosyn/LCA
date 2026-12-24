@@ -120,6 +120,8 @@ struct PairSelection : lca::StateSelection {
 struct PairRun {
     PairSelection sel;           ///< selection of pairs
     lca::MeasuredPair measured;  ///< total spin and isospin of the measured pair (`mS=`, `mT=`; `tbmd_rel`, `tbmd_td`)
+    bool each_S = false;         ///< `mS=each`: S = 0 and S = 1, in files of their own (measured.S is not used)
+    bool each_T = false;         ///< `mT=each`: the same for T
     options::Settings settings;  ///< central correlation, correlations, a, b, qmax, grid of `tbmd_rel`
     options::PairGrid grid;      ///< grids of `tbmd_td`
     bool normalised = false;     ///< divide by pair_norm()
@@ -130,7 +132,9 @@ struct PairRun {
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
     bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
     bool triplets = true;        ///< three-body part split by correlated pair and spectator (`triplets=no`: not split)
-    bool terms = true;           ///< columns per correlation function (`terms=yes|no`; `tbmd_rel` has them by default, `tbmd_td` does not)
+    bool terms = true;           ///< columns per correlation function (`terms=yes|no`; on by default)
+    /// @return the selections of the measured pair that each_S and each_T stand for, in the order (S, T) = (0, 0), (0, 1), (1, 0), (1, 1); otherwise only measured
+    std::vector<lca::MeasuredPair> measured_pairs() const;
 };
 
 /**

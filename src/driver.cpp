@@ -64,6 +64,18 @@ void record_run(const NucleusSpec& spec, const options::Settings& s) {
     provenance::set_settings(s);
 }
 
+std::vector<lca::MeasuredPair> PairRun::measured_pairs() const {
+    std::vector<lca::MeasuredPair> all;
+    for (int S = 0; S < (each_S ? 2 : 1); S++)
+        for (int T = 0; T < (each_T ? 2 : 1); T++) {
+            lca::MeasuredPair m = measured;
+            if (each_S) m.S = S;
+            if (each_T) m.T = T;
+            all.push_back(m);
+        }
+    return all;
+}
+
 PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run) {
     const std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, keys);
     cli::apply_run_options(given, run.settings);
@@ -78,9 +90,11 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             else cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
             sel.pairs = value;
         } else if (key == "mS") {
-            run.measured.S = cli::parse_int(value, key, 0, 1);
+            run.each_S = value == "each";
+            if (!run.each_S) run.measured.S = cli::parse_int(value, key, 0, 1);
         } else if (key == "mT") {
-            run.measured.T = cli::parse_int(value, key, 0, 1);
+            run.each_T = value == "each";
+            if (!run.each_T) run.measured.T = cli::parse_int(value, key, 0, 1);
         } else if (key == "normalised") {
             cli::parse_choice(value, key, {"yes", "no"});
             run.normalised = value == "yes";
@@ -109,7 +123,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.Kmax % 2 && !run.odd) throw cli::Error("Kmax must be even: the odd multipoles vanish, except for np pairs with odd=yes");
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
-    if (run.odd && run.measured.T >= 0) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
+    if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
@@ -234,7 +248,6 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("name", spec.name);
     provenance::set("pairs", run.sel.pairs);
     if (run.sel.any()) provenance::set("selection", run.sel.describe().substr(1));
-    if (run.measured.any()) provenance::set("measured", run.measured.describe().substr(1));
     provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]

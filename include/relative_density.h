@@ -34,6 +34,17 @@ public:
      */
     RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection = StateSelection(), bool terms = false,
                      const MeasuredPair& measured = MeasuredPair() );
+    /**
+     * @brief As the other constructor, with a three-body part that is there already (SpectatorDensity::calculate()).
+     * @param nucleus the nucleus
+     * @param s the settings
+     * @param k [fm^-1] relative momenta, the largest one last
+     * @param three the three-body part for pmax = SpectatorDensity::largest_momentum() at least, the same selections and split = terms; null: leave it out
+     * @param selection selection of the states of the correlated pair
+     * @param terms also calculate term()
+     * @param measured selection of the measured pair
+     */
+    RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const SpectatorDensity* three, const StateSelection& selection, bool terms, const MeasuredPair& measured );
 
     /// @return the relative momenta [fm^-1]
     const std::vector<double>& k() const { return ks; }
@@ -72,6 +83,8 @@ public:
     double term( PairDensity::Type type, int term, size_t ik, bool two_body = true ) const;
 
 private:
+    /// Adds the three-body part @param three it @param terms also per correlation function
+    void add_three_body( const SpectatorDensity& three, bool terms );
     std::vector<double> ks;
     std::array<std::array<std::vector<double>, TERMS>, 3> term_two; ///< [pp, nn, np][term][k], two-body part; empty if not asked for
     std::vector<SpectatorDensity::TermChannels> term_three; ///< [k]

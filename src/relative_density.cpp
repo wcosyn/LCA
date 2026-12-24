@@ -11,6 +11,13 @@
 namespace lca {
 
 RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection, bool terms, const MeasuredPair& measured )
+    : RelativeDensity( nucleus, s, k, nullptr, selection, terms, measured )
+{
+    if( !three_body || ks.empty() ) return; // the channels are 0
+    add_three_body( SpectatorDensity( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection, terms, measured ), terms );
+}
+
+RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const SpectatorDensity* three, const StateSelection& selection, bool terms, const MeasuredPair& measured )
     : ks( k ), spectator( k.size() )
 {
     // mean field and two-body part: the integral over P of oscillator functions of the c.m. motion, polynomials times a Gaussian
@@ -46,8 +53,11 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
         }
         term_three.assign( ks.size(), {} );
     }
-    if( !three_body || ks.empty() ) return; // the channels are 0
-    const SpectatorDensity three( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection, terms, measured );
+    if( three ) add_three_body( *three, terms );
+}
+
+void RelativeDensity::add_three_body( const SpectatorDensity& three, bool terms )
+{
     norms= three.channel_norms();
     #pragma omp parallel for schedule( dynamic, 1 )
     for( size_t ik= 0; ik < ks.size(); ik++ ) spectator[ik]= three.relative( ks[ik], terms? &term_three[ik] : nullptr );

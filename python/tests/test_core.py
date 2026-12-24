@@ -166,6 +166,21 @@ class TestCore(unittest.TestCase):
                 self.assertTrue(0. < p["np"]["3b"][0] < 3e-3 * full["np"]["total"][0])
         with self.assertRaises(ValueError):
             lca.add_pairs([parts[0, 0]["np"], parts[0, 1]["np"]])
+        def compare(each, single):  # "each": the same from one calculation
+            self.assertEqual(each["np"].provenance, single["np"].provenance)
+            self.assertEqual(each["np"].integrals.keys(), single["np"].integrals.keys())
+            for column in single["np"].columns:
+                np.testing.assert_allclose(each["np"][column], single["np"][column], atol=1e-11 * np.max(np.abs(single["np"]["total"])), err_msg=column)
+        together = n.tbmd_rel(k=k, measured={"S": "each", "T": "each"})
+        self.assertEqual(list(together), [(0, 0), (0, 1), (1, 0), (1, 1)])
+        for chosen in parts:
+            compare(together[chosen], parts[chosen])
+        small = dict(k=[0.5, 2.], P=[0.3, 1.])
+        together = n.tbmd_td(measured={"S": "each"}, **small)
+        self.assertEqual(list(together), [(0, None), (1, None)])
+        compare(together[1, None], n.tbmd_td(measured={"S": 1}, **small))
+        with self.assertRaises(ValueError):
+            n.tbmd_td(measured={"T": "each"}, Kmax=1, odd=True, **small)
 
     def test_pair_grids_and_norms(self):
         """Any ascending list of points; the integral on a good grid is the number of pairs for both ways to normalise."""
