@@ -769,12 +769,10 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
 #pragma omp parallel
     {
         const int top = std::max(relative_degree, centre_degree), nchi = relative_degree / 2 + 1, nq = relative_degree + 1, nb = centre_degree + 1;
-        std::vector<double> q, Y(harmonic(top + 1, 0)), theta(harmonic(top + 1, 0) * nv), D((size_t)ncm * nrho * COLUMNS), S(nq * WIDTH), A, chi;
-        std::vector<double> W[2], product[2]; // even and odd q+b
-        for (int parity = 0; parity < 2; parity++) {
-            W[parity].resize(ANGULAR * nv);
-            product[parity].resize(ANGULAR * nv);
-        }
+        std::vector<double> q, Y(harmonic(top + 1, 0)), D((size_t)ncm * nrho * COLUMNS), S(nq * WIDTH), A, chi;
+        std::vector<double> product[2], W[2], theta; // for even and odd q+b: [angle][integral]; [rho][angle][integral]; [rho][l m][angle]
+        for (auto& w : product)
+            w.resize(ANGULAR * nv);
         struct Point {
             double rho;
             int first;                         // grid points of the interpolation
@@ -791,7 +789,9 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             const int np = rho.x.size();
             std::vector<Point> points;
             chi.resize(np * nq * nchi);                 // times the weight of rho
-            A.assign((size_t)harmonic(top + 1, 0) * np * nq * ANGULAR, 0.); // [b m][rho][q][integral]
+            for (auto& w : W)
+                w.assign(np * nv * ANGULAR, 0.);
+            theta.assign((size_t)np * nv * harmonic(top + 1, 0), 0.);
             for (int i = 0; i < np; i++) {
                 const double at = rho.x[i], low = std::fabs(at - 0.5 * xi), high = std::min(std::sqrt(at * at + 0.25 * xi * xi), umax);
                 Point point = {at, (int)(at / h) + 1, {}};
@@ -816,40 +816,19 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     const double f[3] = {central(u), tensor(u), spin(u)}, g[3] = {central(d), tensor(d), spin(d)};
                     for (int parity = 0; parity < 2; parity++) {
                         const double mirror = parity ? -weight : weight;
-                        double* out = &W[parity][j];
+                        double* out = &W[parity][(i * nv + j) * ANGULAR];
                         out[0] = (weight + mirror) * (f[0] + g[0] + f[0] * g[0]);
-                        out[nv] = weight * f[1] + mirror * g[1];
-                        out[2 * nv] = (weight + mirror) * f[1] * g[1];
-                        out[3 * nv] = weight * f[2] + mirror * g[2];
-                        out[4 * nv] = (weight + mirror) * f[2] * g[2];
-                        out[5 * nv] = weight * f[0] * g[1] + mirror * f[1] * g[0];
-                        out[6 * nv] = weight * f[0] * g[2] + mirror * f[2] * g[0];
-                        out[7 * nv] = weight * f[1] * g[2] + mirror * f[2] * g[1];
+                        out[1] = weight * f[1] + mirror * g[1];
+                        out[2] = (weight + mirror) * f[1] * g[1];
+                        out[3] = weight * f[2] + mirror * g[2];
+                        out[4] = (weight + mirror) * f[2] * g[2];
+                        out[5] = weight * f[0] * g[1] + mirror * f[1] * g[0];
+                        out[6] = weight * f[0] * g[2] + mirror * f[2] * g[0];
+                        out[7] = weight * f[1] * g[2] + mirror * f[2] * g[1];
                     }
                     harmonics(top, c, Y.data());
                     for (size_t k = 0; k < Y.size(); k++)
-                        theta[k * nv + j] = Y[k];
-                }
-                for (int m = 0; m <= mmax; m++) {
-                    for (int l = m; l < nq; l++) {
-                        const double* t = &theta[harmonic(l, m) * nv];
-                        for (int parity = 0; parity < 2; parity++)
-                            for (int e = 0; e < ANGULAR; e++)
-#pragma omp simd
-                                for (int j = 0; j < nv; j++)
-                                    product[parity][e * nv + j] = (m ? 2. : 1.) * t[j] * W[parity][e * nv + j];
-                        for (int b = m; b < nb && b + l <= degree; b++) {
-                            const double *y = &theta[harmonic(b, m) * nv], *in = product[(l + b) & 1].data();
-                            double* out = &A[(((size_t)harmonic(b, m) * np + i) * nq + l) * ANGULAR];
-                            for (int e = 0; e < ANGULAR; e++) {
-                                double sum = 0.;
-#pragma omp simd reduction(+ : sum)
-                                for (int j = 0; j < nv; j++)
-                                    sum += in[e * nv + j] * y[j];
-                                out[e] = sum;
-                            }
-                        }
-                    }
+                        theta[(i * Y.size() + k) * nv + j] = Y[k];
                 }
             }
             std::fill(D.begin(), D.end(), 0.);
@@ -858,6 +837,34 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                 const std::vector<Index>& list = lists[m];
                 const std::vector<int>&rows = all_rows[m][0], &lengths = all_lengths[m][0];
                 coefficients_at(m, weights, WIDTH, q);
+                // the angular integrals
+                A.assign((size_t)(nb - m) * np * nq * ANGULAR, 0.); // [b-m][rho][q][integral]
+                for (int i = 0; i < np; i++) {
+                    const double* harmonic_at = &theta[(size_t)i * Y.size() * nv];
+                    for (int l = m; l < nq; l++) {
+                        const double* t = &harmonic_at[harmonic(l, m) * nv];
+                        for (int parity = 0; parity < 2; parity++)
+                            for (int j = 0; j < nv; j++)
+#pragma omp simd
+                                for (int e = 0; e < ANGULAR; e++)
+                                    product[parity][j * ANGULAR + e] = (m ? 2. : 1.) * t[j] * W[parity][(i * nv + j) * ANGULAR + e];
+                        for (int b = m; b < nb && b + l <= degree; b++) {
+                            const double* y = &harmonic_at[harmonic(b, m) * nv];
+                            const Four* in = four(product[(l + b) & 1].data());
+                            Four low = {}, high = {};
+                            for (int j = 0; j < nv; j++) {
+                                low += y[j] * in[2 * j];
+                                high += y[j] * in[2 * j + 1];
+                            }
+                            Four* out = four(&A[(((size_t)(b - m) * np + i) * nq + l) * ANGULAR]);
+                            out[0] = low;
+                            out[1] = high;
+                        }
+                    }
+                }
+                std::vector<std::vector<int>> same(nq); // relative coefficients with the same angular momentum, n = 0, 1, ...
+                for (int t = 0; t < count(m, relative_degree); t++)
+                    same[list[t].l].push_back(t);
                 for (size_t k = 0; k < lengths.size(); k++) {
                     if (lengths[k] == 0)
                         continue;
@@ -866,16 +873,24 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     for (int ip = 0; ip < np; ip++) {
                         const double *in = &q[(size_t)rows[k] * WIDTH], *radial = &chi[ip * nq * nchi];
                         std::fill(S.begin(), S.end(), 0.);
-                        for (int t = 0; t < lengths[k]; t++, in += WIDTH) {
-                            const double value = radial[list[t].l * nchi + list[t].n];
-                            double* out = &S[list[t].l * WIDTH];
-#pragma omp simd
-                            for (int e = 0; e < WIDTH; e++)
-                                out[e] += value * in[e];
+                        for (int l = m; l <= lmaximum; l++) {
+                            const std::vector<int>& t = same[l];
+                            const int number = (lmaximum - l) / 2 + 1; // values of n
+                            const double* value = &radial[l * nchi];
+                            Four* out = four(&S[l * WIDTH]);
+                            int n = 0;
+                            for (; n + 4 <= number; n += 4) {
+                                const Four *a = four(in + t[n] * WIDTH), *b = four(in + t[n + 1] * WIDTH), *c = four(in + t[n + 2] * WIDTH), *d = four(in + t[n + 3] * WIDTH);
+                                for (int e = 0; e < CLASSES; e++)
+                                    out[e] += value[n] * a[e] + value[n + 1] * b[e] + value[n + 2] * c[e] + value[n + 3] * d[e];
+                            }
+                            for (; n < number; n++)
+                                for (int e = 0; e < CLASSES; e++)
+                                    out[e] += value[n] * four(in + t[n] * WIDTH)[e];
                         }
                         double out[COLUMNS] = {};
                         for (int l = m; l <= lmaximum; l++) {
-                            const double *a = &A[(((size_t)harmonic(b, m) * np + ip) * nq + l) * ANGULAR], *sum = &S[l * WIDTH], mirror = sign(l + b);
+                            const double *a = &A[(((size_t)(b - m) * np + ip) * nq + l) * ANGULAR], *sum = &S[l * WIDTH], mirror = sign(l + b);
                             const auto add = [&](int term, double value, int bra, int ket) {
                                 const double* strength = &sum[(bra * TYPES + ket) * CHANNELS];
                                 for (int i = 0; i < CHANNELS; i++)

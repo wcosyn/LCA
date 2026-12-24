@@ -220,7 +220,7 @@ The c.m.\ motion has the same expansion with $R_{N_aL_a}R_{N_bL_b}$, coefficient
 Q^{ij}_{m}(tq;kb;x)&=\sum_{ab}\sum_K S^{ab}_K\;(-)^{L_a+L_b+K}\;e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
 S^{ab}_K=\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\frac{\braket{(j_aL_a)\mathcal J|T^K\cdot U^K|(j_bL_b)\mathcal J}}{2K+1}\, ,\nonumber
 \end{align}
-where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $l'_a,l'_b$ and $L_a,L_b$. $i$, $j$ is the type of the operator on both sides (none or central, tensor, spin-isospin), whose spin-isospin factors are included in $S$. $K+l'_a+l'_b$ may be odd here for $m>0$, if $K+L_a+L_b$ is odd too: there are two vectors, so an axial one exists. As a function of $x$ every $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$. It is calculated at $\mathcal N/2+2$ values of $x$ (16 for $^{208}$Pb) and is then known for every $x$.
+where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $l'_a,l'_b$ and $L_a,L_b$. $i$, $j$ is the type of the operator on both sides (none or central, tensor, spin-isospin), whose spin-isospin factors are included in $S$. $K+l'_a+l'_b$ may be odd here for $m>0$, if $K+L_a+L_b$ is odd too: there are two vectors, so an axial one exists. As a function of $x$ every $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$. It is calculated at a few values of $x$ (at most $\mathcal N/2+1$, 15 for $^{208}$Pb) and is then known for every $x$. The polynomial is shorter for the higher functions: a product of two oscillator functions has the total degree $\mathcal N$ in the coordinate and $\xi$, so the coefficient of $\chi_{tq}\chi_{kb}$ contains at most the power $\mathcal N-(q+2t)-(b+2k)$ of $x$. Most coefficients have a high degree and need only a few points; the points are ordered such that the first $n$ of them serve every polynomial with $n$ terms (a Leja sequence). This reduces time and memory by a factor of about five.
 
 \emph{What is left to integrate.}
 \begin{align}\label{eq:obf_wigner_final}
@@ -229,8 +229,9 @@ where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $
 \end{align}
 with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of $\chi$, again an oscillator function. For the first type $f_i$ is $1$ or $f_c$, and both are included. These integrals contain the correlation functions and no quantum numbers of the nucleus. Some details of the program:
 \begin{itemize}
-\item The integration variables are $\rho_-$ and $\rho_+$, $\rho^2\mathrm d\rho\,\mathrm d\cos\theta=\rho_-\rho_+\mathrm d\rho_-\mathrm d\rho_+/\xi$. The factor $\rho_-\rho_+$ removes the $1/\rho$ of $f_t/\rho^2$. After the integral over one distance there is a kink at $\rho_-=\xi$ (odd powers in the correlation functions), so the rule is split there; without it the tensor column is wrong by $10^{-6}$.
-\item One of the distances is always in a correlation function, at most 6\,fm. Terms with only $f_j(\rho_+)$ follow by reflection, $(-)^{q+b}$.
+\item For given $\rho$ the integral over $\cos\theta$ of $f_if_j\Theta_{qm}\Theta_{bm}$ does not contain $t$, $k$ or the nucleus. It is done first, then the sum over $t$; a sum of all functions at every point of a two-dimensional grid would take ten times longer.
+\item The variable of the angular integral is the smaller distance $u=\rho_-$ ($\cos\theta>0$), $2u\,\mathrm du=-\rho\xi\,\mathrm d\cos\theta$. The factor $u$ removes the $1/\rho_-$ of $f_t/\rho_-^2$, and the odd powers of a correlation function are smooth in $u$, not in $\cos\theta$. The result has a kink at $\rho=\xi/2$, where $u$ can vanish, so the rule in $\rho$ is split there.
+\item One of the distances is always in a correlation function, at most 6\,fm. The half $\cos\theta<0$ is the mirror image, $\rho_-$ and $\rho_+$ interchanged and a factor $(-)^{q+b}$; the same factor relates the terms $f_i(\rho_-)$ and $f_i(\rho_+)$, so eight different integrals are enough for the six columns.
 \item The integral over $y$, $\int y^2j_0(ry)\,j_b(y\rho/\sqrt2)\,\tilde\chi_{kb}(y/\sqrt2)\,\mathrm dy$, does not depend on $x$ or on the pair states. It is tabulated once in $\rho$ and $r$.
 \item Mean field: $f_i=f_j=1$, the $\chi_{tq}$ are orthogonal, and $w$ is a finite sum of oscillator functions in $p$ and $r$. No numerical integral is left.
 \end{itemize}
@@ -242,7 +243,7 @@ with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of 
 separated & bra and ket & relative and c.m.\ motion\\
 multipoles & $q\le$ \texttt{qmax} & finite, $m\le K\le l'_a+l'_b$, $b+2k\le\mathcal N$\\
 correlation functions & in $\chi(p,K)$, for every $nl$, $k$, $l_a$ & in products $f_if_j$, the same for all nuclei\\
-pair states & bilinear form of radial integrals at every $(p,r)$ & summed at $\mathcal N/2+2$ values of $x$\\
+pair states & bilinear form of radial integrals at every $(p,r)$ & summed at up to $\mathcal N/2+1$ values of $x$\\
 $p$, $r$ & inside all integrals & only in the last Fourier integrals
 \end{tabular}
 \end{center}
@@ -251,8 +252,8 @@ Time and memory with 4 threads, 50 values of $p$ and $r$:
 \begin{tabular}{l|cccccc}
  & $^4$He & $^{12}$C & $^{40}$Ca & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
 old (s) & 0.2 & 0.3 & 1.3 & 5 & 34 & 600\\
-new (s) & 0.1 & 0.3 & 0.9 & 3 & 13 & 74\\
-new, memory (MB) & 15 & 22 & 36 & 56 & 124 & 435
+new (s) & 0.1 & 0.2 & 0.4 & 0.8 & 1.9 & 13\\
+new, memory (MB) & 15 & 22 & 33 & 48 & 95 & 285
 \end{tabular}
 \end{center}
 
