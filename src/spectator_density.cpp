@@ -936,13 +936,21 @@ double SpectatorDensity::at_angle( PairDensity::Type type, double k, double P, d
     return type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP];
 }
 
-SpectatorDensity::Channels SpectatorDensity::channels_at_angle( double k, double P, double costheta ) const
+/// Direction of (p2-p3)/2 for a channel: 1 neutron minus proton, -1 proton minus neutron, 0 like nucleons
+static int orientation( int channel )
+{
+    const SpectatorChannel c = SpectatorChannel::at( channel );
+    return c.measured-c.spectator;
+}
+
+SpectatorDensity::Channels SpectatorDensity::channels_at_angle( double k, double P, double costheta, bool odd ) const
 {
     Channels sum = {};
-    for( const double u : { costheta, -costheta } ) {
+    for( const int sign : { 1, -1 } ) {
+        const double u = sign*costheta; // of (p2-p3)/2 and P
         const double p2 = std::sqrt( std::max( 0., P*P/4+k*k+k*P*u ) ), p3 = std::sqrt( std::max( 0., P*P/4+k*k-k*P*u ) );
         const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0. );
-        for( int c= 0; c < CHANNELS; c++ ) sum[c]+= 0.5*n[c];
+        for( int c= 0; c < CHANNELS; c++ ) sum[c]+= ( odd && orientation( c ) != 0? orientation( c ) == sign? 1. : 0. : 0.5 )*n[c];
     }
     return sum;
 }
@@ -954,7 +962,7 @@ std::vector<std::array<double, 3>> SpectatorDensity::multipoles( double k, doubl
     return result;
 }
 
-std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( double k, double P, int Kmax, TermChannels* separate ) const
+std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( double k, double P, int Kmax, TermChannels* separate, bool odd ) const
 {
     if( separate && !split ) {
         throw Error( "SpectatorDensity: the terms per correlation function were not calculated" );
@@ -962,10 +970,11 @@ std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( do
     if( separate ) *separate= TermChannels{};
     TermChannels at_point;
     const auto add = []( double w, const Channels& from, Channels& to ) { for( int c= 0; c < CHANNELS; c++ ) to[c]+= w*from[c]; };
-    if( Kmax < 0 || (Kmax & 1) ) {
-        throw Error( "SpectatorDensity: Kmax must be even and not negative" );
+    const int step = odd? 1 : 2;
+    if( Kmax < 0 || Kmax%step ) {
+        throw Error( "SpectatorDensity: Kmax must not be negative, and even without the odd multipoles" );
     }
-    std::vector<Channels> result( Kmax/2+1, Channels{} );
+    std::vector<Channels> result( Kmax/step+1, Channels{} );
     const double low = std::fabs( P/2-k ), high = std::min( P/2+k, range3 );
     if( k*P < 1e-12 ) { // no dependence on the angle
         add( 2., density( low, low, P/2 > k? 1. : -1., separate? &at_point : nullptr ), result[0] );
@@ -982,9 +991,9 @@ std::vector<SpectatorDensity::Channels> SpectatorDensity::channel_multipoles( do
         const double p3 = low+(high-low)*unit.x[i], u = std::max( -1., std::min( 1., (P*P/4+k*k-p3*p3)/(k*P) ) ), p2 = std::sqrt( std::max( 0., P*P/4+k*k+k*P*u ) );
         const Channels n = density( p2, p3, p2*p3 > 0.? (P*P/4-k*k)/(p2*p3) : 0., separate? &at_point : nullptr );
         gsl_sf_legendre_Pl_array( Kmax, u, legendre.data() );
-        for( int K= 0; K <= Kmax; K+= 2 ) {
+        for( int K= 0; K <= Kmax; K+= step ) {
             const double w = (2.*K+1.)*legendre[K]*(high-low)*unit.w[i]*2.*p3/(k*P);
-            add( w, n, result[K/2] );
+            for( int c= 0; c < CHANNELS; c++ ) result[K/step][c]+= w*( K & 1? orientation( c ) : 1 )*n[c];
             for( int t= 0; t < TERMS && separate && K == 0; t++ ) add( w, at_point[t], (*separate)[t] );
         }
     }
@@ -1028,20 +1037,20 @@ double SpectatorDensity::norm( PairDensity::Type type ) const
     return type == PairDensity::ALL? n[0]+n[1]+n[2] : n[type-PairDensity::PP];
 }
 
-SpectatorGrid::SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const std::vector<double>& angles, bool terms )
-    : momenta( k.size() ), quantities( Kmax/2+1+angles.size() ), values( P.size()*k.size()*quantities )
+SpectatorGrid::SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const std::vector<double>& angles, bool terms, bool odd )
+    : step( odd? 1 : 2 ), momenta( k.size() ), multipoles( Kmax/step+1 ), quantities( multipoles+angles.size() ), values( P.size()*k.size()*quantities )
 {
     if( terms ) separate.resize( P.size()*k.size() );
     if( values.empty() ) return;
     // errors are thrown here, not in the parallel region
     density.channels_at_angle( k.back(), P.back(), 1. );
-    density.channel_multipoles( k.back(), P.back(), Kmax, terms? &separate[0] : nullptr );
+    density.channel_multipoles( k.back(), P.back(), Kmax, terms? &separate[0] : nullptr, odd );
     #pragma omp parallel for schedule( dynamic, 16 )
     for( size_t i= 0; i < P.size()*k.size(); i++ ) {
         const double p = P[i/momenta], q = k[i%momenta];
-        const std::vector<SpectatorDensity::Channels> multipoles = density.channel_multipoles( q, p, Kmax, terms? &separate[i] : nullptr );
-        SpectatorDensity::Channels* value = std::copy( multipoles.begin(), multipoles.end(), &values[i*quantities] );
-        for( const double angle : angles ) *value++= density.channels_at_angle( q, p, std::cos( angle*M_PI/180. ) );
+        const std::vector<SpectatorDensity::Channels> all = density.channel_multipoles( q, p, Kmax, terms? &separate[i] : nullptr, odd );
+        SpectatorDensity::Channels* value = std::copy( all.begin(), all.end(), &values[i*quantities] );
+        for( const double angle : angles ) *value++= density.channels_at_angle( q, p, std::cos( angle*M_PI/180. ), odd );
     }
 }
 

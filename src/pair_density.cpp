@@ -28,27 +28,28 @@ const std::vector<std::string>& PairDensity::names()
     return n;
 }
 
-int PairDensity::largest_multipole( const NucleusIso& nucleus, bool tensor )
+int PairDensity::largest_multipole( const NucleusIso& nucleus, bool tensor, bool odd )
 {
     const ProjectedLinks& projected = nucleus.projected_links();
     int largest= 0;
     for( const ProjectedLinks::Link& link : projected.links() ) {
         const State& a = projected.states()[link.a];
         const State& b = projected.states()[link.b];
-        if( a.T == b.T ) {
-            largest= std::max( largest, std::min( std::min( a.l+b.l+(tensor && a.S == 1? 4 : 0), a.L+b.L ), a.j+b.j ) );
+        if( a.T == b.T || odd ) { // K has the parity of a.L+b.L: even for equal T, odd for T = 0 with 1
+            const int K = std::min( std::min( a.l+b.l+(tensor && a.S == 1? 4 : 0), a.L+b.L ), a.j+b.j );
+            largest= std::max( largest, K-((K+a.L+b.L) & 1) );
         }
     }
-    return largest-(largest & 1);
+    return largest;
 }
 
-PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection )
-    : ks( k ), Ps( P ), Kmax( Kmax )
+PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd )
+    : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 )
 {
-    if( Kmax < 0 || (Kmax & 1) ) {
-        throw Error( "PairDensity: Kmax must be even and not negative" );
+    if( Kmax < 0 || Kmax%step ) {
+        throw Error( "PairDensity: Kmax must not be negative, and even without the odd multipoles" );
     }
-    const int multipoles = Kmax/2+1;
+    const int multipoles = Kmax/step+1;
     for( std::vector<double>& v : values ) {
         v.assign( 2*multipoles*Ps.size()*ks.size(), 0. );
     }
@@ -67,7 +68,7 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     for( const ProjectedLinks::Link& link : projected.links() ) {
         const State& a = states[link.a];
         const State& b = states[link.b];
-        if( a.T != b.T || ((a.L-b.L) & 1) ) {
+        if( a.T != b.T && !odd ) {
             continue; // T = 0 with 1 is the difference of the two orders of an np pair (odd K), it cancels in their sum
         }
         if( selection.weight( a, b ) == 0. ) {
@@ -105,13 +106,13 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
                             }
                             strength+= link->s[i]*(order*found.first->second);
                         }
-                        const double v[3] = { strength.pp_res, strength.nn_res, strength.np_p_res+strength.np_n_res };
+                        const double v[3] = { strength.pp_res, strength.nn_res, a.T == b.T? strength.np_p_res+strength.np_n_res : strength.np_n_res-strength.np_p_res }; // neutron minus proton for odd K
                         const bool mf = !A.bare.empty() && !B.bare.empty();
                         for( int type= 0; type < 3; type++ ) {
                             if( v[type] == 0. ) {
                                 continue;
                             }
-                            double* bare = relative[g][type].data()+(K/2)*ks.size();
+                            double* bare = relative[g][type].data()+(K/step)*ks.size();
                             double* corr = bare+multipoles*ks.size();
                             for( size_t i= 0; i < ks.size(); i++ ) {
                                 const double uncorrelated = mf? A.bare[i]*B.bare[i] : 0.;
@@ -135,7 +136,7 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
                 for( int part= 0; part < 2; part++ ) {
                     for( int m= 0; m < multipoles; m++ ) {
                         const double* source = relative[g][type].data()+(part*multipoles+m)*ks.size();
-                        double* target = values[type].data()+index( Part( part ), 2*m, iP, 0 );
+                        double* target = values[type].data()+index( Part( part ), step*m, iP, 0 );
                         for( size_t i= 0; i < ks.size(); i++ ) {
                             target[i]+= cm*source[i];
                         }
@@ -155,7 +156,7 @@ double PairDensity::get( Type type, Part part, int K, size_t iP, size_t ik ) con
 double PairDensity::at_angle( Type type, Part part, double costheta, size_t iP, size_t ik ) const
 {
     double sum= 0.;
-    for( int K= 0; K <= Kmax; K+= 2 ) {
+    for( int K= 0; K <= Kmax; K+= step ) {
         sum+= 0.5*get( type, part, K, iP, ik )*gsl_sf_legendre_Pl( K, costheta );
     }
     return sum;
@@ -198,6 +199,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     const auto digit = []( bool on ) { return on? "1" : "0"; };
     std::ostringstream tag;
     tag << s.difference( options::Settings() ) << grid.tag() << out.selection.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
+    if( out.odd ) tag << "_odd";
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
     if( three_body && !out.triplets ) tag << "_notriplets";
@@ -296,16 +298,20 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
     if( out.terms && ( ( out.two_body && !terms ) || ( three && !three->has_terms() ) ) ) {
         throw Error("pair_table: the terms per correlation function were not calculated");
     }
+    if (density.has_odd() != out.odd || (three && three->has_odd() != out.odd)) {
+        throw Error("pair_table: calculated with or without the odd multipoles, not as asked for");
+    }
     const size_t momenta = density.k().size(), points = momenta * density.P().size();
     // columns: for every quantity the parts mf, corr, 3b (as far as they are wanted) and, if there are several of them, the total
+    const int step = out.odd && out.type == PairDensity::NP ? 1 : 2; // the odd multipoles of pp and nn vanish
     std::vector<std::string> suffixes = { "" };
-    for( int K= 2; K <= out.Kmax; K+= 2 ) suffixes.push_back( std::to_string( K ) );
+    for( int K= step; K <= out.Kmax; K+= step ) suffixes.push_back( std::to_string( K ) );
     for( const double angle : out.angles ) {
         std::ostringstream text;
         text << "@" << angle;
         suffixes.push_back( text.str() );
     }
-    const size_t multipoles = out.Kmax/2+1;
+    const size_t multipoles = suffixes.size()-out.angles.size();
     const auto has_total = [&]( size_t quantity ) { return out.two_body && ( quantity == 0 || quantity >= multipoles ); };
     std::vector<std::string> columns;
     for( size_t i= 0; i < suffixes.size(); i++ ) {
@@ -340,18 +346,20 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
         const auto add = [&](double value) { table.values[column++][point] = value; };
         for (size_t i = 0; i < suffixes.size(); i++) {
             std::array<double, 3> part = {{0., 0., 0.}};
+            const SpectatorDensity::Channels three_body = !three ? SpectatorDensity::Channels{} : i < multipoles ? three->multipole(step * (int)i, iP, ik)
+                                                                                                                 : three->at_angle(i - multipoles, iP, ik);
             if (i < multipoles) {
                 for (int p = 0; p < 2 && out.two_body; p++)
-                    part[p] = density.get(out.type, PairDensity::Part(p), 2 * (int)i, iP, ik) / out.norm;
+                    part[p] = density.get(out.type, PairDensity::Part(p), step * (int)i, iP, ik) / out.norm;
             } else {
                 const double u = std::cos(out.angles[i - multipoles] * M_PI / 180.);
                 for (int p = 0; p < 2 && out.two_body; p++)
                     part[p] = density.at_angle(out.type, PairDensity::Part(p), u, iP, ik) / out.norm;
             }
             for (const int c : channels)
-                part[2] += three->get(i, iP, ik)[c] / out.norm;
+                part[2] += three_body[c] / out.norm;
             for (size_t c = 0; c < split.size(); c++)
-                table.values[split_first + i * split.size() + c][point] = three->get(i, iP, ik)[split[c]] / out.norm;
+                table.values[split_first + i * split.size() + c][point] = three_body[split[c]] / out.norm;
             if (out.two_body) {
                 add(part[0]);
                 add(part[1]);
@@ -379,7 +387,10 @@ void write_pair_density(const std::string& name, const PairDensity& density, con
     if( out.Kmax > 0 ) {
         file << "# mf<K>, corr<K>, 3b<K>: multipoles n_K. " << ( three? "The sum over K does not end for the three-body part (use angles=)\n" : "\n" );
     }
-    if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees; the same for 180-theta\n";
+    if( !out.angles.empty() ) file << "# mf@<theta>, ...: n2(k, P, theta), theta in degrees" << ( out.odd && out.type == PairDensity::NP? "\n" : "; the same for 180-theta\n" );
+    if( out.odd && out.type == PairDensity::NP ) {
+        file << "# k = (k_n-k_p)/2, neutron minus proton: k_n^2-k_p^2 = 2 k P cos(theta), the neutron is the faster nucleon for theta < 90 degrees. The odd K vanish if protons and neutrons fill the same shells\n";
+    }
     file << channel_header( split );
     if( out.terms ) file << term_header( out.two_body, three != nullptr );
     file << "#P \t k";

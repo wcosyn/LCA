@@ -4,6 +4,7 @@
 //    with spherical harmonics and Clebsch-Gordan coefficients, no recoupling; open and closed shells, single correlations,
 //  - mean field of 16O and 40Ca: closed form (manual, section "Two-body momentum distributions of closed-shell nuclei"), per pair type,
 //  - without correlations 4He does not depend on the angle; multipoles above largest_multipole() vanish and that one does not.
+//  - the same for np pairs with k = (k_n - k_p)/2 and all K: the amplitude of a neutron at k_n and a proton at k_p, T = 0 and 1 coherently.
 // The correlated part is compared with a calculation from Cartesian orbitals in test_tbmd_threebody.
 #include "check.h"
 #include "density_td.h"
@@ -47,8 +48,9 @@ static double harmonic(int l, int m, double costheta) {
     return (m < 0 && m % 2 ? -1. : 1.) * gsl_sf_legendre_sphPlm(l, std::abs(m), costheta);
 }
 
-/// Pairs per k^2 dk P^2 dP dcos(theta) from the pair states: k along a direction at the angle `tilt` to the z axis, P in the same plane at tilt + theta
-static double pointwise(Nucleus& nucleus, const options::Settings& s, bool correlated, double k, double P, double theta, double tilt) {
+/// Pairs per k^2 dk P^2 dP dcos(theta) from the pair states: k along a direction at the angle `tilt` to the z axis, P in the same plane at tilt + theta.
+/// ordered (np pairs): k = (k_n - k_p)/2 instead of the sum over both orders
+static double pointwise(Nucleus& nucleus, const options::Settings& s, bool correlated, double k, double P, double theta, double tilt, bool ordered = false) {
     const WavefunctionP wf(s.central, s.nu(nucleus.getA()));
     const double p = std::sqrt(2.) * k, Q = P / std::sqrt(2.);
     // angles in 0..pi and the side of the z axis: Y_lm gets (-1)^m on the other side
@@ -77,7 +79,13 @@ static double pointwise(Nucleus& nucleus, const options::Settings& s, bool corre
                 }
             }
         }
-        for (const auto& entry : amplitude) density += pair->getfnorm() * std::norm(entry.second);
+        if (!ordered) {
+            for (const auto& entry : amplitude) density += pair->getfnorm() * std::norm(entry.second);
+            continue;
+        }
+        for (int S = 0; S < 2; S++)
+            for (int MS = -S; MS <= S; MS++) // <1/2 n 1/2 p|T 0> = 1/sqrt(2) for T = 1, -1/sqrt(2) for T = 0; the two orders of the nucleons give the factor 2
+                density += pair->getfnorm() * std::norm(amplitude[{{S, MS, 1}}] - amplitude[{{S, MS, 0}}]);
     }
     return 4. * M_PI * 2. * M_PI * density;
 }
@@ -121,6 +129,42 @@ static void check(const std::string& name, int A, int Z, const options::Settings
     }
 }
 
+/// np pairs with all K, k = (k_n - k_p)/2
+static void check_odd(const std::string& name, int A, int Z, const options::Settings& s) {
+    NucleusIso iso(DATA_MOSH_DIR, cache, A, Z);
+    const int largest = PairDensity::largest_multipole(iso, s.corr.tensor, true);
+    const PairDensity density(iso, s, ks, Ps, largest + 1, lca::StateSelection(), true), even(iso, s, ks, Ps, (largest + 1) / 2 * 2);
+    const std::unique_ptr<Nucleus> nucleus = pair_nucleus(PairDensity::NP, A, Z);
+    double maximum[2] = {0., 0.}, worst = 0., worst_even = 0., odd = 0., others = 0., beyond = 0.;
+    for (size_t iP = 0; iP < Ps.size(); iP++)
+        for (size_t ik = 0; ik < ks.size(); ik++)
+            for (const PairDensity::Part part : {PairDensity::MF, PairDensity::TWO_BODY}) maximum[part] = std::max(maximum[part], std::fabs(density.get(PairDensity::NP, part, 0, iP, ik)));
+    for (size_t iP = 0; iP < Ps.size(); iP++)
+        for (size_t ik = 0; ik < ks.size(); ik++) {
+            for (double theta : {0.4, 1.3, 2.2, M_PI - 0.4}) {
+                const double mf = pointwise(*nucleus, s, false, ks[ik], Ps[iP], theta, 0.7, true), full = pointwise(*nucleus, s, true, ks[ik], Ps[iP], theta, 0.7, true);
+                worst = std::max(worst, std::fabs(density.at_angle(PairDensity::NP, PairDensity::MF, std::cos(theta), iP, ik) - mf) / maximum[0]);
+                worst = std::max(worst, std::fabs(density.at_angle(PairDensity::NP, PairDensity::TWO_BODY, std::cos(theta), iP, ik) - (full - mf)) / maximum[1]);
+            }
+            for (const PairDensity::Part part : {PairDensity::MF, PairDensity::TWO_BODY}) {
+                beyond = std::max(beyond, std::fabs(density.get(PairDensity::NP, part, largest + 1, iP, ik)));
+                for (int K = 0; K <= largest; K++) {
+                    if (K % 2 == 0) worst_even = std::max(worst_even, std::fabs(density.get(PairDensity::NP, part, K, iP, ik) - even.get(PairDensity::NP, part, K, iP, ik)) / maximum[part]);
+                    else {
+                        odd = std::max(odd, std::fabs(density.get(PairDensity::NP, part, K, iP, ik)) / maximum[part]);
+                        others = std::max(others, std::max(std::fabs(density.get(PairDensity::PP, part, K, iP, ik)), std::fabs(density.get(PairDensity::NN, part, K, iP, ik))));
+                    }
+                }
+            }
+        }
+    std::cout << "[test] " << name << " np with odd K: largest K " << largest << ", density at a point " << worst << ", even K " << worst_even << ", size of the odd K " << odd << std::endl;
+    CHECK(worst < 1e-7);
+    CHECK(worst_even < 1e-14);
+    CHECK(others == 0. && beyond == 0.);
+    if (2 * Z == A) CHECK(odd < 1e-12); // protons and neutrons in the same shells
+    else CHECK(odd > 1e-3);
+}
+
 /// Mean field at an angle: pp, nn: 2 rho rho - |rho|^2, np: 4 rho rho, with rho of the filled l shells
 static void closed_form(int A) {
     NucleusIso iso(DATA_MOSH_DIR, cache, A, A / 2);
@@ -157,6 +201,9 @@ int main() {
     check("7Li central", 7, 3, central, false);
     check("7Li tensor", 7, 3, tensor, false);
     check("9Be VMC", 9, 4, vmc, false);
+    check_odd("7Li", 7, 3, all);
+    check_odd("9Be VMC", 9, 4, vmc);
+    check_odd("12C", 12, 6, all);
     closed_form(16);
     closed_form(40);
     { // 4He: no angle in the mean field; the tensor correlation gives l = 2 but L = 0

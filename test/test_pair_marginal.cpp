@@ -8,6 +8,8 @@
 //  - three-body part, for every correlated pair and spectator: M = [ spectators * Delta + S ]/2. S is the momentum distribution of the spectator, which
 //    the one-body calculation does not have. It vanishes at large p like the mean field, so M is known there. At small p: S = c_s R_0s^2 + c_p R_0p^2 for these
 //    nuclei, and c_s + c_p is the norm of the term. For 4He c_p = 0; otherwise c_s and c_p follow from two momenta, and their sum and a third momentum are tested.
+//  - np pairs with the odd multipoles, k = (k_n - k_p)/2: the integral over the proton (neutron) gives np_n (np_p) alone, not their average: (A-1) times the mean
+//    field, and Delta. In the three-body part the nucleon at p is then either the one of the correlated pair, spectators * Delta at every p, or the spectator, S.
 // The two calculations share the correlation functions and the brackets; the integrals and the sums over angular momenta and isospin are different.
 #include "check.h"
 #include "density_iso_ob3.h"
@@ -46,11 +48,11 @@ struct Rule {
     }
 };
 
-/// M(p) of the mean field [0] and the two-body part [1] for pp, nn, np: (2/p) int dk dP k P n2(k, P, cos theta), cos theta = (p^2 - k^2 - P^2/4)/(k P)
-static std::array<std::array<double, 3>, 2> marginal(const NucleusIso& nucleus, const options::Settings& s, double p) {
-    std::array<std::array<double, 3>, 2> M{};
+/// M(p) of the mean field [0] and the two-body part [1] for pp, nn, np, and np with the proton at p, np with the neutron at p: (2/p) int dk dP k P n2(k, P, cos theta), cos theta = (p^2 - k^2 - P^2/4)/(k P)
+static std::array<std::array<double, 5>, 2> marginal(const NucleusIso& nucleus, const options::Settings& s, double p) {
+    std::array<std::array<double, 5>, 2> M{};
     const double Pmax = 6.;
-    const int Kmax = PairDensity::largest_multipole(nucleus, s.corr.tensor);
+    const int Kmax = PairDensity::largest_multipole(nucleus, s.corr.tensor, true);
     Rule ks;
     if (p > Pmax / 2) ks.add(24, p - Pmax / 2, p); // P > 2 |k - p|
     else ks.add(24, 0., p);
@@ -59,19 +61,21 @@ static std::array<std::array<double, 3>, 2> marginal(const NucleusIso& nucleus, 
         const double k = ks.x[i];
         Rule Ps;
         Ps.add(24, 2. * std::fabs(k - p), std::min(2. * (k + p), Pmax));
-        const PairDensity density(nucleus, s, {k}, Ps.x, Kmax);
+        const PairDensity density(nucleus, s, {k}, Ps.x, Kmax, lca::StateSelection(), true);
         for (size_t j = 0; j < Ps.x.size(); j++) {
             const double P = Ps.x[j], u = (p * p - k * k - P * P / 4) / (k * P);
             for (int part = 0; part < 2; part++)
-                for (int type = 0; type < 3; type++)
-                    M[part][type] += 2. / p * ks.w[i] * Ps.w[j] * k * P * density.at_angle(PairDensity::Type(PairDensity::PP + type), PairDensity::Part(part), u, j, 0);
+                for (int type = 0; type < 5; type++) { // u is positive if the nucleon at p is the faster one
+                    const auto value = [&](double cosine) { return density.at_angle(PairDensity::Type(PairDensity::PP + std::min(type, 2)), PairDensity::Part(part), cosine, j, 0); };
+                    M[part][type] += 2. / p * ks.w[i] * Ps.w[j] * k * P * (type < 2 ? value(u) : type == 2 ? 0.5 * (value(u) + value(-u)) : value(type == 4 ? u : -u));
+                }
         }
     }
     return M;
 }
 
-/// M(p) of the three-body part: int q^2 dq dcos(angle between p and q) n2(k, P, theta)
-static SpectatorDensity::Channels marginal(const SpectatorDensity& density, double p, double qmax) {
+/// M(p) of the three-body part: int q^2 dq dcos(angle between p and q) n2(k, P, theta); orientation 1, -1: np pairs with the neutron, the proton at p, 0: average
+static SpectatorDensity::Channels marginal(const SpectatorDensity& density, double p, double qmax, int orientation = 0) {
     SpectatorDensity::Channels M = {};
     Rule qs, us;
     qs.add(40, 0., std::min(p, qmax));
@@ -80,7 +84,7 @@ static SpectatorDensity::Channels marginal(const SpectatorDensity& density, doub
     for (size_t i = 0; i < qs.x.size(); i++)
         for (size_t j = 0; j < us.x.size(); j++) {
             const double q = qs.x[i], dot = p * q * us.x[j], k = 0.5 * std::sqrt(p * p + q * q - 2. * dot), P = std::sqrt(p * p + q * q + 2. * dot);
-            const SpectatorDensity::Channels n = density.channels_at_angle(k, P, 0.5 * (p * p - q * q) / (k * P));
+            const SpectatorDensity::Channels n = density.channels_at_angle(k, P, (orientation < 0 ? -0.5 : 0.5) * (p * p - q * q) / (k * P), orientation != 0);
             for (size_t c = 0; c < n.size(); c++) M[c] += qs.w[i] * q * q * us.w[j] * n[c];
         }
     return M;
@@ -106,7 +110,7 @@ int main() {
         const auto delta = [&](int channel, size_t i) { return one.values[channel][ObDistribution::CORR][i]; };
         const SpectatorDensity density(nucleus, c.s, 24.); // the hard core has 1e-5 of the norm above 12 fm^-1
         const SpectatorDensity::Channels norms = density.channel_norms();
-        double worst[3] = {0., 0., 0.}, worst_low = 0.;
+        double worst[3] = {0., 0., 0.}, worst_low = 0., worst_np[2] = {0., 0.}, worst_np3 = 0., difference = 0.;
         std::vector<SpectatorDensity::Channels> S; // at the small momenta, for A > 4
         const auto spectators_of = [&](const SpectatorChannel& ch) { return (ch.spectator == 0 ? c.Z : c.A - c.Z) - (ch.partner == ch.spectator) - (ch.measured == ch.spectator); };
         const auto channel_of = [](const SpectatorChannel& ch) { return ch.partner == ch.measured ? ch.measured : 2 + ch.measured; }; // pp, nn, np_p, np_n: nucleon 2 is measured
@@ -122,6 +126,18 @@ int main() {
                 const double mf = 0.5 * (c.A - 1) * channels(ObDistribution::MF), corr = 0.5 * channels(ObDistribution::CORR);
                 if (p < 2.) worst[0] = std::max(worst[0], std::fabs(pair[0][type] / mf - 1.)); // it vanishes above
                 worst[1] = std::max(worst[1], std::fabs(pair[1][type] / corr - 1.));
+            }
+            for (int nucleon = 0; nucleon < 2; nucleon++) { // np_p, np_n
+                const double mf = (c.A - 1) * one.values[2 + nucleon][ObDistribution::MF][i], corr = one.values[2 + nucleon][ObDistribution::CORR][i];
+                if (p < 2.) worst_np[0] = std::max(worst_np[0], std::fabs(pair[0][3 + nucleon] / mf - 1.));
+                worst_np[1] = std::max(worst_np[1], std::fabs(pair[1][3 + nucleon] / corr - 1.));
+                difference = std::max(difference, std::fabs(corr / one.values[3 - nucleon][ObDistribution::CORR][i] - 1.));
+                const SpectatorDensity::Channels ordered = marginal(density, p, 20., 2 * nucleon - 1);
+                for (int n = 0; n < SpectatorChannel::COUNT; n++) {
+                    const SpectatorChannel ch = SpectatorChannel::at(n);
+                    if (ch.type() != 2 || ch.measured != nucleon || spectators_of(ch) == 0) continue;
+                    worst_np3 = std::max(worst_np3, std::fabs(ordered[n] / (spectators_of(ch) * delta(channel_of(ch), i)) - 1.));
+                }
             }
             const SpectatorDensity::Channels three = marginal(density, p, 20.);
             if (c.A > 4 && p < 2.5) {
@@ -154,6 +170,12 @@ int main() {
         }
         std::cout << "[test] A = " << c.A << ", one-body distribution from the two-body one, largest relative deviation: mean field " << worst[0] << ", two-body part " << worst[1]
                   << ", three-body part " << worst[2] << std::endl;
+        std::cout << "[test] A = " << c.A << ", np_p and np_n apart: mean field " << worst_np[0] << ", two-body part " << worst_np[1] << ", three-body part " << worst_np3
+                  << " (difference of the two " << difference << ")" << std::endl;
+        CHECK(worst_np[0] < 1e-8);
+        CHECK(worst_np[1] < 1e-8);
+        CHECK(worst_np3 < 1e-5);
+        CHECK((difference > 0.05) == (2 * c.Z != c.A));
         CHECK(worst[0] < 1e-8);
         CHECK(worst[1] < 1e-8);
         CHECK(worst[2] < 1e-5); // relative to the value itself, which is small at 4 fm^-1

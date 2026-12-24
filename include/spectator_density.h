@@ -72,7 +72,7 @@ public:
         : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection, split ) {}
 
     /**
-     * @brief n2(k, P, theta), symmetrised in theta -> pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.
+     * @brief n2(k, P, theta), averaged over theta and pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.
      * @param type pp, nn, np or all pairs
      * @param k [fm^-1] relative momentum
      * @param P [fm^-1] pair momentum
@@ -90,10 +90,11 @@ public:
      * @param k [fm^-1] relative momentum
      * @param P [fm^-1] pair momentum
      * @param costheta cosine of the angle between k and P
+     * @param odd np pairs: k = (k_n - k_p)/2 instead of the average over theta and pi - theta
      * @return [fm^6]
      * @throws lca::Error if a nucleon momentum is larger than pmax
      */
-    Channels channels_at_angle( double k, double P, double costheta ) const;
+    Channels channels_at_angle( double k, double P, double costheta, bool odd = false ) const;
     /**
      * @brief The multipoles n_K(k, P) = (2K+1) int dcos(theta) P_K(cos theta) n2(k, P, theta), K = 0, 2, ..., Kmax. They do not end at a certain K.
      * @param k [fm^-1] relative momentum
@@ -107,12 +108,13 @@ public:
      * @brief multipoles() split by the charges of the correlated pair and the spectator.
      * @param k [fm^-1] relative momentum
      * @param P [fm^-1] pair momentum
-     * @param Kmax largest multipole, even
+     * @param Kmax largest multipole, even unless odd is set
      * @param separate [out] if not null, the values for each of the TERMS for K = 0; they add up to the result
-     * @return [fm^6] for every K the values of the channels
+     * @param odd also the odd K, with k = (k_n - k_p)/2 for np pairs (zero for pp and nn)
+     * @return [fm^6] for every K (0, 2, ..., with odd 0, 1, 2, ...) the values of the channels
      * @throws lca::Error as multipoles(), or if separate is asked for without split in the constructor
      */
-    std::vector<Channels> channel_multipoles( double k, double P, int Kmax, TermChannels* separate = nullptr ) const;
+    std::vector<Channels> channel_multipoles( double k, double P, int Kmax, TermChannels* separate = nullptr, bool odd = false ) const;
     /**
      * @brief n2(k): the distribution integrated over P and the angle, pairs per k^2 dk.
      * @param k [fm^-1] relative momentum
@@ -175,27 +177,39 @@ public:
      * @param density the three-body part
      * @param k [fm^-1] relative momenta
      * @param P [fm^-1] pair momenta
-     * @param Kmax largest multipole, even
+     * @param Kmax largest multipole, even unless odd is set
      * @param angles [degrees] angles between k and P
      * @param terms also calculate terms(); density must have been made with split
+     * @param odd also the odd multipoles, and k = (k_n - k_p)/2 at the angles, see SpectatorDensity::channel_multipoles()
      * @throws lca::Error as SpectatorDensity::channel_multipoles()
      */
-    SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax = 0, const std::vector<double>& angles = {}, bool terms = false );
+    SpectatorGrid( const SpectatorDensity& density, const std::vector<double>& k, const std::vector<double>& P, int Kmax = 0, const std::vector<double>& angles = {}, bool terms = false, bool odd = false );
     /**
-     * @brief The values of the channels.
-     * @param quantity K/2 for the multipoles 0, 2, ..., Kmax, then the angles
+     * @brief The values of the channels for a multipole.
+     * @param K the multipole: 0, 2, ..., Kmax, with has_odd() 0, 1, 2, ..., Kmax
      * @param iP index of P
      * @param ik index of k
      * @return [fm^6]
      */
-    const SpectatorDensity::Channels& get( size_t quantity, size_t iP, size_t ik ) const { return values.at( ( iP*momenta+ik )*quantities+quantity ); }
+    const SpectatorDensity::Channels& multipole( int K, size_t iP, size_t ik ) const { return values.at( ( iP*momenta+ik )*quantities+K/step ); }
+    /**
+     * @brief The values of the channels at an angle.
+     * @param angle index in the angles
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     */
+    const SpectatorDensity::Channels& at_angle( size_t angle, size_t iP, size_t ik ) const { return values.at( ( iP*momenta+ik )*quantities+multipoles+angle ); }
+    /// @return true if the odd multipoles were calculated
+    bool has_odd() const { return step == 1; }
     /// @param iP index of P @param ik index of k @return the channels per term of the correlated part for K = 0 [fm^6]
     const SpectatorDensity::TermChannels& terms( size_t iP, size_t ik ) const { return separate.at( iP*momenta+ik ); }
     /// @return true if terms() was calculated
     bool has_terms() const { return !separate.empty(); }
 
 private:
-    size_t momenta, quantities; ///< number of k, of multipoles and angles
+    int step; ///< of the multipoles: 1 with the odd ones, otherwise 2
+    size_t momenta, multipoles, quantities; ///< number of k, of multipoles, of multipoles and angles
     std::vector<SpectatorDensity::Channels> values; ///< [P, k, quantity]
     std::vector<SpectatorDensity::TermChannels> separate; ///< [P, k]; empty if not asked for
 };

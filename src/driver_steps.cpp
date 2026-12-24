@@ -344,20 +344,21 @@ PairCalculation start_pairs(const NucleusIso& nuc, const PairRun& run) {
 PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k, const std::vector<double>& P) {
     PairCalculation c = start_pairs(nuc, run);
     c.out.Kmax = run.Kmax;
+    c.out.odd = run.odd;
     c.out.angles = run.angles;
     c.out.terms = run.terms;
-    const int largest = lca::PairDensity::largest_multipole(nuc, run.settings.corr.tensor);
+    const int largest = lca::PairDensity::largest_multipole(nuc, run.settings.corr.tensor, run.odd);
     if (c.out.Kmax > largest) {
         lca::logger::info() << "[tbmd_td] the multipoles K > " << largest << " of the mean field and the two-body part vanish" << std::endl;
         if (!run.three_body)
             c.out.Kmax = largest;
     }
-    c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), run.sel);
+    c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), run.sel, run.odd);
     if (run.terms)
         c.terms = std::make_unique<lca::PairTerms>(nuc, run.settings, k, P, run.sel);
     if (run.three_body) {
         const lca::SpectatorDensity spectator(nuc, run.settings, k.back() + 0.5 * P.back(), run.sel, run.terms);
-        c.three = std::make_unique<lca::SpectatorGrid>(spectator, k, P, c.out.Kmax, c.out.angles, run.terms);
+        c.three = std::make_unique<lca::SpectatorGrid>(spectator, k, P, c.out.Kmax, c.out.angles, run.terms, run.odd);
     }
     return c;
 }

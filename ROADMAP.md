@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #156 (#157 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #157 (#158 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Legend for the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
@@ -19,7 +19,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 - Woods-Saxon branch: the pairs are correct since #135. Open: the expansion files are named by A only (runs for different Z with the same A need separate directories); expansions with 7-8 oscillator functions (16O) reach pair energies 14, above the 12 where the Moshinsky recursion is accurate (the coefficients there are small); 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs.
 
 **C. Features**
-- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the stretch goal in 3, and the open points in 1 and 7. History:
+- **Two-body distributions** (`tbmd_rel` / `density_rel`, `tbmd_td` / `density_td`, `norm_tb`): mean field, two-body and three-body part, all checked, also for open p shells (`test_tbmd_*`, `test_pair_density`, `test_spectator_density`, `test_pair_marginal`, `test_norm_tb`). Open: the stretch goal in 3, and the open point in 1. History:
   1. Shape: checked in #121 for 4He and 16O against an independent calculation (`test_tbmd_shape`; the sqrt(2) question is settled, no factor is missing). The three-body part is checked for the p shell since #137 (12C, 16O, `test_tbmd_threebody`), which found three errors. Selections of S and T of the measured pair in `density_rel` are checked since #157 without correlation functions (`test_measured_spin`, 6Li, exact relation; terms of opposite parity were missing). Still open: the same with correlation functions, sd shell.
   2. (done in #142 for `tbmd_td`) pp / nn / np split by the type of the measured pair in the three-body part, each with its own norm (`driver::pair_norms`). `tbmd_rel` too since #147.
      Every type gets its own norm (owner's request). A split by triplet is not enough: ppn contains pp and np pairs. All three types in one pass, together with 3. The norms are known without triplets: the correlation
@@ -41,7 +41,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
   4. (done in #139) Central correlation, correlation operators, a, b, `qmax`, grids and division by the norm as options. The norm is one number for the nucleus (`pairs=all` only); the norm per type of the measured pair is in `tbmd_td`, see item 2.
   5. (done in #138) Exact wave functions and a fixed rule instead of interpolation.
   6. (settled in #147) Speed: `tbmd_rel` 16O 29 -> 0.2 s; `density_rel` is only a reference, no further optimisation. The rest in #150: `tbmd_td` 208Pb with the three-body part from over 4 minutes to 39 s, `tbmd_rel` 108Ag 47 -> 8 s.
-  7. (done in #140) **Angular distribution** n2(k, P, theta), theta = angle between k and P: multipoles of `tbmd_td` (`Kmax=`, `lca::PairDensity`, manual section "Angle between the relative and the pair momentum"), mean field and two-body part. The three-body part followed in #142 (3). Open: for np pairs the odd multipoles (k from n to p; interference of T = 0 and 1, not asked for).
+  7. (done in #140) **Angular distribution** n2(k, P, theta), theta = angle between k and P: multipoles of `tbmd_td` (`Kmax=`, `lca::PairDensity`, manual section "Angle between the relative and the pair momentum"), mean field and two-body part. The three-body part followed in #142 (3). The odd multipoles of np pairs, k = (k_n - k_p)/2 (interference of T = 0 and 1), since #158 (`odd=yes`).
 - **Woods-Saxon wave functions in the iso setup** (idea, not started): `obmd`, `obwd`, norms, radii and kinetic energy with a Woods-Saxon instead of an oscillator mean field. Now `WSNucleusNP/PP` build pairs per species with all projections (no nn, no link strengths) and are not connected to these operators. Route: a Woods-Saxon state is a sum over n of oscillator states with the same l and j, so in `lca::ProjectedLinks(pairs, mosh)` the overlap R_J(a) of a shell pair becomes a sum over oscillator pairs, sum_ij c_i d_j R_J(a; ij); weights, recoupling and the integrals stay as they are. To do and to watch:
   1. The strengths are grouped by oscillator energy now (`EnergyShell`), because a shell pair has one energy; with expansions there are also links between different energies. Check that all matrix elements (norm, radius, kinetic energy: `n` and `N` different on the two sides) allow them.
   2. One R_J for pp, nn and np is shared now; protons and neutrons have different functions, so three are needed. The np pairs are already ordered (neutron shell, proton shell), nothing there assumes equal functions; check the normalisation of like nucleons in the same shell.
@@ -224,6 +224,7 @@ Items from the old root `TODO` file are merged in here (marked `TODO #n`); the o
 | #155 | b < 0 allowed in hbar omega (drivers, Python); hbar omega <= 0 is an error of the library (the drivers wrote files with nan and ended with status 0) |
 | #156 | `obmd` split by pair of shells (`lca::ShellPairDensity`, all pairs in one calculation: 48Ca 0.3 s, 208Pb 15 s): `shells=yes\|pairs`, a table of all pairs, n(k) by shell and by pair of shells; `lca.Nucleus.obmd_shells` |
 | #157 | `norm_tb`, `density_rel`, `density_td`: every matrix element written once (templates on the type of the states, `two_body_states.h`), 3650 -> 750 lines, sums unchanged. Found with it: `density_rel` (`tbmd_rel_triplets`) with `S=` or `T=` left out the interference of states of the correlated pair of opposite parity; fixed, `test_measured_spin` |
+| #158 | `tbmd_td odd=yes` (Python `odd=True`): odd multipoles of the np pairs with k = (k_n - k_p)/2, i.e. which nucleon is faster, in all three parts; manual section with derivation, sum rule and results (neutron faster below 1.1 fm^-1, proton above); tests against labelled pair states and against np_p, np_n of `obmd` |
 
 ### Detail log (findings from the tests and reviews)
 - [x] ctest infrastructure (`test/check.h`, `enable_testing()`), PRs #2.

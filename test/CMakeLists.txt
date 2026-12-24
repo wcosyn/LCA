@@ -227,6 +227,8 @@ set_tests_properties(cli_tbmd_rel_triplets_normalised_pp PROPERTIES PASS_REGULAR
 cli_bad_arg_test(tbmd_td_noargs tbmd_td)
 cli_bad_arg_test(tbmd_td_bad_terms tbmd_td 4 2 He4 terms=1)
 cli_bad_arg_test(tbmd_td_odd_multipole tbmd_td 4 2 He4 Kmax=3)
+cli_bad_arg_test(tbmd_td_odd_alone tbmd_td 4 2 He4 odd=yes)
+cli_bad_arg_test(tbmd_td_odd_pp tbmd_td 4 2 He4 odd=yes Kmax=1 pairs=pp)
 cli_bad_arg_test(tbmd_td_too_many_points tbmd_td 4 2 He4 kstep=0.005 Pstep=0.005)
 cli_bad_arg_test(tbmd_td_bad_central tbmd_td 4 2 He4 central=foo)
 cli_bad_arg_test(tbmd_td_bad_spin tbmd_td 4 2 He4 S=2)
