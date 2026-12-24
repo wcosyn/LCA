@@ -198,7 +198,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     const std::array<int,2> t = pair_projections( out.type );
     const auto digit = []( bool on ) { return on? "1" : "0"; };
     std::ostringstream tag;
-    tag << s.difference( options::Settings() ) << grid.tag() << out.selection.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
+    tag << s.difference( options::Settings() ) << grid.tag() << out.selection.tag() << out.measured.tag() << ( out.two_body? "" : "_3b" ) << ( three_body? "" : "_2b" );
     if( out.odd ) tag << "_odd";
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
@@ -223,6 +223,12 @@ std::string pair_header( const PairOutput& out, bool three_body, const options::
         file << "# selection of the correlated pair:" << out.selection.describe() << " (nA, lA: relative state of the bra, nB, lB: of the ket, both before the correlation operator acts)\n";
         if( three_body ) file << "# in the three-body part these are not the quantum numbers of the measured pair\n";
         if( three_body && out.selection.T >= 0 ) file << "# T = 0 and T = 1 do not add up to all T in the three-body part: the interference of the correlated np pairs is missing (its integral is 0)\n";
+    }
+    if( out.measured.any() ) {
+        file << "# selection of the measured pair:" << out.measured.describe() << " (its total spin and isospin; in the three-body part it is not the correlated pair)\n";
+        if( three_body && out.triplets && out.type == PairDensity::NP && out.measured.T >= 0 ) {
+            file << "# the terms 3b[pp+n] and 3b[np+p], and 3b[nn+p] and 3b[np+n], interfere for given mT: half of the interference is in each column\n";
+        }
     }
     for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three_body ) file << "# the three-body part is not included\n";

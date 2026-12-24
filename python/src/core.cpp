@@ -221,13 +221,13 @@ public:
      * @brief n2(k) or n2(k, P), see lca.Nucleus.tbmd_rel and tbmd_td.
      * @param s the settings
      * @param threads number of OpenMP threads
-     * @param selection nA, lA, nB, lB, S, T of the correlated pair
+     * @param selection nA, lA, nB, lB, S, T of the correlated pair @param measured S, T of the measured pair (-1: all)
      * @param k relative momenta @param P pair momenta, empty for n2(k)
      * @param Kmax largest multipole @param odd odd multipoles of the np pairs @param angles angles [degrees]
      * @param parts all, 2b or 3b @param triplets split by triplet @param terms split by correlation function
      * @return list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
      */
-    py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<double>& k, const std::vector<double>& P,
+    py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<int>& measured, const std::vector<double>& k, const std::vector<double>& P,
                    int Kmax, bool odd, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
         check(s);
         const bool relative = P.empty();
@@ -250,6 +250,12 @@ public:
             throw py::value_error("parts must be all, 2b or 3b");
         driver::PairRun r;
         static_cast<lca::StateSelection&>(r.sel) = to_selection(selection);
+        if (measured.size() != 2)
+            throw py::value_error("measured has two numbers: S, T");
+        r.measured.S = measured[0];
+        r.measured.T = measured[1];
+        if (odd && r.measured.T >= 0)
+            throw py::value_error("odd=True has no meaning for measured pairs with a given isospin");
         r.settings = s;
         r.Kmax = Kmax;
         r.odd = odd;
@@ -284,13 +290,16 @@ private:
         py::dict integrals, triplets;
         integrals["mf"] = c.integrals.pairs[type];
         integrals["corr"] = c.integrals.two_body[type];
-        integrals["3b"] = c.integrals.three_body[type];
+        const bool known = !std::isnan(c.integrals.three_body[type]); // not for a selection of the measured pair without the three-body part
+        if (known)
+            integrals["3b"] = c.integrals.three_body[type];
         std::array<py::list, 2> names;
         std::array<std::string, 2> triplet;
         for (int i : lca::spectator_channels(lca::PairDensity::Type(lca::PairDensity::PP + type))) {
             const lca::SpectatorChannel channel = lca::SpectatorChannel::at(i);
             const std::string column = "3b[" + channel.name() + "]";
-            integrals[py::str(column)] = c.integrals.channels[i];
+            if (known)
+                integrals[py::str(column)] = c.integrals.channels[i];
             names[channel.partner].append(column);
             triplet[channel.partner] = channel.triplet();
         }
@@ -394,5 +403,5 @@ PYBIND11_MODULE(_core, m) {
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
-        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
+        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }

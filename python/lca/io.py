@@ -463,6 +463,11 @@ class PairDistribution:
         """The selected states of the correlated pair as in the header, e.g. "lA=0 lB=0 S=1"; "" for all of them."""
         return self.provenance.get("selection", "")
 
+    @property
+    def measured(self):
+        """The selected total spin and isospin of the measured pair as in the header, e.g. "mS=1 mT=0"; "" for all."""
+        return self.provenance.get("measured", "")
+
     def __getitem__(self, column):
         return self.values[column]
 
@@ -532,6 +537,8 @@ def add_pairs(distributions):
         raise ValueError("different normalisations")
     if any(d.selection != first.selection for d in distributions):
         raise ValueError("different selections of the correlated pair")
+    if any(d.measured != first.measured for d in distributions):
+        raise ValueError("different selections of the measured pair")
     for d in distributions:
         for x, y in ((d.P, first.P), (d.k, first.k)):
             if (x is None) != (y is None) or (x is not None and (len(x) != len(y) or not np.allclose(x, y))):

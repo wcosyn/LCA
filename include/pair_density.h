@@ -142,6 +142,7 @@ struct PairOutput {
     bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
     bool terms = false; ///< also write the correlated part per correlation function (`tbmd_td`, K = 0)
     StateSelection selection; ///< the selection both parts were calculated with, for the file name and the header
+    MeasuredPair measured; ///< selection of the measured pair, for the file name and the header
     std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
 };
 

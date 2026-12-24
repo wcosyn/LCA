@@ -321,7 +321,7 @@ void PairCalculation::select(int type) {
     if (out.normalised)
         out.norm = norms.relative(type);
     else
-        out.notes = norm_notes(norms, type, out.selection.any() ? &integrals : nullptr);
+        out.notes = norm_notes(norms, type, out.selection.any() || out.measured.any() ? &integrals : nullptr);
 }
 
 namespace {
@@ -331,13 +331,25 @@ PairCalculation start_pairs(const NucleusIso& nuc, const PairRun& run) {
     PairCalculation c;
     c.norms = pair_norms(spec, run.settings);
     // with a selection there is less than all pairs; it is divided by the norm of all of them
-    c.integrals = run.sel.any() ? selected_integrals(spec, run.settings, run.sel) : c.norms;
+    c.integrals = run.sel.any() || run.measured.any() ? selected_integrals(spec, run.settings, run.sel.with(run.measured)) : c.norms;
     c.three_body = run.three_body;
     c.out.normalised = run.normalised;
     c.out.two_body = run.two_body;
     c.out.triplets = run.triplets && run.three_body;
     c.out.selection = run.sel;
+    c.out.measured = run.measured;
     return c;
+}
+
+/** @brief With a selection of the measured pair the integrals of the three-body part do not follow from counting spectators. @param c the calculation @param run what is calculated @param channels the integrals, null if the part is not calculated */
+void set_measured_integrals(PairCalculation& c, const PairRun& run, const lca::SpectatorDensity::Channels* channels) {
+    if (!run.measured.any())
+        return;
+    c.integrals.three_body.fill(channels ? 0. : std::nan(""));
+    for (int i = 0; i < lca::SpectatorChannel::COUNT; i++) {
+        c.integrals.channels[i] = channels ? (*channels)[i] : std::nan("");
+        c.integrals.three_body[lca::SpectatorChannel::at(i).type()] += c.integrals.channels[i];
+    }
 }
 } // namespace
 
@@ -353,11 +365,13 @@ PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const
         if (!run.three_body)
             c.out.Kmax = largest;
     }
-    c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), run.sel, run.odd);
+    c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), run.sel.with(run.measured), run.odd);
     if (run.terms)
-        c.terms = std::make_unique<lca::PairTerms>(nuc, run.settings, k, P, run.sel);
+        c.terms = std::make_unique<lca::PairTerms>(nuc, run.settings, k, P, run.sel.with(run.measured));
+    set_measured_integrals(c, run, nullptr);
     if (run.three_body) {
-        const lca::SpectatorDensity spectator(nuc, run.settings, k.back() + 0.5 * P.back(), run.sel, run.terms);
+        const lca::SpectatorDensity spectator(nuc, run.settings, k.back() + 0.5 * P.back(), run.sel, run.terms, run.measured);
+        set_measured_integrals(c, run, &spectator.channel_norms());
         c.three = std::make_unique<lca::SpectatorGrid>(spectator, k, P, c.out.Kmax, c.out.angles, run.terms, run.odd);
     }
     return c;
@@ -365,7 +379,8 @@ PairCalculation compute_tbmd_td(const NucleusIso& nuc, const PairRun& run, const
 
 PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<double>& k) {
     PairCalculation c = start_pairs(nuc, run);
-    c.relative = std::make_unique<lca::RelativeDensity>(nuc, run.settings, k, run.three_body, run.sel, run.terms);
+    c.relative = std::make_unique<lca::RelativeDensity>(nuc, run.settings, k, run.three_body, run.sel, run.terms, run.measured);
+    set_measured_integrals(c, run, run.three_body ? &c.relative->channel_norms() : nullptr);
     return c;
 }
 

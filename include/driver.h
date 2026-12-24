@@ -119,6 +119,7 @@ struct PairSelection : lca::StateSelection {
 /** @brief What a two-body driver (`tbmd_rel`, `tbmd_td`, `normtb`) calculates, from its command line. */
 struct PairRun {
     PairSelection sel;           ///< selection of pairs
+    lca::MeasuredPair measured;  ///< total spin and isospin of the measured pair (`mS=`, `mT=`; `tbmd_rel`, `tbmd_td`)
     options::Settings settings;  ///< central correlation, correlations, a, b, qmax, grid of `tbmd_rel`
     options::PairGrid grid;      ///< grids of `tbmd_td`
     bool normalised = false;     ///< divide by pair_norm()
@@ -137,7 +138,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles parts triplets terms`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles parts triplets terms`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)
@@ -185,6 +186,7 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
 
 /**
  * @brief The integrals of the distributions with a selection of the states of the correlated pair; the relations of pair_norms() hold for every selection.
+ *        (Not for a selection of the measured pair: then the three-body integrals come from lca::SpectatorDensity.)
  * @param spec A and Z
  * @param s the settings
  * @param selection the selection
@@ -209,7 +211,7 @@ void print_pair_norms(const std::string& driver, const PairNorms& norms, const l
  * Two choices: one norm for the measured pair type, or one per triplet (measured pair + third nucleon), like the channels of `obmd`.
  * @param norms the norms
  * @param type 0 pp, 1 nn, 2 np
- * @param selected the integrals if only a selection of states is in the file (selected_integrals()); the norms stay those of all states
+ * @param selected the integrals if only a selection of states is in the file (selected_integrals()), three_body = NaN if they are not known; the norms stay those of all states
  * @return the lines, without the leading "# "
  */
 std::vector<std::string> norm_notes(const PairNorms& norms, int type, const PairNorms* selected = nullptr);

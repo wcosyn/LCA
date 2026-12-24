@@ -10,7 +10,7 @@
 
 namespace lca {
 
-RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection, bool terms )
+RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection, bool terms, const MeasuredPair& measured )
     : ks( k ), spectator( k.size() )
 {
     // mean field and two-body part: the integral over P of oscillator functions of the c.m. motion, polynomials times a Gaussian
@@ -31,11 +31,11 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
         }
         return sum;
     };
-    const PairDensity density( nucleus, s, ks, Ps, 0, selection );
+    const PairDensity density( nucleus, s, ks, Ps, 0, selection.with( measured ) );
     const Types mf = integrated( density, PairDensity::MF ), two = integrated( density, PairDensity::TWO_BODY );
     for( int type= 0; type < 3; type++ ) pair[type]= {{ mf[type], two[type] }};
     if( terms ) {
-        const PairTerms separate( nucleus, s, ks, Ps, selection );
+        const PairTerms separate( nucleus, s, ks, Ps, selection.with( measured ) );
         for( int type= 0; type < 3; type++ ) {
             for( int t= 0; t < TERMS; t++ ) {
                 term_two[type][t].assign( ks.size(), 0. );
@@ -47,7 +47,8 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
         term_three.assign( ks.size(), {} );
     }
     if( !three_body || ks.empty() ) return; // the channels are 0
-    const SpectatorDensity three( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection, terms );
+    const SpectatorDensity three( nucleus, s, SpectatorDensity::largest_momentum( nucleus, s, *std::max_element( ks.begin(), ks.end() ) ), selection, terms, measured );
+    norms= three.channel_norms();
     #pragma omp parallel for schedule( dynamic, 1 )
     for( size_t ik= 0; ik < ks.size(); ik++ ) spectator[ik]= three.relative( ks[ik], terms? &term_three[ik] : nullptr );
 }
@@ -82,7 +83,7 @@ std::string relative_density_file( const std::string& outputdir, const std::stri
 {
     const std::array<int,2> t = pair_projections( out.type );
     const auto digit = []( bool on ) { return on? "1" : "0"; };
-    const std::string tag = s.difference( options::Settings() )+out.selection.tag()+( out.two_body? "" : "_3b" )+( three_body? "" : "_2b" )+( three_body && !out.triplets? "_notriplets" : "" )
+    const std::string tag = s.difference( options::Settings() )+out.selection.tag()+out.measured.tag()+( out.two_body? "" : "_3b" )+( three_body? "" : "_2b" )+( three_body && !out.triplets? "_notriplets" : "" )
         +( terms? "" : "_noterms" )+( out.normalised? "_normalised" : "" );
     return outputdir+"/dens_rel."+std::to_string( t[0] )+std::to_string( t[1] )+"."+digit( s.corr.central )+digit( s.corr.tensor )+digit( s.corr.spinisospin )+"."+name+options::file_suffix( tag );
 }

@@ -65,7 +65,7 @@ class TestCore(unittest.TestCase):
         self.assertEqual(sorted(new), sorted(old))
         for pairs, ref in old.items():
             d = new[pairs]
-            self.assertEqual((d.pairs, d.columns, d.normalisation, d.selection), (ref.pairs, ref.columns, ref.normalisation, ref.selection))
+            self.assertEqual((d.pairs, d.columns, d.normalisation, d.selection, d.measured), (ref.pairs, ref.columns, ref.normalisation, ref.selection, ref.measured))
             np.testing.assert_allclose(d.k, ref.k, rtol=1e-5, atol=1e-12)
             if ref.P is None:
                 self.assertIsNone(d.P)
@@ -100,6 +100,8 @@ class TestCore(unittest.TestCase):
             odd = n.tbmd_td(Kmax=3, odd=True, angles=(30, 150), **grid)
             self.compare_pairs(odd, r.tbmd_td(7, 3, "Li7", Kmax=3, odd="yes", angles="30,150", **options))
             self.compare_pairs(n.tbmd_td(parts="3b", central="vmc", **grid), r.tbmd_td(7, 3, "Li7", "vmc", parts="3b", **options))
+            self.compare_pairs(n.tbmd_td(measured={"S": 1, "T": 0}, selection={"S": 1}, **grid), r.tbmd_td(7, 3, "Li7", mS=1, mT=0, S=1, **options))
+            self.compare_pairs(n.tbmd_rel(measured={"S": 0}, parts="2b"), r.tbmd_rel(7, 3, "Li7", mS=0, parts="2b"))
             self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
 
     def test_odd_multipoles(self):
@@ -122,6 +124,28 @@ class TestCore(unittest.TestCase):
         self.assertEqual(list(odd["pp"].columns), list(even["pp"].columns))
         normalised = d.normalise("triplet")
         np.testing.assert_allclose(normalised["mf1"] / normalised["mf"], d["mf1"] / d["mf"], rtol=1e-12)
+
+    def test_measured_pair(self):
+        """S and T of the measured pair: sums for every column, integrals, normalisation of all states, exchange symmetry."""
+        n = self.nucleus(7, 3)
+        k = np.linspace(0., 10., 201)
+        full = n.tbmd_rel(k=k)
+        parts = {(S, T): n.tbmd_rel(k=k, measured={"S": S, "T": T}) for S in (0, 1) for T in (0, 1)}
+        for pairs, ref in full.items():
+            for column in ref.columns:
+                np.testing.assert_allclose(sum(p[pairs][column] for p in parts.values()), ref[column], atol=1e-10 * np.max(np.abs(ref["total"])), err_msg=pairs + column)
+        for (S, T), p in parts.items():
+            for pairs, d in p.items():
+                self.assertEqual(d.measured, "mS=%d mT=%d" % (S, T))
+                self.assertEqual(d.pair_norm, full[pairs].pair_norm)
+                self.assertAlmostEqual(d.integral("3b"), d.integrals["3b"], delta=1e-3 * max(d.integrals["3b"], 1e-6))
+                if T == 0 and pairs != "np":
+                    self.assertEqual(np.max(np.abs(d["total"])), 0.)
+            if S == T:  # odd orbital momentum of the measured pair: nothing at k = 0, except for the part quadratic in the correlation operator (positive), see the manual
+                self.assertLess(abs(p["np"]["mf"][0] + p["np"]["corr"][0]), 1e-9 * full["np"]["mf"][0])
+                self.assertTrue(0. < p["np"]["3b"][0] < 3e-3 * full["np"]["total"][0])
+        with self.assertRaises(ValueError):
+            lca.add_pairs([parts[0, 0]["np"], parts[0, 1]["np"]])
 
     def test_pair_grids_and_norms(self):
         """Any ascending list of points; the integral on a good grid is the number of pairs for both ways to normalise."""
@@ -161,10 +185,10 @@ class TestCore(unittest.TestCase):
     def test_pair_errors(self):
         n = self.nucleus(4, 2)
         for wrong in (dict(k=[]), dict(k=[1., 0.5]), dict(k=[-0.1, 1.]), dict(k=[1., 10.5]), dict(k=[float("nan")]), dict(k=1.), dict(k=[1.], parts="4b"),
-                      dict(k=[1.], selection={"S": 2}), dict(k=[1.], selection={"x": 0})):
+                      dict(k=[1.], selection={"S": 2}), dict(k=[1.], selection={"x": 0}), dict(k=[1.], measured={"S": 2}), dict(k=[1.], measured={"l": 0})):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_rel(**wrong)
-        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(odd=True), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
+        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(odd=True), dict(odd=True, Kmax=1, measured={"T": 1}), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
                       dict(k=np.linspace(0, 5, 501), P=np.linspace(0, 5, 501))):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_td(**dict(dict(k=[1.], P=[1.]), **wrong))

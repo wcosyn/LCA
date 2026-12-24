@@ -30,8 +30,10 @@ public:
      * @param three_body calculate the three-body part
      * @param selection selection of the states of the correlated pair by n, l, S, T
      * @param terms also calculate term()
+     * @param measured only measured pairs with this total spin and isospin
      */
-    RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection = StateSelection(), bool terms = false );
+    RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, bool three_body, const StateSelection& selection = StateSelection(), bool terms = false,
+                     const MeasuredPair& measured = MeasuredPair() );
 
     /// @return the relative momenta [fm^-1]
     const std::vector<double>& k() const { return ks; }
@@ -53,6 +55,9 @@ public:
     /// @param ik index of k @return the three-body part per correlated pair and spectator [fm^3]
     const SpectatorDensity::Channels& channels( size_t ik ) const { return spectator.at( ik ); }
 
+    /// @return the integral of every channel over k, 0 without the three-body part
+    const SpectatorDensity::Channels& channel_norms() const { return norms; }
+
     static constexpr int TERMS = PairTerms::COUNT; ///< terms of the correlated part (PairTerms::names())
     /// @return true if term() was calculated
     bool has_terms() const { return !term_two[0][0].empty(); }
@@ -72,6 +77,7 @@ private:
     std::vector<SpectatorDensity::TermChannels> term_three; ///< [k]
     std::array<std::array<std::vector<double>, 2>, 3> pair; ///< [pp, nn, np][part][k]
     std::vector<SpectatorDensity::Channels> spectator; ///< [k]
+    SpectatorDensity::Channels norms = {}; ///< integrals of spectator
 };
 
 /**

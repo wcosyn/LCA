@@ -65,11 +65,14 @@ public:
      * @param accuracy numerical settings
      * @param selection selection of the states of the correlated pair by n, l, S, T (not of the measured pair)
      * @param split keep the TERMS apart, for relative(); it takes little extra time
+     * @param measured only measured pairs (nucleons 2 and 3) with this total spin and isospin. The parts S = 0, 1 and T = 0, 1 add up to the distribution without it.
+     *        With T the terms measured np after a correlated pp + n and np + p (or nn + p and np + n) interfere; half of the interference goes to each of the two channels
      */
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection(), bool split = false );
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const Accuracy& accuracy, const StateSelection& selection = StateSelection(), bool split = false,
+                      const MeasuredPair& measured = MeasuredPair() );
     /// With the default accuracy
-    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection(), bool split = false )
-        : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection, split ) {}
+    SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection(), bool split = false, const MeasuredPair& measured = MeasuredPair() )
+        : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection, split, measured ) {}
 
     /**
      * @brief n2(k, P, theta), averaged over theta and pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.
