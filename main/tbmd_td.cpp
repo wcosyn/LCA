@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     driver::PairRun run;
     run.each_allowed = true;
     run.sel.pairs = "each";
-    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
+    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=]\n"
                           "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=yes|no]\n"
                           "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
@@ -34,15 +34,15 @@ int main(int argc, char* argv[]) {
                           "        terms=no: leaves out the correlated part per correlation function (central, tensor, spiniso and the interference terms);\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
-        cli::check_argc(argc, 3, 27);
+        cli::check_argc(argc, 3, 29);
         spec = driver::parse_nucleus(argv, 1);
-        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms"}, run);
+        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms"}, run);
         run.settings.grid = options::Grid(); // the grids of tbmd_td are in run.grid
         try { run.grid.P(); } catch (const std::invalid_argument& e) { throw cli::Error(e.what()); }
         cli::check_data_dir();
     });
     driver::begin_pair_run(argc, argv, spec, run);
-    const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec);
+    const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec, run.settings);
     for (driver::PairCalculation& calculation : driver::compute_tbmd_td(*nucleus, run, run.measured_pairs(), run.grid.k(), run.grid.P())) {
         calculation.record();
         for (int type = 0; type < 3; type++) {

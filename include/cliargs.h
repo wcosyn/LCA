@@ -180,6 +180,14 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
     if ((it = m.find("qmax")) != m.end()) r.qmax = parse_int(it->second, "qmax", 1, 30);
     if ((it = m.find("correlations")) != m.end()) r.corr = parse_correlations(it->second);
     if ((it = m.find("layout")) != m.end()) r.layout = parse_layout(it->second);
+    if ((it = m.find("meanfield")) != m.end()) {
+        try {
+            r.mean_field = options::parse_mean_field(it->second);
+        } catch (const std::invalid_argument& e) { throw Error(std::string("meanfield: ") + e.what()); }
+    }
+    if ((it = m.find("quanta")) != m.end()) r.quanta = parse_int(it->second, "quanta", 1, 30);
+    if (r.quanta > 0 && r.mean_field == options::MeanField::Oscillator) throw Error("quanta= is the size of the expansion of the Woods-Saxon functions, it needs meanfield=ws");
+    if (r.mean_field == options::MeanField::WoodsSaxon && r.layout == options::Layout::Legacy) throw Error("meanfield=ws needs layout=tree, the old file names have no place for it");
     if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("rmax")) != m.end()) r.grid.rmax = parse_double(it->second, "rmax", 1e-3, options::Grid::R_LIMIT);
@@ -217,12 +225,12 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     if (first >= argc) return r;
     std::string t = argv[first];
     if (t.find('=') == std::string::npos) { // legacy: a b
-        if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=, layout=)");
+        if (argc - first != 2) throw Error("give either both a and b, or key=value options (a=, b=, qmax=, correlations=, layout=, meanfield=)");
         r.a = parse_double(argv[first], "a", 1e-6, 1e3);
         r.b = parse_double(argv[first + 1], "b", -1e3, 1e3);
         return r;
     }
-    std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout"};
+    std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout", "meanfield", "quanta"};
     allowed.insert(allowed.end(), grid_keys.begin(), grid_keys.end());
     if (selection) allowed.insert(allowed.end(), {"nA", "lA", "nB", "lB", "S", "T"});
     if (shells)

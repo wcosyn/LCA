@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
     std::cout << "[normtb] norm_tb::sum_me_corr_coefs      = " << nt.sum_me_corr_coefs(ntp) << std::endl;
     std::cout << "[normtb] norm_tb::sum_me_3b_corr_coefs   = " << nt.sum_me_3b_corr_coefs(ntp) << std::endl;
 
-    const std::unique_ptr<NucleusIso> iso = driver::make_nucleus(spec);
+    const std::unique_ptr<NucleusIso> iso = driver::make_nucleus(spec, run.settings);
     norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), run.settings);
     lca::RelativeSelection nop = {-1, -1, -1, -1};
     const IsoMatrixElement corr = no.sum_me_corr(nop);

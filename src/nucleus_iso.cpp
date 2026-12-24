@@ -1,5 +1,6 @@
 #include "log.h"
 #include "nucleus_iso.h"
+#include "lca_error.h"
 #include "projected_links.h"
 #include <cassert>
 #include <gsl/gsl_math.h>
@@ -25,6 +26,30 @@ NucleusIso::NucleusIso( const std::string & iinputdir, const std::string & iresu
     N = A-Z;
 }
 
+NucleusIso::NucleusIso( const std::string& inputdir, const std::string& resultdir, int A, int Z, std::shared_ptr<const lca::MeanField> field, double cut )
+    : NucleusIso( inputdir, resultdir, A, Z )
+{
+    if( !field ) throw lca::Error( "NucleusIso: no mean field" );
+    this->field = std::move( field );
+    this->cut = cut;
+}
+
+void NucleusIso::check( const options::Settings& s ) const
+{
+    if( ( s.mean_field == options::MeanField::WoodsSaxon ) != ( field->name() == "woods-saxon" ) )
+        throw lca::Error( "NucleusIso: the mean field of the settings is "+std::string( options::name( s.mean_field ) )+", the nucleus has the functions '"+field->name()+"'" );
+    if( !field->oscillator() && std::fabs( s.nu( A )/field->nu()-1. ) > 1e-12 )
+        throw lca::Error( "NucleusIso: the radial functions are expanded with another oscillator parameter than the one of the settings (a, b)" );
+}
+
+std::unique_ptr<NucleusIso> NucleusIso::share() const
+{
+    std::unique_ptr<NucleusIso> other = std::make_unique<NucleusIso>( inputdir, resultdir, A, Z, field, cut );
+    projected_links();
+    other->projected = projected;
+    return other;
+}
+
 NucleusIso::~NucleusIso()
 {
     //cout << "Nucleus deleted" << endl;
@@ -33,13 +58,15 @@ NucleusIso::~NucleusIso()
 const lca::ProjectedLinks& NucleusIso::projected_links() const
 {
     if( !projected ) {
-        projected = std::make_shared<const lca::ProjectedLinks>( lca::shell_pairs( A, Z ), inputdir );
+        projected = field->oscillator()? std::make_shared<const lca::ProjectedLinks>( lca::shell_pairs( A, Z ), inputdir )
+                                       : std::make_shared<const lca::ProjectedLinks>( lca::shell_pairs( A, Z ), *field, inputdir, cut );
     }
     return *projected;
 }
 
 const std::map<std::string, IsoPaircoef>& NucleusIso::getIsoPaircoefs() const
 {
+    if( !field->oscillator() ) throw lca::Error( "NucleusIso: the pair states with projections are only there for the oscillator mean field" );
     std::call_once( isopaircoefs_flag, [this] { makeisopaircoefs(); } );
     return isopaircoefs;
 }

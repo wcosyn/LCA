@@ -26,7 +26,7 @@
  */
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "radius A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "radius A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=]\n"
         "       norms and rms radii of one nucleus (any A, Z): mean-field, correlated and total norm and the IPM and LCA3 radii of the all-nucleon, proton and neutron sums\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; qmax is not used;\n"
         "        writes <outputdir>/<name>/<settings>/radius.dat; layout=legacy: <outputdir>/radius.<name>.<settings>.dat)";
@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     cli::RunOptions run;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 5, 10);
+        cli::check_argc(argc, 5, 12);
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc);
         run.central = cli::parse_central(argv[4]);
@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
     driver::begin_run(argc, argv, spec, run);
     provenance::set("output directory", outputdir);
 
-    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec, run);
     driver::write_radius(*nuc, spec, run, driver::compute_norms(*nuc, run), outputdir);
     return 0;
 }

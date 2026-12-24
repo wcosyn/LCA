@@ -109,15 +109,31 @@ public:
         if (Z < 0 || Z > A) throw py::value_error("Z = " + std::to_string(Z) + " must satisfy 0 <= Z <= A = " + std::to_string(A));
         run(0, [&] {
             paths::setup(mosh, cache);
-            nucleus = std::make_unique<NucleusIso>(cache, cache, A, Z);
+            nucleus = driver::make_nucleus({A, Z, ""}, options::Settings());
             return 0;
         });
+    }
+
+    /// @return {"p", "n"} -> {shell: energy [MeV]}, empty for the oscillator
+    py::dict shell_energies(const options::Settings& s) {
+        check(s);
+        run(0, [&] { prepare(s); return 0; });
+        py::dict d;
+        for (const lca::Species species : {lca::Species::Proton, lca::Species::Neutron}) {
+            py::dict energies;
+            for (int i = 0; i < (int)Shell::shells.size(); i++) {
+                const double e = nucleus->mean_field().energy(species, i);
+                if (!std::isnan(e)) energies[py::str(Shell::shells[i].name())] = e;
+            }
+            d[species == lca::Species::Proton ? "p" : "n"] = energies;
+        }
+        return d;
     }
 
     /// @return {"mf", "corr", "total"} -> list pp, nn, np_p, np_n, p, n, all nucleons
     py::dict norms(const options::Settings& s, int threads) {
         check(s);
-        const driver::Norms n = run(threads, [&] { return driver::compute_norms(*nucleus, s); });
+        const driver::Norms n = run(threads, [&] { prepare(s); return driver::compute_norms(*nucleus, s); });
         const int A = nucleus->getA(), Z = nucleus->getZ();
         auto list = [&](const IsoMatrixElement& x) {
             py::list l;
@@ -137,7 +153,7 @@ public:
     /// @return {"all", "p", "n"} -> (mean field, with correlations) [fm]
     py::dict radii(const options::Settings& s, int threads) {
         check(s);
-        const driver::Radii r = run(threads, [&] { return driver::compute_radii(*nucleus, s, driver::compute_norms(*nucleus, s)); });
+        const driver::Radii r = run(threads, [&] { prepare(s); return driver::compute_radii(*nucleus, s, driver::compute_norms(*nucleus, s)); });
         py::dict d;
         d["all"] = py::make_tuple(r.all.ipm, r.all.lca);
         d["p"] = py::make_tuple(r.p.ipm, r.p.lca);
@@ -148,7 +164,7 @@ public:
     /// @return per channel (mean field, with correlations, mean-field part, correlated part) [MeV]
     py::list kinenergy(const options::Settings& s, int threads) {
         check(s);
-        const auto rows = run(threads, [&] { return driver::compute_kinenergy(*nucleus, s, driver::compute_norms(*nucleus, s)); });
+        const auto rows = run(threads, [&] { prepare(s); return driver::compute_kinenergy(*nucleus, s, driver::compute_norms(*nucleus, s)); });
         py::list l;
         for (const driver::KineticEnergy& t : rows) l.append(py::make_tuple(t.ipm, t.lca, t.mf, t.corr));
         return l;
@@ -159,6 +175,7 @@ public:
         check(s);
         const lca::StateSelection selected = to_selection(selection);
         return to_dict(run(threads, [&] {
+            prepare(s);
             density_iso_ob3 density(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
             density.select(selected);
             return density.compute(s.grid.k());
@@ -171,6 +188,7 @@ public:
         check_momenta(r, "r", options::Grid::R_LIMIT);
         const lca::StateSelection selected = to_selection(selection);
         return to_dict(run(threads, [&] {
+            prepare(s);
             density_iso_ob3 density(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
             density.select(selected);
             return density.compute_density(r);
@@ -187,7 +205,7 @@ public:
         check(s);
         check_range(cut, "cut", 0., options::Grid::K_LIMIT);
         const lca::StateSelection selected = to_selection(selection);
-        const driver::ShellSplit split = run(threads, [&] { return driver::compute_shell_split(*nucleus, s, driver::compute_norms(*nucleus, s), s.grid.k(), cut, selected); });
+        const driver::ShellSplit split = run(threads, [&] { prepare(s); return driver::compute_shell_split(*nucleus, s, driver::compute_norms(*nucleus, s), s.grid.k(), cut, selected); });
         typedef lca::ShellPart::Terms Terms;
         const auto numbers = [](const Terms& t) {
             py::list l;
@@ -223,6 +241,7 @@ public:
         check(s);
         const lca::StateSelection selected = to_selection(selection);
         return to_dict(run(threads, [&] {
+            prepare(s);
             wigner_iso_ob3 wigner(nucleus.get(), driver::compute_norms(*nucleus, s).total, s);
             wigner.select(selected);
             return wigner.compute(s.grid.k(), s.grid.r(nucleus->getA()));
@@ -278,6 +297,7 @@ public:
         r.terms = terms;
         std::vector<std::array<lca::PairTable, 3>> tables(selections.size());
         const std::vector<driver::PairCalculation> calculations = run(threads, [&] {
+            prepare(s);
             std::vector<driver::PairCalculation> result = relative ? driver::compute_tbmd_rel(*nucleus, r, selections, k) : driver::compute_tbmd_td(*nucleus, r, selections, k, P);
             for (std::size_t i = 0; i < result.size(); i++)
                 for (int type = 0; type < 3; type++) {
@@ -303,6 +323,19 @@ public:
     }
 
 private:
+    /**
+     * @brief The nucleus for these settings: the functions of a Woods-Saxon mean field depend on a, b and the number of quanta, so it is made again if one of them changes.
+     * Call it inside run() only.
+     * @param s the settings
+     */
+    void prepare(const options::Settings& s) {
+        const int A = nucleus->getA(), Z = nucleus->getZ();
+        const std::string wanted = s.mean_field == options::MeanField::Oscillator ? "" : std::to_string(s.largest_quanta(A, Z)) + " " + std::to_string(s.nu(A));
+        if (wanted == made) return;
+        nucleus = driver::make_nucleus({A, Z, ""}, s);
+        made = wanted;
+    }
+
     /** @brief The norms of one pair type in the form of `lca.PairDistribution`. @param c the calculation @param type 0 pp, 1 nn, 2 np @param columns the distributions @return the dict */
     static py::dict pair_info(const driver::PairCalculation& c, int type, const py::dict& columns) {
         py::dict integrals, triplets;
@@ -372,6 +405,7 @@ private:
     }
 
     std::unique_ptr<NucleusIso> nucleus; ///< the pair data, filled on first use
+    std::string made;                    ///< see prepare(): number of quanta and oscillator parameter of the Woods-Saxon functions, empty for the oscillator
 };
 
 } // namespace
@@ -403,6 +437,12 @@ PYBIND11_MODULE(_core, m) {
                  s.grid.rmax = rmax;
                  s.grid.rstep = rstep;
              }, py::arg("kmax"), py::arg("kstep"), py::arg("rmax"), py::arg("rstep"), "Grids of obmd / obwd; 0 for rmax, rstep: the default")
+        .def("set_mean_field", [](options::Settings& s, const std::string& mean_field, int quanta) {
+                 check_range(quanta, "quanta", 0, 30);
+                 s.mean_field = options::parse_mean_field(mean_field);
+                 s.quanta = quanta;
+                 if (quanta > 0 && s.mean_field == options::MeanField::Oscillator) throw py::value_error("quanta needs the Woods-Saxon mean field");
+             }, py::arg("mean_field"), py::arg("quanta"), "ho or ws; quanta = 0: chosen by the code")
         .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
         .def("tag", &options::Settings::tag, "Directory name of the tree layout")
         .def_property_readonly("hard", &options::Settings::hard)
@@ -415,6 +455,7 @@ PYBIND11_MODULE(_core, m) {
 
     py::class_<PyNucleus>(m, "Nucleus")
         .def(py::init<int, int, const std::string&, const std::string&>(), py::arg("A"), py::arg("Z"), py::arg("mosh_dir"), py::arg("cache_dir"))
+        .def("shell_energies", &PyNucleus::shell_energies, py::arg("settings"))
         .def("norms", &PyNucleus::norms, py::arg("settings"), py::arg("threads") = 0)
         .def("radii", &PyNucleus::radii, py::arg("settings"), py::arg("threads") = 0)
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)

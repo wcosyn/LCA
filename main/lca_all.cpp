@@ -59,7 +59,7 @@ double seconds_since(std::chrono::steady_clock::time_point t0) {
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obdens,obwd]\n"
+    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [steps=radius,kinenergy,obmd,obdens,obwd]\n"
         "       several quantities of one nucleus in one run: the nucleus and the norm are computed once, then every step of `steps` (default radius,kinenergy,obmd)\n"
         "       writes the files of the driver of the same name (radius, kinenergy, obmd, obdens, obwd; obwd writes the Wigner distributions into outputdir as well);\n"
         "       prints `[timing] <phase> <seconds>` after the setup (nucleus + norm) and after every step\n"
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
     driver::parse_or_fail(usage, [&] {
         steps = take_steps(argc, argv);
         cli::take_central_key(argc, argv, 4);
-        cli::check_argc(argc, 5, 14);
+        cli::check_argc(argc, 5, 16);
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep", "rmax", "rstep"});
         cli::check_grid(run.grid, spec.A, std::count(steps.begin(), steps.end(), "obwd") > 0);
@@ -95,7 +95,7 @@ int main(int argc, char* argv[]) {
     provenance::set("correlation function integrals", integration::describe_cf());
 
     const auto t0 = std::chrono::steady_clock::now();
-    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec, run);
     const driver::Norms norms = driver::compute_norms(*nuc, run);
     lca::logger::info() << "[timing] setup " << seconds_since(t0) << std::endl;
 

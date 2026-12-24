@@ -88,6 +88,10 @@ class TestReaders(unittest.TestCase):
         self.assertIsNone(lca.parse_tag("hardcore_c_a45_b25")["qmax"])   # the old names (above) have it
         self.assertEqual(lca.parse_tag("hardcore_c_a45_b25_kmax8")["kmax"], 8.)
         self.assertEqual(lca.parse_tag(lca.io.make_tag("vmc", 36.4215, -0.3632, kmax=8))["b"], -0.3632)
+        for quanta in (None, 14):
+            tag = lca.io.make_tag("vmc", kmax=8, meanfield="ws", quanta=quanta)
+            self.assertEqual(tag, "vmc_all_a45_b25_ws%s_kmax8" % ("_quanta14" if quanta else ""))
+            self.assertEqual([lca.parse_tag(tag)[key] for key in ("meanfield", "quanta", "kmax", "b")], ["ws", quanta, 8., 25.])
         for tag in ("hardcore_all_a45_b25", "vmc_ct_a41.5_b25", "vmc_s_a45_b0"):
             d = lca.parse_tag(tag)
             names = [c for c in ("central", "tensor", "spinisospin") if d[c]]

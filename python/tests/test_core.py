@@ -270,6 +270,34 @@ class TestCore(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(bad)):
                 n.obwd(**bad)
 
+    def test_woods_saxon(self):
+        """The Woods-Saxon mean field: against the drivers, energies, the nucleus is made again for another a, and what is not there for it."""
+        n = lca.Nucleus(7, 3, "Li7", threads=2, cache=self.cache, meanfield="ws", quanta=5)
+        ho = self.nucleus(7, 3)
+        with lca.Runner(threads=2) as r:
+            new, old = n.obmd(kmax=2., kstep=0.5), r.obmd(7, 3, "Li7", kmax=2., kstep=0.5, meanfield="ws", quanta=5)
+            self.compare(new, old)
+            kin, ref = n.kinenergy(), r.kinenergy(7, 3, "Li7", meanfield="ws", quanta=5)
+            for ch in lio.KIN_CHANNELS:
+                self.assertAlmostEqual(kin[ch]["T_LCA"], ref[ch]["T_LCA"], delta=1e-6 * ref[ch]["T_LCA"])
+        self.assertEqual(new["pp"].meta["tag"], "hardcore_all_a45_b25_ws_quanta5_kmax2_kstep0.5")
+        self.assertEqual((new["pp"].meta["meanfield"], new["pp"].meta["quanta"]), ("ws", 5))
+        self.assertIn("neutron", " ".join(old["pp"].provenance))
+        energies = n.shell_energies()
+        self.assertEqual(list(energies["n"]), ["0s1/2", "0p3/2"])
+        self.assertLess(energies["n"]["0s1/2"], energies["n"]["0p3/2"])
+        self.assertEqual(ho.shell_energies(), {"p": {}, "n": {}})
+        self.assertGreater(abs(n.radius()["n"]["IPM"] - ho.radius()["n"]["IPM"]), 0.01)
+        first = n.radius()
+        n.radius(a=40.)
+        self.assertAlmostEqual(n.radius()["p"]["LCA3"], first["p"]["LCA3"], places=9)
+        pairs = n.tbmd_rel(k=[0.5, 1.], parts="2b")
+        self.assertGreater(pairs["np"]["total"][0], 0.)
+        with self.assertRaises(lca.nucleus._core.Error): n.tbmd_rel(k=[0.5])
+        with self.assertRaises(lca.nucleus._core.Error): n.obmd_shells()
+        with self.assertRaises(ValueError): lca.Nucleus(7, 3, meanfield="hf")
+        with self.assertRaises(ValueError): lca.Nucleus(7, 3, quanta=8)
+
     def test_no_state_between_calculations(self):
         """The same numbers, whatever was calculated before with this or another nucleus."""
         fresh = self.nucleus(4, 2).obmd()["all"]

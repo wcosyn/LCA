@@ -200,58 +200,163 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::
         const Shell& s2 = Shell::shells[p.i2];
         by_energy[ 2*s1.getN()+s1.getL()+2*s2.getN()+s2.getL() ].push_back( &p );
     }
-    const double iso_pp = isospin_factor( 1, 1, 1 ), iso_nn = isospin_factor( -1, -1, 1 );
-    const double iso_np[2] = { isospin_factor( -1, 1, 0 ), isospin_factor( -1, 1, 1 ) };
-
     for( const auto& entry : by_energy ) {
         const std::vector<const ShellPair*>& shells = entry.second;
         const EnergyShell energy( entry.first );
-        const int first = state_list.size();
-        state_list.insert( state_list.end(), energy.states.begin(), energy.states.end() );
-
         std::vector< std::vector<double> > R( shells.size() );
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t k= 0; k < shells.size(); k++ ) {
             R[k] = pair_overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
         }
+        std::vector<WeightedPair> weighted; // the radial functions are the same for protons and neutrons
+        for( size_t k= 0; k < shells.size(); k++ ) weighted.push_back( { R[k].data(), shells[k]->pp, shells[k]->nn, shells[k]->np } );
+        add_links( energy.states, energy.offset, weighted, 1e-14 );
+    }
+}
 
-        std::vector< std::vector<Link> > rows( energy.states.size() ); // per first state, to keep the order independent of the threads
+ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const MeanField& field, const std::string& mosh_path, double cut )
+{
+    for( int parity= 0; parity <= 1; parity++ ) { // of the pair; it separates the states with even and odd energies
+        std::vector<const ShellPair*> shells;
+        int Emax= -1;
+        std::vector< std::array<MeanField::Expansion, 4> > c; // of every pair: first nucleon proton, neutron; second nucleon proton, neutron
+        for( const ShellPair& p : pairs ) {
+            const int l1 = Shell::shells[p.i1].getL(), l2 = Shell::shells[p.i2].getL();
+            if( ((l1+l2) & 1) != parity ) {
+                continue;
+            }
+            shells.push_back( &p );
+            c.emplace_back();
+            if( p.pp > 0. ) c.back()[0]= field.expansion( Species::Proton, p.i1 );
+            if( p.nn > 0. || p.np > 0. ) c.back()[1]= field.expansion( Species::Neutron, p.i1 );
+            if( p.pp > 0. || p.np > 0. ) c.back()[2]= field.expansion( Species::Proton, p.i2 );
+            if( p.nn > 0. ) c.back()[3]= field.expansion( Species::Neutron, p.i2 );
+            const int size1 = std::max( c.back()[0].size(), c.back()[1].size() ), size2 = std::max( c.back()[2].size(), c.back()[3].size() );
+            Emax= std::max( Emax, 2*size1-2+l1+2*size2-2+l2 );
+        }
+        if( shells.empty() ) {
+            continue;
+        }
+        // the states of all energies in one list
+        std::vector<EnergyShell> energies;
+        std::vector<State> all;
+        std::vector<size_t> offset, start;
+        size_t size= 0;
+        for( int E= parity; E <= Emax; E+= 2 ) {
+            energies.emplace_back( E );
+            start.push_back( size );
+            all.insert( all.end(), energies.back().states.begin(), energies.back().states.end() );
+            for( size_t o : energies.back().offset ) offset.push_back( size+o );
+            size+= energies.back().size;
+        }
+        // overlaps: sum over the products of oscillator functions
+        std::vector< std::array<std::vector<double>, 3> > R( shells.size() ); // pp, nn, np
         #pragma omp parallel for schedule( dynamic, 1 )
-        for( size_t a= 0; a < energy.states.size(); a++ ) {
-            const State& sa = energy.states[a];
-            const int Ja = std::abs( sa.j-sa.L );
-            for( size_t b= a; b < energy.states.size(); b++ ) {
-                const State& sb = energy.states[b];
-                const int Jb = std::abs( sb.j-sb.L );
-                const int Jmin = std::max( Ja, Jb ), Jmax = std::min( sa.j+sa.L, sb.j+sb.L );
-                if( sa.S != sb.S || Jmin > Jmax ) {
-                    continue; // no contribution to a scalar operator summed over spin
-                }
-                Link link = { first+(int)a, first+(int)b, Jmin, std::vector<IsoMatrixElement>( Jmax-Jmin+1 ) };
-                const bool like = sa.T == 1 && sb.T == 1;
-                const double np_p = 0.5*iso_np[sa.T]*iso_np[sb.T]; // isospin projection of the np pairs: 1/2, and a sign for the neutron if T differs
-                const double np_n = sa.T == sb.T? np_p : -np_p;
-                double largest= 0.;
-                for( int J= Jmin; J <= Jmax; J++ ) {
-                    double pp= 0., nn= 0., np= 0.;
-                    for( size_t k= 0; k < shells.size(); k++ ) {
-                        const double product = R[k][ energy.offset[a]+J-Ja ]*R[k][ energy.offset[b]+J-Jb ];
-                        pp+= shells[k]->pp*product;
-                        nn+= shells[k]->nn*product;
-                        np+= shells[k]->np*product;
+        for( size_t k= 0; k < shells.size(); k++ ) {
+            const Shell& s1 = Shell::shells[shells[k]->i1];
+            const Shell& s2 = Shell::shells[shells[k]->i2];
+            const bool on[3] = { shells[k]->pp > 0., shells[k]->nn > 0., shells[k]->np > 0. };
+            const int first[3] = { 0, 1, 1 }, second[3] = { 2, 3, 2 }; // np: nucleon 1 is the neutron
+            for( int t= 0; t < 3; t++ ) {
+                if( on[t] ) R[k][t].assign( size, 0. );
+            }
+            const int size1 = std::max( c[k][0].size(), c[k][1].size() ), size2 = std::max( c[k][2].size(), c[k][3].size() );
+            for( int n1= 0; n1 < size1; n1++ ) {
+                for( int n2= 0; n2 < size2; n2++ ) {
+                    double product[3];
+                    for( int t= 0; t < 3; t++ ) {
+                        const MeanField::Expansion &x = c[k][first[t]], &y = c[k][second[t]];
+                        product[t]= on[t] && n1 < (int)x.size() && n2 < (int)y.size()? x[n1]*y[n2] : 0.;
                     }
-                    const double degeneracy = 2.*J+1.;
-                    link.s[J-Jmin] = IsoMatrixElement( like? degeneracy*iso_pp*iso_pp*pp : 0., like? degeneracy*iso_nn*iso_nn*nn : 0., degeneracy*np_p*np, degeneracy*np_n*np );
-                    largest = std::max( largest, degeneracy*std::max( std::fabs( np ), std::max( std::fabs( pp ), std::fabs( nn ) ) ) );
-                }
-                if( largest > 1e-14 ) { // many strengths cancel, e.g. for a != b in closed shells
-                    rows[a].push_back( std::move( link ) );
+                    if( std::max( std::fabs( product[0] ), std::max( std::fabs( product[1] ), std::fabs( product[2] ) ) ) < 1e-14 ) {
+                        continue;
+                    }
+                    const int e = ( 2*n1+s1.getL()+2*n2+s2.getL()-parity )/2;
+                    const std::vector<double> overlap = pair_overlaps( energies[e], Shell( n1, s1.getL(), s1.getTwo_j() ), Shell( n2, s2.getL(), s2.getTwo_j() ), mosh_path );
+                    for( int t= 0; t < 3; t++ ) {
+                        if( product[t] == 0. ) {
+                            continue;
+                        }
+                        for( size_t i= 0; i < overlap.size(); i++ ) R[k][t][start[e]+i]+= product[t]*overlap[i];
+                    }
                 }
             }
         }
-        for( std::vector<Link>& row : rows ) {
-            std::move( row.begin(), row.end(), std::back_inserter( link_list ) );
+        std::vector<WeightedPair> weighted;
+        for( size_t k= 0; k < shells.size(); k++ ) {
+            const std::array<double, 3> w = {{ shells[k]->pp, shells[k]->nn, shells[k]->np }};
+            for( int t= 0; t < 3; t++ ) {
+                if( w[t] > 0. ) weighted.push_back( { R[k][t].data(), t == 0? w[t] : 0., t == 1? w[t] : 0., t == 2? w[t] : 0. } );
+            }
         }
+        add_links( all, offset, weighted, cut );
+    }
+}
+
+void ProjectedLinks::add_links( const std::vector<State>& states, const std::vector<size_t>& offset, const std::vector<WeightedPair>& pairs, double cut )
+{
+    const double iso_pp = isospin_factor( 1, 1, 1 ), iso_nn = isospin_factor( -1, -1, 1 );
+    const double iso_np[2] = { isospin_factor( -1, 1, 0 ), isospin_factor( -1, 1, 1 ) };
+    const int first = state_list.size();
+    state_list.insert( state_list.end(), states.begin(), states.end() );
+
+    // |s_J(a,b)| <= bound(a) bound(b) (Cauchy-Schwarz inequality for every J and channel): most pairs of states can be left out without a calculation
+    std::vector<double> bound( states.size(), 0. );
+    #pragma omp parallel for schedule( static )
+    for( size_t a= 0; a < states.size(); a++ ) {
+        const int Ja = std::abs( states[a].j-states[a].L );
+        for( int J= Ja; J <= states[a].j+states[a].L; J++ ) {
+            double pp= 0., nn= 0., np= 0.;
+            for( const WeightedPair& pair : pairs ) {
+                const double R2 = pair.R[ offset[a]+J-Ja ]*pair.R[ offset[a]+J-Ja ];
+                pp+= pair.pp*R2;
+                nn+= pair.nn*R2;
+                np+= pair.np*R2;
+            }
+            bound[a]= std::max( bound[a], ( 2.*J+1. )*std::max( np, std::max( pp, nn ) ) );
+        }
+        bound[a]= std::sqrt( bound[a] );
+    }
+
+    std::vector< std::vector<Link> > rows( states.size() ); // per first state, to keep the order independent of the threads
+    #pragma omp parallel for schedule( dynamic, 1 )
+    for( size_t a= 0; a < states.size(); a++ ) {
+        const State& sa = states[a];
+        const int Ja = std::abs( sa.j-sa.L );
+        for( size_t b= a; b < states.size(); b++ ) {
+            if( bound[a]*bound[b] <= cut ) {
+                continue;
+            }
+            const State& sb = states[b];
+            const int Jb = std::abs( sb.j-sb.L );
+            const int Jmin = std::max( Ja, Jb ), Jmax = std::min( sa.j+sa.L, sb.j+sb.L );
+            if( sa.S != sb.S || Jmin > Jmax ) {
+                continue; // no contribution to a scalar operator summed over spin
+            }
+            Link link = { first+(int)a, first+(int)b, Jmin, std::vector<IsoMatrixElement>( Jmax-Jmin+1 ) };
+            const bool like = sa.T == 1 && sb.T == 1;
+            const double np_p = 0.5*iso_np[sa.T]*iso_np[sb.T]; // isospin projection of the np pairs: 1/2, and a sign for the neutron if T differs
+            const double np_n = sa.T == sb.T? np_p : -np_p;
+            double largest= 0.;
+            for( int J= Jmin; J <= Jmax; J++ ) {
+                double pp= 0., nn= 0., np= 0.;
+                for( const WeightedPair& pair : pairs ) {
+                    const double product = pair.R[ offset[a]+J-Ja ]*pair.R[ offset[b]+J-Jb ];
+                    pp+= pair.pp*product;
+                    nn+= pair.nn*product;
+                    np+= pair.np*product;
+                }
+                const double degeneracy = 2.*J+1.;
+                link.s[J-Jmin] = IsoMatrixElement( like? degeneracy*iso_pp*iso_pp*pp : 0., like? degeneracy*iso_nn*iso_nn*nn : 0., degeneracy*np_p*np, degeneracy*np_n*np );
+                largest = std::max( largest, degeneracy*std::max( std::fabs( np ), std::max( std::fabs( pp ), std::fabs( nn ) ) ) );
+            }
+            if( largest > cut ) { // many strengths cancel, e.g. for a != b in closed shells
+                rows[a].push_back( std::move( link ) );
+            }
+        }
+    }
+    for( std::vector<Link>& row : rows ) {
+        std::move( row.begin(), row.end(), std::back_inserter( link_list ) );
     }
 }
 

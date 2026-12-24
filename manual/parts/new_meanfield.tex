@@ -1,0 +1,71 @@
+\section{Woods-Saxon mean field}
+\label{sec:meanfield}
+The correlation operators act on a Slater determinant of any single-nucleon functions. The code uses oscillator functions because a pair of them has a finite expansion in relative and c.m.\ functions. This section gives what changes for other radial functions (\texttt{lca::MeanField}, option \texttt{meanfield=ws}). The question behind it: how much do radii and momentum distributions depend on the oscillator?
+
+\subsection{The functions}
+A nucleon of species $\tau$ in the shell $\alpha=n_\alpha l j$ moves in (\texttt{woods\_saxon\_potential()}, parameters of Schwierz, Wiedenh\"over and Volya, arXiv:0709.3525, as in the older class \texttt{WSWF})
+\begin{align}\label{eq:mf_potential}
+V(r)=-V_0\,f(r;R)+\frac{\lambda V}{2}\Big(\frac{\hbar}{\mu c}\Big)^2\frac1r\frac{\mathrm{d}f(r;R_{so})}{\mathrm{d}r}\;\vec{l}\cdot\vec{s}+V_C(r)\, ,\qquad f(r;R)=\frac{1}{1+e^{(r-R)/a}}\, ,
+\end{align}
+with $V=52.06$ MeV, $a=0.662$ fm, $R=1.26\,A^{1/3}$ fm, $R_{so}=1.16\,A^{1/3}$ fm, $\lambda=24.1$, $\mu$ the reduced mass of the nucleon and the other $A-1$. $V_C$ is the potential of a homogeneous sphere with radius $R$ and charge $Z-1$, for protons only. The depth has an isospin term,
+\begin{align}
+V_0=V\Big(1+0.639\,\frac{c}{A}\Big)\, ,\qquad
+\begin{array}{l|cc}
+c & \text{proton} & \text{neutron}\\\hline
+N>Z & N-Z+3 & 1-(N-Z)\\
+N=Z & 3 & 3\\
+N<Z & 1-(Z-N) & Z-N+3
+\end{array}
+\end{align}
+The eigenfunctions are expanded in the oscillator functions with the same $l$ and $j$,
+\begin{align}\label{eq:mf_expansion}
+R_\alpha^{\tau}(r)=\sum_{n}c^{\tau\alpha}_n\,R_{nl}(r)\, ,\qquad 2n+l\le Q\, ,
+\end{align}
+by diagonalising the Hamiltonian in these functions. The kinetic energy is tridiagonal in $n$, the potential a fixed rule. All shells with the same $l,j$ come from one matrix, so they are orthonormal, for every $Q$. No starting energies are needed. The shells, their order and their occupation stay those of the oscillator calculation.
+
+\subsection{The strengths}
+Eq.~\eqref{eq:msum_shells} holds with the overlap of the pair $\alpha_1\alpha_2$ replaced by a sum over oscillator pairs,
+\begin{align}\label{eq:mf_overlap}
+R_J^{a}(\alpha_1\alpha_2)\;\to\;\sum_{n_1n_2}c^{\tau_1\alpha_1}_{n_1}\,c^{\tau_2\alpha_2}_{n_2}\;R_J^{a}(n_1l_1j_1,\,n_2l_2j_2)\, .
+\end{align}
+Nothing else changes: the matrix elements between the states $a=n(lS)j\,NL\,T$ are those of the oscillator with parameter $\nu$, the weights $w$ are the same. There are two consequences.
+\begin{itemize}
+\item Protons and neutrons have different functions. The strengths of pp, nn and np pairs are no longer one number times three weights; they are separate sums.
+\item An oscillator pair has one energy, $2n+l+2N+L=2n_1+l_1+2n_2+l_2$, so only states $a,b$ of equal energy are linked. Now all states of equal parity are. There are many more links, most of them small.
+\end{itemize}
+The states of one pair of shells reach $2Q$ quanta. Links with $|s_J^{ab}|$ below a cut are left out, $10^{-6}A$ for light nuclei and $5\cdot10^{-8}A^2$ for $A>20$. Because $\sum_a s^{aa}$ is the norm, this shows as a missing part of the mean-field norm: $3\cdot10^{-5}$ for $^{16}$O, $7\cdot10^{-5}$ for $^{48}$Ca, $4\cdot10^{-4}$ for $^{208}$Pb.
+
+\subsection{Which oscillator?}
+For $Q\to\infty$ the result does not depend on $\nu$. It is taken from \texttt{a}, \texttt{b} as before, which is close to the best choice, so few terms suffice. The default is $Q=$ (quanta of the last shell) $+10$ (\texttt{quanta=}). $^{16}$O, hard core, $Q=11\to17$: correlated norm $0.55909\to0.55906$, mean-field radius $2.5453\to2.5455$ fm, kinetic energy with correlations $33.801\to33.800$ MeV, $n(p)$ to $2\cdot10^{-3}$ at every $p$. The mean-field part alone converges slowly in the region where it is much smaller than the correlated part (13\% at $2.5$ fm$^{-1}$, where it is $10^{-3}$ of the total).
+
+\subsection{What is available}
+Everything that is a sum over $s_J^{ab}$: norms, radii, kinetic energy, $n(p)$, $\rho(r)$, Wigner distribution, mean field and correlated two-body part of $n_2$. Not the three-body part of $n_2$ (\texttt{SpectatorDensity} builds its pair states from single oscillator shells) and not the split of $n(p)$ by pairs of shells; the code refuses them.
+
+\subsection{Checks}
+\texttt{test\_mean\_field}:
+\begin{itemize}
+\item Oscillator functions of another parameter $\nu'=\nu/0.97$, expanded with Eq.~\eqref{eq:mf_expansion}, must reproduce the ordinary calculation with $\nu'$. This uses all new links and all energies. $^{9}$Be, $Q=7$: norm and radius to $2\cdot10^{-8}$, all distributions to $5\cdot10^{-7}$ of the maximum, the size of the omitted terms; with $\nu'=\nu/0.95$ and $Q=12$ it is $10^{-9}$. The Wigner distribution is compared for $^{6}$Li.
+\item Interchange of protons and neutrons with different functions for the two interchanges pp with nn and np$_p$ with np$_n$.
+\item $^{16}$O: the eigenfunctions agree with those of \texttt{WSWF}, which integrates the differential equation, to $3\cdot10^{-5}$ fm$^{-1/2}$ in $rR(r)$, the energies to 5 keV.
+\item $^{17}$O: $\rho(r)$ of the mean field equals the sum of the squared functions.
+\end{itemize}
+
+\subsection{Results}
+Hard-core correlations, $a=45$, $b=25$ for the oscillator; radii with correlations (LCA3), kinetic energy per nucleon, ratios of the total $n(p)$ of all nucleons.
+\begin{center}
+\begin{tabular}{l|cc|cc|cc|ccccc}
+ & \multicolumn{2}{c|}{$r_p$ [fm]} & \multicolumn{2}{c|}{$r_n$ [fm]} & \multicolumn{2}{c|}{$T/A$ [MeV]} & \multicolumn{5}{c}{$n^{WS}(p)/n^{HO}(p)$, $p$ in fm$^{-1}$}\\
+ & HO & WS & HO & WS & HO & WS & 0 & 0.5 & 1.5 & 2.5 & 4\\\hline
+$^{12}$C & 2.342 & 2.303 & 2.342 & 2.276 & 31.5 & 33.4 & 0.97 & 1.01 & 1.25 & 1.05 & 1.08\\
+$^{16}$O & 2.457 & 2.419 & 2.457 & 2.385 & 32.1 & 33.8 & 0.96 & 1.00 & 1.27 & 1.04 & 1.07\\
+$^{40}$Ca & 3.173 & 3.143 & 3.173 & 3.076 & 33.9 & 35.5 & 1.03 & 0.95 & 1.26 & 1.04 & 1.05\\
+$^{48}$Ca & 3.269 & 3.179 & 3.486 & 3.471 & 33.9 & 35.2 & 1.00 & 0.96 & 1.21 & 1.03 & 1.04\\
+$^{208}$Pb & 5.110 & 5.247 & 5.434 & 5.466 & 35.7 & 36.1 & 0.94 & 0.95 & 0.93 & 1.01 & 1.01
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Radii change by at most 3\%. The neutron skin $r_n-r_p$ changes much more: $^{48}$Ca $0.22\to0.29$ fm, $^{208}$Pb $0.32\to0.22$ fm. For $N=Z$ the Coulomb force gives a proton skin of 0.03 to 0.07 fm, absent in the oscillator.
+\item Below the Fermi momentum $n(p)$ changes by about 5\%. Around 1.5 fm$^{-1}$, where the mean field drops and the correlations take over, up to 27\%: the oscillator falls off too fast there.
+\item From 2.5 fm$^{-1}$ on the shape is nearly the same, the values are 1 to 8\% larger, most for the light nuclei. These are also the ones that become smaller, so their nucleons are closer together. High-momentum results hardly depend on the oscillator.
+\end{itemize}
+The potential is a global fit to single-particle energies, not to the radii of these nuclei, and \texttt{a}, \texttt{b} are not refitted either. The differences are therefore the size of the model dependence, not a correction.

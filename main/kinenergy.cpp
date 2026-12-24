@@ -17,7 +17,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy]\n"
+    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=]\n"
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
         "        writes <outputdir>/<name>/<settings>/kinenergy.dat; layout=legacy: <outputdir>/kinenergy_iso.<name>.<settings>.dat)";
@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     cli::RunOptions run;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 5, 10);
+        cli::check_argc(argc, 5, 12);
         spec = driver::parse_nucleus(argv, 1);
         run = cli::parse_run_options(argv, 6, argc);
         run.central = cli::parse_central(argv[4]);
@@ -37,7 +37,7 @@ int main(int argc, char* argv[]) {
     driver::begin_run(argc, argv, spec, run);
     provenance::set("output directory", outputdir);
 
-    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec, run);
     driver::write_kinenergy(*nuc, spec, run, driver::compute_norms(*nuc, run), outputdir);
     return 0;
 }

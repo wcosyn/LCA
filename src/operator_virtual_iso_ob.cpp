@@ -7,6 +7,8 @@
 #include "density_iso_ob3.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
+#include <array>
+#include <map>
 #include <cmath>
 
 //#include <gsl/gsl_sf_hyperg.h>
@@ -22,6 +24,7 @@ operator_virtual_iso_ob<Params>::operator_virtual_iso_ob( NucleusIso* nucleus, c
     : nucleus( nucleus ), central_type( s.central ), bcentral( s.corr.central ), tensor( s.corr.tensor ), spinisospin( s.corr.spinisospin ), norm( norm ),
       A( nucleus->getA() ), nu( s.nu( nucleus->getA() ) )
 {
+    nucleus->check( s );
 }
 
 
@@ -97,50 +100,96 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::sum_direct( const Params& para
     return IsoMatrixElement( pp_res, nn_res, np_p_res, np_n_res );
 }
 
+namespace {
+
+/// The sums of the link strengths that go with one relative matrix element
+struct RelativeSum {
+    int a, b; ///< a link with these relative parts
+    lca::VectorCoupling::Projections m; ///< the projections that belong to the weight, for T = 0 with 1
+    IsoMatrixElement diagonal, centre; ///< equal T: strengths with the same c.m. state, strengths times centre_scalar(); otherwise [centre] strengths times centre_vector()
+};
+
+} // namespace
+
 template <class Params>
 IsoMatrixElement operator_virtual_iso_ob<Params>::sum_projected( const Params& params, bool corr )
 {
     typedef lca::ProjectedLinks::State State;
     const std::vector<State>& states = nucleus->projected_links().states();
     const std::vector<lca::ProjectedLinks::Link>& links = nucleus->projected_links().links();
-    std::vector<IsoMatrixElement> results( links.size() ); // summed in the order of the links afterwards: independent of the thread schedule
-
-    #pragma omp parallel for schedule( dynamic, 10 )
+    /*
+     * V = sum over the projections of (link strength)*(matrix element) is (weight)*(matrix element at one set of projections). The weights are added for all links with the
+     * same relative states (T = 0 with 1: and the same L), as the dependence on N, N' is known.
+     */
+    std::map< std::array<int, 12>, RelativeSum > sums;
+    std::map< std::array<int, 4>, lca::VectorCoupling > couplings;
     for( size_t i= 0; i < links.size(); i++ ) {
         const lca::ProjectedLinks::Link& link = links[i];
         const State& a = states[link.a];
         const State& b = states[link.b];
-        // V = sum over the projections of (link strength)*(matrix element), as (weight)*(matrix element at one set of projections)
-        IsoMatrixElement weight;
-        lca::VectorCoupling::Projections m = { a.j, a.L, b.j, b.L };
+        const double order = link.a == link.b? 0.5 : 1.; // the matrix elements (a,b) and (b,a) are added below
+        std::array<int, 12> key = {{ a.S, a.n, a.l, a.j, a.T, b.n, b.l, b.j, b.T, -1, -1, 0 }};
         if( a.T == b.T ) {
-            if( a.j != b.j || a.L != b.L ) {
+            const double centre = a.L == b.L? centre_scalar( a.N, b.N, a.L ) : 0.;
+            if( a.j != b.j || a.L != b.L || ( a.N != b.N && centre == 0. ) ) {
                 continue;
             }
+            IsoMatrixElement weight;
             for( const IsoMatrixElement& s : link.s ) { // the matrix element does not depend on J
-                weight+= s;
+                weight+= s*order;
             }
+            RelativeSum& sum = sums.insert( { key, { link.a, link.b, {}, {}, {} } } ).first->second;
+            if( a.N == b.N ) sum.diagonal+= weight;
+            sum.centre+= weight*centre;
         } else {
-            const lca::VectorCoupling coupling( a.j, a.L, b.j, b.L );
+            if( std::abs( a.L-b.L ) != 1 ) {
+                continue;
+            }
+            const double centre = centre_vector( a.N, a.L, b.N, b.L );
+            if( centre == 0. ) {
+                continue;
+            }
+            const lca::VectorCoupling& coupling = couplings.insert( { {{ a.j, a.L, b.j, b.L }}, lca::VectorCoupling( a.j, a.L, b.j, b.L ) } ).first->second;
             if( coupling.vanishes() ) {
                 continue;
             }
-            m = coupling.reference();
+            IsoMatrixElement weight;
             for( size_t k= 0; k < link.s.size(); k++ ) {
-                weight+= link.s[k]*coupling.ratio( link.Jmin+(int)k );
+                weight+= link.s[k]*( order*coupling.ratio( link.Jmin+(int)k ) );
             }
+            key[9]= a.L;
+            key[10]= b.L;
+            sums.insert( { key, { link.a, link.b, coupling.reference(), {}, {} } } ).first->second.centre+= weight*centre;
         }
-        if( std::max( std::max( std::fabs( weight.pp_res ), std::fabs( weight.nn_res ) ), std::max( std::fabs( weight.np_p_res ), std::fabs( weight.np_n_res ) ) ) < 1e-14 ) {
-            continue; // the strengths cancel, only rounding noise left
+    }
+    const auto vanishes = []( const IsoMatrixElement& w ) { // the strengths cancel, only rounding noise left
+        return std::max( std::max( std::fabs( w.pp_res ), std::fabs( w.nn_res ) ), std::max( std::fabs( w.np_p_res ), std::fabs( w.np_n_res ) ) ) < 1e-14;
+    };
+    std::vector<const RelativeSum*> list;
+    for( const auto& entry : sums ) {
+        if( !vanishes( entry.second.diagonal ) || !vanishes( entry.second.centre ) ) list.push_back( &entry.second );
+    }
+    std::vector<IsoMatrixElement> results( list.size() ); // summed in the order of the list afterwards: independent of the thread schedule
+    const Isolinkstrength unused = { 0., 0., 0. };
+
+    #pragma omp parallel for schedule( dynamic, 10 )
+    for( size_t i= 0; i < list.size(); i++ ) {
+        const State& a = states[list[i]->a];
+        const State& b = states[list[i]->b];
+        // (a,b) and (b,a) with the c.m. states N L and N' L'
+        const auto element = [&]( int Na, int La, int Nb, int Lb, const lca::VectorCoupling::Projections& m ) {
+            const IsoPaircoef pcA( a.n, a.l, a.S, a.j, m.mjA, Na, La, m.MLA, a.T );
+            const IsoPaircoef pcB( b.n, b.l, b.S, b.j, m.mjB, Nb, Lb, m.MLB, b.T );
+            return get_me_part( pcA, pcB, params, unused, corr )+get_me_part( pcB, pcA, params, unused, corr );
+        };
+        if( a.T == b.T ) {
+            const lca::VectorCoupling::Projections m = { a.j, 0, b.j, 0 };
+            const double centre = centre_scalar( 0, 1, 0 );
+            const double Y = centre == 0.? 0. : element( 0, 0, 1, 0, m )/centre, X = element( 0, 0, 0, 0, m )-Y*centre_scalar( 0, 0, 0 );
+            results[i]= list[i]->diagonal*X+list[i]->centre*Y;
+        } else {
+            results[i]= list[i]->centre*( element( 0, a.L, 0, b.L, list[i]->m )/centre_vector( 0, a.L, 0, b.L ) );
         }
-        const IsoPaircoef pcA( a.n, a.l, a.S, a.j, m.mjA, a.N, a.L, m.MLA, a.T );
-        const IsoPaircoef pcB( b.n, b.l, b.S, b.j, m.mjB, b.N, b.L, m.MLB, b.T );
-        const Isolinkstrength unused = { 0., 0., 0. };
-        double me= get_me_part( pcA, pcB, params, unused, corr );
-        if( link.a != link.b ) {
-            me+= get_me_part( pcB, pcA, params, unused, corr );
-        }
-        results[i]= weight*me;
     }
     IsoMatrixElement sum;
     for( const IsoMatrixElement& r : results ) {

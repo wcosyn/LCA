@@ -139,6 +139,27 @@ protected:
      * @return false unless overridden
      */
     virtual bool projects_on_J() const { return false; }
+    /**
+     * @brief The c.m. part of a scalar operator with projects_on_J(), for equal T.
+     *
+     * The matrix elements between states with the relative parts a, b and the c.m. parts N L, N' L are X(a,b) delta_NN' + Y(a,b) centre_scalar(N, N', L).
+     * sum_projected() finds X and Y from two matrix elements and does not calculate the relative integrals again for every N, N', L.
+     * @param NA c.m. quantum number of the bra
+     * @param NB c.m. quantum number of the ket
+     * @param L c.m. orbital momentum of both
+     * @return the c.m. matrix element, 0 if the operator does not act on the c.m. (then Y is not used); any constant factor
+     */
+    virtual double centre_scalar( int /*NA*/, int /*NB*/, int /*L*/ ) const { return 0.; }
+    /**
+     * @brief The radial c.m. part of an operator T^1(rel).T^1(cm) between T = 0 and 1, see projects_on_J(). Between states with the same angular momenta the matrix elements
+     * are proportional to it.
+     * @param NA c.m. quantum number of the bra
+     * @param LA c.m. orbital momentum of the bra
+     * @param NB c.m. quantum number of the ket
+     * @param LB c.m. orbital momentum of the ket
+     * @return the c.m. matrix element, not zero for NA = NB = 0 and |LA-LB| = 1; any constant factor
+     */
+    virtual double centre_vector( int /*NA*/, int /*LA*/, int /*NB*/, int /*LB*/ ) const { return 0.; }
 
     /// The considered nucleus, contains all the information on pairs and coupled states + linkstrengths
     NucleusIso* nucleus;

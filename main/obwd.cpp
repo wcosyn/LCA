@@ -18,7 +18,7 @@
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
-    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
+    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
         "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection; qmax has no effect;\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"
@@ -28,7 +28,7 @@ int main(int argc,char* argv[]){
     lca::StateSelection selection;
     driver::parse_or_fail(usage, [&] {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
-        cli::check_argc(argc, 4, 19);
+        cli::check_argc(argc, 4, 21);
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
         run = cli::parse_run_options(argv, 5, argc, {"kmax", "kstep", "rmax", "rstep"}, &selection); run.central = central;
@@ -39,6 +39,6 @@ int main(int argc,char* argv[]){
     provenance::set("radial integral", integration::describe(integration::com_fixed));
     provenance::set("correlation function integrals", integration::describe_cf());
 
-    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec);
+    std::unique_ptr<NucleusIso> nuc = driver::make_nucleus(spec, run);
     driver::write_obwd(*nuc, spec, run, driver::compute_norms(*nuc, run), ".", selection);
 }

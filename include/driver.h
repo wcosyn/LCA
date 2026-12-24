@@ -86,10 +86,13 @@ IsoMatrixElement total_norm(NucleusIso& nuc, const options::Settings& s);
 
 /**
  * @brief Build the nucleus of a driver; the Moshinsky brackets are cached in `paths::cache_dir()` (call `paths::setup()` first).
+ * For a Woods-Saxon mean field the number of quanta and the energies of the shells are recorded in the provenance block.
  * @param spec A and Z
+ * @param s the settings: the mean field, and with Woods-Saxon also a, b and the number of quanta
  * @return the nucleus (pairs are made lazily)
+ * @throws lca::Error if a shell with nucleons is not bound in the Woods-Saxon potential
  */
-std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec);
+std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec, const options::Settings& s);
 
 /**
  * @brief Record the nucleus and the settings in the provenance block (`A`, `Z`, `name` and `provenance::set_settings`).
@@ -187,6 +190,8 @@ struct PairNorms {
  * @throws lca::Error for A < 2
  */
 PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
+/** @brief As above for a nucleus that is there already. @param nuc the nucleus @param s its settings @return the norms @throws lca::Error for A < 2 or if s does not belong to nuc */
+PairNorms pair_norms(const NucleusIso& nuc, const options::Settings& s);
 
 /**
  * @brief The integrals of the distributions with a selection of the states of the correlated pair; the relations of pair_norms() hold for every selection.
@@ -199,6 +204,8 @@ PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s);
  * @throws lca::Error for A < 2
  */
 PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s, const lca::StateSelection& selection);
+/** @brief As above for a nucleus that is there already. @param nuc the nucleus @param s its settings @param selection the selection @return the integrals @throws lca::Error for A < 2 or if s does not belong to nuc */
+PairNorms selected_integrals(const NucleusIso& nuc, const options::Settings& s, const lca::StateSelection& selection);
 
 /**
  * @brief Prints the integrals of the parts of one pair type, after the division by out.norm.
