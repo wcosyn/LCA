@@ -21,6 +21,8 @@
 
 namespace lca {
 
+struct Nodes; // pair_waves.h
+
 /**
  * @brief The charges of the three nucleons of the three-body part: 1 and 2 are the correlated pair (at the measurement), 3 is the spectator, 2 and 3 are measured.
  *
@@ -73,6 +75,19 @@ public:
     /// With the default accuracy
     SpectatorDensity( const NucleusIso& nucleus, const options::Settings& s, double pmax, const StateSelection& selection = StateSelection(), bool split = false, const MeasuredPair& measured = MeasuredPair() )
         : SpectatorDensity( nucleus, s, pmax, Accuracy(), selection, split, measured ) {}
+    /**
+     * @brief The distributions for several selections of the measured pair from one calculation, which takes hardly longer than one of them.
+     * @param nucleus the nucleus
+     * @param s the settings
+     * @param pmax [fm^-1] largest momentum of a nucleon
+     * @param measured the selections of S and T of the measured pair
+     * @param accuracy numerical settings
+     * @param selection selection of the states of the correlated pair
+     * @param split keep the TERMS apart
+     * @return one for every element of measured
+     */
+    static std::vector<SpectatorDensity> calculate( const NucleusIso& nucleus, const options::Settings& s, double pmax, const std::vector<MeasuredPair>& measured, const Accuracy& accuracy,
+                                                    const StateSelection& selection = StateSelection(), bool split = false );
 
     /**
      * @brief n2(k, P, theta), averaged over theta and pi - theta: pairs per k^2 dk P^2 dP dcos(theta), not divided by a norm.
@@ -144,6 +159,10 @@ public:
     const Channels& channel_norms() const { return norms; }
 
 private:
+    /// Without the functions F @param nu oscillator parameter @param pmax largest momentum @param step step of the tables @param split keep the TERMS apart
+    SpectatorDensity( double nu, double pmax, double step, bool split );
+    /// Sets table, columns and norms. @param F [term][part][channel][x] the Fourier transforms @param x nodes of x, the last one is x = 0
+    void make_table( const std::vector<double>& F, const Nodes& x );
     /// One term of the sum over the spectator functions
     struct Term {
         int lambda; ///< multipole of the angle between p2 and p3

@@ -102,11 +102,12 @@ class Nucleus:
 
     @staticmethod
     def _measured(measured):
-        """The numbers S, T of the measured pair (-1: all)."""
+        """The selections [S, T] of the measured pair (-1: all), more than one with "each"."""
         measured = measured or {}
-        if not set(measured) <= {"S", "T"} or any(v not in (0, 1) for v in measured.values()):
-            raise ValueError("measured has S and T of the measured pair, 0 or 1")
-        return [int(measured.get(key, -1)) for key in "ST"]
+        if not set(measured) <= {"S", "T"} or any(v not in (0, 1, "each") for v in measured.values()):
+            raise ValueError("measured has S and T of the measured pair, 0, 1 or \"each\"")
+        S, T = [(0, 1) if measured.get(key) == "each" else (int(measured.get(key, -1)),) for key in "ST"]
+        return [[s, t] for s in S for t in T]
 
     def _distributions(self, result, s, selection, make):
         header = self._header(s, self._norms(s)["total"])
@@ -161,7 +162,8 @@ class Nucleus:
         k, P = np.array(k, dtype=float), None if P is None else np.array(P, dtype=float)
         if P is not None and not len(P):
             raise ValueError("no values of P")
-        result = self._nucleus.pairs(s, self.threads, self._selection(selection), self._measured(measured), k, [] if P is None else P, Kmax, bool(odd), list(angles), parts, triplets, terms)
+        selections = self._measured(measured)
+        results = self._nucleus.pairs(s, self.threads, self._selection(selection), selections, k, [] if P is None else P, Kmax, bool(odd), list(angles), parts, triplets, terms)
         provenance = dict(self._header(s)["provenance"], normalised="no")
         del provenance["qmax"]
         if parts != "all":
@@ -169,10 +171,16 @@ class Nucleus:
         chosen = " ".join("%s=%d" % (key, selection[key]) for key in lio.SELECTION_KEYS if (selection or {}).get(key, -1) >= 0)
         if chosen:
             provenance["selection"] = chosen
-        if measured:
-            provenance["measured"] = " ".join("m%s=%d" % (key, measured[key]) for key in "ST" if key in measured)
-        return {pairs: lio.PairDistribution(P, k, d["columns"], pairs, d["integrals"], d["pair_norm"], d["triplets"], "none", dict(provenance, pairs=pairs))
-                for pairs, d in zip(("pp", "nn", "np"), result)}
+
+        def distributions(result, chosen):
+            header = dict(provenance)
+            if max(chosen) >= 0:
+                header["measured"] = " ".join("m%s=%d" % (key, value) for key, value in zip("ST", chosen) if value >= 0)
+            return {pairs: lio.PairDistribution(P, k, d["columns"], pairs, d["integrals"], d["pair_norm"], d["triplets"], "none", dict(header, pairs=pairs))
+                    for pairs, d in zip(("pp", "nn", "np"), result)}
+        if "each" not in (measured or {}).values():
+            return distributions(results[0], selections[0])
+        return {tuple(None if x < 0 else x for x in chosen): distributions(result, chosen) for chosen, result in zip(selections, results)}
 
     def tbmd_rel(self, central="hardcore", correlations="all", a=45., b=25., k=None, parts="all", triplets=True, terms=True, selection=None, measured=None):
         """Relative two-body momentum distribution n2(k) (pairs per k^2 dk, k = |k1 - k2|/2), {"pp", "nn", "np": PairDistribution}.
@@ -182,13 +190,14 @@ class Nucleus:
         per correlation function, ``central`` ... ``te/si``. ``parts``: "all", "2b" (without the three-body part) or "3b" (only this part).
         ``selection`` as in ``obmd``, of the correlated pair. ``measured``: only measured pairs with this total spin and isospin, e.g. ``{"S": 1, "T": 0}``;
         in the three-body part they are not those of the correlated pair. The parts S = 0, 1 and T = 0, 1 add up to everything.
+        ``{"S": "each", "T": "each"}`` calculates them together, hardly longer than one of them: the result is then {(S, T): {"pp", "nn", "np"}} (``None`` for one that is not selected).
 
         Not divided by the norms, as the files of the driver: ``dist.normalise("pair")`` or ``("triplet")`` does that with the exact norms;
         ``lca.add_pairs(result.values())`` gives all pairs."""
         s = self._settings(central, correlations, a, b)
         return self._pair_distributions(s, selection, measured, np.arange(50) * 0.1 if k is None else k, None, 0, False, (), parts, triplets, terms)
 
-    def tbmd_td(self, central="hardcore", correlations="all", a=45., b=25., k=None, P=None, Kmax=0, odd=False, angles=(), parts="all", triplets=True, terms=False, selection=None, measured=None):
+    def tbmd_td(self, central="hardcore", correlations="all", a=45., b=25., k=None, P=None, Kmax=0, odd=False, angles=(), parts="all", triplets=True, terms=True, selection=None, measured=None):
         """Two-body momentum distribution n2(k, P) (pairs per k^2 dk P^2 dP, P = |k1 + k2|), {"pp", "nn", "np": PairDistribution}.
 
         ``k``, ``P``: ascending momenta in fm^-1, any spacing, up to 20, at most 250000 points (default 0 to 4.95 in steps of 0.05). Arrays [index of P,

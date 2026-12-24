@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
         lca::PairOutput out;
         out.type = type.first;
         lca::write_pair_density(lca::pair_density_file(outdir, which, settings, grid, out, false), density, nullptr, out, settings, A, Z);
-        file = outdir + "/dens_td." + type.second + ".111." + which + ".2b";
+        file = outdir + "/dens_td." + type.second + ".111." + which + ".2b_noterms";
         imf += read_integral(file, "mf");
         icor += read_integral(file, "cor");
         itot += read_integral(file, "tot");

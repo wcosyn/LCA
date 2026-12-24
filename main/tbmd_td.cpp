@@ -18,10 +18,9 @@ int main(int argc, char* argv[]) {
     driver::PairRun run;
     run.each_allowed = true;
     run.sel.pairs = "each";
-    run.terms = false;
     driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]\n"
-                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=no|yes]\n"
-                          "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1] [mT=0|1]\n"
+                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=yes|no]\n"
+                          "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
                           "        Kmax=2, 4, ...: adds the multipoles K = 2 ... Kmax of the angle theta between k and P, n2(k,P,theta) = 1/2 sum_K n_K(k,P) P_K(cos theta);\n"
@@ -30,8 +29,9 @@ int main(int argc, char* argv[]) {
                           "        (theta < 90: the neutron is the faster one); without it the average of both;\n"
                           "        nA=, lA=, nB=, lB=, S=, T=: only these states of the correlated pair (n, l of bra and ket before the correlation operator acts);\n"
                           "        mS=, mT=: only measured pairs with this total spin and isospin (in the three-body part the measured pair is not the correlated one);\n"
+                          "        each: S (T) = 0 and 1 in files of their own, mS=each mT=each takes hardly longer than one of the four combinations;\n"
                           "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
-                          "        terms=yes: adds the correlated part of n2(k,P) per correlation function: central, tensor, spiniso and the interference terms;\n"
+                          "        terms=no: leaves out the correlated part per correlation function (central, tensor, spiniso and the interference terms);\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 27);
@@ -43,14 +43,16 @@ int main(int argc, char* argv[]) {
     });
     driver::begin_pair_run(argc, argv, spec, run);
     const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec);
-    driver::PairCalculation calculation = driver::compute_tbmd_td(*nucleus, run, run.grid.k(), run.grid.P());
-    for (int type = 0; type < 3; type++) {
-        if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
-            continue;
-        calculation.select(type);
-        const lca::PairOutput& out = calculation.out;
-        driver::print_pair_norms("tbmd_td", calculation.integrals, out, run.three_body);
-        lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z, calculation.terms.get());
+    for (driver::PairCalculation& calculation : driver::compute_tbmd_td(*nucleus, run, run.measured_pairs(), run.grid.k(), run.grid.P())) {
+        calculation.record();
+        for (int type = 0; type < 3; type++) {
+            if (run.sel.pairs != "each" && run.sel.pairs != lca::PairDensity::names()[lca::PairDensity::PP + type])
+                continue;
+            calculation.select(type);
+            const lca::PairOutput& out = calculation.out;
+            driver::print_pair_norms("tbmd_td", calculation.integrals, out, run.three_body);
+            lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z, calculation.terms.get());
+        }
     }
     return 0;
 }

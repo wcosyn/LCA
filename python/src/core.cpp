@@ -233,13 +233,13 @@ public:
      * @brief n2(k) or n2(k, P), see lca.Nucleus.tbmd_rel and tbmd_td.
      * @param s the settings
      * @param threads number of OpenMP threads
-     * @param selection nA, lA, nB, lB, S, T of the correlated pair @param measured S, T of the measured pair (-1: all)
+     * @param selection nA, lA, nB, lB, S, T of the correlated pair @param measured list of [S, T] of the measured pair (-1: all)
      * @param k relative momenta @param P pair momenta, empty for n2(k)
      * @param Kmax largest multipole @param odd odd multipoles of the np pairs @param angles angles [degrees]
      * @param parts all, 2b or 3b @param triplets split by triplet @param terms split by correlation function
-     * @return list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
+     * @return for every element of measured a list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
      */
-    py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<int>& measured, const std::vector<double>& k, const std::vector<double>& P,
+    py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<std::array<int, 2>>& measured, const std::vector<double>& k, const std::vector<double>& P,
                    int Kmax, bool odd, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
         check(s);
         const bool relative = P.empty();
@@ -262,12 +262,12 @@ public:
             throw py::value_error("parts must be all, 2b or 3b");
         driver::PairRun r;
         static_cast<lca::StateSelection&>(r.sel) = to_selection(selection);
-        if (measured.size() != 2)
-            throw py::value_error("measured has two numbers: S, T");
-        r.measured.S = measured[0];
-        r.measured.T = measured[1];
-        if (odd && r.measured.T >= 0)
-            throw py::value_error("odd=True has no meaning for measured pairs with a given isospin");
+        std::vector<lca::MeasuredPair> selections;
+        for (const std::array<int, 2>& m : measured) {
+            selections.push_back({m[0], m[1]});
+            if (odd && m[1] >= 0)
+                throw py::value_error("odd=True has no meaning for measured pairs with a given isospin");
+        }
         r.settings = s;
         r.Kmax = Kmax;
         r.odd = odd;
@@ -276,24 +276,30 @@ public:
         r.three_body = parts != "2b";
         r.triplets = triplets;
         r.terms = terms;
-        std::array<lca::PairTable, 3> tables;
-        const driver::PairCalculation c = run(threads, [&] {
-            driver::PairCalculation result = relative ? driver::compute_tbmd_rel(*nucleus, r, k) : driver::compute_tbmd_td(*nucleus, r, k, P);
-            for (int type = 0; type < 3; type++) {
-                result.select(type);
-                tables[type] = result.table();
-            }
+        std::vector<std::array<lca::PairTable, 3>> tables(selections.size());
+        const std::vector<driver::PairCalculation> calculations = run(threads, [&] {
+            std::vector<driver::PairCalculation> result = relative ? driver::compute_tbmd_rel(*nucleus, r, selections, k) : driver::compute_tbmd_td(*nucleus, r, selections, k, P);
+            for (std::size_t i = 0; i < result.size(); i++)
+                for (int type = 0; type < 3; type++) {
+                    result[i].select(type);
+                    tables[i][type] = result[i].table();
+                }
             return result;
         });
         const std::vector<py::ssize_t> shape = relative ? std::vector<py::ssize_t>{py::ssize_t(k.size())} : std::vector<py::ssize_t>{py::ssize_t(P.size()), py::ssize_t(k.size())};
-        py::list types;
-        for (int type = 0; type < 3; type++) {
-            py::dict columns;
-            for (std::size_t i = 0; i < tables[type].columns.size(); i++)
-                columns[py::str(tables[type].columns[i])] = to_array(tables[type].values[i], shape);
-            types.append(pair_info(c, type, columns));
+        py::list all;
+        for (std::size_t m = 0; m < calculations.size(); m++) {
+            py::list types;
+            for (int type = 0; type < 3; type++) {
+                const lca::PairTable& table = tables[m][type];
+                py::dict columns;
+                for (std::size_t i = 0; i < table.columns.size(); i++)
+                    columns[py::str(table.columns[i])] = to_array(table.values[i], shape);
+                types.append(pair_info(calculations[m], type, columns));
+            }
+            all.append(types);
         }
-        return types;
+        return all;
     }
 
 private:

@@ -146,7 +146,7 @@ for extra, tag, suffix in (([], "hardcore", ""), (["--central", "vmc"], "vmc", "
     check(p.returncode == 0 and "ok 3" in p.stdout, "batch run %s: %s" % (tag, p.stdout[-300:]))
     d = os.path.join(batch, "He4", tag + "_all_a45_b25")
     check(all(os.path.exists(os.path.join(d, f)) for f in ("radius.dat", "kinenergy.dat", "obmd.all.dat")), "batch output of " + tag)
-    check(len(glob.glob(os.path.join(d, "dens_td.*He4*terms"))) == 3 and len(glob.glob(os.path.join(d, "dens_rel.*He4*"))) == 3, "two-body files of " + tag)
+    check(len(glob.glob(os.path.join(d, "dens_td.*He4*"))) == 3 and len(glob.glob(os.path.join(d, "dens_rel.*He4*"))) == 3, "two-body files of " + tag)
     check(os.path.exists(os.path.join(batch, "timing%s.tsv" % suffix)) and os.path.exists(os.path.join(batch, "logs" + suffix, "He4.obmd.done")), "batch logs of " + tag)
     check("skipped 1" in regenerate(*extra).stdout, "rerun of %s skips finished steps" % tag)
 os.remove(os.path.join(batch, "logs", "He4.tbmd_rel.done"))
