@@ -111,12 +111,57 @@ public:
         int N; ///< c.m. radial quantum number
         int L; ///< c.m. orbital angular momentum
     };
+    /// The strengths s_J of one link for J = Jmin, Jmin+1, ...: a view of the stored numbers, valid as long as the ProjectedLinks object
+    class Strengths
+    {
+    public:
+        /**
+         * @param values pp, nn, np_p for every J
+         * @param count number of J
+         * @param sign np_n = sign*np_p: 1 for equal T, -1 for T = 0 with 1
+         */
+        Strengths( const double* values, int count, double sign ) : values( values ), count( count ), sign( sign ) {}
+        /// @return number of J
+        size_t size() const { return count; }
+        /// @param i J-Jmin @return the strengths of the four isospin channels
+        IsoMatrixElement operator[]( size_t i ) const { return IsoMatrixElement( values[3*i], values[3*i+1], values[3*i+2], sign*values[3*i+2] ); }
+    private:
+        const double* values;
+        int count;
+        double sign;
+    };
     /// A pair of states a <= b (indices in states()) with its projected strengths
     struct Link {
         int a; ///< index of the first state
         int b; ///< index of the second state
         int Jmin; ///< J of the first strength
-        std::vector<IsoMatrixElement> s; ///< s_J for J = Jmin, Jmin+1, ...
+        Strengths s; ///< s_J for J = Jmin, Jmin+1, ...
+    };
+    /// All links, for loops over them and access by number; the elements are made from the stored numbers and returned by value
+    class Links
+    {
+    public:
+        /// Forward iterator
+        class iterator
+        {
+        public:
+            iterator( const ProjectedLinks* owner, size_t i ) : owner( owner ), i( i ) {}
+            Link operator*() const { return owner->link( i ); }
+            iterator& operator++() { i++; return *this; }
+            bool operator!=( const iterator& o ) const { return i != o.i; }
+        private:
+            const ProjectedLinks* owner;
+            size_t i;
+        };
+        explicit Links( const ProjectedLinks* owner ) : owner( owner ) {}
+        /// @return number of links
+        size_t size() const { return owner->stored.size(); }
+        /// @param i number of the link @return the link
+        Link operator[]( size_t i ) const { return owner->link( i ); }
+        iterator begin() const { return iterator( owner, 0 ); }
+        iterator end() const { return iterator( owner, size() ); }
+    private:
+        const ProjectedLinks* owner;
     };
 
     /**
@@ -156,25 +201,34 @@ public:
     /// @return the states without projections
     const std::vector<State>& states() const { return state_list; }
     /// @return the linked pairs of states, each once (a <= b)
-    const std::vector<Link>& links() const { return link_list; }
+    Links links() const { return Links( this ); }
 
 private:
-    /// A pair of shells: its overlaps R_J with the states and its weights
-    struct WeightedPair {
-        const double* R; ///< [offset of the state + J-|j-L|]
-        double pp, nn, np; ///< weights, see ShellPair
-    };
+    class Overlaps;
     /**
      * @brief Appends states and all links between them.
      * @param states the states
-     * @param offset position of J = |j-L| of every state in WeightedPair::R
-     * @param pairs the pairs of shells
+     * @param overlaps their overlaps with the pairs of shells
      * @param cut links with smaller strengths are left out
      */
-    void add_links( const std::vector<State>& states, const std::vector<size_t>& offset, const std::vector<WeightedPair>& pairs, double cut );
+    void add_links( const std::vector<State>& states, const Overlaps& overlaps, double cut );
+
+    /// A link without its strengths. Woods-Saxon functions give millions of them, so they are kept small
+    struct Stored {
+        int a, b;
+        int Jmin, count;
+        size_t first; ///< position of its strengths
+    };
+    /// @param i number of the link @return the link
+    Link link( size_t i ) const
+    {
+        const Stored& x = stored[i];
+        return { x.a, x.b, x.Jmin, Strengths( &strengths[x.first], x.count, state_list[x.a].T == state_list[x.b].T? 1. : -1. ) };
+    }
 
     std::vector<State> state_list;
-    std::vector<Link> link_list;
+    std::vector<Stored> stored;
+    std::vector<double> strengths; ///< pp, nn, np_p for every J of every link; np_n differs at most in the sign
 };
 
 /// The pair states without projections of oscillator energy E = 2n+l+2N+L, with the position of their first J in a flat array over (state, J)

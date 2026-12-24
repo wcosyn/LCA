@@ -192,6 +192,94 @@ std::vector<double> pair_overlaps( const EnergyShell& energy, const Shell& s1, c
     return R;
 }
 
+/**
+ * @brief The overlaps R_J of the states with the pairs of shells, times the square root of (2J+1)*weight: one matrix [state][pair] for every J.
+ *
+ * Only the pairs of shells that can be coupled to J are columns, those of pp, nn and np pairs next to each other, so a strength is a scalar product of two rows.
+ */
+class ProjectedLinks::Overlaps
+{
+public:
+    enum Type { PP, NN, NP, TYPES };
+    /// @param states the states @param offset position of J = |j-L| of every state in the arrays of add()
+    Overlaps( const std::vector<State>& states, const std::vector<size_t>& offset ) : states( states ), offset( offset )
+    {
+        for( size_t a= 0; a < states.size(); a++ ) {
+            const int Jmin = std::abs( states[a].j-states[a].L ), Jmax = states[a].j+states[a].L;
+            first_row.push_back( row.size() );
+            if( Jmax >= (int)matrices.size() ) matrices.resize( Jmax+1 );
+            for( int J= Jmin; J <= Jmax; J++ ) {
+                row.push_back( matrices[J].states.size() );
+                matrices[J].states.push_back( offset[a]+J-Jmin );
+            }
+        }
+    }
+    /// Announces the columns of the pairs of shells, all before the first add(). @param pairs the pairs of shells
+    void set_pairs( const std::vector<const ShellPair*>& pairs )
+    {
+        for( size_t J= 0; J < matrices.size(); J++ ) {
+            Matrix& m = matrices[J];
+            for( int t= 0; t < TYPES; t++ ) {
+                m.begin[t]= m.columns;
+                for( const ShellPair* p : pairs ) {
+                    m.column.push_back( weight( *p, t ) > 0. && couples( *p, J )? m.columns++ : -1 );
+                }
+            }
+            m.begin[TYPES]= m.columns;
+            m.values.assign( m.states.size()*m.columns, 0. );
+        }
+        number= pairs.size();
+    }
+    /**
+     * @brief Stores the overlaps of one pair of shells; for different pairs it can be called in parallel.
+     * @param k number of the pair in set_pairs() @param pair the pair
+     * @param type which kind of pairs has these overlaps
+     * @param R [offset of the state + J-|j-L|]
+     */
+    void add( size_t k, const ShellPair& pair, int type, const std::vector<double>& R )
+    {
+        for( size_t J= 0; J < matrices.size(); J++ ) {
+            Matrix& m = matrices[J];
+            const int column = m.column[type*number+k];
+            if( column < 0 ) continue;
+            const double factor = std::sqrt( ( 2.*J+1. )*weight( pair, type ) );
+            for( size_t i= 0; i < m.states.size(); i++ ) m.values[i*m.columns+column]= factor*R[m.states[i]];
+        }
+    }
+    /// @param a, b states @param J total angular momentum that both can have @param type kind of pairs @return sum over the pairs of shells
+    double product( size_t a, size_t b, int J, int type ) const
+    {
+        const Matrix& m = matrices[J];
+        const double *x = &m.values[0]+position( a, J )*m.columns, *y = &m.values[0]+position( b, J )*m.columns;
+        double sum= 0.;
+        #pragma omp simd reduction( + : sum )
+        for( int k= m.begin[type]; k < m.begin[type+1]; k++ ) sum+= x[k]*y[k];
+        return sum;
+    }
+
+private:
+    struct Matrix {
+        std::vector<size_t> states; ///< position in the arrays of add() of every row
+        std::vector<int> column; ///< [type*number of pairs + pair], -1: none
+        std::array<int, TYPES+1> begin; ///< first column of every type
+        int columns= 0;
+        std::vector<double> values;
+    };
+    static double weight( const ShellPair& p, int type ) { return type == PP? p.pp : type == NN? p.nn : p.np; }
+    static bool couples( const ShellPair& p, int J )
+    {
+        const int two_j1 = Shell::shells[p.i1].getTwo_j(), two_j2 = Shell::shells[p.i2].getTwo_j();
+        return 2*J >= std::abs( two_j1-two_j2 ) && 2*J <= two_j1+two_j2;
+    }
+    size_t position( size_t a, int J ) const { return row[ first_row[a]+J-std::abs( states[a].j-states[a].L ) ]; }
+
+    const std::vector<State>& states;
+    const std::vector<size_t>& offset;
+    std::vector<size_t> first_row, row; ///< row in the matrix of J of every state and J
+    std::vector<Matrix> matrices; ///< [J]
+    size_t number= 0;
+};
+
 ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::string& mosh_path )
 {
     std::map< int, std::vector<const ShellPair*> > by_energy; // the pair states have the oscillator energy of the two nucleons
@@ -203,14 +291,14 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const std::
     for( const auto& entry : by_energy ) {
         const std::vector<const ShellPair*>& shells = entry.second;
         const EnergyShell energy( entry.first );
-        std::vector< std::vector<double> > R( shells.size() );
+        Overlaps overlaps( energy.states, energy.offset );
+        overlaps.set_pairs( shells );
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t k= 0; k < shells.size(); k++ ) {
-            R[k] = pair_overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
+            const std::vector<double> R = pair_overlaps( energy, Shell::shells[shells[k]->i1], Shell::shells[shells[k]->i2], mosh_path );
+            for( int t= 0; t < Overlaps::TYPES; t++ ) overlaps.add( k, *shells[k], t, R ); // the radial functions are the same for protons and neutrons
         }
-        std::vector<WeightedPair> weighted; // the radial functions are the same for protons and neutrons
-        for( size_t k= 0; k < shells.size(); k++ ) weighted.push_back( { R[k].data(), shells[k]->pp, shells[k]->nn, shells[k]->np } );
-        add_links( energy.states, energy.offset, weighted, 1e-14 );
+        add_links( energy.states, overlaps, 1e-14 );
     }
 }
 
@@ -250,15 +338,17 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const MeanF
             size+= energies.back().size;
         }
         // overlaps: sum over the products of oscillator functions
-        std::vector< std::array<std::vector<double>, 3> > R( shells.size() ); // pp, nn, np
+        Overlaps overlaps( all, offset );
+        overlaps.set_pairs( shells );
         #pragma omp parallel for schedule( dynamic, 1 )
         for( size_t k= 0; k < shells.size(); k++ ) {
             const Shell& s1 = Shell::shells[shells[k]->i1];
             const Shell& s2 = Shell::shells[shells[k]->i2];
             const bool on[3] = { shells[k]->pp > 0., shells[k]->nn > 0., shells[k]->np > 0. };
             const int first[3] = { 0, 1, 1 }, second[3] = { 2, 3, 2 }; // np: nucleon 1 is the neutron
+            std::array<std::vector<double>, 3> R; // pp, nn, np
             for( int t= 0; t < 3; t++ ) {
-                if( on[t] ) R[k][t].assign( size, 0. );
+                if( on[t] ) R[t].assign( size, 0. );
             }
             const int size1 = std::max( c[k][0].size(), c[k][1].size() ), size2 = std::max( c[k][2].size(), c[k][3].size() );
             for( int n1= 0; n1 < size1; n1++ ) {
@@ -277,23 +367,19 @@ ProjectedLinks::ProjectedLinks( const std::vector<ShellPair>& pairs, const MeanF
                         if( product[t] == 0. ) {
                             continue;
                         }
-                        for( size_t i= 0; i < overlap.size(); i++ ) R[k][t][start[e]+i]+= product[t]*overlap[i];
+                        for( size_t i= 0; i < overlap.size(); i++ ) R[t][start[e]+i]+= product[t]*overlap[i];
                     }
                 }
             }
-        }
-        std::vector<WeightedPair> weighted;
-        for( size_t k= 0; k < shells.size(); k++ ) {
-            const std::array<double, 3> w = {{ shells[k]->pp, shells[k]->nn, shells[k]->np }};
             for( int t= 0; t < 3; t++ ) {
-                if( w[t] > 0. ) weighted.push_back( { R[k][t].data(), t == 0? w[t] : 0., t == 1? w[t] : 0., t == 2? w[t] : 0. } );
+                if( on[t] ) overlaps.add( k, *shells[k], t, R[t] );
             }
         }
-        add_links( all, offset, weighted, cut );
+        add_links( all, overlaps, cut );
     }
 }
 
-void ProjectedLinks::add_links( const std::vector<State>& states, const std::vector<size_t>& offset, const std::vector<WeightedPair>& pairs, double cut )
+void ProjectedLinks::add_links( const std::vector<State>& states, const Overlaps& overlaps, double cut )
 {
     const double iso_pp = isospin_factor( 1, 1, 1 ), iso_nn = isospin_factor( -1, -1, 1 );
     const double iso_np[2] = { isospin_factor( -1, 1, 0 ), isospin_factor( -1, 1, 1 ) };
@@ -306,23 +392,21 @@ void ProjectedLinks::add_links( const std::vector<State>& states, const std::vec
     for( size_t a= 0; a < states.size(); a++ ) {
         const int Ja = std::abs( states[a].j-states[a].L );
         for( int J= Ja; J <= states[a].j+states[a].L; J++ ) {
-            double pp= 0., nn= 0., np= 0.;
-            for( const WeightedPair& pair : pairs ) {
-                const double R2 = pair.R[ offset[a]+J-Ja ]*pair.R[ offset[a]+J-Ja ];
-                pp+= pair.pp*R2;
-                nn+= pair.nn*R2;
-                np+= pair.np*R2;
-            }
-            bound[a]= std::max( bound[a], ( 2.*J+1. )*std::max( np, std::max( pp, nn ) ) );
+            for( int type= 0; type < Overlaps::TYPES; type++ ) bound[a]= std::max( bound[a], overlaps.product( a, a, J, type ) );
         }
         bound[a]= std::sqrt( bound[a] );
     }
 
-    std::vector< std::vector<Link> > rows( states.size() ); // per first state, to keep the order independent of the threads
+    struct Row { // links of one first state, to keep the order independent of the threads
+        std::vector<Stored> links;
+        std::vector<double> values;
+    };
+    std::vector<Row> rows( states.size() );
     #pragma omp parallel for schedule( dynamic, 1 )
     for( size_t a= 0; a < states.size(); a++ ) {
         const State& sa = states[a];
         const int Ja = std::abs( sa.j-sa.L );
+        std::vector<double> s; // of one link
         for( size_t b= a; b < states.size(); b++ ) {
             if( bound[a]*bound[b] <= cut ) {
                 continue;
@@ -333,40 +417,47 @@ void ProjectedLinks::add_links( const std::vector<State>& states, const std::vec
             if( sa.S != sb.S || Jmin > Jmax ) {
                 continue; // no contribution to a scalar operator summed over spin
             }
-            Link link = { first+(int)a, first+(int)b, Jmin, std::vector<IsoMatrixElement>( Jmax-Jmin+1 ) };
+            s.clear();
             const bool like = sa.T == 1 && sb.T == 1;
             const double np_p = 0.5*iso_np[sa.T]*iso_np[sb.T]; // isospin projection of the np pairs: 1/2, and a sign for the neutron if T differs
-            const double np_n = sa.T == sb.T? np_p : -np_p;
             double largest= 0.;
             for( int J= Jmin; J <= Jmax; J++ ) {
-                double pp= 0., nn= 0., np= 0.;
-                for( const WeightedPair& pair : pairs ) {
-                    const double product = pair.R[ offset[a]+J-Ja ]*pair.R[ offset[b]+J-Jb ];
-                    pp+= pair.pp*product;
-                    nn+= pair.nn*product;
-                    np+= pair.np*product;
-                }
-                const double degeneracy = 2.*J+1.;
-                link.s[J-Jmin] = IsoMatrixElement( like? degeneracy*iso_pp*iso_pp*pp : 0., like? degeneracy*iso_nn*iso_nn*nn : 0., degeneracy*np_p*np, degeneracy*np_n*np );
-                largest = std::max( largest, degeneracy*std::max( std::fabs( np ), std::max( std::fabs( pp ), std::fabs( nn ) ) ) );
+                const double pp = like? overlaps.product( a, b, J, Overlaps::PP ) : 0., nn = like? overlaps.product( a, b, J, Overlaps::NN ) : 0., np = overlaps.product( a, b, J, Overlaps::NP );
+                s.insert( s.end(), { iso_pp*iso_pp*pp, iso_nn*iso_nn*nn, np_p*np } );
+                largest = std::max( largest, std::max( std::fabs( np ), std::max( std::fabs( pp ), std::fabs( nn ) ) ) );
             }
             if( largest > cut ) { // many strengths cancel, e.g. for a != b in closed shells
-                rows[a].push_back( std::move( link ) );
+                rows[a].links.push_back( { first+(int)a, first+(int)b, Jmin, Jmax-Jmin+1, rows[a].values.size() } );
+                rows[a].values.insert( rows[a].values.end(), s.begin(), s.end() );
             }
         }
     }
-    for( std::vector<Link>& row : rows ) {
-        std::move( row.begin(), row.end(), std::back_inserter( link_list ) );
+    size_t links= stored.size(), values= strengths.size();
+    for( const Row& row : rows ) {
+        links+= row.links.size();
+        values+= row.values.size();
+    }
+    stored.reserve( links );
+    strengths.reserve( values );
+    for( Row& row : rows ) {
+        for( Stored link : row.links ) {
+            link.first+= strengths.size();
+            stored.push_back( link );
+        }
+        strengths.insert( strengths.end(), row.values.begin(), row.values.end() );
+        row= Row(); // free the memory
     }
 }
 
 ProjectedLinks::ProjectedLinks( const ProjectedLinks& all, const StateSelection& selection ) : state_list( all.state_list )
 {
-    for( const Link& link : all.link_list ) {
+    for( Stored link : all.stored ) {
         const double weight = selection.weight( state_list[link.a], state_list[link.b] );
         if( weight == 0. ) continue;
-        link_list.push_back( link );
-        for( IsoMatrixElement& s : link_list.back().s ) s= s*weight;
+        const double* source = &all.strengths[link.first];
+        link.first= strengths.size();
+        stored.push_back( link );
+        for( int i= 0; i < 3*link.count; i++ ) strengths.push_back( source[i]*weight );
     }
 }
 
@@ -397,7 +488,7 @@ ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
         projected.emplace( &pc, std::move( p ) );
     }
 
-    FlatKeyMap<int> pairs; // (a,b) -> index in link_list
+    FlatKeyMap<int> pairs; // (a,b) -> index in stored
     const auto accumulate = [&]( const Projected& A, const Projected& B, const Isolinkstrength& v, double weight ) {
         if( A.M != B.M || state_list[A.state].S != state_list[B.state].S ) {
             return; // no contribution to a scalar operator summed over spin
@@ -414,16 +505,17 @@ ProjectedLinks::ProjectedLinks( const NucleusIso& nucleus )
         }
         const FlatKeyMap<int>::Key key = FlatKeyMap<int>::Key( first.state )*state_list.size() + second.state;
         const int* known = pairs.find( key );
-        const int position = known? *known : (int)link_list.size();
+        const int position = known? *known : (int)stored.size();
         if( !known ) {
             pairs.insert( key, position );
-            link_list.push_back( { first.state, second.state, Jmin, std::vector<IsoMatrixElement>( Jmax-Jmin+1 ) } );
+            stored.push_back( { first.state, second.state, Jmin, Jmax-Jmin+1, strengths.size() } );
+            strengths.resize( strengths.size()+3*( Jmax-Jmin+1 ), 0. );
         }
-        std::vector<IsoMatrixElement>& s = link_list[position].s;
-        // isospin projection of the np pairs: factor 1/2, and a sign for the neutron if T differs (manual, isospin projection part)
-        const IsoMatrixElement val( v.pplink, v.nnlink, 0.5*v.nplink, (a.T == b.T? 0.5 : -0.5)*v.nplink );
+        double* s = &strengths[stored[position].first];
+        // isospin projection of the np pairs: factor 1/2, and a sign for the neutron if T differs (Strengths; manual, isospin projection part)
+        const double val[3] = { v.pplink, v.nnlink, 0.5*v.nplink };
         for( int J= Jmin; J <= Jmax; J++ ) {
-            s[J-Jmin]+= val*(weight*first.cg[J-Ja]*second.cg[J-Jb]);
+            for( int c= 0; c < 3; c++ ) s[3*( J-Jmin )+c]+= val[c]*(weight*first.cg[J-Ja]*second.cg[J-Jb]);
         }
     };
     for( const auto& entry : coefs ) {
@@ -564,7 +656,7 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
 {
     typedef ProjectedLinks::State State;
     const std::vector<State>& states = projected.states();
-    const std::vector<ProjectedLinks::Link>& links = projected.links();
+    const ProjectedLinks::Links links = projected.links();
     logger::debug() << "[project_strengths] " << states.size() << " states without projections, " << links.size() << " linked pairs" << std::endl;
 
     // orbital angular momenta that a state has after no (first entry) or the tensor (all entries) correlation operator, with the tensor matrix element
@@ -594,30 +686,33 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
     };
     // grouped by (LA, LB): the angular tables are only shared within a group, so they can be released after it (all tables of 208Pb at once
     // take several GB when q is kept)
-    std::map< std::pair<int,int>, std::vector<const ProjectedLinks::Link*> > groups;
+    std::map< std::pair<int,int>, std::vector<size_t> > groups; // numbers of the links
     size_t number= 0;
-    for( const ProjectedLinks::Link& link : links ) {
+    for( size_t i= 0; i < links.size(); i++ ) {
+        const ProjectedLinks::Link link = links[i];
         const State& a = states[link.a];
         const State& b = states[link.b];
         double largest= 0.;
-        for( const IsoMatrixElement& s : link.s ) {
+        for( size_t k= 0; k < link.s.size(); k++ ) {
+            const IsoMatrixElement s = link.s[k];
             largest= std::max( largest, std::max( std::max( std::fabs( s.pp_res ), std::fabs( s.nn_res ) ), std::max( std::fabs( s.np_p_res ), std::fabs( s.np_n_res ) ) ) );
         }
         if( largest < 1e-13 || !( selected( a, b ) || selected( b, a ) ) ) {
             continue; // (the strengths of many links cancel in the sum over the projections, e.g. for a != b in closed shells)
         }
-        groups[ std::make_pair( a.L, b.L ) ].push_back( &link );
+        groups[ std::make_pair( a.L, b.L ) ].push_back( i );
         number++;
     }
     logger::debug() << "[project_strengths] " << number << " pairs with a projected strength in " << groups.size() << " groups (LA, LB)" << std::endl;
 
     typedef std::array<int,4> OrbitalKey; // lpA, LA, lpB, LB
     for( const auto& group : groups ) {
-        const std::vector<const ProjectedLinks::Link*>& todo = group.second;
+        const std::vector<size_t>& todo = group.second;
         std::map< OrbitalKey, std::unique_ptr<OrbitalTable> > tables;
-        for( const ProjectedLinks::Link* link : todo ) {
-            for( const Orbital& oa : orbitals[link->a] ) {
-                for( const Orbital& ob : orbitals[link->b] ) {
+        for( size_t i : todo ) {
+            const ProjectedLinks::Link link = links[i];
+            for( const Orbital& oa : orbitals[link.a] ) {
+                for( const Orbital& ob : orbitals[link.b] ) {
                     tables[ {{ oa.lp, group.first.first, ob.lp, group.first.second }} ];
                 }
             }
@@ -640,7 +735,7 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
             std::vector<IsoMatrixElement> w[PARTS];
             #pragma omp for schedule( dynamic, 4 )
             for( size_t ip= 0; ip < todo.size(); ip++ ) {
-                const ProjectedLinks::Link& link = *todo[ip];
+                const ProjectedLinks::Link link = links[todo[ip]];
                 const State& a = states[link.a];
                 const State& b = states[link.b];
                 const std::vector<OrbitalTable::Multipole> multipoles = OrbitalTable::multipoles( a.L, b.L, range );

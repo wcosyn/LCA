@@ -34,7 +34,30 @@ enum Factor { ONE,
               G_BRA,
               G_BOTH,
               FACTORS };
-typedef std::array<double, FACTORS * CHANNELS> Strength;
+/// Strengths [S][pp, nn, np_p]. For given functions and u, S fixes T of both states and with it the factors g, and np_n = (-1)^u np_p
+typedef std::array<double, 2 * 3> Strength;
+
+/// Isospin of the two states of a link: T = 1, T = 0, T = 0 with T = 1
+enum Isospin { TRIPLET,
+               SINGLET,
+               INTERFERENCE,
+               ISOSPINS };
+
+/// Quantities of two functions that depend on S: isospin and the factor g = (4S-3)(4T-3) of the spin-isospin operator
+struct SpinFactors {
+    std::array<int, 2> isospin;
+    std::array<std::array<double, FACTORS>, 2> g;
+    /// @param la, lb orbital angular momenta of the states (before the correlation operator)
+    SpinFactors(int la, int lb) {
+        for (int S = 0; S <= 1; S++) {
+            const int Ta = (la + S + 1) % 2, Tb = (lb + S + 1) % 2; // l+S+T odd
+            const double ga = (4. * S - 3.) * (4. * Ta - 3.), gb = (4. * S - 3.) * (4. * Tb - 3.);
+            isospin[S] = Ta != Tb ? INTERFERENCE : Ta == 1 ? TRIPLET
+                                                           : SINGLET;
+            g[S] = {{1., gb, ga, ga * gb}};
+        }
+    }
+};
 
 /// Position of a quantum number set in a list without repetitions
 template <class Key>
@@ -45,10 +68,9 @@ int position(std::map<Key, int>& known, std::vector<Key>& list, const Key& key) 
     return found.first->second;
 }
 
-/// All links with the same radial functions and multipole u: their c.m. pairs with the strengths. A tensor function comes last.
+/// All links with the same radial functions, for one multipole u: their c.m. pairs with the strengths. A tensor function comes last.
 struct Entry {
     const Function *a, *b;
-    int u;
     std::vector<std::pair<int, Strength>> centre; ///< index of the c.m. pair, coefficient of D^u E^u
 };
 
@@ -144,6 +166,23 @@ public:
      * @param[out] E [u*number of c.m. pairs + c.m. pair]
      */
     void centre_integrals(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<double>& E) const;
+    /**
+     * @brief The Bessel functions at one node x, with the weights of the integrals.
+     * @param ix index of the node x
+     * @param umax largest multipole
+     * @param[out] jrel [u] j_u at the nodes kappa
+     * @param[out] jcm [u] j_u at the nodes K
+     */
+    void bessel(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<std::vector<double>>& jcm) const;
+    /**
+     * @brief The integrals over the c.m. momentum for one multipole.
+     * @param u the multipole
+     * @param jcm j_u from bessel()
+     * @param[out] E [c.m. pair], 0 if u is not possible for the pair
+     */
+    void centre_integrals(int u, const std::vector<double>& jcm, double* E) const;
+    /// @return the largest multipole of the c.m. pairs
+    int largest_multipole() const;
 
     /**
      * @brief n(p) = 2 (2/pi) int x^2 j0(px) F(x) dx for M independent functions F of every part; the 2 is for O(1)+O(2).
@@ -238,23 +277,39 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
             centre_waves[c].push_back(wf.bare.get(centre[c][0], centre[c][1], centre[c][1], q));
 }
 
-void Basis::centre_integrals(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<double>& E) const {
+void Basis::bessel(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<std::vector<double>>& jcm) const {
     const double q = x.x[ix] * M_SQRT1_2;
-    std::vector<std::vector<double>> jcm;
     bessel_table(umax, q, kappa.x, jrel);
     bessel_table(umax, q, K.x, jcm);
-    E.assign((umax + 1) * pairs.size(), 0.);
     for (int u = 0; u <= umax; u++) {
         for (size_t i = 0; i < kappa.x.size(); i++)
             jrel[u][i] *= kappa.w[i] * kappa.x[i] * kappa.x[i];
         for (size_t i = 0; i < K.x.size(); i++)
             jcm[u][i] *= K.w[i] * K.x[i] * K.x[i];
-        for (size_t c = 0; c < pairs.size(); c++) {
-            const int La = centre[pairs[c][0]][1], Lb = centre[pairs[c][1]][1];
-            if (u >= std::abs(La - Lb) && u <= La + Lb && ((u + La + Lb) & 1) == 0)
-                E[u * pairs.size() + c] = dot3(centre_waves[pairs[c][0]], centre_waves[pairs[c][1]], jcm[u]);
-        }
     }
+}
+
+void Basis::centre_integrals(int u, const std::vector<double>& jcm, double* E) const {
+    for (size_t c = 0; c < pairs.size(); c++) {
+        const int La = centre[pairs[c][0]][1], Lb = centre[pairs[c][1]][1];
+        const bool possible = u >= std::abs(La - Lb) && u <= La + Lb && ((u + La + Lb) & 1) == 0;
+        E[c] = possible ? dot3(centre_waves[pairs[c][0]], centre_waves[pairs[c][1]], jcm) : 0.;
+    }
+}
+
+void Basis::centre_integrals(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<double>& E) const {
+    std::vector<std::vector<double>> jcm;
+    bessel(ix, umax, jrel, jcm);
+    E.resize((umax + 1) * pairs.size());
+    for (int u = 0; u <= umax; u++)
+        centre_integrals(u, jcm[u], &E[u * pairs.size()]);
+}
+
+int Basis::largest_multipole() const {
+    int largest = 0;
+    for (const auto& c : pairs)
+        largest = std::max(largest, centre[c[0]][1] + centre[c[1]][1]);
+    return largest;
 }
 
 template <class Store>
@@ -315,103 +370,125 @@ OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Setti
     const std::vector<std::vector<Wave>>& waves = basis.waves;
     const std::vector<std::array<int, 4>>& labels = basis.labels;
 
-    // the strengths, summed over all links with the same radial integrals
-    std::vector<Entry> entries;
-    {
-        const std::vector<ProjectedLinks::Link>& list = links.links();
-        std::vector<int> pair_of; // c.m. pair of every link
-        for (const ProjectedLinks::Link& link : list)
-            pair_of.push_back(basis.centre_pair(link.a, link.b));
-        typedef std::map<std::array<int, 3>, std::map<int, Strength>> Sums; // functions of a and b, u -> c.m. pair
+    const ProjectedLinks::Links list = links.links();
+    std::vector<int> pair_of(list.size()); // c.m. pair of every link
+    int largest_j = 0;
+    for (size_t i = 0; i < list.size(); i++) {
+        const ProjectedLinks::Link link = list[i];
+        pair_of[i] = basis.centre_pair(link.a, link.b);
+        largest_j = std::max(largest_j, states[link.a].j + states[link.b].j);
+    }
+    const size_t pairs = basis.centre_pairs().size();
+    const int nx = basis.x.x.size(), largest = std::min(basis.largest_multipole(), largest_j);
+    std::vector<std::vector<std::vector<double>>> jrel(nx), jcm(nx); // [ix][u][node]
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int ix = 0; ix < nx; ix++)
+        basis.bessel(ix, largest, jrel[ix], jcm[ix]);
+
+    // F(x) for every channel and part: a sum of independent terms in u. Only the strengths of one u are in memory (Woods-Saxon functions have millions of them).
+    std::vector<double> F(nx * PARTS * CHANNELS, 0.);
+    size_t integrals = 0;
+    for (int u = 0; u <= largest; u++) {
+        // the strengths, summed over all links with the same radial integrals
+        typedef std::map<std::array<int, 2>, std::map<int, Strength>> Sums; // functions of a and b -> c.m. pair
         Sums total;
 #pragma omp parallel
         {
             Sums sums;
-            std::map<std::array<int, 8>, std::vector<double>> known_angular; // for all J of the link, which the key determines
-            int largest = 0;
+            std::map<std::array<int, 7>, std::vector<double>> known_angular; // for all J of the link, which the key determines
 #pragma omp for schedule(static)
             for (size_t i = 0; i < list.size(); i++) {
-                const ProjectedLinks::Link& link = list[i];
+                const ProjectedLinks::Link link = list[i];
                 const State &a = states[link.a], &b = states[link.b];
+                // u has the parity of la+lb and of L_a+L_b; it is odd for T_a != T_b, where proton and neutron have opposite signs
+                if (((u + a.L + b.L) & 1) || u < std::abs(a.L - b.L) || u > std::min(a.L + b.L, a.j + b.j))
+                    continue;
                 const double order = (link.a == link.b ? 1. : 2.) * selection.weight(a, b); // (a,b) and (b,a)
                 if (order == 0.)
                     continue;
-                const double ga = (4. * a.S - 3.) * (4. * a.T - 3.), gb = (4. * b.S - 3.) * (4. * b.T - 3.);
                 for (const Wave& wa : waves[link.a]) {
                     for (const Wave& wb : waves[link.b]) {
                         const int la = labels[wa.function][3], lb = labels[wb.function][3];
+                        if (u < std::abs(la - lb) || u > la + lb)
+                            continue;
                         const bool swapped = labels[wa.function] > labels[wb.function]; // the integrals are symmetric, so are the strengths
-                        const double g[FACTORS] = {1., swapped ? ga : gb, swapped ? gb : ga, ga * gb};
-                        // u has the parity of la+lb and of L_a+L_b; it is odd for T_a != T_b, where proton and neutron have opposite signs.
                         // exp(ix.K/sqrt2) exp(ix.kappa/sqrt2) averaged over the directions of x: sum_u (-1)^u (2u+1) j_u j_u P_u
-                        for (int u = std::max(std::abs(la - lb), std::abs(a.L - b.L)); u <= std::min({la + lb, a.L + b.L, a.j + b.j}); u += 2) {
-                            std::vector<double>& factors = known_angular[{{u, a.S, la, a.j, a.L, lb, b.j, b.L}}];
-                            while (factors.size() < link.s.size())
-                                factors.push_back(angular(u, a.S, la, a.j, a.L, lb, b.j, b.L, link.Jmin + (int)factors.size()));
-                            IsoMatrixElement strength;
-                            for (size_t k = 0; k < link.s.size(); k++)
-                                strength += link.s[k] * factors[k];
-                            const double v[CHANNELS] = {strength.pp_res, strength.nn_res, strength.np_p_res, strength.np_n_res};
-                            if (std::all_of(v, v + CHANNELS, [](double y) { return std::fabs(y) < 1e-14; }))
-                                continue;
-                            Strength& sum = sums[{{swapped ? wb.function : wa.function, swapped ? wa.function : wb.function, u}}].insert({pair_of[i], Strength{}}).first->second;
-                            double weight = (u & 1 ? -order : order) * wa.factor * wb.factor;
-                            if (space == Space::Coordinate && ((la + a.L - lb - b.L) / 2) & 1)
-                                weight = -weight; // angular() has the phases i^(la+La-lb-Lb) of the momentum space functions
-                            for (int f = 0; f < FACTORS; f++)
-                                for (int c = 0; c < CHANNELS; c++)
-                                    sum[f * CHANNELS + c] += weight * g[f] * v[c];
-                            largest = std::max(largest, u);
-                        }
+                        std::vector<double>& factors = known_angular[{{a.S, la, a.j, a.L, lb, b.j, b.L}}];
+                        while (factors.size() < link.s.size())
+                            factors.push_back(angular(u, a.S, la, a.j, a.L, lb, b.j, b.L, link.Jmin + (int)factors.size()));
+                        IsoMatrixElement strength;
+                        for (size_t k = 0; k < link.s.size(); k++)
+                            strength += link.s[k] * factors[k];
+                        const double v[3] = {strength.pp_res, strength.nn_res, strength.np_p_res};
+                        if (std::all_of(v, v + 3, [](double y) { return std::fabs(y) < 1e-14; }))
+                            continue;
+                        Strength& sum = sums[{{swapped ? wb.function : wa.function, swapped ? wa.function : wb.function}}].insert({pair_of[i], Strength{}}).first->second;
+                        double weight = (u & 1 ? -order : order) * wa.factor * wb.factor;
+                        if (space == Space::Coordinate && ((la + a.L - lb - b.L) / 2) & 1)
+                            weight = -weight; // angular() has the phases i^(la+La-lb-Lb) of the momentum space functions
+                        for (int c = 0; c < 3; c++)
+                            sum[a.S * 3 + c] += weight * v[c];
                     }
                 }
             }
 #pragma omp critical(one_body_density)
-            {
-                umax = std::max(umax, largest);
-                for (const auto& sum : sums) {
-                    std::map<int, Strength>& target = total[sum.first];
-                    for (const auto& c : sum.second) {
-                        Strength& value = target.insert({c.first, Strength{}}).first->second;
-                        for (size_t f = 0; f < value.size(); f++)
-                            value[f] += c.second[f];
+            for (auto& sum : sums) {
+                std::map<int, Strength>& target = total[sum.first];
+                if (target.empty()) {
+                    target.swap(sum.second);
+                    continue;
+                }
+                for (const auto& c : sum.second) {
+                    Strength& value = target.insert({c.first, Strength{}}).first->second;
+                    for (size_t f = 0; f < value.size(); f++)
+                        value[f] += c.second[f];
+                }
+                sum.second.clear();
+            }
+        }
+        if (total.empty())
+            continue;
+        umax = u;
+        std::vector<Entry> entries;
+        for (auto& sum : total) {
+            entries.push_back({&basis.functions[sum.first[0]], &basis.functions[sum.first[1]], {sum.second.begin(), sum.second.end()}});
+            sum.second.clear();
+        }
+        integrals += entries.size();
+
+        const double neutron = u & 1 ? -1. : 1.; // np_n = neutron*np_p
+#pragma omp parallel
+        {
+            std::vector<double> E(pairs);
+#pragma omp for schedule(dynamic, 1)
+            for (int ix = 0; ix < nx; ix++) {
+                basis.centre_integrals(u, jcm[ix][u], E.data());
+                for (const Entry& entry : entries) {
+                    Strength e{};
+                    for (const auto& c : entry.centre) {
+                        const double integral = E[c.first];
+#pragma omp simd
+                        for (int i = 0; i < 6; i++)
+                            e[i] += c.second[i] * integral;
                     }
+                    const SpinFactors spin(entry.a->q[2], entry.b->q[2]);
+                    relative_integrals(*entry.a, *entry.b, jrel[ix][u], [&](int part, double D, Factor factor) {
+                        double* f = &F[(ix * PARTS + part) * CHANNELS];
+                        for (int S = 0; S <= 1; S++) {
+                            const double weight = D * spin.g[S][factor], *value = &e[S * 3];
+                            f[0] += weight * value[0];
+                            f[1] += weight * value[1];
+                            f[2] += weight * value[2];
+                            f[3] += weight * neutron * value[2];
+                        }
+                    });
                 }
             }
         }
-        for (const auto& sum : total) {
-            entries.push_back({&basis.functions[sum.first[0]], &basis.functions[sum.first[1]], sum.first[2], {sum.second.begin(), sum.second.end()}});
-        }
     }
-    const size_t pairs = basis.centre_pairs().size();
-    const int nx = basis.x.x.size();
-    logger::debug() << "[OneBodyDensity] " << entries.size() << " relative integrals and " << pairs << " c.m. pairs, u <= " << umax << ", nodes " << nx << " (x) " << basis.kappa.x.size()
+    logger::debug() << "[OneBodyDensity] " << integrals << " relative integrals and " << pairs << " c.m. pairs, u <= " << umax << ", nodes " << nx << " (x) " << basis.kappa.x.size()
                     << " (kappa) " << basis.K.x.size() << " (K)" << std::endl;
 
-    // F(x) for every channel and part
-    std::vector<double> F(nx * PARTS * CHANNELS, 0.);
-#pragma omp parallel
-    {
-        std::vector<std::vector<double>> jrel;
-        std::vector<double> E;
-#pragma omp for schedule(dynamic, 1)
-        for (int ix = 0; ix < nx; ix++) {
-            basis.centre_integrals(ix, umax, jrel, E);
-            for (const Entry& entry : entries) {
-                Strength e{};
-                for (const auto& c : entry.centre) {
-                    const double integral = E[entry.u * pairs + c.first];
-#pragma omp simd
-                    for (int i = 0; i < FACTORS * CHANNELS; i++)
-                        e[i] += c.second[i] * integral;
-                }
-                relative_integrals(*entry.a, *entry.b, jrel[entry.u], [&](int part, double D, Factor factor) {
-                    for (int i = 0; i < CHANNELS; i++)
-                        F[(ix * PARTS + part) * CHANNELS + i] += D * e[factor * CHANNELS + i];
-                });
-            }
-        }
-    }
     basis.transform(p, F, CHANNELS, [&](size_t ip, const std::vector<double>& sum) {
         mf[ip] = to_matrix_element(&sum[0]);
         for (int part = 0; part < TERMS; part++)
@@ -434,12 +511,6 @@ void ShellPart::Terms::scale(double mean_field, double correlated) {
 
 namespace {
 
-/// Isospin of the two states of a link: T = 1, T = 0, T = 0 with T = 1
-enum Isospin { TRIPLET,
-               SINGLET,
-               INTERFERENCE,
-               ISOSPINS };
-
 /// All links with the same radial functions and multipole, with strengths for every pair of shells
 struct ShellEntry {
     /// The pairs of shells with the same oscillator energy: only their states are linked
@@ -449,22 +520,6 @@ struct ShellEntry {
     };
     std::array<int, 3> key; ///< functions of a and b, u
     std::vector<Block> blocks;
-};
-
-/// Quantities of two functions that depend on S: isospin and the factor g = (4S-3)(4T-3) of the spin-isospin operator
-struct SpinFactors {
-    std::array<int, 2> isospin;
-    std::array<std::array<double, FACTORS>, 2> g;
-    /// @param la, lb orbital angular momenta of the states (before the correlation operator)
-    SpinFactors(int la, int lb) {
-        for (int S = 0; S <= 1; S++) {
-            const int Ta = (la + S + 1) % 2, Tb = (lb + S + 1) % 2; // l+S+T odd
-            const double ga = (4. * S - 3.) * (4. * Ta - 3.), gb = (4. * S - 3.) * (4. * Tb - 3.);
-            isospin[S] = Ta != Tb ? INTERFERENCE : Ta == 1 ? TRIPLET
-                                                           : SINGLET;
-            g[S] = {{1., gb, ga, ga * gb}};
-        }
-    }
 };
 
 } // namespace
