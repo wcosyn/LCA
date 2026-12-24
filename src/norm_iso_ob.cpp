@@ -19,7 +19,7 @@ norm_iso_ob::norm_iso_ob(NucleusIso* nucleus, const IsoMatrixElement& norm, cons
         spinisospin_pow_norm[i]=lca::get_spinisospin_pow( i )/ pow( sqrtnu, i );
     }
 
-    for(int i=0;i<64;i++){
+    for(int i=0;i<POWERS;i++){
         double arg=1./sqrt(1.+lca::get_central_exp(central_type)/nu);
         exp_c_norm[i]=pow(arg, i);
         arg=1./sqrt(1.+lca::get_tensor_exp()/nu);
@@ -292,54 +292,54 @@ double norm_iso_ob::get_me_corr_both( const IsoPaircoef& pcA, const IsoPaircoef&
 }
 
 double norm_iso_ob::getExp_c(const int i) const{
-    if(i<64) return exp_c_norm[i];
+    if(i<POWERS) return exp_c_norm[i];
     else throw lca::Error("exp_c_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_t(const int i) const{
-    if(i<64) return exp_t_norm[i];
+    if(i<POWERS) return exp_t_norm[i];
     else throw lca::Error("exp_t_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_s(const int i) const{
-    if(i<64) return exp_s_norm[i];
+    if(i<POWERS) return exp_s_norm[i];
     else throw lca::Error("exp_s_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_cc(const int i) const{
-    if(i<64) return exp_cc_norm[i];
+    if(i<POWERS) return exp_cc_norm[i];
     else throw lca::Error("exp_cc_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_tt(const int i) const{
-    if(i<64) return exp_tt_norm[i];
+    if(i<POWERS) return exp_tt_norm[i];
     else throw lca::Error("exp_tt_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_ss(const int i) const{
-    if(i<64) return exp_ss_norm[i];
+    if(i<POWERS) return exp_ss_norm[i];
     else throw lca::Error("exp_ss_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_ct(const int i) const{
-    if(i<64) return exp_ct_norm[i];
+    if(i<POWERS) return exp_ct_norm[i];
     else throw lca::Error("exp_ct_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_cs(const int i) const{
-    if(i<64) return exp_cs_norm[i];
+    if(i<POWERS) return exp_cs_norm[i];
     else throw lca::Error("exp_cs_norm array not big enough");
 
 }
 
 double norm_iso_ob::getExp_ts(const int i) const{
-    if(i<64) return exp_ts_norm[i];
+    if(i<POWERS) return exp_ts_norm[i];
     else throw lca::Error("exp_ts_norm array not big enough");
 }

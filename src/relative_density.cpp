@@ -20,6 +20,7 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
 RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const SpectatorDensity* three, const StateSelection& selection, bool terms, const MeasuredPair& measured )
     : ks( k ), spectator( k.size() )
 {
+    nucleus.check( s );
     // mean field and two-body part: the integral over P of oscillator functions of the c.m. motion, polynomials times a Gaussian
     int highest= 0;
     for( const ProjectedLinks::State& state : nucleus.projected_links().states() ) highest= std::max( highest, 2*state.N+state.L );

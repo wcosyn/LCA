@@ -46,6 +46,7 @@ int PairDensity::largest_multipole( const NucleusIso& nucleus, bool tensor, bool
 PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd )
     : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 )
 {
+    nucleus.check( s );
     if( Kmax < 0 || Kmax%step ) {
         throw Error( "PairDensity: Kmax must not be negative, and even without the odd multipoles" );
     }

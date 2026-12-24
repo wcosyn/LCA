@@ -24,6 +24,9 @@ enum class Nucleon { Neutron = -1, All = 0, Proton = 1 };
 /** @brief Which pairs of nucleons contribute (Iso = all isospin channels in one pass). */
 enum class Pairs { PP, NN, NP, All, Iso };
 
+/** @brief Radial functions of the single-nucleon states: the harmonic oscillator, or a Woods-Saxon potential (lca::MeanField::woods_saxon). */
+enum class MeanField { Oscillator, WoodsSaxon };
+
 /** @brief Which correlation operators are switched on (central needs to be on for tensor). */
 struct Correlations {
     bool central;     ///< central correlation
@@ -111,6 +114,9 @@ struct Settings {
     Layout layout = Layout::Tree;        ///< output file naming (only used by the drivers, not part of the physics: not in tag())
     Grid grid = Grid();                  ///< grids of `obmd` / `obwd`; in tag() if they are not the default
 
+    MeanField mean_field = MeanField::Oscillator; ///< radial functions of the mean field
+    int quanta = 0;                      ///< Woods-Saxon: largest number of oscillator quanta in the expansion of its functions; 0: largest_quanta() chooses
+
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
     bool hard() const { return central == Central::HardCore; }
     /**
@@ -126,7 +132,14 @@ struct Settings {
         return 938. * hbaromega / 197.327 / 197.327;
     }
     /**
-     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25" (correlations: all, or the letters c, t, s; Grid::tag() is appended; qmax is not in it, it has no effect on these results).
+     * @brief Number of quanta of the expansion of the Woods-Saxon functions (the parameter nu(A) of the oscillator functions hardly matters then).
+     * @param A mass number
+     * @param Z number of protons
+     * @return `quanta`, or if that is 0 the quanta of the last shell with nucleons + 10 (16O: norm, radius and kinetic energy to 1e-4, see the manual)
+     */
+    int largest_quanta(int A, int Z) const;
+    /**
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25" (correlations: all, or the letters c, t, s; "_ws" and Grid::tag() are appended; qmax is not in it, it has no effect on these results).
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;
@@ -148,6 +161,8 @@ inline std::string file_suffix(const std::string& differences) { return differen
 
 /** @brief Readable name of a central correlation ("hardcore" or "vmc"). @param c the enum value @return static string */
 inline const char* name(Central c) { return c == Central::HardCore ? "hardcore" : "vmc"; }
+/** @brief Short name of a mean field ("ho" or "ws"). @param m the enum value @return static string */
+inline const char* name(MeanField m) { return m == MeanField::WoodsSaxon ? "ws" : "ho"; }
 /** @brief Readable name of a nucleon type ("n", "p" or "all"). @param n the enum value @return static string */
 inline const char* name(Nucleon n) { return n == Nucleon::Neutron ? "n" : n == Nucleon::Proton ? "p" : "all"; }
 /** @brief Readable name of a pair selection ("pp", "nn", "np", "all" or "iso"). @param p the enum value @return static string */
@@ -187,6 +202,13 @@ Central parse_central(const std::string& s);
  * @throws std::invalid_argument if s is not accepted
  */
 Layout parse_layout(const std::string& s);
+/**
+ * @brief Parse a mean field.
+ * @param s ho or ws
+ * @return the enum value
+ * @throws std::invalid_argument if s is not accepted
+ */
+MeanField parse_mean_field(const std::string& s);
 /** @brief Readable name of an output layout ("legacy" or "tree"). @param l the enum value @return static string */
 inline const char* name(Layout l) { return l == Layout::Tree ? "tree" : "legacy"; }
 /**

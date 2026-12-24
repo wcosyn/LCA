@@ -33,7 +33,7 @@ _NAME_RE = re.compile(
 
 #: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
 _TREE_RE = re.compile(r"^(?P<kind>obmd|obwd|obdens)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all)(?P<selection>(?:_(?:nA|lA|nB|lB|S|T)\d+)*)\.dat$")
-_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+?)(?:_q(?P<qmax>\d+))?"
+_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+?)(?:_q(?P<qmax>\d+))?(?P<ws>_ws)?(?:_quanta(?P<quanta>\d+))?"
                      r"(?:_kmax(?P<kmax>[0-9.eE+-]+))?(?:_kstep(?P<kstep>[0-9.eE+-]+))?(?:_rmax(?P<rmax>[0-9.eE+-]+))?(?:_rstep(?P<rstep>[0-9.eE+-]+))?$")
 
 
@@ -48,11 +48,12 @@ def parse_tag(tag):
     corr = {"all": "cts", "none": ""}.get(d["corr"], d["corr"])
     return {"hard": d["central"] == "hardcore", "central": "c" in corr, "tensor": "t" in corr, "spinisospin": "s" in corr,
             "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"]) if d["qmax"] else None,
+            "meanfield": "ws" if d["ws"] else "ho", "quanta": int(d["quanta"]) if d["quanta"] else None,
             "kmax": float(d["kmax"] or 4.9), "kstep": float(d["kstep"] or 0.1),
             "rmax": float(d["rmax"]) if d["rmax"] else None, "rstep": float(d["rstep"]) if d["rstep"] else None}
 
 
-def make_tag(central="hardcore", a=None, b=None, correlations=None, kmax=None, kstep=None, rmax=None, rstep=None):
+def make_tag(central="hardcore", a=None, b=None, correlations=None, kmax=None, kstep=None, rmax=None, rstep=None, meanfield=None, quanta=None):
     """The directory name of the tree layout for the settings of a driver (the inverse of ``parse_tag``; None = default of the drivers)."""
     central = {"hard": "hardcore", "1": "hardcore", "soft": "vmc", "0": "vmc"}.get(str(central), central)
     names = correlations.split(",") if isinstance(correlations, str) else list(correlations or ["all"])
@@ -60,7 +61,8 @@ def make_tag(central="hardcore", a=None, b=None, correlations=None, kmax=None, k
     corr = "all" if "all" in names or letters == "cts" else letters or "none"
     grid = "".join("_%s%g" % (name, value) for name, value, standard in (("kmax", kmax, 4.9), ("kstep", kstep, 0.1), ("rmax", rmax, None), ("rstep", rstep, None))
                    if value is not None and value != standard)
-    return "%s_%s_a%g_b%g%s" % (central, corr, 45 if a is None else a, 25 if b is None else b, grid)
+    field = "" if meanfield in (None, "ho") else "_ws" + ("_quanta%d" % quanta if quanta else "")
+    return "%s_%s_a%g_b%g%s%s" % (central, corr, 45 if a is None else a, 25 if b is None else b, field, grid)
 
 
 #: quantum numbers of a selection of pair states, in the order of the file names

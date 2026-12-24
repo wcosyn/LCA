@@ -807,6 +807,8 @@ SpectatorDensity::SpectatorDensity( const NucleusIso& nucleus, const options::Se
 std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nucleus, const options::Settings& s, double pmax, const std::vector<MeasuredPair>& measured, const Accuracy& accuracy,
                                                            const StateSelection& selection, bool split )
 {
+    nucleus.check( s );
+    if( !nucleus.mean_field().oscillator() ) throw Error( "the three-body part of the two-body distributions is only there for the oscillator mean field" );
     std::vector<SpectatorDensity> results;
     for( size_t i= 0; i < measured.size(); i++ ) results.push_back( SpectatorDensity( s.nu( nucleus.getA() ), pmax, accuracy.step, split ) );
     if( results.empty() ) return results;

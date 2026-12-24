@@ -14,12 +14,24 @@
 #include "spectator_density.h"
 #include <cmath>
 #include <algorithm>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <map>
 #include <memory>
 
 namespace driver {
+
+namespace {
+/**
+ * @brief Smallest link strength that is kept for a mean field that is not the oscillator.
+ *
+ * 1e-6 per nucleon: the mean-field norm of 16O is 3e-5 too small. For heavy nuclei the cut is larger to limit the number of links: 1e-5 per nucleon for A = 200,
+ * where the norm is 4e-4 and the radius 2e-4 too small (relative).
+ * @param A mass number @return the strength
+ */
+double link_cut(int A) { return 1e-6 * A * std::max(1., A / 20.); }
+}
 
 void start(int& argc, char** argv) {
     provenance::handle_version(argc, argv);
@@ -53,8 +65,21 @@ IsoMatrixElement total_norm(NucleusIso& nuc, const options::Settings& s) {
     return compute_norms(nuc, s).total;
 }
 
-std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec) {
-    return std::make_unique<NucleusIso>(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z);
+std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec, const options::Settings& s) {
+    if (s.mean_field == options::MeanField::Oscillator) return std::make_unique<NucleusIso>(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z);
+    const int quanta = s.largest_quanta(spec.A, spec.Z);
+    const auto field = std::make_shared<const lca::MeanField>(lca::MeanField::woods_saxon(spec.A, spec.Z, s.nu(spec.A), quanta));
+    provenance::set("Woods-Saxon functions", "expanded in oscillator functions up to " + std::to_string(quanta) + " quanta");
+    for (const lca::Species species : {lca::Species::Proton, lca::Species::Neutron}) {
+        std::ostringstream energies;
+        energies << std::fixed << std::setprecision(2);
+        for (int shell = 0; shell < (int)Shell::shells.size() && !std::isnan(field->energy(species, shell)); shell++)
+            energies << (shell ? ", " : "") << Shell::shells[shell].name() << " " << field->energy(species, shell);
+        const std::string label = species == lca::Species::Proton ? "proton" : "neutron";
+        provenance::set("Woods-Saxon energies [MeV] " + label, energies.str());
+        if (!energies.str().empty()) lca::logger::info() << "[mean field] Woods-Saxon energies [MeV], " << label << "s: " << energies.str() << std::endl;
+    }
+    return std::make_unique<NucleusIso>(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z, field, link_cut(spec.A));
 }
 
 void record_run(const NucleusSpec& spec, const options::Settings& s) {
@@ -124,6 +149,8 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
     if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
+    if (run.settings.mean_field != options::MeanField::Oscillator && run.three_body)
+        throw cli::Error("meanfield=ws: the three-body part is only there for the oscillator, add parts=2b");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;
@@ -151,8 +178,13 @@ static std::array<double, 3> per_type(int A, const IsoMatrixElement& value) {
 }
 
 PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s, const lca::StateSelection& selection) {
+    return selected_integrals(*make_nucleus(spec, s), s, selection);
+}
+
+PairNorms selected_integrals(const NucleusIso& nuc, const options::Settings& s, const lca::StateSelection& selection) {
+    const NucleusSpec spec{nuc.getA(), nuc.getZ(), ""};
     if (spec.A < 2) throw lca::Error("selected_integrals: a nucleus with one nucleon has no pairs");
-    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
+    const std::unique_ptr<NucleusIso> iso = nuc.share();
     iso->set_projected_links(std::make_shared<const lca::ProjectedLinks>(iso->projected_links(), selection));
     norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
     std::array<double, 3> pairs = per_type(spec.A, no.sum_me_coefs({}) * (spec.A - 1.)); // the mean-field sum is divided by A - 1 once more
@@ -162,8 +194,13 @@ PairNorms selected_integrals(const NucleusSpec& spec, const options::Settings& s
 }
 
 PairNorms pair_norms(const NucleusSpec& spec, const options::Settings& s) {
+    return pair_norms(*make_nucleus(spec, s), s);
+}
+
+PairNorms pair_norms(const NucleusIso& nuc, const options::Settings& s) {
+    const NucleusSpec spec{nuc.getA(), nuc.getZ(), ""};
     if (spec.A < 2) throw lca::Error("pair_norms: a nucleus with one nucleon has no pairs");
-    const std::unique_ptr<NucleusIso> iso = make_nucleus(spec);
+    const std::unique_ptr<NucleusIso> iso = nuc.share();
     norm_iso_ob no(iso.get(), IsoMatrixElement(1., 1., 1., 1.), s);
     const double Z = spec.Z, N = spec.A - spec.Z, A = spec.A;
     // without pp (nn) pairs the correlated channel is a placeholder (0)

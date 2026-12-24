@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "isomatrixelement.h"
+#include "mean_field.h"
 #include "nucleus_iso.h"
 #include "relative_selection.h"
 #include "shell.h"
@@ -129,6 +130,17 @@ public:
      */
     ProjectedLinks( const std::vector<ShellPair>& pairs, const std::string& mosh_path );
     /**
+     * @brief The strengths for shells with other radial functions than the oscillator ones, expanded in them (manual, section "Woods-Saxon mean field").
+     *
+     * R_J(a) is the sum over the oscillator functions n1, n2 of c_n1 d_n2 R_J(a; n1 n2). It is different for pp, nn and np pairs, and there are also links between
+     * states of different oscillator energies. Everything else is the same.
+     * @param pairs shell_pairs() of a nucleus or a part of them
+     * @param field the radial functions; with the oscillator mean field the strengths are those of the other constructor
+     * @param mosh_path directory of the Moshinsky brackets
+     * @param cut links with smaller strengths are left out
+     */
+    ProjectedLinks( const std::vector<ShellPair>& pairs, const MeanField& field, const std::string& mosh_path, double cut = 1e-14 );
+    /**
      * @brief The same strengths from the pair states with projections and their links (slow for heavy nuclei; reference for the tests).
      * @param nucleus the nucleus, its pair states and links are read (they are made without coefficients below 0.007)
      */
@@ -147,6 +159,20 @@ public:
     const std::vector<Link>& links() const { return link_list; }
 
 private:
+    /// A pair of shells: its overlaps R_J with the states and its weights
+    struct WeightedPair {
+        const double* R; ///< [offset of the state + J-|j-L|]
+        double pp, nn, np; ///< weights, see ShellPair
+    };
+    /**
+     * @brief Appends states and all links between them.
+     * @param states the states
+     * @param offset position of J = |j-L| of every state in WeightedPair::R
+     * @param pairs the pairs of shells
+     * @param cut links with smaller strengths are left out
+     */
+    void add_links( const std::vector<State>& states, const std::vector<size_t>& offset, const std::vector<WeightedPair>& pairs, double cut );
+
     std::vector<State> state_list;
     std::vector<Link> link_list;
 };

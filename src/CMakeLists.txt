@@ -31,6 +31,7 @@ set( SRC
 	nucleuspp.cpp
 	nucleus_iso.cpp
 	operator_virtual.cpp
+	mean_field.cpp
 	operator_virtual_iso_ob.cpp
 	paircoef.cpp
 	pair.cpp

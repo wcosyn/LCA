@@ -6,6 +6,8 @@
 #include "isopaircoef.h"
 #include "triplet.h"
 #include "tripletcoef.h"
+#include "mean_field.h"
+#include "options.h"
 #include "shell.h"
 
 #include <map>
@@ -42,6 +44,20 @@ public:
      */
     NucleusIso( const std::string & inputdir, const std::string & resultdir, const int A, const int Z);
     /**
+     * @brief A nucleus with other radial functions than those of the oscillator (manual, section "Woods-Saxon mean field").
+     *
+     * All quantities made from projected_links() are available: norm, radii, kinetic energy, the one-body distributions, the mean field and the two-body part of
+     * the two-body distributions. The pair states with projections, the three-body part (lca::SpectatorDensity) and the split by shells
+     * (lca::ShellPairDensity) are not: they throw lca::Error.
+     * @param inputdir directory of the Moshinsky brackets
+     * @param resultdir as inputdir
+     * @param A mass number
+     * @param Z number of protons
+     * @param field the radial functions of all shells with nucleons
+     * @param cut links with smaller strengths are left out, the norm is then slightly too small (driver::make_nucleus has values)
+     */
+    NucleusIso( const std::string& inputdir, const std::string& resultdir, int A, int Z, std::shared_ptr<const lca::MeanField> field, double cut );
+    /**
      * \brief Destructor
      */
     ~NucleusIso();
@@ -59,6 +75,16 @@ public:
     int getZ() const{
             return Z;
     }
+    /// @return the radial functions of the shells
+    const lca::MeanField& mean_field() const { return *field; }
+    /**
+     * @brief Checks that settings belong to this nucleus: the radial functions depend on the oscillator parameter of their expansion.
+     * @param s the settings of a calculation with this nucleus
+     * @throws lca::Error if s asks for another mean field, or for another nu than the one of the expansion
+     */
+    void check( const options::Settings& s ) const;
+    /// @return a nucleus of its own that shares the mean field and the links with this one
+    std::unique_ptr<NucleusIso> share() const;
     /// @return directory of the Moshinsky brackets
     const std::string& getInputdir() const { return inputdir; }
     /**
@@ -121,6 +147,8 @@ private:
     mutable std::once_flag isopaircoefs_flag; ///< for the first call of getIsoPaircoefs()
 
     mutable std::shared_ptr<const lca::ProjectedLinks> projected; ///< see projected_links()
+    std::shared_ptr<const lca::MeanField> field = std::make_shared<const lca::MeanField>(); ///< see mean_field()
+    double cut = 0.; ///< for the links, not used for the oscillator
 
     std::string inputdir;         ///< Path to input directory
     std::string resultdir;        ///< Path to result/output directory

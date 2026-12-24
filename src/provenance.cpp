@@ -45,6 +45,7 @@ void set_settings(const options::Settings& s) {
     set("a", s.a); set("b", s.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     set("qmax", s.qmax);
     set("output layout", options::name(s.layout));
+    if (s.mean_field != options::MeanField::Oscillator) set("mean field", "Woods-Saxon"); // potential and energies: driver::make_nucleus
 }
 
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }

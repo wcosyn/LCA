@@ -30,21 +30,26 @@ class Nucleus:
     field, normalised, or some of ``central``, ``tensor``, ``spinisospin``, as text or list), ``a`` and ``b`` (MeV; hbar omega = a A^(-1/3) - b A^(-2/3)); ``obmd`` and
     ``obwd`` also ``qmax`` and the grids. Wrong values raise ``ValueError``.
 
+    ``meanfield="ws"``: the nucleons are in the shells of a Woods-Saxon potential instead of an oscillator; ``a`` and ``b`` then only choose the
+    oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
+    with it: ``obmd_shells`` and the three-body part of ``tbmd_rel`` and ``tbmd_td`` (use ``parts="2b"``).
+
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
 
-    def __init__(self, A, Z, name=None, threads=None, cache=None):
+    def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None):
         if _core is None:
             raise ImportError("the compiled module lca._core is missing or was built for another Python version: build with "
                               "`cmake -DNMD_PYTHON=ON ..`, `make install` (%s)" % _import_error)
         self.A, self.Z = int(A), int(Z)
         self.name = name or "A%d_Z%d" % (self.A, self.Z)
         self.threads = int(threads or 0)
+        self.meanfield, self.quanta = meanfield, int(quanta or 0)
+        self._settings()  # checks the mean field
         self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or _core.MOSH_DIR,
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
 
-    @staticmethod
-    def _settings(central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
+    def _settings(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
         if not isinstance(correlations, str):
             correlations = ",".join(correlations)
         s = _core.Settings(central, correlations, a, b, qmax)
@@ -52,6 +57,7 @@ class Nucleus:
             if value is not None and not value > 0:
                 raise ValueError("%s must be positive (None: default)" % name)
         s.set_grid(kmax, kstep, rmax or 0., rstep or 0.)
+        s.set_mean_field(self.meanfield, self.quanta)
         return s
 
     def _header(self, s, norms=None):
@@ -61,6 +67,8 @@ class Nucleus:
                 "central correlation function": "hardcore" if s.hard else "vmc",
                 "correlations": ",".join(c for c in ("central", "tensor", "spinisospin") if getattr(s, c)) or "none",
                 "a": "%g" % s.a, "b": "%g" % s.b, "qmax": str(s.qmax), "code": _core.version()}
+        if self.meanfield != "ho":
+            prov["mean field"] = "Woods-Saxon"
         return {"norms": norms or {}, "provenance": prov, "params": params, "timestamp": None}
 
     def _meta(self, s, channel=None):
@@ -73,6 +81,10 @@ class Nucleus:
 
     def _norms(self, s):
         return {part: dict(zip(lio.NORM_NAMES, values)) for part, values in self._nucleus.norms(s, self.threads).items()}
+
+    def shell_energies(self, a=45., b=25.):
+        """Energies in MeV of the shells in the Woods-Saxon potential: {"p", "n"} -> {shell: energy}; empty for the oscillator."""
+        return self._nucleus.shell_energies(self._settings(a=a, b=b))
 
     def norms(self, central="hardcore", correlations="all", a=45., b=25.):
         """Norms of the correlated state: {"mf", "corr", "total"} -> {pp, nn, np_p, np_n, p, n, total} (total = mf + corr).

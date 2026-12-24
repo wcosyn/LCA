@@ -1,4 +1,6 @@
 #include "options.h"
+#include "shell.h"
+#include <algorithm>
 #include <iomanip>
 #include <cmath>
 #include <stdexcept>
@@ -93,13 +95,33 @@ int grid_precision(const std::vector<double>& values) {
     return digits;
 }
 
+namespace {
+/** @brief The mean field in a file name. @param s the settings @return "_ws", "_ws_quanta14", empty for the oscillator */
+std::string mean_field_tag(const Settings& s) {
+    if (s.mean_field == MeanField::Oscillator) return "";
+    return s.quanta > 0 ? "_ws_quanta" + std::to_string(s.quanta) : "_ws";
+}
+}
+
+int Settings::largest_quanta(int A, int Z) const {
+    if (quanta > 0) return quanta;
+    int highest = 0;
+    for (int nucleons : {Z, A - Z}) {
+        if (nucleons == 0) continue;
+        int last, capacity;
+        Shell::get_shell_max(nucleons, last, capacity);
+        for (int i = 0; i <= last; i++) highest = std::max(highest, 2 * Shell::shells[i].getN() + Shell::shells[i].getL());
+    }
+    return highest + 10;
+}
+
 std::string Settings::tag() const {
     std::ostringstream s;
     s << name(central) << "_";
     if (corr.central && corr.tensor && corr.spinisospin) s << "all";
     else if (!corr.central && !corr.tensor && !corr.spinisospin) s << "none";
     else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
-    s << "_a" << a << "_b" << b << grid.tag();
+    s << "_a" << a << "_b" << b << mean_field_tag(*this) << grid.tag();
     return s.str();
 }
 
@@ -109,6 +131,7 @@ std::string Settings::difference(const Settings& standard) const {
     if (a != standard.a) s << "_a" << a;
     if (b != standard.b) s << "_b" << b;
     if (qmax != standard.qmax) s << "_q" << qmax;
+    if (mean_field != standard.mean_field || quanta != standard.quanta) s << mean_field_tag(*this);
     return s.str() + grid.tag();
 }
 
@@ -140,6 +163,12 @@ Layout parse_layout(const std::string& s) {
     if (s == "legacy") return Layout::Legacy;
     if (s == "tree") return Layout::Tree;
     throw std::invalid_argument("'" + s + "' is not one of legacy|tree");
+}
+
+MeanField parse_mean_field(const std::string& s) {
+    if (s == "ho") return MeanField::Oscillator;
+    if (s == "ws") return MeanField::WoodsSaxon;
+    throw std::invalid_argument("'" + s + "' is not one of ho (harmonic oscillator) or ws (Woods-Saxon)");
 }
 
 Nucleon parse_nucleon(const std::string& s) {

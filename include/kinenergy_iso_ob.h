@@ -192,6 +192,10 @@ protected:
 protected:
     /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
     virtual bool projects_on_J() const override { return true; }
+    /// <NA L|P^2|NB L>
+    virtual double centre_scalar( int NA, int NB, int L ) const override { return ho_kinetic( NA, NB, L ); }
+    /// Radial part of P
+    virtual double centre_vector( int NA, int LA, int NB, int LB ) const override { return cross_cm_radial( NA, LA, NB, LB ); }
 };
 
 #endif // KINENERGY_ISO_OB_H

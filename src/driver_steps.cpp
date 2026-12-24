@@ -163,6 +163,8 @@ void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
 
 ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
+    nuc.check(s);
+    if (!nuc.mean_field().oscillator()) throw lca::Error("the split by pairs of shells is only there for the oscillator mean field");
     ShellSplit result;
     result.k = k;
     result.cut = cut;
@@ -343,11 +345,10 @@ void PairCalculation::record() const {
 namespace {
 /** @brief The parts of a PairCalculation that both distributions have: norms and columns. @param nuc the nucleus @param run what is calculated @return them */
 PairCalculation start_pairs(const NucleusIso& nuc, const PairRun& run) {
-    const NucleusSpec spec{nuc.getA(), nuc.getZ(), ""};
     PairCalculation c;
-    c.norms = pair_norms(spec, run.settings);
+    c.norms = pair_norms(nuc, run.settings);
     // with a selection there is less than all pairs; it is divided by the norm of all of them
-    c.integrals = run.sel.any() || run.measured.any() ? selected_integrals(spec, run.settings, run.sel.with(run.measured)) : c.norms;
+    c.integrals = run.sel.any() || run.measured.any() ? selected_integrals(nuc, run.settings, run.sel.with(run.measured)) : c.norms;
     c.three_body = run.three_body;
     c.out.normalised = run.normalised;
     c.out.two_body = run.two_body;
