@@ -3,6 +3,8 @@
 #include "operator_virtual.h"
 #include "density_rel_integrand2.h"
 #include "wavefunctionp.h"
+#include <array>
+#include <vector>
 
 
 
@@ -129,23 +131,36 @@ public:
     virtual double get_me_3b_corr_both( Triplet* triplet, const dens_rel_params& params) override;
 
     virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1) override;
-//  virtual double get_me_3b_corr_right( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1);
     virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const dens_rel_params& params, double val= 1) override;
 
 
 private:
     int qmax; ///< largest multipole q of the three-body part
     WavefunctionP wf; ///< wave functions in momentum space for the settings
+
+    /// Two-body matrix element at the momentum p with the correlation operator on one state only
+    template <class State> double linear( const State& correlated, const State& bare, double p ) const;
+    /// Two-body matrix element at the momentum p with the correlation operators on both states
+    template <class State> double quadratic( const State& a, const State& b, double p ) const;
+
+    /// @return matrix elements of the three correlation operators between the state of the pair (1,2) and the partial wave lp (0 if switched off)
+    template <class State> std::array<double, 3> operators( const State& s, int lp ) const;
+    /// @return the partial waves of the pair (1,2) after the correlation operators that are switched on
+    template <class State> std::vector<int> partial_waves( const State& s ) const;
     /**
-     * we want to select tagged pairs (=pairs on which the norm_tb operator acts)
-     * with quantum numbers S and T.
-     * However the triplet and tripletcoef spin and isospin quantum numbers are
-     * the spin and isospin quantum numbers of the correlated pair ( =pairs
-     * subject to the correlation operator) and the third particle.
-     * So a transformation is needed, and that is what this function does.
+     * @brief Three-body part for two states: sum over the multipoles of the plane wave and the orders of the Bessel functions.
+     *
+     * @param a, b states of the triplet
+     * @param S spin of the measured pair, -1: all
+     * @param val strength of the two states
+     * @param partial_waves orbital momenta {lpA, lpB} of the pair (1,2) in A and B after the correlation operators
+     * @param add_term `void( int lpA, int lpB, const Orders&, double value )`, called for every term that does not vanish
      */
-    int getTselection( int T12A, int MT12A, int two_t3A, int T12B, int MT12B, int two_t3B, int T, double* val  );
-
-
+    template <class State, class Partial, class Add>
+    void sum_multipoles( const State& a, const State& b, int S, double val, const Partial& partial_waves, const Add& add_term ) const;
+    /// Add the terms with the correlation operator on A to the integrals ic, it, is of the parameters
+    template <class State> void three_linear( const State& a, const State& b, const dens_rel_params& params, double val ) const;
+    /// Add the terms with the correlation operators on both states to the integrals icc ... iss of the parameters
+    template <class State> void three_quadratic( const State& a, const State& b, const dens_rel_params& params, double val ) const;
 };
 #endif // DENS_REL_H

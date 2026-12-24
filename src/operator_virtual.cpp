@@ -1,4 +1,3 @@
-#include "tensor_me.h"
 #include <vector>
 #include "log.h"
 #include "operator_virtual.h"
@@ -218,40 +217,6 @@ double operator_virtual<Params>::sum_me( const Params& params )
         sum+= me;
     }
     return sum/ norm;
-}
-
-template <class Params>
-int operator_virtual<Params>::get_central_me( int la, int l, int /*S*/, int /*J*/, int /*T*/, double* result )
-{
-    *result= 0;
-    if( la == l ) {
-        *result= 1;
-        return 1;
-    } else
-        return 0;
-}
-
-template <class Params>
-int operator_virtual<Params>::get_tensor_me( int la, int l, int S, int J, int T, double* result )
-{
-    return lca::tensor_me( la, l, S, J, T, *result );
-}
-
-template <class Params>
-int operator_virtual<Params>::get_spinisospin_me( int la, int l, int S, int /*J*/, int T, double* result )
-{
-    *result= 0;
-    if( la == l ) {
-        int fT= 4*T-3;
-        //  if( T == 0 ) fT= -3;
-        //  else if( T == 1 ) fT= 1;
-        int fS= 4*S-3;
-        //  if( S == 0 ) fS= -3;
-        //  else if( S == 1 ) fS= 1;
-        *result= fS* fT;
-        return 1;
-    } else
-        return 0;
 }
 
 // the parameter types of the operators in the library; a new operator with another type needs a line here

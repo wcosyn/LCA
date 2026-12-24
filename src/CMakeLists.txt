@@ -47,6 +47,7 @@ set( SRC
 	threej.cpp
 	tripletcoef.cpp
 	triplet.cpp
+	two_body_states.cpp
 	wavefunctionp.cpp
 	wigner_iso_ob3.cpp
 	wigner_iso_ob_integrand3.cpp

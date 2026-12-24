@@ -317,7 +317,7 @@ files unchanged, and builds the Docker image. The image contains the Python pack
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, the Woods-Saxon side branch (radial states, HO expansion, `WSNucleus*` for 4He, and against the oscillator nucleus for 9Li to 18O), and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
-code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The full suite (170 tests) takes about a minute (`ctest -j4`); tests that are sensitive
+code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The full suite (177 tests) takes about a minute (`ctest -j4`); tests that are sensitive
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
@@ -355,6 +355,7 @@ Results written before these fixes are slightly off. The code version of an outp
 | #65 | `rms_calc` output format | default table has only the mean-field and LCA3 columns; the 16-column table is `variants=all` (the old default) |
 | #148 | `obmd`: new calculation without the sum over multipoles | mean field of `obmd` for heavy nuclei | 208Pb 3e-4 of the maximum (error of `qmax` = 18), 108Ag 6e-7; the correlated columns of 4He, 12C, 48Ca, 108Ag and 208Pb are the same in all printed digits. The reference results need no rerun |
 | #149 | `obwd`: new calculation without the sum over multipoles | mean field of `obwd` for heavy nuclei | fraction of the maximum: 208Pb 5e-6 (error of `qmax` = 18), 48Ca and 108Ag 2e-7; correlated columns below 1e-7. Light nuclei: last printed digit. The reference results need no rerun |
+| #157 | `density_rel` with a selection of S or T of the measured pair left out terms of the three-body part (interference of states of the correlated pair with opposite parity) | `tbmd_rel_triplets` with `S=` or `T=` (and `tbmd_rel` before #147), not 4He | three-body part of 7Li and 12C (np triplets): 2-12% at k = 0.7 fm^-1, 0.5-6% at 2.5 fm^-1; integrals and norms unchanged. Reference results not affected |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
 

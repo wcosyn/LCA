@@ -2,6 +2,9 @@
 #define OPERATOR_V_H
 #include "nucleus.h"
 #include "options.h"
+#include "tensor_me.h"
+#include "wavefunctionp.h"
+#include <algorithm>
 
 
 
@@ -214,24 +217,65 @@ protected:
     /// Nucleus HO parameter
     double nu;
 
+    /// The three correlation operators
+    enum Correlation { CENTRAL, TENSOR, SPINISOSPIN, CORRELATIONS };
+
     /**
-     * \brief Central correlation operator matrix element
+     * @brief Matrix element of a correlation operator between partial waves, without the radial function.
      *
-     * @return returns 0 if result is 0, 1 if not
+     * @param c which operator
+     * @param lp orbital momentum after the operator
+     * @param l orbital momentum before the operator
+     * @param S spin of the pair
+     * @param j total angular momentum of the relative motion
+     * @param T isospin of the pair
+     * @return [] the matrix element, 0 if the operator is switched off
      */
-    int get_central_me( int la, int l, int S, int J, int T, double* result );
+    double correlation_me( int c, int lp, int l, int S, int j, int T ) const
+    {
+        switch( c ) {
+        case CENTRAL:
+            return central && lp == l;
+        case TENSOR: {
+            double me= 0.;
+            if( tensor ) lca::tensor_me( lp, l, S, j, T, me );
+            return me;
+        }
+        default:
+            return spinisospin && lp == l ? ( 4*S-3 )*( 4*T-3 ) : 0.;
+        }
+    }
+
     /**
-     * \brief tensor correlation operator matrix element
+     * @brief Relative wave function in momentum space after the correlation operator (all operators that are switched on), partial wave lp.
      *
-     * @return returns 0 if result is 0, 1 if not
+     * @param wf wave functions per correlation function
+     * @param state relative state (n, l, S, j, T) before the operator
+     * @param lp orbital momentum after the operator
+     * @param p [fm^-1] momentum
+     * @return [fm^{3/2}] the wave function
      */
-    int get_tensor_me( int la, int l, int S, int J, int T, double* result );
-    /**
-     * \brief spint-isospin correlation operator matrix element
-     *
-     * @return returns 0 if result is 0, 1 if not
-     */
-    int get_spinisospin_me( int la, int l, int S, int J, int T, double* result );
+    template <class State> double correlated_wave( const WavefunctionP& wf, const State& state, int lp, double p ) const
+    {
+        const MapWavefunctionP* const radial[CORRELATIONS]= { &wf.central, &wf.tensor, &wf.spinisospin };
+        double sum= 0.;
+        for( int c= 0; c < CORRELATIONS; c++ ) {
+            const double me= correlation_me( c, lp, state.getl(), state.getS(), state.getj(), state.getT() );
+            if( me != 0. ) sum+= me*radial[c]->get( state.getn(), state.getl(), lp, p );
+        }
+        return sum;
+    }
+
+    /// Sum over the partial waves of the product of two correlated wave functions with the same S, j, T: correlation operators on both sides
+    template <class State> double correlated_product( const WavefunctionP& wf, const State& a, const State& b, double p ) const
+    {
+        double sum= 0.;
+        for( int lp= std::max( 0, a.getj()-1 ); lp <= a.getj()+1; lp++ ) {
+            const double wave= correlated_wave( wf, a, lp, p );
+            if( wave != 0. ) sum+= wave*correlated_wave( wf, b, lp, p );
+        }
+        return sum;
+    }
 
 };
 

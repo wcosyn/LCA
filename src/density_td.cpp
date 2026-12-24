@@ -1,6 +1,7 @@
 #include "log.h"
 #include "density_td.h"
-#include "wavefunctionp.h"
+#include "lca_error.h"
+#include "two_body_states.h"
 
 #include <iostream>
 using std::endl;
@@ -12,364 +13,73 @@ density_td::density_td(Nucleus* nucleus, const options::Settings& s, double norm
 
 }
 
+double density_td::com( int NA, int NB, int L, double P ) const
+{
+    return wf.bare.get( NA, L, L, P )*wf.bare.get( NB, L, L, P );
+}
+
 double density_td::get_me( Pair* pair, const dens_td_params& params )
 {
-    double k = params.k;
-    double P = params.P;
-
-    double sum= 0;
-
-    for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
-        double vali= normi* coefi->getCoef();
-        for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
-
-            double valj= normj* coefj->getCoef();
-            // integration over \omega_k, we get \delta_jj' \delta mjmj'
-            // \delta ll' (\delta SS' \delta MSMS' )
-            if( coefi->getl() != coefj->getl() ) continue;
-            if( coefi->getS() != coefj->getS() ) continue;
-            if( coefi->getj() != coefj->getj() ) continue;
-            if( coefi->getmj() != coefj->getmj() ) continue;
-            if( coefi->getT() != coefj->getT() ) continue;
-            if( coefi->getMT() != coefj->getMT() ) continue;
-            // Due to integration over \Omega_P, we get \delta_LL'
-            // and \delta_MLML'
-            if( coefi->getL() != coefj->getL() ) continue;
-            if( coefi->getML() != coefj->getML() ) continue;
-
-            int l = coefi->getl();
-            int L = coefi->getL();
-
-            double comwf1, comwf2, relwf1, relwf2;
-
-
-            comwf1 = wf.bare.get( coefi->getN(), L, L, P);
-            if( coefi->getN() == coefj->getN() ) {
-                comwf2= comwf1;
-            } else {
-                comwf2 = wf.bare.get( coefj->getN(), L, L, P);
-            }
-            relwf1 = wf.bare.get( coefi->getn(), l, l, k);
-
-            if( coefi->getn() == coefj->getn() ) {
-                relwf2= relwf1;
-            } else {
-                relwf2 = wf.bare.get( coefj->getn(), l, l, k);
-            }
-            sum+= vali* valj* comwf1*comwf2*relwf1*relwf2;
-        }
-    }
-    return sum;
+    // the averages over the directions of k and P give deltas in j, mj, l, S and in L, ML
+    return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) {
+        if( !lca::same_channel( a, b ) || a.getl() != b.getl() ) return 0.;
+        const int l= a.getl();
+        return value*com( a.getN(), b.getN(), a.getL(), params.P )*wf.bare.get( a.getn(), l, l, params.k )*wf.bare.get( b.getn(), l, l, params.k );
+    } );
 }
 
-
-double density_td::get_me_corr_left( Pair* pair, const dens_td_params& params)
+template <class State> double density_td::linear( const State& correlated, const State& bare, const dens_td_params& params ) const
 {
-    double k = params.k;
-    double P = params.P;
-
-
-    double result= 0;
-    double pair_norm= pair->getfnorm();
-    for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
-        double vali= coefi->getCoef();
-        for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
-
-            double valj= coefj->getCoef();
-            /*
-             * All correlation operator matrix elements have delta(SS'), (jj') (mjmj') (TT') (MTMT')
-             */
-            if( coefi->getS() != coefj->getS() ) continue;
-            if( coefi->getj() != coefj->getj() ) continue;
-            if( coefi->getmj() != coefj->getmj() ) continue;
-            if( coefi->getT() != coefj->getT() ) continue;
-            if( coefi->getMT() != coefj->getMT() ) continue;
-
-            // Due to integration over \Omega_P, we get \delta_LL'
-            // and \delta_MLML'
-            if( coefi->getL() != coefj->getL() ) continue;
-            if( coefi->getML() != coefj->getML() ) continue;
-            // Integration over P gives \delta_NN'
-
-            int S= coefi->getS();
-            int j= coefi->getj();
-            int T= coefi->getT();
-            int n1= coefi->getn();
-            int l1= coefi->getl();
-            int N1= coefi->getN();
-            int n2= coefj->getn();
-            int l2= coefj->getl();
-            int N2= coefj->getN();
-            int L= coefi->getL();
-
-            double relwf1 = wf.bare.get( n1, l1, l1, k);
-            double comwf1 = wf.bare.get( N1, L, L, P);
-            double comwf2 = wf.bare.get( N2, L, L, P);
-
-            double cen, ten, st;
-            double sum= 0;
-
-            // L+
-            // sum kj
-            //  \delta kj li
-            //  wf( ni, li ) *
-            //  (
-            //  get_central_matrix() * wf_central( nj, kj )
-            //  + get_tensor_matrix() * wf_tensor( nj, kj )
-            //  )
-            //  L+ (= this part) should be equal to L (previous part))
-            if( central && get_central_me(l1, l2, S, j, T, &cen ) ) {
-                double cenwf2 = wf.central.get( n2, l2, l1, k );
-                sum+= relwf1*cen*cenwf2;
-            }
-            if( tensor && get_tensor_me( l1, l2, S, j, T, &ten ) ) {
-                double tenwf2 = wf.tensor.get( n2, l2, l1, k);
-                sum+= relwf1*ten*tenwf2;
-            }
-            if( spinisospin && get_spinisospin_me( l1, l2, S, j, T, &st ) ) {
-                double stwf2 = wf.spinisospin.get( n2, l2, l1, k );
-                sum+= relwf1*st*stwf2;
-            }
-
-            result+= pair_norm* vali* valj* sum*comwf1*comwf2;
-        }
-    }
-    return result;
+    if( !lca::same_channel( correlated, bare ) ) return 0.;
+    const double wave= correlated_wave( wf, correlated, bare.getl(), params.k );
+    if( wave == 0. ) return 0.;
+    return wave*wf.bare.get( bare.getn(), bare.getl(), bare.getl(), params.k )*com( correlated.getN(), bare.getN(), bare.getL(), params.P );
 }
 
-double density_td::get_me_corr_right( Pair* pair, const dens_td_params& params)
+template <class State> double density_td::quadratic( const State& a, const State& b, const dens_td_params& params ) const
 {
-    double k = params.k;
-    double P = params.P;
-
-    double result= 0;
-    double pair_norm= pair->getfnorm();
-    for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
-        double vali= coefi->getCoef();
-        for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
-
-            double valj= coefj->getCoef();
-
-            /*
-             * All correlation operator matrix elements have delta(SS'), (jj') (mjmj') (TT') (MTMT')
-             */
-            if( coefi->getS() != coefj->getS() ) continue;
-            if( coefi->getj() != coefj->getj() ) continue;
-            if( coefi->getmj() != coefj->getmj() ) continue;
-            if( coefi->getT() != coefj->getT() ) continue;
-            if( coefi->getMT() != coefj->getMT() ) continue;
-
-            // Due to integration over \Omega_P, we get \delta_LL'
-            // and \delta_MLML'
-            if( coefi->getL() != coefj->getL() ) continue;
-            if( coefi->getML() != coefj->getML() ) continue;
-            // Integration over P gives \delta_NN'
-
-
-            int S= coefi->getS();
-            int j= coefi->getj();
-            int T= coefi->getT();
-            int n1= coefi->getn();
-            int l1= coefi->getl();
-            int N1= coefi->getN();
-            int n2= coefj->getn();
-            int l2= coefj->getl();
-            int N2= coefj->getN();
-            int L= coefi->getL();
-
-            double relwf2 = wf.bare.get( n2, l2, l2, k);
-            double comwf1 = wf.bare.get( N1, L, L, P);
-            double comwf2 = wf.bare.get( N2, L, L, P);
-
-            double cen, ten, st;
-            double sum= 0;
-
-            // L+
-            // sum kj
-            //  \delta kj li
-            //  wf( ni, li ) *
-            //  (
-            //  get_central_matrix() * wf_central( nj, kj )
-            //  + get_tensor_matrix() * wf_tensor( nj, kj )
-            //  )
-            //  L+ (= this part) should be equal to L (previous part))
-            if( central && get_central_me(l2, l1, S, j, T, &cen ) ) {
-                double cenwf1 = wf.central.get( n1, l1, l2, k );
-                sum+= relwf2*cen*cenwf1;
-            }
-            if( tensor && get_tensor_me( l2, l1, S, j, T, &ten ) ) {
-                double tenwf1 = wf.tensor.get( n1, l1, l2, k);
-                sum+= relwf2*ten*tenwf1;
-            }
-            if( spinisospin && get_spinisospin_me( l2, l1, S, j, T, &st ) ) {
-                double stwf1 = wf.spinisospin.get( n1, l1, l2, k );
-                sum+= relwf2*st*stwf1;
-            }
-            result+= pair_norm* vali* valj* sum*comwf1*comwf2;
-        }
-    }
-    return result;
-
+    if( !lca::same_channel( a, b ) ) return 0.;
+    return correlated_product( wf, a, b, params.k )*com( a.getN(), b.getN(), a.getL(), params.P );
 }
 
-double density_td::get_me_corr_both( Pair* pair, const dens_td_params& params)
+double density_td::get_me_corr_left( Pair* pair, const dens_td_params& params )
 {
-    double q = params.k;
-    double P = params.P;
-
-    double result= 0;
-    double pair_norm= pair->getfnorm();
-    for( int ci= 0; ci < pair->get_number_of_coeff(); ci++ ) {
-        Newcoef* coefi;
-        double normi;
-        pair->getCoeff( ci, &coefi, &normi );
-        double vali= coefi->getCoef();
-        for( int cj= 0; cj < pair->get_number_of_coeff(); cj++ ) {
-            Newcoef* coefj;
-            double normj;
-            pair->getCoeff( cj, &coefj, &normj );
-
-            double valj= coefj->getCoef();
-            /*
-             * All correlation operator matrix elements have delta(SS'), (jj') (mjmj') (TT') (MTMT')
-             */
-            if( coefi->getS() != coefj->getS() ) continue;
-            if( coefi->getj() != coefj->getj() ) continue;
-            if( coefi->getmj() != coefj->getmj() ) continue;
-            if( coefi->getT() != coefj->getT() ) continue;
-            if( coefi->getMT() != coefj->getMT() ) continue;
-
-            // Due to integration over \Omega_P, we get \delta_LL'
-            // and \delta_MLML'
-            if( coefi->getL() != coefj->getL() ) continue;
-            if( coefi->getML() != coefj->getML() ) continue;
-            // Integration over P gives \delta_NN'
-
-
-            int S= coefi->getS();
-            int j= coefi->getj();
-            int T= coefi->getT();
-            int n1= coefi->getn();
-            int l1= coefi->getl();
-            int N1= coefi->getN();
-            int n2= coefj->getn();
-            int l2= coefj->getl();
-            int N2= coefj->getN();
-            int L= coefi->getL();
-
-            double comwf1 = wf.bare.get( N1, L, L, P);
-            double comwf2 = wf.bare.get( N2, L, L, P);
-
-            double sum= 0;
-
-            // L+ L
-            // sum ki
-            // sum kj
-            // rest of deltas
-            // (
-            // get_central_matrix()* wf_central(nj kj )+
-            // get_tensor_matrix()* wf_tensor (nj, kj )
-            // ) *
-            // (
-            // (
-            // get_central_matrix()* wf_central(ni ki )+
-            // get_tensor_matrix()* wf_tensor (ni, ki )
-            // ) *
-            // This makes l=2 component in deuteron possible
-            for( int k= j-1; k<= j+1; k++ ) {
-                if( k < 0 ) continue;
-                double cen1 = 0;
-                double ten1 = 0;
-                double st1= 0;
-                double cen2 = 0;
-                double ten2 = 0;
-                double st2= 0;
-                double cenwf1 = 0;
-                double tenwf1 = 0;
-                double stwf1= 0;
-                double cenwf2 = 0;
-                double tenwf2 = 0;
-                double stwf2= 0;
-                if( central && get_central_me( k, l1, S, j, T, &cen1 ) ) {
-                    // li == k
-                    cenwf1 = wf.central.get( n1, l1, k, q );
-                }
-                if( central && get_central_me( k, l2, S, j, T, &cen2 )  ) {
-                    // lj == k
-                    cenwf2 = wf.central.get( n2, l2, k, q );
-                }
-
-                if( spinisospin &&  get_spinisospin_me( k, l1, S, j, T, &st1 ) ) {
-                    // li == k
-                    stwf1 = wf.spinisospin.get( n1, l1, k, q );
-                }
-                if( spinisospin &&  get_spinisospin_me( k, l2, S, j, T, &st2 )  ) {
-                    // lj == k
-                    stwf2 = wf.spinisospin.get( n2, l2, k, q );
-                }
-
-                if( tensor && get_tensor_me( k,l1, S, j, T, &ten1 ) ) {
-                    tenwf1 = wf.tensor.get( n1, l1, k, q);
-                }
-
-                if( tensor && get_tensor_me( k, l2, S, j, T, &ten2 ) ) {
-                    tenwf2 = wf.tensor.get( n2, l2, k, q);
-                }
-
-                double product = ( cen2*cenwf2+  ten2* tenwf2+ st2* stwf2 )* ( cen1*cenwf1+ ten1*tenwf1+ st1* stwf1 );
-                sum+= product;
-            }
-            result+= pair_norm* vali* valj* sum*comwf1*comwf2;
-        }
-    }
-    return result;
+    return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) { return value*linear( a, b, params ); } );
 }
 
-double density_td::get_me_corr_left( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
+double density_td::get_me_corr_right( Pair* pair, const dens_td_params& params )
 {
-    return 0;
-}
-double density_td::get_me_corr_right( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
-{
-    return 0;
-}
-double density_td::get_me_corr_both( Paircoef* /*pc1*/, Paircoef* /*pc2*/, const dens_td_params& /*params*/, double /*val*/ )
-{
-    return 0;
+    return get_me_corr_left( pair, params ); // no selections: the two orders are equal
 }
 
-double density_td::get_me_3b_corr_left( Triplet* /*triplet*/, const dens_td_params& /*params*/)
+double density_td::get_me_corr_both( Pair* pair, const dens_td_params& params )
 {
-    return 0;
+    return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) { return value*quadratic( a, b, params ); } );
 }
 
-double density_td::get_me_3b_corr_both( Triplet* /*triplet*/, const dens_td_params& /*params*/)
+double density_td::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const dens_td_params& params, double val )
 {
-    return 0;
+    return val*linear( *pc1, *pc2, params );
 }
-double density_td::get_me_3b_corr_left( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ )
+
+double density_td::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const dens_td_params& params, double val )
 {
-    return 0;
+    return val*linear( *pc2, *pc1, params );
 }
-double density_td::get_me_3b_corr_both( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ )
+
+double density_td::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const dens_td_params& params, double val )
 {
-    return 0;
+    return val*quadratic( *pc1, *pc2, params );
 }
+
+namespace {
+[[noreturn]] void no_three_body()
+{
+    throw lca::Error( "density_td has no three-body part, use lca::SpectatorDensity" );
+}
+}
+
+double density_td::get_me_3b_corr_left( Triplet* /*triplet*/, const dens_td_params& /*params*/ ) { no_three_body(); }
+double density_td::get_me_3b_corr_both( Triplet* /*triplet*/, const dens_td_params& /*params*/ ) { no_three_body(); }
+double density_td::get_me_3b_corr_left( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ ) { no_three_body(); }
+double density_td::get_me_3b_corr_both( Tripletcoef* /*tc1*/, Tripletcoef* /*tc2*/, const dens_td_params& /*params*/, double /*val*/ ) { no_three_body(); }

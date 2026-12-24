@@ -17,27 +17,27 @@ public:
 
     Threebodycoef(const std::string& input, const std::string& output, int n1, int l1, int two_j1, int two_mj1, int two_t1, int n2, int l2, int two_j2, int two_mj2, int two_t2, int n3, int l3, int two_j3, int two_mj3, int two_t3,
                   int n12, int l12, int ml12, int T12, int MT12, int S12, int MS12, int n123, int l123, int ml123, int N123, int L123, int ML123, int two_ms3, int perm);
-    double getvalue() {
+    double getvalue() const {
         return result;
     };
 
 
-    int getn12() { return n12;}
-    int getl12() { return l12;}
-    int getS12() { return S12;}
-    int getj12() { return j12;}
-    int getmj12(){ return mj12;}
-    int getT12() { return T12;}
-    int getMT12(){ return MT12;}
-    int getN123(){ return N123;}
-    int getL123(){ return L123;}
-    int getML123(){return ML123;}
-    int getn123(){ return n123;}
-    int getl123(){ return l123;}
-    int getml123(){return ml123;}
-    int gettwo_ms3(){return two_ms3;}
-    int gettwo_t3(){ return two_t3;}
-    int getperm() { return perm;}
+    int getn12() const { return n12;}
+    int getl12() const { return l12;}
+    int getS12() const { return S12;}
+    int getj12() const { return j12;}
+    int getmj12() const{ return mj12;}
+    int getT12() const { return T12;}
+    int getMT12() const{ return MT12;}
+    int getN123() const{ return N123;}
+    int getL123() const{ return L123;}
+    int getML123() const{return ML123;}
+    int getn123() const{ return n123;}
+    int getl123() const{ return l123;}
+    int getml123() const{return ml123;}
+    int gettwo_ms3() const{return two_ms3;}
+    int gettwo_t3() const{ return two_t3;}
+    int getperm() const { return perm;}
     std::string getkey(){ return key;}
 
     /*
