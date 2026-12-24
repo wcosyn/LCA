@@ -114,7 +114,6 @@ void RecMosh::remove()
     used--;
     if( used < 1 ) {
         lca::logger::debug() << "test" << __FILE__ << __LINE__ << endl;
-        // maprecmosh.remove( n1*1e3+ l1*1e2+ n2*10+ l2 );
         //delete this;
     }
 
@@ -447,33 +446,18 @@ double RecMosh::A( const int l1, const int l, const int l2, const int L, const i
  */
 RecMosh& MapRecMosh::get( const int n1, const int l1, const int n2, const int l2, const std::string& path )
 {
+    // "dir" and "dir/" are the same directory: two objects for one file would overwrite each other's brackets
+    std::string directory = path;
+    while( directory.size() > 1 && directory.back() == '/' ) directory.pop_back();
     std::lock_guard<std::mutex> lock( mosh_mutex );
-    const int key = state_code( n1, l1, n2, l2 );
-    map< int, std::unique_ptr<RecMosh, RecMoshDeleter> >::iterator it;
-    it= maprecmosh.find( key );
-    //it's already in the map
-    if( it != maprecmosh.end() ) {
-        //it->second->use();
-        return *(it->second);
-    }
-    //not in the map so create a new RecMosh object
-    std::unique_ptr<RecMosh, RecMoshDeleter> newrecmosh( new RecMosh( n1, l1, n2, l2, path ) );
-    RecMosh& ref= *newrecmosh;
-    maprecmosh[ key]= std::move(newrecmosh);
-    return ref;
-}
-
-
-void MapRecMosh::remove( int key )
-{
-    map< int, std::unique_ptr<RecMosh, RecMoshDeleter> >::iterator it;
-    it= maprecmosh.find( key);
-    maprecmosh.erase( it ); // frees the RecMosh
+    std::unique_ptr<RecMosh, RecMoshDeleter>& object = maprecmosh[directory][state_code( n1, l1, n2, l2 )];
+    if( !object ) object.reset( new RecMosh( n1, l1, n2, l2, directory ) );
+    return *object;
 }
 
 
 MapRecMosh::~MapRecMosh()
 {
-    lca::logger::debug() << "~MapRecMosh "<< maprecmosh.size() << endl;
+    lca::logger::debug() << "~MapRecMosh "<< maprecmosh.size() << " directories" << endl;
 }
 

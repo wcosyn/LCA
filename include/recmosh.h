@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 #include <map>
+#include <string>
 
 class MapRecMosh;
 class RecMosh;
@@ -136,8 +137,7 @@ public:
      * @param l1 HO OAM quantum number of first nucleon 
      * @param n2 HO n quantum number of second nucleon 
      * @param l2 HO OAM quantum number of second nucleon 
-     * @param path read in stored Moshinsky brackets from this folder. Only used when the object for (n1,l1,n2,l2) is
-     *        created: the map is keyed on the quantum numbers alone, so later calls with another path get the cached object.
+     * @param path read in stored Moshinsky brackets from this folder and write new ones there. Every folder has its own objects.
      * @return RecMosh* pointer to a RecMosh object (obtained from the RecMosh::maprecmosh map)
      */
     static RecMosh& createRecMosh( const int n1, const int l1, const int n2, const int l2, const std::string& path);
@@ -202,7 +202,7 @@ class MapRecMosh
 {
     friend class RecMosh;
 private:
-    std::map< int, std::unique_ptr<RecMosh, RecMoshDeleter> > maprecmosh;/*!< map that owns the RecMosh objects */
+    std::map< std::string, std::map< int, std::unique_ptr<RecMosh, RecMoshDeleter> > > maprecmosh;/*!< [directory][n1 l1 n2 l2] owns the RecMosh objects */
     MapRecMosh() { };
     /**
      * @brief obtain the RecMosh object for a certain n1l1n2l2 combination.  If it's not in the map already it will be created
@@ -220,11 +220,5 @@ private:
      * 
      */
     ~MapRecMosh();
-    /**
-     * @brief remove a RecMosh pointer from the map
-     * 
-     * @param key key in the map, naming convention is n1*1000+ l1*100+ n2*10+ l2
-     */
-    void remove( const int key );
 };
 #endif // RECMOSH_H

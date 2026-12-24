@@ -58,10 +58,8 @@ double momentum_integral(const std::string& file, int col) {
 }
 
 /// Expansion file of one state (what WSexpansion writes), so that the pairs can be tested without solving for the wave functions
-void write_expansion(const std::string& dir, int A, const Shell& shell, int two_t, const std::vector<double>& c) {
-    std::ostringstream name;
-    name << dir << "/wsexp" << A << shell.getN() << shell.getL() << shell.getTwo_j() << two_t << ".dat";
-    std::ofstream out(name.str().c_str());
+void write_expansion(const std::string& dir, int A, int Z, const Shell& shell, int two_t, const std::vector<double>& c) {
+    std::ofstream out(dir + "/wsexp" + WSexpansion::file_name(A, Z, shell.getN(), shell.getL(), shell.getTwo_j(), two_t));
     out.precision(17);
     for (size_t i = 0; i < c.size(); i++) out << i << "\t" << c[i] << "\n";
 }
@@ -73,7 +71,7 @@ void compare_with_oscillator(const std::string& dir, int A, int Z, double number
     for (int shell = 0; shell < 4; shell++) {
         std::vector<double> c(Shell::shells[shell].getN() + 1, 0.);
         c.back() = 1.;
-        for (int two_t = -1; two_t <= 1; two_t += 2) write_expansion(dir, A, Shell::shells[shell], two_t, c);
+        for (int two_t = -1; two_t <= 1; two_t += 2) write_expansion(dir, A, Z, Shell::shells[shell], two_t, c);
     }
     WS ws(&d[0], &d[0], &d[0], A, Z);
     HO ho(dir, dir, A, Z);
@@ -93,13 +91,13 @@ void superpositions(const std::string& dir) {
     const double c = std::cos(0.4), s = std::sin(0.4);
     const int A = 4, Z = 2;
     // protons and neutrons in the same function f: f(r1) f(r2) is symmetric, so there is no odd relative l (needs the interference of |0s 1s> and |1s 0s>)
-    write_expansion(dir, A, Shell::shells[0], 1, {c, s});
-    write_expansion(dir, A, Shell::shells[0], -1, {c, s});
+    write_expansion(dir, A, Z, Shell::shells[0], 1, {c, s});
+    write_expansion(dir, A, Z, Shell::shells[0], -1, {c, s});
     WSNucleusNP same(&d[0], &d[0], &d[0], A, Z);
     CHECK_NEAR(same.getLPairs(-1), 4., 4e-3);
     CHECK_NEAR(same.getLPairs(1), 0., 1e-10);
     // different functions: neutrons in 0s, protons in the superposition. |0s 0s> and |0s 1s> have different energies, so they do not interfere
-    write_expansion(dir, A, Shell::shells[0], -1, {1.});
+    write_expansion(dir, A, Z, Shell::shells[0], -1, {1.});
     WSNucleusNP different(&d[0], &d[0], &d[0], A, Z);
     CHECK(different.getPair(0)->get_number_of_ho_pairs() == 2);
     double factor;
@@ -112,6 +110,14 @@ void superpositions(const std::string& dir) {
     }
     CHECK(odd > 0.1);
     CHECK_NEAR(different.getLPairs(1), odd, 1e-10);
+    // two nuclei with the same A in one directory keep their own functions
+    for (int two_t = -1; two_t <= 1; two_t += 2) {
+        write_expansion(dir, 3, 1, Shell::shells[0], two_t, {1.});
+        write_expansion(dir, 3, 2, Shell::shells[0], two_t, {c, s});
+    }
+    WSNucleusNP triton(&d[0], &d[0], &d[0], 3, 1), helium(&d[0], &d[0], &d[0], 3, 2);
+    CHECK(triton.getPair(0)->get_number_of_ho_pairs() == 1);
+    CHECK(helium.getPair(0)->get_number_of_ho_pairs() == 4);
 }
 }
 
@@ -126,9 +132,9 @@ int main() {
     // starting energies of the Numerov search (the energy is searched in [E0/1.5, 1.5 E0]): proton -27.06, neutron -27.89 MeV
     for (int t = 1; t >= -1; t -= 2) {
         WSWF w(-30., 6., A, Z, 0, 0, 1, t);
-        CHECK(w.writeToFile(&d[0], "4") == 0);
+        CHECK(w.writeToFile(&d[0], "4_2_") == 0);
         CHECK_NEAR(w.getRadialWF(3.), t == 1 ? 0.325820 : 0.322860, 2e-5); // values of an independent interpolation of the table
-        WSexpansion e(&w, A, 45., 25., &d[0]);
+        WSexpansion e(&w, A, Z, 45., 25., &d[0]);
         const std::vector<double> c = e.getCoeff();
         double sq = 0;
         for (size_t i = 0; i < c.size(); i++) sq += c[i] * c[i];
@@ -138,11 +144,11 @@ int main() {
     }
 
     // pairs of the Woods-Saxon nucleus
-    std::vector<char> name = cstr("4");
+    std::vector<char> name = cstr("4_2_");
     WSNucleusNP np(&d[0], &d[0], &d[0], A, Z);
     np.n1_p(&name[0], 0, 5);
-    CHECK_NEAR(momentum_integral(dir + "/ws_n1_p_0_5.4", 1), 2., 2e-3); // neutrons
-    CHECK_NEAR(momentum_integral(dir + "/ws_n1_p_0_5.4", 2), 2., 2e-3); // protons
+    CHECK_NEAR(momentum_integral(dir + "/ws_n1_p_0_5.4_2_", 1), 2., 2e-3); // neutrons
+    CHECK_NEAR(momentum_integral(dir + "/ws_n1_p_0_5.4_2_", 2), 2., 2e-3); // protons
     CHECK(np.get_number_of_pairs() == 4);
     for (int i = 0; i < np.get_number_of_pairs(); i++) {
         WSPair* p = np.getPair(i);

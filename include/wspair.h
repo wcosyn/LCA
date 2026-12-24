@@ -19,9 +19,10 @@ public:
     /**
      * @brief Constructor
      * @param recmoshPath path of the Moshinsky brackets
-     * @param wsexpPath path of the expansions `wsexp<A><n><l><j><t>.dat`, or of the wave functions `WF<A><n><l><j><t>.dat` they are made from
+     * @param wsexpPath path of the expansions `wsexp<A>_<Z>_<n><l><j><t>.dat`, or of the wave functions `WF<A>_<Z>_<n><l><j><t>.dat` they are made from
      * @param output path for new expansion files
      * @param A mass number, for the oscillator parameter and the file names
+     * @param Z number of protons, for the file names
      * @param n1 quantum numbers of nucleon 1: n, l, 2j, 2mj, 2t (1 = proton, -1 = neutron)
      * @param l1 see n1
      * @param j1 see n1
@@ -33,7 +34,7 @@ public:
      * @param mj2 see n2
      * @param t2 see n2
      */
-    WSPair(char* recmoshPath, char* wsexpPath, char* output, int A, int n1, int l1, int j1, int mj1, int t1, int n2, int l2, int j2, int mj2, int t2);
+    WSPair(char* recmoshPath, char* wsexpPath, char* output, int A, int Z, int n1, int l1, int j1, int mj1, int t1, int n2, int l2, int j2, int mj2, int t2);
     /// @return number of oscillator pairs in the expansion
     int get_number_of_ho_pairs() { return vectorpair.size(); }
     /**
@@ -65,7 +66,7 @@ private:
     void expansion();
     int n1, l1, j1, mj1, t1;
     int n2, l2, j2, mj2, t2;
-    int A;
+    int A, Z;
     char* recmoshPath;
     char* output;
     std::vector<double> vector1;                   ///< expansion of nucleon 1

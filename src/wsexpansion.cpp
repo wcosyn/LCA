@@ -17,7 +17,14 @@ using std::ofstream;
 #include <vector>
 using std::vector;
 
-WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
+std::string WSexpansion::file_name( int A, int Z, int n, int l, int two_j, int two_t )
+{
+    stringstream name;
+    name << A << "_" << Z << "_" << n << l << two_j << two_t << ".dat";
+    return name.str();
+}
+
+WSexpansion::WSexpansion( WSWF* wf, int A, int Z, double a, double b, char* outputPath)
     : wf( wf),
       coeff(),
       A(A),
@@ -61,7 +68,7 @@ WSexpansion::WSexpansion( WSWF* wf, int A, double a, double b, char* outputPath)
     lca::logger::debug() << " expanded und normalized" << endl;
 
     stringstream name;
-    name << outputPath << "/wsexp" << A << n << l << two_j << two_t << ".dat";
+    name << outputPath << "/wsexp" << file_name( A, Z, n, l, two_j, two_t );
     lca::logger::info() << "write to " << name.str() << endl;
     ofstream file;
     lca::open_out( file, name.str() );

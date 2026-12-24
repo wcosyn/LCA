@@ -16,7 +16,7 @@ int main( int argc, char *argv[])
 
     if( argc == 10 ) {
         // Use:
-        // ./moshinsky <output> mass V0 Vso <nucleus> A Z n l two_j two_t E0
+        // ./mainwswf <output> <nucleus> A Z n l two_j two_t E0   (WSPair and WSNucleus look for the name <nucleus> = <A>_<Z>_)
         cout << "Calculating WSWF: " << endl;
         //double mass = atof(argv[2]);
         //double V0 = atof(argv[3]);
@@ -33,7 +33,7 @@ int main( int argc, char *argv[])
         WSWF* wswf = new WSWF( E0, rmatch, A, Z, n, l, two_j, two_t );
         wswf->writeToFile( argv[1], argv[2] );
         //wswf->write_momentum_density( argv[1], argv[5] );
-        WSexpansion* wsexp = new WSexpansion( wswf, A, 45. ,25., argv[1] );
+        WSexpansion* wsexp = new WSexpansion( wswf, A, Z, 45. ,25., argv[1] );
         delete wsexp;
         delete wswf;
         return 0;

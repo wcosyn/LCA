@@ -2,6 +2,7 @@
 //  - a run writes `#recmosh 2 <code>` files atomically (no .tmp file left) with 17 significant digits (exact round trip),
 //  - a later run reads them back (identical value, also checked with a sentinel that cannot be recomputed),
 //  - a file with a malformed row, the wrong quantum numbers or a non-finite value is ignored and the bracket recomputed,
+//  - every directory has its own objects,
 //  - a legacy file (bare code header, 7 digits) is still accepted.
 // RecMosh writes its files when the static map is destroyed, so every phase runs in a forked child that exits normally.
 #include "check.h"
@@ -96,6 +97,12 @@ int main() {
         if (rc != 0) std::printf("case %s failed\n", c.name);
         CHECK(rc == 0);
     }
+    // two directories in one process: every one has its own values, with or without a slash at the end
+    rc = in_child([&]() {
+        RecMosh &one = RecMosh::createRecMosh(0, 0, 0, 0, dir + "/sentinel_ok_v2"), &two = RecMosh::createRecMosh(0, 0, 0, 0, dir + "/wrong_code"), &again = RecMosh::createRecMosh(0, 0, 0, 0, dir + "/sentinel_ok_v2/");
+        return one.getCoefficient(0, 0, 0, 0, 0) == 0.5 && std::fabs(two.getCoefficient(0, 0, 0, 0, 0) - 1.) < 1e-14 && &one == &again ? 0 : 1;
+    });
+    CHECK(rc == 0);
     // from 12 quanta on: version 3 with other keys, files of version 2 (ambiguous keys) are not used
     const std::string high = dir + "/recmosh0606.dat";
     write_file(high, "#recmosh 2 606\n1320 0.5\n101100 0.5\n");
