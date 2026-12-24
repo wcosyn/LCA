@@ -151,13 +151,13 @@ protected:
      */
     virtual double centre_scalar( int /*NA*/, int /*NB*/, int /*L*/ ) const { return 0.; }
     /**
-     * @brief The radial c.m. part of an operator T^1(rel).T^1(cm) between T = 0 and 1, see projects_on_J(). Between states with the same angular momenta the matrix elements
-     * are proportional to it.
+     * @brief The radial c.m. matrix element of an operator T^1(rel).T^1(cm) between T = 0 and 1, see projects_on_J(). The angular part of T^1(cm) is the one of the unit
+     * vector, lca::VectorCoupling::unit_vector(); the matrix elements between the same relative states are proportional to the product of both.
      * @param NA c.m. quantum number of the bra
      * @param LA c.m. orbital momentum of the bra
      * @param NB c.m. quantum number of the ket
      * @param LB c.m. orbital momentum of the ket
-     * @return the c.m. matrix element, not zero for NA = NB = 0 and |LA-LB| = 1; any constant factor
+     * @return the c.m. matrix element, not zero for NA = NB = 0 and |LA-LB| = 1; any constant factor that does not depend on LA, LB
      */
     virtual double centre_vector( int /*NA*/, int /*LA*/, int /*NB*/, int /*LB*/ ) const { return 0.; }
 

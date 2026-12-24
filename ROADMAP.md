@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #167 (#168 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #168 (#169 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -21,7 +21,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Density rho(r)**: a charge density (proton size, centre-of-mass correction) to compare with electron scattering; a cell in the one-body notebook.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: S, T of the measured pair (`mS=`, `mT=`) against the Argonne tables rho_ST(q) of 4He and 12C (the owner has downloaded them; add them with their citation to `notebooks/vmc_tables/`), Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted. The matrix products of the split by shells (`lca::ShellPairDensity` for any mean field, #167) are 2 to 5 times faster than the links of `obmd` (16O, 48Ca): use them there too?
-- **Woods-Saxon mean field, speed:** kinetic energy (208Pb 24 s: the sum over the c.m. states in the T = 0/1 term).
+- **Woods-Saxon mean field, speed:** `obmd` and `obdens` of 208Pb take 50 and 33 s (oscillator 1.5 s), almost all for 150 000 relative integrals at 1000 values of x. The Wigner method at y = 0 (x = 0) has no such integrals: F(x) from the table Q of `WignerDensity` with m = b = 0, for the density both sides are sums of oscillator functions at the same point.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
@@ -184,6 +184,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #166 | Woods-Saxon mean field: mean-field values of `obmd`, `obdens`, norm, radii and kinetic energy from the occupied functions instead of the links (`MeanField::sum_over_pairs`), so exact. `obmd` mean field of 48Ca at 3 fm^-1 was a factor 3 too small; norm, radii and kinetic energy with correlations are 1.5 to 3 times closer to the values without a cut (now 2e-5, 2e-6, 7e-5 for 48Ca) |
 | #167 | Woods-Saxon mean field: three-body part of `tbmd_rel` / `tbmd_td` (with S, T of the measured pair, terms, odd multipoles) and the split of `obmd` by shells. Speed, also for the oscillator: `PairDensity` adds the strengths per pair of radial functions and has the terms per correlation function in the same pass (16O Woods-Saxon `tbmd_td parts=2b` more than 100 s -> 2 s); `SpectatorDensity` never calculates the integrals D (208Pb `tbmd_td` 30 -> 23 s, all four S, T 5 -> 2.4 min) |
 | #168 | `obwd` 5 times faster: angular integral of the correlation functions done once per rho and without the radial quantum numbers; coefficients of high degree at fewer values of x (nested nodes); strengths added in blocks. 48Ca 3 -> 0.8 s, 108Ag 13 -> 2 s, 208Pb 74 -> 13 s and 0.42 -> 0.28 GB; Woods-Saxon 48Ca 274 -> 42 s and 1.5 -> 0.7 GB, 208Pb 7 minutes, 3.1 GB (not possible before). Output unchanged |
+| #169 | kinetic energy: one relative integral for all c.m. states also between T = 0 and 1 (`VectorCoupling::unit_vector`), sums over powers of r instead of pairs of coefficients, `hiGamma` from a table: 48Ca Woods-Saxon 4.8 -> 0.7 s, the step for 208Pb 24 -> 2 s, output unchanged. `regenerate.py --meanfield ws` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

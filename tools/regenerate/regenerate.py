@@ -18,14 +18,15 @@ for a new series, best one without cloud synchronisation, whose client makes str
     <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log, <name>.tbmd_rel.log of the two-body drivers
     <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the default --out, the reference results)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
-With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway).
+With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
+Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a45_b25_ws/.
 
 Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
 `interrupted`. A watchdog kills the driver (`lowmem`) if the available memory falls below --min-free-mb (an out-of-memory kill
 would take the desktop with it). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--force] [--dry-run]
 """
 import argparse
 import os
@@ -68,7 +69,7 @@ class Runner:
         self.a = args
         self.out = os.path.abspath(args.out)
         self.bindir = os.path.abspath(args.bindir)
-        self.suffix = "" if args.central == "hardcore" else "_" + args.central   # the names without suffix are those of the hard-core runs
+        self.suffix = ("" if args.central == "hardcore" else "_" + args.central) + ("" if args.meanfield == "ho" else "_" + args.meanfield)   # the names without suffix are those of the hard-core runs with oscillator functions
         self.logdir = os.path.join(self.out, "logs" + self.suffix)
         self.child = None
         self.stop = False
@@ -105,13 +106,14 @@ class Runner:
     def commands(self, name, A, Z, steps):
         """The processes for these steps: (steps, arguments, working directory)."""
         one = [st for st in steps if st in ONE_BODY]
-        jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)], self.out)] if one else []
-        rundir = os.path.join(self.out, name, self.a.central + "_all_a45_b25")   # the two-body drivers write into the working directory
+        field = [] if self.a.meanfield == "ho" else ["meanfield=" + self.a.meanfield]
+        jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)] + field, self.out)] if one else []
+        rundir = os.path.join(self.out, name, self.a.central + "_all_a45_b25" + ("_" + self.a.meanfield if field else ""))   # the two-body drivers write into the working directory
         for st in steps:
             if st in TWO_BODY:
-                jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"], rundir))
+                jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"] + field, rundir))
             elif st == ANGLES:
-                jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS, rundir))
+                jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field, rundir))
         return jobs
 
     def run_nucleus(self, name, A, Z):
@@ -236,7 +238,7 @@ class Runner:
         signal.signal(signal.SIGINT, self.on_signal)
         signal.signal(signal.SIGTERM, self.on_signal)
         ver = subprocess.run([os.path.join(self.bindir, "lca_all"), "--version"], capture_output=True, text=True).stdout.strip()
-        self.log("=== regenerate: %d nuclei, steps %s, %d threads, %s central correlation, output %s" % (len(steps), self.a.steps, self.a.threads, self.a.central, self.out))
+        self.log("=== regenerate: %d nuclei, steps %s, %d threads, %s central correlation, mean field %s, output %s" % (len(steps), self.a.steps, self.a.threads, self.a.central, self.a.meanfield, self.out))
         self.log("code: %s  (drivers in %s)" % (ver, self.bindir))
         t0 = time.time()
         counts = {}
@@ -262,6 +264,7 @@ def main():
     ap.add_argument("--out", default=REFERENCE, help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
+    ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
     ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
     ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles)")

@@ -79,6 +79,11 @@ double VectorCoupling::ratio( int J ) const
     return sum/largest;
 }
 
+double VectorCoupling::unit_vector() const
+{
+    return largest*clebsch( LB, 0, 1, 0, LA, 0 )*std::sqrt( ( 2.*LB+1. )/( 2.*LA+1. ) );
+}
+
 std::vector<ShellPair> shell_pairs( int A, int Z )
 {
     // occupation of the shells of one species: number of nucleons in shell i
