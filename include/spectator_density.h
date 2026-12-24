@@ -59,6 +59,7 @@ public:
         double step = 0.02; ///< [fm^-1] step of the table of F(p2)
         /// Other functions than the oscillator ones: energy of the pair states, in oscillator quanta above two nucleons in the last shell; larger components are left out. Negative: default_quanta()
         int quanta = -1;
+        bool relative_only = false; ///< only relative() and the norms will be asked for: no table of F(p2), and a shorter range of x
     };
     /// @param A mass number @return the default of Accuracy::quanta: smaller for heavy nuclei, whose functions need fewer and whose calculation takes long
     static int default_quanta( int A );
@@ -66,7 +67,7 @@ public:
      * @brief Calculates the functions F.
      * @param nucleus the nucleus (A, Z and the directory of the Moshinsky brackets are used)
      * @param s central correlation function, correlations switched on, a and b
-     * @param pmax [fm^-1] largest momentum of a nucleon that will be asked for: largest k + P/2
+     * @param pmax [fm^-1] largest momentum of a nucleon that will be asked for: largest k + P/2, for relative() 2k
      * @param accuracy numerical settings
      * @param selection selection of the states of the correlated pair by n, l, S, T (not of the measured pair)
      * @param split keep the TERMS apart, for relative(); it takes little extra time
@@ -137,21 +138,13 @@ public:
      */
     std::vector<Channels> channel_multipoles( double k, double P, int Kmax, TermChannels* separate = nullptr, bool odd = false ) const;
     /**
-     * @brief n2(k): the distribution integrated over P and the angle, pairs per k^2 dk.
+     * @brief n2(k): the distribution integrated over all P and the angle, pairs per k^2 dk. The integral over P is done analytically, no momenta above 2k are needed.
      * @param k [fm^-1] relative momentum
      * @param separate [out] if not null, the values for each of the TERMS; they add up to the result
      * @return [fm^3] the values of the channels
-     * @throws lca::Error if largest_momentum( k ) is larger than pmax, or if separate is asked for without split in the constructor
+     * @throws lca::Error if 2k is larger than pmax, or if separate is asked for without split in the constructor
      */
     Channels relative( double k, TermChannels* separate = nullptr ) const;
-    /**
-     * @brief The pmax that relative() needs.
-     * @param nucleus the nucleus
-     * @param s the settings (a and b)
-     * @param k [fm^-1] the largest relative momentum
-     * @return [fm^-1] 2k plus the largest momentum of the spectator
-     */
-    static double largest_momentum( const NucleusIso& nucleus, const options::Settings& s, double k );
     /**
      * @brief Integral of the distribution over k and P.
      * @param type pp, nn, np or all pairs
@@ -162,20 +155,15 @@ public:
     const Channels& channel_norms() const { return norms; }
 
 private:
-    /// Without the functions F @param nu oscillator parameter @param pmax largest momentum @param step step of the tables @param split keep the TERMS apart
+    /// Without the functions F @param nu oscillator parameter @param pmax largest momentum @param step step of the tables, 0: no tables @param split keep the TERMS apart
     SpectatorDensity( double nu, double pmax, double step, bool split );
-    /// Sets table, columns and norms. @param F [(term, part, channel)][x] the Fourier transforms, empty if zero @param x nodes of x, the last one is x = 0
-    void make_table( const std::vector<std::vector<double>>& F, const Nodes& x );
-    /// One term of the sum over the spectator functions
+    /// One term of the distribution as a function of p3 and the angle: P_lambda(cos) times an oscillator function of p3 with nu/2
     struct Term {
         int lambda; ///< multipole of the angle between p2 and p3
-        int alpha, gamma; ///< the spectator functions, indices in functions
+        int n; ///< radial quantum number
     };
-    /// One function F(p2) of the table; those that vanish are left out
-    struct Column {
-        size_t term; ///< index in terms
-        int part; ///< channel, with split: term of the correlated part*COUNT + channel
-    };
+    /// Sets everything below. @param all the terms, sorted by lambda and n @param F [(term, part)][x] the Fourier transforms, empty if zero @param x nodes of x, the last one is x = 0
+    void make_table( const std::vector<Term>& all, const std::vector<std::vector<double>>& F, const Nodes& x );
     /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised); separate: also for each of the TERMS
     Channels density( double p2, double p3, double cos23, TermChannels* separate = nullptr ) const;
 
@@ -184,16 +172,12 @@ private:
     double pmax; ///< [fm^-1] largest nucleon momentum
     double step; ///< [fm^-1] step of the tables
     double range3; ///< [fm^-1] the spectator functions vanish above
-    /// A radial function of a spectator
-    struct Function {
-        int l; ///< orbital angular momentum
-        MeanField::Expansion c; ///< coefficients of the oscillator functions, empty for a shell without nucleons
-    };
-    std::vector<Function> functions; ///< the different ones of the shells (protons and neutrons)
-    std::vector<Term> terms;
+    std::vector<Term> terms; ///< those that do not vanish, sorted by lambda and n
+    std::vector<int> parts; ///< the channels that do not vanish, with split: term of the correlated part*COUNT + channel
     int lambda_max = 0; ///< largest multipole in terms
-    std::vector<Column> columns;
-    std::vector<double> table; ///< [point*columns + column]: F at p2 = 0, step, 2 step, ...
+    std::vector<double> table; ///< [point][term][index in parts]: F at p2 = 0, step, 2 step, ...
+    std::vector<double> nodes; ///< [fm] the nodes of x
+    std::vector<double> fourier; ///< [(term of the correlated part, channel)][x]: the sum of F(x) times the Fourier transform of the spectator functions, and the weight of the node, so n2(k) = sum j0(2kx) fourier
     Channels norms = {}; ///< the integrals
 };
 

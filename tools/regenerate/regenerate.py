@@ -4,7 +4,7 @@
 Steps per nucleus (ascending A): `radius` (norms + rms radii), `kinenergy` (kinetic energy), `obmd` (momentum distribution) and `obwd` (Wigner
 distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-wigner) in one `lca_all` process: the nucleus (pair data,
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). Then the two-body
-momentum distributions, one process each: `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
+momentum distributions, in one process: `tbmd_td relative=yes`, the files of `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
 divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. The step `tbmd_angles` is not part of the default:
 n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
@@ -15,7 +15,7 @@ for a new series, best one without cloud synchronisation, whose client makes str
     <out>/timing.tsv     per nucleus one line per phase of lca_all (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time); one line with all columns per two-body step
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
-    <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log, <name>.tbmd_rel.log of the two-body drivers
+    <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log of the two-body distributions (<name>.tbmd_rel.log if only this step is left)
     <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the default --out, the reference results)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
@@ -38,7 +38,7 @@ import threading
 import time
 
 ONE_BODY = ["radius", "kinenergy", "obmd", "obwd"]   # the steps of lca_all
-TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # drivers of their own
+TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # tbmd_td relative=yes calculates both, for one of them the driver of this name
 ANGLES = "tbmd_angles"                               # optional step: tbmd_td at fixed angles between k and P, on a coarser grid
 ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pstep=0.1"]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -109,8 +109,11 @@ class Runner:
         field = [] if self.a.meanfield == "ho" else ["meanfield=" + self.a.meanfield]
         jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)] + field, self.out)] if one else []
         rundir = os.path.join(self.out, name, self.a.central + "_all_a45_b25" + ("_" + self.a.meanfield if field else ""))   # the two-body drivers write into the working directory
+        both = [st for st in steps if st in TWO_BODY]
+        if len(both) == 2:   # one calculation for both
+            jobs.append((both, ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central, "terms=yes", "relative=yes"] + field, rundir))
         for st in steps:
-            if st in TWO_BODY:
+            if st in TWO_BODY and len(both) == 1:
                 jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"] + field, rundir))
             elif st == ANGLES:
                 jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field, rundir))
@@ -197,12 +200,13 @@ class Runner:
             status = "incomplete"
         maxrss = ru.ru_maxrss / 1024.0  # Linux: kB
         if two_body and status == "ok":
-            with open(os.path.join(self.logdir, "%s.%s.done" % (name, todo[0])), "w") as f:
-                f.write(started + "\n")
+            for st in todo:
+                with open(os.path.join(self.logdir, "%s.%s.done" % (name, st)), "w") as f:
+                    f.write(started + "\n")
         for phase in ["setup"] + todo:
             if phase in seen:
                 self.timing.write("%s\t%d\t%d\t%s\tok\t%.1f\t\t\t\t%s\n" % (name, A, Z, phase, seen[phase], started))
-        self.timing.write("%s\t%d\t%d\t%s\t%s\t%.1f\t%.1f\t%.1f\t%.0f\t%s\n" % (name, A, Z, todo[0] if two_body else "process", status, wall, ru.ru_utime, ru.ru_stime, maxrss, started))
+        self.timing.write("%s\t%d\t%d\t%s\t%s\t%.1f\t%.1f\t%.1f\t%.0f\t%s\n" % (name, A, Z, "+".join(todo) if two_body else "process", status, wall, ru.ru_utime, ru.ru_stime, maxrss, started))
         self.timing.flush()
         self.log("end   %-6s %-9s %-11s wall %s  (user %.0f s, sys %.0f s, peak RSS %.0f MB)" % (name, ",".join(todo), status, fmt(wall), ru.ru_utime, ru.ru_stime, maxrss))
         return status

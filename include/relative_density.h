@@ -39,7 +39,7 @@ public:
      * @param nucleus the nucleus
      * @param s the settings
      * @param k [fm^-1] relative momenta, the largest one last
-     * @param three the three-body part for pmax = SpectatorDensity::largest_momentum() at least, the same selections and split = terms; null: leave it out
+     * @param three the three-body part for pmax = 2k at least, the same selections and split = terms; null: leave it out
      * @param selection selection of the states of the correlated pair
      * @param terms also calculate term()
      * @param measured selection of the measured pair

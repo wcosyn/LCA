@@ -261,6 +261,7 @@ cli_bad_arg_test(tbmd_td_odd_each_isospin tbmd_td 4 2 He4 odd=yes Kmax=1 mT=each
 cli_bad_arg_test(tbmd_rel_triplets_measured tbmd_rel_triplets 4 2 He4 mS=0)
 cli_bad_arg_test(tbmd_td_too_many_points tbmd_td 4 2 He4 kstep=0.005 Pstep=0.005)
 cli_bad_arg_test(tbmd_td_bad_central tbmd_td 4 2 He4 central=foo)
+cli_bad_arg_test(tbmd_td_relative_kmax tbmd_td 4 2 He4 relative=yes kmax=11)
 cli_bad_arg_test(tbmd_td_bad_spin tbmd_td 4 2 He4 S=2)
 cli_bad_arg_test(normtb_extra_arg normtb 12)
 cli_bad_arg_test(fitcode_extra_arg fitcode 1)
