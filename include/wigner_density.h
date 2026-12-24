@@ -20,8 +20,9 @@ namespace lca {
  * w is the Fourier transform in x (to p) and y (to r) of the expectation value of exp(i(x.p1+y.r1)), a product of a relative and a c.m. operator.
  * Both matrix elements contain products of two oscillator functions shifted by -xi/2 and +xi/2, xi = x/sqrt(2). Such a product is a polynomial times a
  * Gaussian without angular dependence, i.e. a finite sum of oscillator functions with the parameter 2 nu. All sums over the pair states are done in
- * these coefficients, at a few values of x. What is left for every x is one two-dimensional integral over the relative coordinate for the products
- * f_i(rho_-) f_j(rho_+) of the correlation functions (manual, section "One-body momentum distribution as a Fourier integral", Wigner part).
+ * these coefficients, at a few values of x (the coefficients of high degree at fewer of them). What is left for every x is one two-dimensional integral
+ * over the relative coordinate for the products f_i(rho_-) f_j(rho_+) of the correlation functions, first over the angle, which does not depend on the
+ * radial quantum numbers (manual, section "One-body momentum distribution as a Fourier integral", Wigner part).
  * Nothing is truncated. wigner_iso_ob3::compute() uses it; wigner_iso_ob3::compute_multipoles() is the older independent calculation.
  */
 class WignerDensity {
