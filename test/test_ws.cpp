@@ -69,7 +69,7 @@ void run(const State& s, const std::string& dir) {
     // expansion in HO states (nu from hbar omega = 45 A^-1/3 - 25 A^-2/3)
     std::vector<char> dirc(dir.begin(), dir.end());
     dirc.push_back('\0');
-    WSexpansion e(&w, 16, 45., 25., &dirc[0]);
+    WSexpansion e(&w, 16, 8, 45., 25., &dirc[0]);
     const std::vector<double> c = e.getCoeff();
     CHECK(c.size() >= 4);
     double sq = 0;

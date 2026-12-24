@@ -4,12 +4,11 @@
 
 #include <fstream>
 #include <memory>
-#include <sstream>
 #include <utility>
 #include <vector>
 
-WSPair::WSPair(char* recmoshPath, char* wsexpPath, char* output, int A, int n1, int l1, int j1, int mj1, int t1, int n2, int l2, int j2, int mj2, int t2)
-    : n1(n1), l1(l1), j1(j1), mj1(mj1), t1(t1), n2(n2), l2(l2), j2(j2), mj2(mj2), t2(t2), A(A), recmoshPath(recmoshPath), output(output), sum(0.), norm(1.) {
+WSPair::WSPair(char* recmoshPath, char* wsexpPath, char* output, int A, int Z, int n1, int l1, int j1, int mj1, int t1, int n2, int l2, int j2, int mj2, int t2)
+    : n1(n1), l1(l1), j1(j1), mj1(mj1), t1(t1), n2(n2), l2(l2), j2(j2), mj2(mj2), t2(t2), A(A), Z(Z), recmoshPath(recmoshPath), output(output), sum(0.), norm(1.) {
     vector1 = readExpansion(wsexpPath, n1, l1, j1, t1);
     // protons and neutrons in the same shell have different wave functions
     const bool same = n1 == n2 && l1 == l2 && j1 == j2 && t1 == t2;
@@ -19,16 +18,15 @@ WSPair::WSPair(char* recmoshPath, char* wsexpPath, char* output, int A, int n1, 
 }
 
 std::vector<double> WSPair::readExpansion(const char* wsexpPath, int n, int l, int two_j, int two_t) const {
-    std::ostringstream state;
-    state << A << n << l << two_j << two_t << ".dat";
-    std::string name = std::string(wsexpPath) + "/wsexp" + state.str();
+    const std::string state = WSexpansion::file_name(A, Z, n, l, two_j, two_t);
+    std::string name = std::string(wsexpPath) + "/wsexp" + state;
     std::ifstream file(name);
     if (!file) {
         // not yet expanded: do it now, WSexpansion writes the file to the output directory
-        name = std::string(output) + "/wsexp" + state.str();
+        name = std::string(output) + "/wsexp" + state;
         lca::logger::debug() << "make " << name << std::endl;
-        WSWF wf((std::string(wsexpPath) + "/WF" + state.str()).c_str());
-        WSexpansion(&wf, A, 45., 25., output); // default values of a and b
+        WSWF wf((std::string(wsexpPath) + "/WF" + state).c_str());
+        WSexpansion(&wf, A, Z, 45., 25., output); // default values of a and b
         file.clear();
         file.open(name);
     }

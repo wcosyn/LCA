@@ -92,7 +92,7 @@ void WSNucleus::makepairs()
             for( int two_mj1 = -twoj1; two_mj1 < twoj1+1; two_mj1+=2 ) {
                 for( int two_mj2 = -twoj2; two_mj2 < twoj2+1; two_mj2+=2 ) {
                     if( same && two_mj2 <= two_mj1 ) continue;
-                    std::unique_ptr<WSPair> pair = std::make_unique<WSPair>(recmosh_inputdir, wsexp_inputdir, resultdir, A, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
+                    std::unique_ptr<WSPair> pair = std::make_unique<WSPair>(recmosh_inputdir, wsexp_inputdir, resultdir, A, Z, n1, l1, twoj1, two_mj1, t1, n2, l2, twoj2, two_mj2, t2);
                     pair->setnorm( weight );
                     if( pair->getSum() < 0.9 ) {
                         cerr << "CHECK " << __FILE__ << ":" << __LINE__ << ": norm " << pair->getSum() << " of pair " << n1 << l1 << twoj1 << two_mj1 << " " << n2 << l2 << twoj2 << two_mj2 << endl;
