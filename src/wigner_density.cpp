@@ -128,61 +128,6 @@ void add_products(const std::vector<Factor>& factors, int number, double* out) {
     }
 }
 
-/**
- * @brief Interpolation of x^(0 or 1) times a polynomial in x^2 times exp(-nu x^2/4), where a polynomial with fewer terms uses fewer nodes.
- *
- * The first n nodes serve the polynomials with n terms. The order (every next node where the Gaussian times the product of the distances is largest,
- * a weighted Leja sequence) keeps the interpolation stable for every n.
- */
-class Interpolation {
-public:
-    typedef std::array<std::vector<std::vector<double>>, 2> Weights; ///< [odd][n-1][node]
-
-    /**
-     * @param candidates points from which the nodes are taken
-     * @param number number of nodes
-     * @param nu parameter of the Gaussian
-     */
-    Interpolation(std::vector<double> candidates, int number, double nu) : nu(nu) {
-        while ((int)nodes.size() < number) {
-            size_t best = 0;
-            double largest = -1.;
-            for (size_t i = 0; i < candidates.size(); i++) {
-                double value = std::exp(-0.25 * nu * candidates[i] * candidates[i]);
-                for (double x : nodes)
-                    value *= nu * std::fabs(candidates[i] * candidates[i] - x * x);
-                if (value > largest) {
-                    largest = value;
-                    best = i;
-                }
-            }
-            nodes.push_back(candidates[best]);
-            candidates.erase(candidates.begin() + best);
-        }
-    }
-    /// Weights of the values at the nodes for the value at x
-    Weights weights(double x) const {
-        Weights w;
-        for (int odd = 0; odd < 2; odd++) {
-            for (size_t n = 1; n <= nodes.size(); n++) {
-                std::vector<double> row(n);
-                for (size_t i = 0; i < n; i++) {
-                    row[i] = std::exp(0.25 * nu * (nodes[i] * nodes[i] - x * x)) * (odd ? x / nodes[i] : 1.);
-                    for (size_t j = 0; j < n; j++)
-                        if (j != i)
-                            row[i] *= (x * x - nodes[j] * nodes[j]) / (nodes[i] * nodes[i] - nodes[j] * nodes[j]);
-                }
-                w[odd].push_back(row);
-            }
-        }
-        return w;
-    }
-    std::vector<double> nodes;
-
-private:
-    double nu;
-};
-
 /// Two dimensional grid for the coefficients of products of shifted oscillator functions
 class Shifted {
 public:

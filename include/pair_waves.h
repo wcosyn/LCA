@@ -80,5 +80,30 @@ double reduced( int l, int K, int lp );
  */
 double angular( int K, int S, int lA, int jA, int LA, int lB, int jB, int LB, int J );
 
+/**
+ * @brief Interpolation of x^(0 or 1) times a polynomial in x^2 times exp(-nu x^2/4), where a polynomial with fewer terms uses fewer nodes.
+ *
+ * The first n nodes serve the polynomials with n terms. The order (every next node where the Gaussian times the product of the distances is largest,
+ * a weighted Leja sequence) keeps the interpolation stable for every n.
+ */
+class Interpolation {
+public:
+    typedef std::array<std::vector<std::vector<double>>, 2> Weights; ///< [odd][n-1][node]
+
+    /**
+     * @brief Chooses the nodes.
+     * @param candidates points from which the nodes are taken
+     * @param number number of nodes
+     * @param nu parameter of the Gaussian
+     */
+    Interpolation(std::vector<double> candidates, int number, double nu);
+    /// Weights of the values at the nodes for the value at x @param x the point @return the weights
+    Weights weights(double x) const;
+    std::vector<double> nodes; ///< in the order of their use
+
+private:
+    double nu;
+};
+
 } // namespace lca
 #endif // PAIR_WAVES_H
