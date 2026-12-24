@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #172 (#173 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #173 (#174 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -20,8 +20,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Density rho(r)**: a charge density (proton size, centre-of-mass correction) to compare with electron scattering; a cell in the one-body notebook.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
-- **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted. The matrix products of the split by shells (`lca::ShellPairDensity` for any mean field, #167) are 2 to 5 times faster than the links of `obmd` (16O, 48Ca), but leave out pair states of high energy: rather the next item.
-- **Woods-Saxon mean field, speed:** `obmd` and `obdens` of 208Pb take 50 and 33 s (oscillator 1.5 s), almost all for 150 000 relative integrals at 1000 values of x. The Wigner method at y = 0 (x = 0) has no such integrals: F(x) from the table Q of `WignerDensity` with m = b = 0, for the density both sides are sums of oscillator functions at the same point.
+- **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
@@ -189,6 +188,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #171 | three-body part of the two-body distributions: products of spectator functions expanded in oscillator functions (few terms instead of one per pair of shells), integral over P of `tbmd_rel` done analytically (no table of nucleon momenta), `tbmd_td relative=yes` writes both distributions from one calculation (also `regenerate.py`). Both together, 4 threads: 108Ag 3.9 -> 1.9 s, 208Pb 45 -> 16 s, Woods-Saxon 48Ca 31 -> 16 s, 108Ag 120 -> 42 s; all four S, T of 208Pb 2.5 -> 2 min; output unchanged |
 | #172 | three-body part of the two-body distributions: nested values of x, as in `obwd` since #168: most of them need the relative states of low energy only (`lca::Interpolation`, shared). 4 threads: all four S, T of 208Pb 2 -> 1 min, 208Pb 16 -> 12 s, Woods-Saxon 108Ag 42 -> 31 s, 208Pb 12.5 -> 8.6 min; output unchanged |
 | #173 | `obwd` 2 to 3 times faster: radial functions after the tensor operator expanded in oscillator functions, interchange of bra and ket used (9 instead of 18 numbers per coefficient, half of the pairs), loops ordered for the cache, no denormal numbers, strengths collected in parallel. 4 threads: 48Ca 0.8 -> 0.4 s, 208Pb 16 -> 5 s, Woods-Saxon 48Ca 47 -> 18 s, 208Pb 7 -> 2.7 min; output unchanged |
+| #174 | `obmd` and `obdens` with a Woods-Saxon mean field 2 to 4 times faster: strengths of all links added in coefficients of oscillator functions, as in `obwd`, instead of one relative integral per pair of functions; `shifted_products.h` shared by both. 4 threads, `obmd` 48Ca 6 -> 1.7 s, 108Ag 13 -> 6.5 s, 208Pb 72 -> 27 s, `obdens` 208Pb 54 -> 25 s; output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

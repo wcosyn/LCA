@@ -27,11 +27,15 @@ enum class Space {
  *
  * The operator exp(i x.p1) with p1 = (K+kappa)/sqrt(2) is a product of a relative and a c.m. operator. Averaged over the directions of x its
  * matrix element between two pair states is a finite sum over one multipole u (triangle rules) of D^u(x) E^u(x), two one-dimensional integrals over the
- * relative and the c.m. momentum, and n(p) = (2/pi) int x^2 j0(px) F(x) dx. Nothing is truncated (manual, section "One-body momentum
- * distribution as a Fourier integral"). density_iso_ob3::compute() uses it; density_iso_ob3::compute_multipoles() is the older independent calculation.
+ * relative and the c.m. momentum, and n(p) = (2/pi) int x^2 j0(px) F(x) dx. Nothing is truncated (manual, section "One-body distributions
+ * as a Fourier integral"). density_iso_ob3::compute() uses it; density_iso_ob3::compute_multipoles() is the older independent calculation.
+ *
+ * D^u is not calculated for every pair of functions. For x along z the relative operator shifts the two functions against each other, and without the correlation
+ * functions their product is a finite sum of oscillator functions (shifted_products.h, as in WignerDensity with y = 0). The strengths of all links, times E^u, are
+ * added in these coefficients at a few values of x, and one two-dimensional integral with the correlation functions is left for every x.
  *
  * The density rho(r) is the same formula with r1 = (R+rho)/sqrt(2) instead of p1: the radial functions are f(rho) R_nl(rho) instead of their Bessel transforms,
- * and the phases i^l of the momentum space functions are absent.
+ * and the phases i^l of the momentum space functions are absent. Both functions then have the same argument, and the remaining integral has one dimension.
  */
 class OneBodyDensity {
 public:

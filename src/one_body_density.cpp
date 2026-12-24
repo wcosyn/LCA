@@ -1,21 +1,25 @@
 #include "one_body_density.h"
 #include "correlation_functions.h"
+#include "flat_key_map.h"
 #include "log.h"
 #include "pair_waves.h"
 #include "shell.h"
+#include "shifted_products.h"
 #include "sphbessel.h"
 #include "tensor_me.h"
 #include "wavefunctionp.h"
 
+#include <gsl/gsl_sf_coupling.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <omp.h>
 
 namespace lca {
 
 namespace {
 
-const int CHANNELS = 4;                      // pp, nn, np_p, np_n
+using shifted::CHANNELS;
 const int PARTS = 1 + OneBodyDensity::TERMS; // mean field and the correlated terms
 
 /**
@@ -67,12 +71,6 @@ int position(std::map<Key, int>& known, std::vector<Key>& list, const Key& key) 
         list.push_back(key);
     return found.first->second;
 }
-
-/// All links with the same radial functions, for one multipole u: their c.m. pairs with the strengths. A tensor function comes last.
-struct Entry {
-    const Function *a, *b;
-    std::vector<std::pair<int, Strength>> centre; ///< index of the c.m. pair, coefficient of D^u E^u
-};
 
 /// sum_i a_i b_i c_i
 double dot3(const std::vector<double>& a, const std::vector<double>& b, const std::vector<double>& c) {
@@ -138,6 +136,24 @@ IsoMatrixElement to_matrix_element(const double* v) {
     return IsoMatrixElement(v[0], v[1], v[2], v[3]);
 }
 
+/**
+ * Rules of the integrals. The c.m. functions limit K, and with sqrt(2) p1 = K+kappa also kappa. E(x) is a polynomial times exp(-nu x^2/8), which limits x. The
+ * number of nodes follows from the largest frequency of the integrand.
+ */
+struct Rules {
+    Nodes x, kappa, K; ///< Fourier variable, relative and c.m. momentum (or positions)
+    /// @param nu oscillator parameter in the space of kappa, K @param quanta of a pair @param p momenta (positions) @param refine as in OneBodyDensity
+    Rules(double nu, int quanta, const std::vector<double>& p, double refine) {
+        const double root = std::sqrt(nu), pmax = *std::max_element(p.begin(), p.end()), size = std::sqrt(2. * quanta + 3.);
+        const double xmax = refine * (16. + 0.5 * quanta) / root;
+        const double kappamax = M_SQRT2 * pmax + refine * root * (size + 6.) + 2., Kmax = refine * root * (size + 7.);
+        const auto count = [&](double phase, int least) { return (int)(refine * (0.6 * phase + least)); };
+        x = gauss_legendre(count(xmax * (pmax + (kappamax + Kmax) * M_SQRT1_2), 40), 0., xmax);
+        kappa = gauss_legendre(count(kappamax * xmax * M_SQRT1_2, 60), 0., kappamax);
+        K = gauss_legendre(count(Kmax * xmax * M_SQRT1_2, 40), 0., Kmax);
+    }
+};
+
 /// A pair state after the correlation operator
 struct Wave {
     int function;  ///< index of the radial function
@@ -181,8 +197,6 @@ public:
      * @param[out] E [c.m. pair], 0 if u is not possible for the pair
      */
     void centre_integrals(int u, const std::vector<double>& jcm, double* E) const;
-    /// @return the largest multipole of the c.m. pairs
-    int largest_multipole() const;
 
     /**
      * @brief n(p) = 2 (2/pi) int x^2 j0(px) F(x) dx for M independent functions F of every part; the 2 is for O(1)+O(2).
@@ -225,17 +239,10 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
         quanta = std::max(quanta, 2 * a.n + a.l + 2 * a.N + a.L);
     }
 
-    /*
-     * Rules. The c.m. functions limit K, and with sqrt(2) p1 = K+kappa also kappa. E(x) is a polynomial times exp(-nu x^2/8), which limits x. The
-     * number of nodes follows from the largest frequency of the integrand.
-     */
-    const double root = std::sqrt(this->nu), pmax = *std::max_element(p.begin(), p.end()), size = std::sqrt(2. * quanta + 3.);
-    const double xmax = refine * (16. + 0.5 * quanta) / root;
-    const double kappamax = M_SQRT2 * pmax + refine * root * (size + 6.) + 2., Kmax = refine * root * (size + 7.);
-    const auto count = [&](double phase, int least) { return (int)(refine * (0.6 * phase + least)); };
-    x = gauss_legendre(count(xmax * (pmax + (kappamax + Kmax) * M_SQRT1_2), 40), 0., xmax);
-    kappa = gauss_legendre(count(kappamax * xmax * M_SQRT1_2, 60), 0., kappamax);
-    K = gauss_legendre(count(Kmax * xmax * M_SQRT1_2, 40), 0., Kmax);
+    Rules rules(this->nu, quanta, p, refine);
+    x = std::move(rules.x);
+    kappa = std::move(rules.kappa);
+    K = std::move(rules.K);
 
     functions.resize(labels.size());
     centre_waves.resize(centre.size());
@@ -305,15 +312,9 @@ void Basis::centre_integrals(int ix, int umax, std::vector<std::vector<double>>&
         centre_integrals(u, jcm[u], &E[u * pairs.size()]);
 }
 
-int Basis::largest_multipole() const {
-    int largest = 0;
-    for (const auto& c : pairs)
-        largest = std::max(largest, centre[c[0]][1] + centre[c[1]][1]);
-    return largest;
-}
-
+/// Basis::transform() for given nodes x, oscillator parameter nu and largest number of quanta of a pair
 template <class Store>
-void Basis::transform(const std::vector<double>& p, const std::vector<double>& F, size_t M, Store store) const {
+void fourier_transform(const Nodes& x, double nu, int quanta, const std::vector<double>& p, const std::vector<double>& F, size_t M, Store store) {
     const int nx = x.x.size();
     /*
      * Mean field: F(x) is a polynomial in x^2 of degree <= quanta times exp(-nu x^2/4), i.e. a finite sum of oscillator functions with l = 0 and the
@@ -358,44 +359,430 @@ void Basis::transform(const std::vector<double>& p, const std::vector<double>& F
     }
 }
 
+template <class Store>
+void Basis::transform(const std::vector<double>& p, const std::vector<double>& F, size_t M, Store store) const {
+    fourier_transform(x, nu, quanta, p, F, M, store);
+}
+
+/// The strengths of all links with the same relative functions (after the correlation operators) and multipole u, times the c.m. integrals E^u at the nodes
+struct RelativeTerm {
+    int a, b, u;           ///< functions, multipole
+    std::vector<double> v; ///< [type of bra and ket][node][channel], after merge_terms() [node][slot][channel]
+};
+
+/// Types of bra and ket for functions without and with the factor of the tensor operator
+const std::vector<int>& types(bool a, bool b) {
+    static const std::vector<int> list[2][2] = {{{0, 2, 6, 8}, {1, 7}}, {{3, 5}, {4}}};
+    return list[a][b];
+}
+
+/**
+ * The terms of one u with the oscillator functions R_n'l' of shifted::tensor_expansion(), one for every pair of functions, see shifted::SLOTS.
+ * @param functions of the terms
+ * @param expansion [function] number of the oscillator function and coefficient
+ * @param terms the terms, also several ones with the same functions (deleted)
+ * @param nodes number of nodes
+ * @param result the new terms are added
+ */
+void merge_terms(const std::vector<shifted::Function>& functions, const std::vector<std::vector<std::pair<int, double>>>& expansion, std::vector<RelativeTerm>& terms, int nodes,
+                 std::vector<RelativeTerm>& result) {
+    using namespace shifted;
+    std::map<std::array<int, 2>, std::vector<int>> by_waves; // different groups do not share new terms
+    for (size_t i = 0; i < terms.size(); i++) {
+        const int la = functions[terms[i].a].lp, lb = functions[terms[i].b].lp;
+        by_waves[{{std::min(la, lb), std::max(la, lb)}}].push_back(i);
+    }
+    std::vector<std::vector<int>> groups;
+    for (auto& g : by_waves)
+        groups.push_back(std::move(g.second));
+    std::vector<std::vector<RelativeTerm>> out(groups.size());
+#pragma omp parallel for schedule(dynamic, 1)
+    for (size_t g = 0; g < groups.size(); g++) {
+        std::map<std::array<int, 2>, int> known;
+        for (int i : groups[g]) {
+            RelativeTerm& term = terms[i];
+            const std::vector<int>& list = types(functions[term.a].tensor, functions[term.b].tensor);
+            for (const auto& a : expansion[term.a])
+                for (const auto& b : expansion[term.b]) {
+                    const bool swap = b.first < a.first;
+                    const std::array<int, 2> key = {{std::min(a.first, b.first), std::max(a.first, b.first)}};
+                    const auto found = known.insert({key, (int)out[g].size()});
+                    if (found.second)
+                        out[g].push_back({key[0], key[1], term.u, std::vector<double>(nodes * WIDTH, 0.)});
+                    std::vector<double>& v = out[g][found.first->second].v;
+                    const double factor = a.second * b.second;
+                    for (size_t c = 0; c < list.size(); c++) {
+                        const int bra = list[c] / TYPES, ket = list[c] % TYPES, slot = bra == ket ? bra : bra + ket + 2;
+                        const double odd = (bra < ket) != swap ? factor : -factor;
+                        for (int node = 0; node < nodes; node++) {
+                            const Four* in = four(&term.v[(c * nodes + node) * CHANNELS]);
+                            Four* to = four(&v[node * WIDTH]);
+                            to[slot] += factor * *in;
+                            if (bra != ket)
+                                to[slot + 3] += odd * *in;
+                        }
+                    }
+                }
+            std::vector<double>().swap(term.v);
+        }
+    }
+    for (auto& g : out)
+        for (RelativeTerm& t : g)
+            result.push_back(std::move(t));
+}
+
+/**
+ * F(x) of the momentum distribution. The relative integral D^u(x) of two functions is the matrix element of exp(i xi.kappa), xi = x/sqrt2 along z, which shifts them
+ * against each other. Without correlation functions the integrand is a finite sum of chi_tq Theta_q0 (shifted::Shifted, m = 0), and all terms
+ * are added in these coefficients at a few nodes. What is left for every x is one integral over rho for every q, t.
+ * @param s correlation functions
+ * @param nu oscillator parameter
+ * @param functions of the terms
+ * @param terms from merge_terms()
+ * @param nested nodes
+ * @param x all nodes of the Fourier variable
+ * @param degree, relative_degree largest numbers of quanta of bra and ket together
+ * @param lmax largest angular momentum of a function
+ * @param refine as in OneBodyDensity
+ * @param[in,out] F [(ix*PARTS + part)*CHANNELS + channel]
+ */
+void momentum_integrals(const options::Settings& s, double nu, const std::vector<shifted::Function>& functions, const std::vector<RelativeTerm>& terms, const Interpolation& nested, const Nodes& x,
+                        int degree, int relative_degree, int lmax, double refine, std::vector<double>& F) {
+    using namespace shifted;
+    const int nfew = nested.nodes.size(), nx = x.x.size(), nq = relative_degree + 1;
+    const std::vector<Index> list = indices(0, relative_degree);
+    std::array<std::vector<Index>, 2> relative;  // with even and odd q
+    std::array<std::vector<int>, 2> origin;      // and their places in the list
+    std::vector<std::vector<int>> positions(nq); // [q][t] place in relative
+    for (size_t t = 0; t < list.size(); t++) {
+        const int odd = list[t].l & 1;
+        positions[list[t].l].push_back(relative[odd].size()); // t = 0, 1, ... in this order
+        relative[odd].push_back(list[t]);
+        origin[odd].push_back(t);
+    }
+    // the matrix element with the reduced matrix elements of C_u, which angular() contains, taken out
+    std::map<std::array<int, 3>, double> norms;
+    for (const RelativeTerm& term : terms) {
+        const int la = functions[term.a].lp, lb = functions[term.b].lp, u = term.u;
+        double& c = norms[{{la, lb, u}}];
+        if (c == 0.) {
+            const double reduced = sign(la) * std::sqrt((2. * la + 1.) * (2. * lb + 1.)) * gsl_sf_coupling_3j(2 * la, 2 * u, 2 * lb, 0, 0, 0);
+            c = sign((la - lb + u) / 2) / ((2. * u + 1.) * reduced);
+        }
+    }
+    std::vector<std::array<std::vector<double>, 2>> Q(nfew); // [node][odd q][(q,t)][slot][channel]
+    const Shifted grid(relative_degree, lmax, nu);
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int ix = 0; ix < nfew; ix++) {
+        const size_t CHUNK = 64;
+        const int highest = std::min(relative_degree, degree - 2 * ix);
+        if (highest < 0)
+            continue;
+        const double xi = nested.nodes[ix] * M_SQRT1_2;
+        Shifted::Values values = grid.values(xi);
+        std::vector<std::vector<double>> minus, plus;
+        for (const shifted::Function& f : functions) {
+            minus.push_back(grid.function(f, values.minus));
+            plus.push_back(grid.function(f, values.plus));
+        }
+        std::vector<double> both, weights[2], rows[2];
+        for (int odd = 0; odd < 2; odd++) {
+            Q[ix][odd].assign((size_t)count(0, highest, odd) * SLOTS[odd] * CHANNELS, 0.);
+            weights[odd].assign((size_t)count(0, highest, odd) * CHUNK, 0.);
+            rows[odd].resize(CHUNK * SLOTS[odd] * CHANNELS);
+        }
+        both.resize(count(0, highest));
+        int u = -1;
+        for (size_t first = 0; first < terms.size(); first += CHUNK) {
+            const size_t number = std::min(CHUNK, terms.size() - first);
+            int limit = 0;
+            for (size_t j = 0; j < number; j++) {
+                const RelativeTerm& term = terms[first + j];
+                const shifted::Function &fa = functions[term.a], &fb = functions[term.b];
+                if (term.u != u) {
+                    values.B.clear(); // not needed any more
+                    u = term.u;
+                }
+                const int here = std::min(highest, fa.degree() + fb.degree());
+                limit = std::max(limit, here);
+                grid.project(minus[term.a], plus[term.b], grid.coupled(values, fa.lp, fb.lp, u, 0), 0, list, count(0, here), both.data());
+                const double norm = norms.at({{fa.lp, fb.lp, u}});
+                for (int odd = 0; odd < 2; odd++) {
+                    const int used = count(0, here, odd), all = count(0, highest, odd);
+                    for (int t = 0; t < all; t++)
+                        weights[odd][t * CHUNK + j] = t < used ? norm * both[origin[odd][t]] : 0.;
+                    for (int slot = 0; slot < SLOTS[odd]; slot++)
+                        four(&rows[odd][(j * SLOTS[odd]) * CHANNELS])[slot] = four(&term.v[ix * WIDTH])[FIRST_SLOT[odd] + slot];
+                }
+            }
+            add_products<SLOTS[0], 2>(count(0, limit, 0), number, weights[0].data(), CHUNK, rows[0].data(), Q[ix][0].data());
+            add_products<SLOTS[1], 4>(count(0, limit, 1), number, weights[1].data(), CHUNK, rows[1].data(), Q[ix][1].data());
+        }
+    }
+
+    const CorrelationProducts correlations(s, degree, 2. * refine); // finer than in WignerDensity: n(p) at 20 fm^-1 is 1e-13 of the maximum
+    const int nv = correlations.angles(), nchi = relative_degree / 2 + 1;
+    std::vector<double> plain(nchi, 0.); // integral of chi_t0 Theta_00 over the whole space
+    {
+        const double range = (std::sqrt(4. * nchi + 6.) + 9.) / std::sqrt(2. * nu);
+        const Nodes rho = gauss_legendre(60 + 4 * nchi, 0., range);
+        std::vector<double> R(nchi);
+        for (size_t i = 0; i < rho.x.size(); i++) {
+            oscillator(nchi - 1, 0, rho.x[i], 2. * nu, R.data());
+            for (int t = 0; t < nchi; t++)
+                plain[t] += std::sqrt(4. * M_PI) * rho.w[i] * rho.x[i] * rho.x[i] * R[t];
+        }
+    }
+#pragma omp parallel
+    {
+        CorrelationProducts::Values values;
+        std::vector<double> q[2], theta(nq * nv), chi(nchi), one(1);
+        std::vector<double*> theta_at(1, theta.data());
+#pragma omp for schedule(dynamic, 4)
+        for (int ix = 0; ix < nx; ix++) {
+            const Interpolation::Weights weights = nested.weights(x.x[ix]);
+            for (int odd = 0; odd < 2; odd++) {
+                const int width = SLOTS[odd] * CHANNELS;
+                q[odd].assign(relative[odd].size() * width, 0.);
+                for (int i = 0; i < nfew; i++)
+                    for (size_t t = 0; t * width < Q[i][odd].size(); t++) {
+                        const int power = degree - relative[odd][t].degree();
+                        const double c = weights[power & 1][power / 2][i];
+                        for (int e = 0; e < width; e++)
+                            q[odd][t * width + e] += c * Q[i][odd][t * width + e];
+                    }
+            }
+            double* f = &F[(size_t)ix * PARTS * CHANNELS];
+            for (int t = 0; t < (int)positions[0].size(); t++)
+                *four(f) += plain[t] * *four(&q[0][(size_t)positions[0][t] * SLOTS[0] * CHANNELS]);
+            correlations.at(x.x[ix] * M_SQRT1_2, values);
+            for (size_t i = 0; i < values.rho.size(); i++) {
+                const double at = values.rho[i];
+                harmonics(relative_degree, nv, &values.cosines[i * nv], theta_at);
+                for (int l = 0; l < nq; l++) {
+                    const int odd = l & 1, number = positions[l].size();
+                    Four a[ANGULAR / CHANNELS], sum[SLOTS[0]];
+                    product_sum<ANGULAR / CHANNELS, 1>(nv, &theta[l * nv], nv, &values.W[odd][i * nv * ANGULAR], a);
+                    oscillator(number - 1, l, at, 2. * nu, chi.data());
+                    for (int t = 0; t < number; t++)
+                        chi[t] *= values.weight[i] * at * at;
+                    if (odd)
+                        radial_sum<SLOTS[1], 1>(number, chi.data(), nchi, q[1].data(), positions[l].data(), sum);
+                    else
+                        radial_sum<SLOTS[0], 1>(number, chi.data(), nchi, q[0].data(), positions[l].data(), sum);
+                    add_columns(odd, reinterpret_cast<const double*>(a), sum, four(f + CHANNELS));
+                }
+            }
+        }
+    }
+}
+
+/**
+ * F(y) of the density. The operator exp(i y.r1) is local, so both functions of the relative integral have the same argument, and their product is a finite sum of
+ * oscillator functions chi_tu with the parameter 2 nu. Few integrals of chi_tu, the correlation functions and j_u are left for every y.
+ * The arguments are those of momentum_integrals().
+ */
+void density_integrals(const options::Settings& s, double nu, const std::vector<shifted::Function>& functions, const std::vector<RelativeTerm>& terms, const Interpolation& nested, const Rules& rules,
+                       int relative_degree, double refine, std::vector<double>& F) {
+    using namespace shifted;
+    const int nfew = nested.nodes.size(), nx = rules.x.x.size(), nchi = relative_degree / 2 + 1, nrho = rules.kappa.x.size(), width = SLOTS[0] * CHANNELS;
+    int umax = 0;
+    for (const RelativeTerm& term : terms)
+        umax = std::max(umax, term.u);
+    // the products of two functions
+    const Nodes rule = oscillator_rule(relative_degree / 2 + 2, 2. * nu);
+    const int nr = rule.x.size();
+    std::vector<std::vector<double>> R;
+    for (const shifted::Function& f : functions) {
+        R.push_back({});
+        std::vector<double> all(f.n + 1);
+        for (double r : rule.x) {
+            oscillator(f.n, f.l, r, nu, all.data());
+            R.back().push_back(all[f.n]);
+        }
+    }
+    std::vector<std::vector<double>> P(umax + 1, std::vector<double>((size_t)nchi * nfew * width, 0.)); // [u][t][node][slot][channel]
+    {
+        std::vector<double> chi((umax + 1) * nr * nchi);
+        for (int u = 0; u <= umax; u++)
+            for (int i = 0; i < nr; i++)
+                oscillator(nchi - 1, u, rule.x[i], 2. * nu, &chi[(u * nr + i) * nchi]);
+        for (const RelativeTerm& term : terms) {
+            const shifted::Function &fa = functions[term.a], &fb = functions[term.b];
+            for (int t = 0; 2 * t + term.u <= fa.degree() + fb.degree(); t++) {
+                double c = 0.;
+                for (int i = 0; i < nr; i++)
+                    c += rule.w[i] * chi[(term.u * nr + i) * nchi + t] * R[term.a][i] * R[term.b][i];
+                for (int node = 0; node < nfew; node++) {
+                    double* out = &P[term.u][((size_t)t * nfew + node) * width];
+                    const double* in = &term.v[node * WIDTH];
+                    for (int e = 0; e < width; e++)
+                        out[e] += c * in[e];
+                }
+            }
+        }
+    }
+    const CorrelationProducts correlations(s, relative_degree, refine);
+    const int COMBINATIONS = ANGULAR + CHANNELS; // the last four: 1, 0, 0, 0
+    std::vector<double> products(nrho * COMBINATIONS, 0.), chi((size_t)(umax + 1) * nrho * nchi);
+    for (int i = 0; i < nrho; i++) {
+        const double r = rules.kappa.x[i];
+        const std::array<double, 3> f = correlations.functions(r);
+        CorrelationProducts::products(f, f, 0.5, 0.5, &products[i * COMBINATIONS]);
+        products[i * COMBINATIONS + ANGULAR] = 1.;
+        for (int u = 0; u <= umax; u++) {
+            double* c = &chi[((size_t)u * nrho + i) * nchi];
+            oscillator(nchi - 1, u, r, 2. * nu, c);
+            for (int t = 0; t < nchi; t++)
+                c[t] = std::fabs(c[t]) < NEGLIGIBLE ? 0. : c[t] * rules.kappa.w[i] * r * r;
+        }
+    }
+#pragma omp parallel
+    {
+        std::vector<std::vector<double>> j;
+        std::vector<double> weights(nchi * nrho), p(width);
+#pragma omp for schedule(dynamic, 4)
+        for (int ix = 0; ix < nx; ix++) {
+            const Interpolation::Weights at = nested.weights(rules.x.x[ix]);
+            bessel_table(umax, rules.x.x[ix] * M_SQRT1_2, rules.kappa.x, j);
+            double* f = &F[(size_t)ix * PARTS * CHANNELS];
+            for (int u = 0; u <= umax; u++) {
+                const int number = (relative_degree - u) / 2 + 1; // values of t
+                if (relative_degree < u)
+                    break;
+                for (int i = 0; i < nrho; i++)
+                    for (int t = 0; t < number; t++)
+                        weights[t * nrho + i] = chi[((size_t)u * nrho + i) * nchi + t] * j[u][i];
+                for (int t = 0; t < number; t++) {
+                    std::fill(p.begin(), p.end(), 0.);
+                    for (int node = 0; node < nfew; node++) {
+                        const double c = at[u & 1][nfew - 1][node], *in = &P[u][((size_t)t * nfew + node) * width];
+                        for (int e = 0; e < width; e++)
+                            p[e] += c * in[e];
+                    }
+                    Four sum[3];
+                    product_sum<3, 1>(nrho, &weights[t * nrho], nrho, products.data(), sum);
+                    *four(f) += sum[2][0] * *four(p.data());
+                    add_columns(0, reinterpret_cast<const double*>(sum), four(p.data()), four(f + CHANNELS));
+                }
+            }
+        }
+    }
+}
+
 } // namespace
 
 OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection, double refine, Space space)
     : mf(p.size()), corr(p.size()) {
     if (p.empty())
         return;
+    using namespace shifted;
     typedef ProjectedLinks::State State;
+    const bool momentum = space == Space::Momentum;
     const std::vector<State>& states = links.states();
-    Basis basis(states, s, nu, p, refine, space); // the states are products of few relative functions and few c.m. states
-    const std::vector<std::vector<Wave>>& waves = basis.waves;
-    const std::vector<std::array<int, 4>>& labels = basis.labels;
-
     const ProjectedLinks::Links list = links.links();
-    std::vector<int> pair_of(list.size()); // c.m. pair of every link
-    int largest_j = 0;
+    const double start = omp_get_wtime();
+
+    // --- the states as products of few relative functions and few c.m. states
+    struct Part {
+        int function, type;
+        double factor;
+    };
+    std::map<shifted::Function, int> known_function;
+    std::vector<shifted::Function> functions;
+    std::map<std::array<int, 2>, int> known_centre;
+    std::vector<std::array<int, 2>> centres; // N L
+    std::vector<int> centre_of;
+    std::vector<std::vector<Part>> waves(states.size());
+    int quanta = 0;
+    for (size_t i = 0; i < states.size(); i++) {
+        const State& a = states[i];
+        const int plain = position(known_function, functions, shifted::Function{a.n, a.l, a.l, 0});
+        waves[i].push_back({plain, 0, 1.});
+        if (s.corr.spinisospin)
+            waves[i].push_back({plain, 2, (4. * a.S - 3.) * (4. * a.T - 3.)});
+        for (int lp = a.l < 2 ? a.l : a.l - 2; lp <= a.l + 2 && s.corr.tensor; lp += 2) {
+            double factor = 0.;
+            if (tensor_me(lp, a.l, a.S, a.j, a.T, factor) && factor != 0.)
+                waves[i].push_back({position(known_function, functions, shifted::Function{a.n, a.l, lp, 1}), 1, factor});
+        }
+        centre_of.push_back(position(known_centre, centres, {{a.N, a.L}}));
+        quanta = std::max(quanta, 2 * a.n + a.l + 2 * a.N + a.L);
+    }
+    std::map<shifted::Function, int> known_new;
+    std::vector<shifted::Function> oscillators; // R_n'l'
+    std::vector<std::vector<std::pair<int, double>>> expansion;
+    for (const shifted::Function& f : functions) {
+        expansion.push_back({});
+        const std::vector<double> c = f.tensor ? tensor_expansion(f, nu) : std::vector<double>(1, 1.);
+        for (size_t n = 0; n < c.size(); n++)
+            if (std::fabs(c[n]) * (f.tensor ? nu : 1.) > 1e-13)
+                expansion.back().push_back({position(known_new, oscillators, shifted::Function{f.tensor ? (int)n : f.n, f.lp, f.lp, 0}), c[n]});
+    }
+    int degree = 0, relative_degree = 0, centre_degree = 0, lmax = 0, largest = 0; // quanta of bra and ket together
+#pragma omp parallel for schedule(static) reduction(max : degree, relative_degree, centre_degree, lmax, largest)
     for (size_t i = 0; i < list.size(); i++) {
         const ProjectedLinks::Link link = list[i];
-        pair_of[i] = basis.centre_pair(link.a, link.b);
-        largest_j = std::max(largest_j, states[link.a].j + states[link.b].j);
+        const State &a = states[link.a], &b = states[link.b];
+        if (selection.weight(a, b) == 0.)
+            continue;
+        const int cm = 2 * (a.N + b.N) + a.L + b.L, rel = 2 * (a.n + b.n) + a.l + b.l + (s.corr.tensor ? 4 : 0);
+        degree = std::max(degree, cm + rel);
+        relative_degree = std::max(relative_degree, rel);
+        centre_degree = std::max(centre_degree, cm);
+        lmax = std::max({lmax, a.l + (s.corr.tensor ? 2 : 0), b.l + (s.corr.tensor ? 2 : 0)});
+        largest = std::max(largest, std::min(a.L + b.L, a.j + b.j));
     }
-    const size_t pairs = basis.centre_pairs().size();
-    const int nx = basis.x.x.size(), largest = std::min(basis.largest_multipole(), largest_j);
-    std::vector<std::vector<std::vector<double>>> jrel(nx), jcm(nx); // [ix][u][node]
-#pragma omp parallel for schedule(dynamic, 1)
-    for (int ix = 0; ix < nx; ix++)
-        basis.bessel(ix, largest, jrel[ix], jcm[ix]);
 
-    // F(x) for every channel and part: a sum of independent terms in u. Only the strengths of one u are in memory (Woods-Saxon functions have millions of them).
-    std::vector<double> F(nx * PARTS * CHANNELS, 0.);
-    size_t integrals = 0;
-    for (int u = 0; u <= largest; u++) {
-        // the strengths, summed over all links with the same radial integrals
-        typedef std::map<std::array<int, 2>, std::map<int, Strength>> Sums; // functions of a and b -> c.m. pair
-        Sums total;
+    /*
+     * --- F(x) = sum over the links and u of strength * E^u(x) D^u(x), with the c.m. and the relative integral of j_u. Everything except the correlation functions
+     * is a polynomial times a Gaussian in x and needed at a few nodes: E^u for the density (exp(-nu x^2/8), nu in the space of the variable); for the
+     * momentum distribution also the products of the relative functions, with the same nested nodes as in WignerDensity.
+     */
+    const double variable_nu = momentum ? nu : 1. / nu; // oscillator parameter of the functions of p or r
+    const double gauss = momentum ? nu : 0.5 * variable_nu;
+    const int nfew = (momentum ? degree : centre_degree) / 2 + 1;
+    const Interpolation nested(oscillator_rule(nfew + 1, 0.5 * gauss).x, nfew, gauss);
+    const Rules rules(variable_nu, quanta, p, refine);
+    const size_t nc = centres.size(), nK = rules.K.x.size();
+    std::vector<std::vector<double>> centre_waves(nc);
+    {
+        const WavefunctionP wf(s.central, nu);
+        for (size_t c = 0; c < nc; c++)
+            for (double q : rules.K.x)
+                centre_waves[c].push_back(momentum ? wf.bare.get(centres[c][0], centres[c][1], centres[c][1], q) : uncorrelatedradialwf(centres[c][0], centres[c][1], q, nu));
+    }
+    std::vector<std::vector<std::vector<double>>> jcm(nfew); // [node][u][K]
+    for (int i = 0; i < nfew; i++) {
+        bessel_table(largest, nested.nodes[i] * M_SQRT1_2, rules.K.x, jcm[i]);
+        for (auto& j : jcm[i])
+            for (size_t k = 0; k < nK; k++)
+                j[k] *= rules.K.w[k] * rules.K.x[k] * rules.K.x[k];
+    }
+    std::vector<RelativeTerm> terms;
+    size_t unmerged = 0;
+    for (int u = 0; u <= largest; u++) { // the strengths of one u at a time
+        std::vector<double> E(nc * nc * nfew, 0.); // [c.m. states][node]
+#pragma omp parallel for schedule(dynamic, 1)
+        for (size_t a = 0; a < nc; a++)
+            for (size_t b = 0; b < nc; b++) {
+                const int La = centres[a][1], Lb = centres[b][1];
+                if (u >= std::abs(La - Lb) && u <= La + Lb && !((u + La + Lb) & 1))
+                    for (int i = 0; i < nfew; i++)
+                        E[(a * nc + b) * nfew + i] = dot3(centre_waves[a], centre_waves[b], jcm[i][u]);
+            }
+        std::vector<RelativeTerm> found;
 #pragma omp parallel
         {
-            Sums sums;
-            std::map<std::array<int, 7>, std::vector<double>> known_angular; // for all J of the link, which the key determines
+            std::vector<RelativeTerm> own;
+            FlatKeyMap<int> known;
+            FlatKeyMap<int> known_angular; // place in the next list of the values for all J of the link, which the key determines
+            std::vector<double> angular_values;
+            struct Projected { // sum over J for l' of bra and ket
+                int la, lb;
+                IsoMatrixElement strength;
+            };
+            std::vector<Projected> projected;
 #pragma omp for schedule(static)
             for (size_t i = 0; i < list.size(); i++) {
                 const ProjectedLinks::Link link = list[i];
@@ -406,90 +793,72 @@ OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Setti
                 const double order = (link.a == link.b ? 1. : 2.) * selection.weight(a, b); // (a,b) and (b,a)
                 if (order == 0.)
                     continue;
-                for (const Wave& wa : waves[link.a]) {
-                    for (const Wave& wb : waves[link.b]) {
-                        const int la = labels[wa.function][3], lb = labels[wb.function][3];
+                projected.clear();
+                const double* centre = &E[(centre_of[link.a] * nc + centre_of[link.b]) * nfew];
+                for (const Part& wa : waves[link.a]) {
+                    for (const Part& wb : waves[link.b]) {
+                        const shifted::Function &fa = functions[wa.function], &fb = functions[wb.function];
+                        const int la = fa.lp, lb = fb.lp;
                         if (u < std::abs(la - lb) || u > la + lb)
                             continue;
-                        const bool swapped = labels[wa.function] > labels[wb.function]; // the integrals are symmetric, so are the strengths
-                        // exp(ix.K/sqrt2) exp(ix.kappa/sqrt2) averaged over the directions of x: sum_u (-1)^u (2u+1) j_u j_u P_u
-                        std::vector<double>& factors = known_angular[{{a.S, la, a.j, a.L, lb, b.j, b.L}}];
-                        while (factors.size() < link.s.size())
-                            factors.push_back(angular(u, a.S, la, a.j, a.L, lb, b.j, b.L, link.Jmin + (int)factors.size()));
-                        IsoMatrixElement strength;
-                        for (size_t k = 0; k < link.s.size(); k++)
-                            strength += link.s[k] * factors[k];
-                        const double v[3] = {strength.pp_res, strength.nn_res, strength.np_p_res};
-                        if (std::all_of(v, v + 3, [](double y) { return std::fabs(y) < 1e-14; }))
+                        auto same = std::find_if(projected.begin(), projected.end(), [&](const Projected& q) { return q.la == la && q.lb == lb; });
+                        if (same == projected.end()) {
+                            // exp(ix.K/sqrt2) exp(ix.kappa/sqrt2) averaged over the directions of x: sum_u (-1)^u (2u+1) j_u j_u P_u
+                            unsigned long long key = 0;
+                            for (int number : {a.S, la, a.j, a.L, lb, b.j, b.L})
+                                key = key * 256 + number;
+                            const int* place = known_angular.find(key);
+                            const int first = place ? *place : known_angular.insert(key, (int)angular_values.size());
+                            if (!place)
+                                for (size_t k = 0; k < link.s.size(); k++)
+                                    angular_values.push_back(angular(u, a.S, la, a.j, a.L, lb, b.j, b.L, link.Jmin + (int)k));
+                            projected.push_back({la, lb, {}});
+                            same = projected.end() - 1;
+                            for (size_t k = 0; k < link.s.size(); k++)
+                                same->strength += link.s[k] * angular_values[first + k];
+                        }
+                        const IsoMatrixElement& strength = same->strength;
+                        if (std::fabs(strength.pp_res) < 1e-14 && std::fabs(strength.nn_res) < 1e-14 && std::fabs(strength.np_p_res) < 1e-14)
                             continue;
-                        Strength& sum = sums[{{swapped ? wb.function : wa.function, swapped ? wa.function : wb.function}}].insert({pair_of[i], Strength{}}).first->second;
                         double weight = (u & 1 ? -order : order) * wa.factor * wb.factor;
-                        if (space == Space::Coordinate && ((la + a.L - lb - b.L) / 2) & 1)
+                        if (!momentum && ((la + a.L - lb - b.L) / 2) & 1)
                             weight = -weight; // angular() has the phases i^(la+La-lb-Lb) of the momentum space functions
-                        for (int c = 0; c < 3; c++)
-                            sum[a.S * 3 + c] += weight * v[c];
+                        const double v[CHANNELS] = {weight * strength.pp_res, weight * strength.nn_res, weight * strength.np_p_res, (u & 1 ? -weight : weight) * strength.np_p_res};
+                        const unsigned long long key = (unsigned long long)wa.function * functions.size() + wb.function;
+                        const std::vector<int>& columns = types(fa.tensor, fb.tensor);
+                        const int* place = known.find(key);
+                        const int number = place ? *place : known.insert(key, (int)own.size());
+                        if (!place)
+                            own.push_back({wa.function, wb.function, u, std::vector<double>(columns.size() * nfew * CHANNELS, 0.)});
+                        const int column = std::find(columns.begin(), columns.end(), wa.type * TYPES + wb.type) - columns.begin();
+                        Four* out = four(&own[number].v[(size_t)column * nfew * CHANNELS]);
+                        const Four value = *four(v);
+                        for (int node = 0; node < nfew; node++)
+                            out[node] += centre[node] * value;
                     }
                 }
             }
 #pragma omp critical(one_body_density)
-            for (auto& sum : sums) {
-                std::map<int, Strength>& target = total[sum.first];
-                if (target.empty()) {
-                    target.swap(sum.second);
-                    continue;
-                }
-                for (const auto& c : sum.second) {
-                    Strength& value = target.insert({c.first, Strength{}}).first->second;
-                    for (size_t f = 0; f < value.size(); f++)
-                        value[f] += c.second[f];
-                }
-                sum.second.clear();
-            }
+            for (RelativeTerm& t : own)
+                found.push_back(std::move(t));
         }
-        if (total.empty())
+        if (found.empty())
             continue;
         umax = u;
-        std::vector<Entry> entries;
-        for (auto& sum : total) {
-            entries.push_back({&basis.functions[sum.first[0]], &basis.functions[sum.first[1]], {sum.second.begin(), sum.second.end()}});
-            sum.second.clear();
-        }
-        integrals += entries.size();
-
-        const double neutron = u & 1 ? -1. : 1.; // np_n = neutron*np_p
-#pragma omp parallel
-        {
-            std::vector<double> E(pairs);
-#pragma omp for schedule(dynamic, 1)
-            for (int ix = 0; ix < nx; ix++) {
-                basis.centre_integrals(u, jcm[ix][u], E.data());
-                for (const Entry& entry : entries) {
-                    Strength e{};
-                    for (const auto& c : entry.centre) {
-                        const double integral = E[c.first];
-#pragma omp simd
-                        for (int i = 0; i < 6; i++)
-                            e[i] += c.second[i] * integral;
-                    }
-                    const SpinFactors spin(entry.a->q[2], entry.b->q[2]);
-                    relative_integrals(*entry.a, *entry.b, jrel[ix][u], [&](int part, double D, Factor factor) {
-                        double* f = &F[(ix * PARTS + part) * CHANNELS];
-                        for (int S = 0; S <= 1; S++) {
-                            const double weight = D * spin.g[S][factor], *value = &e[S * 3];
-                            f[0] += weight * value[0];
-                            f[1] += weight * value[1];
-                            f[2] += weight * value[2];
-                            f[3] += weight * neutron * value[2];
-                        }
-                    });
-                }
-            }
-        }
+        unmerged += found.size();
+        merge_terms(functions, expansion, found, nfew, terms);
     }
-    logger::debug() << "[OneBodyDensity] " << integrals << " relative integrals and " << pairs << " c.m. pairs, u <= " << umax << ", nodes " << nx << " (x) " << basis.kappa.x.size()
-                    << " (kappa) " << basis.K.x.size() << " (K)" << std::endl;
+    const double t1 = omp_get_wtime();
+    const int nx = rules.x.x.size();
+    std::vector<double> F(nx * PARTS * CHANNELS, 0.);
+    if (momentum)
+        momentum_integrals(s, nu, oscillators, terms, nested, rules.x, degree, relative_degree, lmax, refine, F);
+    else
+        density_integrals(s, nu, oscillators, terms, nested, rules, relative_degree, refine, F);
+    logger::debug() << "[OneBodyDensity] " << terms.size() << " relative pairs (from " << unmerged << "), " << nc << " c.m. functions, u <= " << umax << ", nodes " << nfew << " / " << nx
+                    << " (x), strengths " << t1 - start << " s, integrals " << omp_get_wtime() - t1 << " s" << std::endl;
 
-    basis.transform(p, F, CHANNELS, [&](size_t ip, const std::vector<double>& sum) {
+    fourier_transform(rules.x, variable_nu, quanta, p, F, CHANNELS, [&](size_t ip, const std::vector<double>& sum) {
         mf[ip] = to_matrix_element(&sum[0]);
         for (int part = 0; part < TERMS; part++)
             corr[ip][part] = to_matrix_element(&sum[(part + 1) * CHANNELS]);

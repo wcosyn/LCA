@@ -1,6 +1,6 @@
 \section{One-body distributions as a Fourier integral}
 \label{sec:ob_fourier}
-A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The density $\rho(r)$ is the same formula in coordinate space (\texttt{obdens}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}).
+A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The density $\rho(r)$ is the same formula in coordinate space (\texttt{obdens}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}). Sec.~\ref{ssec:obf_products} uses that step for $n(p)$ and $\rho(r)$ too.
 
 The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]\mathcal JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{\mathcal J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
 
@@ -270,3 +270,41 @@ new, memory (MB) & 15 & 22 & 33 & 40 & 76 & 220
 \emph{Checks} (\texttt{test\_wigner\_density}). Old and new agree for every channel, column and selection ($^4$He, $^7$Li, $^{18}$O) to $10^{-9}$ of the mean field. The mean field equals the closed form of filled oscillator shells, $\sum_N(-)^NL^{(2)}_N(2\tau)e^{-\tau}$ with $\tau=p^2/\nu+\nu r^2$, to $10^{-13}$ where it is $10^{-43}$. For $^{48}$Ca $\int r^2w\,\mathrm dr$ equals $n(p)$ of Eq.~\eqref{eq:obf_result} to $10^{-11}$, term by term. The reference files change by $2\cdot10^{-7}$ of the maximum for $^{48}$Ca and $5\cdot10^{-6}$ for $^{208}$Pb (mean field).
 
 \emph{Selections} work as for $n(p)$: they restrict $a$, $b$ in the sum over links, Eq.~\eqref{eq:obf_Q}, and do not touch the integrals.
+
+\subsection{$n(p)$ and $\rho(r)$ with the same method}
+\label{ssec:obf_products}
+Eq.~\eqref{eq:obf_result} needs $D^u$ for every pair of relative functions at every $x$. With oscillator functions these are few. In a Woods--Saxon well every pair of energies is linked: 150\,000 integrals at 1000 values of $x$ for $^{208}$Pb. The step of Eq.~\eqref{eq:obf_expand} removes them.
+
+\emph{Momentum distribution.} This is the Wigner case with $\vec y=0$. For $\vec\xi=\vec x/\sqrt2$ along $z$ only $m=0$ is left, and with $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$
+\begin{align}\label{eq:obf_Dshift}
+D^u_{al'_a,bl'_b}(x)=\frac{(-)^{(l'_a-l'_b+u)/2}}{(2u+1)\braket{l'_a||C_u||l'_b}}\int\mathrm d^3\rho\;\phi_{a,l'_a}(\rho_-)\,\phi_{b,l'_b}(\rho_+)\,\big[Y^*_{l'_a}(\hat\rho_-)Y_{l'_b}(\hat\rho_+)\big]_{u0}\, ,
+\end{align}
+minus the same with the uncorrelated functions. The reduced matrix element cancels the one in $\mathcal A^{u\mathcal J}$. The integrand without correlation functions is a sum of $e_{tq}(\xi)\chi_{tq}(\rho)Y_{q0}(\hat\rho)$, so all links can be added first,
+\begin{align}\label{eq:obf_Qx}
+Q^{ij}(tq;x)=\sum_{ab}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\mathcal A^{u\mathcal J}\Big]E^u_{ab}(x)\,\frac{(-)^{(l'_a-l'_b+u)/2}}{(2u+1)\braket{l'_a||C_u||l'_b}}\,e_{tq}(\xi)\, ,
+\end{align}
+where the matrix elements of the operators $i$, $j$ are included in $s$. $Q$ is again a polynomial times $e^{-\nu x^2/4}$ and is calculated at at most $\mathcal N/2+1$ values of $x$, nested as for \texttt{obwd}. Eqs.~\eqref{eq:obf_merge} and \eqref{eq:obf_mirror} are used in the same way. Then for every $x$
+\begin{align}
+F(x)=\sum_{ij}\sum_{tq}Q^{ij}(tq;x)\int\mathrm d^3\rho\,\big[f_i(\rho_-)f_j(\rho_+)\big]\,\chi_{tq}(\rho)\,Y_{q0}(\hat\rho)\, ,
+\end{align}
+one two-dimensional integral with some hundred coefficients, whatever the number of links. The rule for it is twice as fine as for \texttt{obwd}, because $n(p)$ at $20\,$fm$^{-1}$ is only $10^{-13}$ of its maximum.
+
+\emph{Density.} $e^{i\vec y\cdot\hat{\vec r}_1}$ is local, so nothing is shifted: bra and ket have the same argument, and
+\begin{align}
+R_{n_al'_a}(\rho)R_{n_bl'_b}(\rho)=\sum_tc_t\,\chi_{tu}(\rho)\, ,\qquad
+\tilde F(y)=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int\mathrm d\rho\,\rho^2\,[f_if_j](\rho)\,\chi_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, .
+\end{align}
+$P$ contains the strengths, $\tilde E^u$ and $c_t$. Only $\tilde E^u$ depends on $y$, a polynomial times $e^{-y^2/8\nu}$.
+
+\emph{Split by shells.} \texttt{ShellPairDensity} still uses Eq.~\eqref{eq:obf_DE}.
+
+\emph{Checks.} The tests of the previous sections, unchanged: \texttt{test\_one\_body\_density} against the sum over $q$, \texttt{test\_density}, \texttt{test\_custom\_grid} up to 20\,fm$^{-1}$. The printed digits of \texttt{obmd} are those of the former version for $^{48}$Ca and $^{108}$Ag in a Woods--Saxon well. Whole run in a Woods--Saxon well, 4 threads:
+\begin{center}
+\begin{tabular}{l|ccc|ccc}
+ & \multicolumn{3}{c|}{\texttt{obmd}} & \multicolumn{3}{c}{\texttt{obdens}}\\
+ & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb & $^{48}$Ca & $^{108}$Ag & $^{208}$Pb\\ \hline
+integral per pair of functions [s] & 6.0 & 13 & 72 & 4.0 & 10 & 54\\
+sum over the links first [s] & 1.7 & 6.5 & 27 & 1.6 & 5.9 & 25
+\end{tabular}
+\end{center}
+What is left is the pair setup and the sum over the links.

@@ -142,7 +142,7 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     if (s.layout == options::Layout::Tree) dob3.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
     record_grid("momentum grid", "fm^-1", s.grid.k());
-    provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative and c.m. momentum (lca::OneBodyDensity)");
+    provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative momentum, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     double mf, corr;
     if (s.layout == options::Layout::Tree) dob3.write_files(layout::tree_files("obmd", outputdir, spec.name, s, selection), mf, corr);
     else dob3.write(outputdir, spec.name, mf, corr, selection.nA, selection.lA, selection.nB, selection.lB); // the old names have only n and l
@@ -208,7 +208,7 @@ void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     density.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
     record_grid("radius grid", "fm", s.grid.density_r());
-    provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative and c.m. position (lca::OneBodyDensity)");
+    provenance::set("integrals", "Gauss-Legendre over the relative position and the Fourier variable, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     density.write_density_files(layout::tree_files("obdens", outputdir, spec.name, s, selection));
     provenance::write_json(layout::json_stem("obdens", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obdens] densities of " << spec.name << " written to " << outputdir << std::endl;
