@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #171 (#172 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #172 (#173 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -25,7 +25,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
-- 208Pb with 4 threads: `obwd` 13 s, 0.3 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 7 min, two-body distributions 9 min, 3.6 GB).
+- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 9 min, 3.6 GB).
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -188,6 +188,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #170 | two-body notebook: spin and isospin of the measured pair of 4He and 12C against the Argonne tables rho_ST(q) (added with their citation) |
 | #171 | three-body part of the two-body distributions: products of spectator functions expanded in oscillator functions (few terms instead of one per pair of shells), integral over P of `tbmd_rel` done analytically (no table of nucleon momenta), `tbmd_td relative=yes` writes both distributions from one calculation (also `regenerate.py`). Both together, 4 threads: 108Ag 3.9 -> 1.9 s, 208Pb 45 -> 16 s, Woods-Saxon 48Ca 31 -> 16 s, 108Ag 120 -> 42 s; all four S, T of 208Pb 2.5 -> 2 min; output unchanged |
 | #172 | three-body part of the two-body distributions: nested values of x, as in `obwd` since #168: most of them need the relative states of low energy only (`lca::Interpolation`, shared). 4 threads: all four S, T of 208Pb 2 -> 1 min, 208Pb 16 -> 12 s, Woods-Saxon 108Ag 42 -> 31 s, 208Pb 12.5 -> 8.6 min; output unchanged |
+| #173 | `obwd` 2 to 3 times faster: radial functions after the tensor operator expanded in oscillator functions, interchange of bra and ket used (9 instead of 18 numbers per coefficient, half of the pairs), loops ordered for the cache, no denormal numbers, strengths collected in parallel. 4 threads: 48Ca 0.8 -> 0.4 s, 208Pb 16 -> 5 s, Woods-Saxon 48Ca 47 -> 18 s, 208Pb 7 -> 2.7 min; output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
