@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #174 (#175 and #176 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #176 (#177 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -17,7 +17,14 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **C. Features**
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
-- **Density rho(r)**: a charge density (proton size, centre-of-mass correction) to compare with electron scattering; a cell in the one-body notebook.
+- **Centre-of-mass correction**, option `cm=yes`, off by default. For the lowest oscillator configuration the c.m. of the nucleus is in a 0s state that factorises, and the correlation operators act on relative coordinates only, so the correction should be exact for every term of the LCA (derived, not tested yet; tests: the deuteron, closed forms of the mean field). With nu the oscillator parameter:
+  - radii: <r^2> - 3/(2 A nu); kinetic energy: minus 3/4 hbar omega in total; norms and `tbmd_rel` do not change;
+  - `obmd`: F(x) exp(nu x^2/(4A)) before the Fourier integral over x; `obdens`: form factor times exp(q^2/(4 A nu));
+  - `tbmd_td`: the same for P, easy for the two-body part, more work for the three-body part; `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
+  - size (a = 45, b = 25): rms radius 4He -0.25, 12C -0.07, 40Ca -0.02, 208Pb -0.004 fm; kinetic energy per nucleon 4He -3.5, 12C -0.9, 40Ca -0.2 MeV;
+  - not exact: Woods-Saxon functions (Gaussian with an equivalent nu as approximation), nuclei with a higher oscillator shell filled before a lower one is full. Not defined for selections of pair states and the split by shells. Fitted a, b contain part of the effect: refit with the option on.
+  Order: radii, kinetic energy, `obmd`, `obdens` first, together with the charge density; then `tbmd_td`.
+- **Charge density** from rho(r): proton size and the centre-of-mass correction, to compare with electron scattering; a cell in the one-body notebook.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
@@ -191,6 +198,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #174 | `obmd` and `obdens` with a Woods-Saxon mean field 2 to 4 times faster: strengths of all links added in coefficients of oscillator functions, as in `obwd`, instead of one relative integral per pair of functions; `shifted_products.h` shared by both. 4 threads, `obmd` 48Ca 6 -> 1.7 s, 108Ag 13 -> 6.5 s, 208Pb 72 -> 27 s, `obdens` 208Pb 54 -> 25 s; output unchanged |
 | #175 | two small fixes: brackets in memory belong to their directory (`MapRecMosh`: a second directory in the same process was ignored, files were not written there), files of the old Woods-Saxon branch named by A and Z (`<A>_<Z>_<nljt>.dat`: nuclei with the same A read each other's files). `test_recmosh_cache`, `test_ws_nucleus` |
 | #176 | two-body distributions with a Woods-Saxon mean field faster: products of the pair states as complete matrices, functions after the tensor operator expanded in oscillator functions (half of the radial integrals), several tasks summed in one pass through the table of integrals, correlation functions transformed with a Gauss rule (also in `PairDensity`). 4 threads, `tbmd_td relative=yes`: 48Ca 18 -> 14 s, 108Ag 43 -> 22 s, 208Pb 8.6 -> 5.1 min and 3.6 -> 2.9 GB, oscillator 208Pb 19 -> 15 s; `obmd shells=pairs` 48Ca 19 -> 8 s; output unchanged |
+| #177 | ROADMAP: item for the centre-of-mass correction |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
