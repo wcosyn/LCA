@@ -152,8 +152,8 @@ hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 f
 **Mean field.** `meanfield=ho` (default) fills the shells of a harmonic oscillator, `meanfield=ws` those of a Woods-Saxon potential (parameters of arXiv:0709.3525, with spin-orbit and Coulomb part; the shells and their
 occupation are the same). Options of `obmd`, `obdens`, `obwd`, `kinenergy`, `radius`, `lca_all`, `tbmd_rel` and `tbmd_td`; not with `layout=legacy`, or `shells=` together with a selection of pair states. The Woods-Saxon functions are expanded in
 oscillator functions, up to `quanta=` oscillator quanta (default: those of the last shell + 10); `a`, `b` then hardly matter. The energies of the shells are printed and in the header, `_ws` is added to the directory name. A shell
-that is not bound gives an error. Compared with the oscillator (hard core): radii change by up to 3% (neutron skin of 48Ca 0.22 -> 0.29 fm, 208Pb 0.32 -> 0.22 fm), n(k) by about 5% below the Fermi momentum, up to 27% around
-1.5 fm^-1 and 1-8% above 2.5 fm^-1, the kinetic energy by 1-6%. It takes longer: `obmd` 2 s for 48Ca, 7 s for 108Ag, 27 s and 0.7 GB for 208Pb, `obdens` about the same (4 threads); `obwd` 4 s for 16O, 18 s and 0.6 GB for 48Ca, 2.7 minutes and 3.7 GB for 208Pb (4 threads). The mean-field values (`mf` of `obmd` and `obdens`, IPM norm, radii and kinetic energy) are exact; small terms are left out of the correlated part (relative error 1e-4 for 48Ca) and of the Wigner and two-body mean field. In the three-body part of `tbmd_td` / `tbmd_rel` and in the split by shells pair states of high energy are left out: relative error about 1e-3 up to A = 60, up to 1e-2 for heavier nuclei. Times with 4 threads: `tbmd_td` with all S, T of the measured pair 8 s for 16O, `obmd shells=pairs` 9 s for 48Ca, `tbmd_td relative=yes` 14 s and 1.3 GB for 48Ca, 22 s and 1.1 GB for 108Ag, 5 minutes and 2.9 GB for 208Pb. Manual, section "Woods-Saxon mean field".
+that is not bound gives an error. Compared with the oscillator (A >= 12): radii change by up to 2.3% (neutron skin of 48Ca 0.22 -> 0.29 fm, 208Pb 0.32 -> 0.22 fm), n(k) by up to 7% at 0.5-1 fm^-1, up to 29% around
+1.5 fm^-1 and 1-12% above 2.5 fm^-1, the kinetic energy by 1-6%; more for 4He and the neutron-rich Be isotopes (table in section 8). It takes longer: `obmd` 2 s for 48Ca, 7 s for 108Ag, 27 s and 0.7 GB for 208Pb, `obdens` about the same (4 threads); `obwd` 4 s for 16O, 18 s and 0.6 GB for 48Ca, 2.7 minutes and 3.7 GB for 208Pb (4 threads). The mean-field values (`mf` of `obmd` and `obdens`, IPM norm, radii and kinetic energy) are exact; small terms are left out of the correlated part (relative error 1e-4 for 48Ca) and of the Wigner and two-body mean field. In the three-body part of `tbmd_td` / `tbmd_rel` and in the split by shells pair states of high energy are left out: relative error about 1e-3 up to A = 60, up to 1e-2 for heavier nuclei. Times with 4 threads: `tbmd_td` with all S, T of the measured pair 8 s for 16O, `obmd shells=pairs` 9 s for 48Ca, `tbmd_td relative=yes` 14 s and 1.3 GB for 48Ca, 22 s and 1.1 GB for 108Ag, 5 minutes and 2.9 GB for 208Pb. Manual, section "Woods-Saxon mean field".
 
 **Grids of the one-body distributions.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
@@ -460,6 +460,62 @@ Wall times in seconds of the VMC runs (with the code of that time; `obwd` is 4 t
 
 197Au, 200Hg and 202Hg take as long as 208Pb. A complete set of 35 nuclei took 44 min (VMC) and 48 min (hard core; other jobs ran on the machine for part of it), 79% of it the two-body distributions; the one-body part took 9 min (1 h 22 min in `regen_tree_q18`, before #148 and #149).
 The step `tbmd_angles` takes a second at most up to 48Ca and 44 s for 208Pb (0.4 GB).
+
+### Woods-Saxon mean field and further quantities (2026-12-24)
+
+Two more series, outside the repository, with the same nuclei, correlations, `a` and `b` as the reference results (`regenerate.py --force` refuses to overwrite them):
+
+- `~/Calculations/Momdistr/regen_tree_ws_2026-12-24` (471 MB): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
+- `~/Calculations/Momdistr/regen_tree_extra_2026-12-24` (2.0 GB): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
+  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB).
+
+Commit `adfffac` (#176), except the hard-core Woods-Saxon results of 4He to 84Kr and the one-body ones of 86Kr (commit `196fdd4`, #169). Checks, all files that exist:
+
+- `obmd` written by both series, and by the reference results for the oscillator: the total columns are identical, also between the versions of the code;
+- integral of r^2 rho(r) = A to 8e-5, rms radius from rho(r) = the one in `radius.dat` to 7e-5 fm (all, p, n);
+- two-body: integrals of the parts divided by the number of pairs = pair norm to 4e-9; n2(k, P) integrated over P = n2(k) to 2e-4 of the maximum; the four S, T of the measured pair add up to the total n2(k) to 8e-6 of the maximum.
+
+Oscillator / Woods-Saxon (LCA values; skin = r_n - r_p; tail = part of int k^2 n(k) dk between 2 and 4.9 fm^-1). Radii, skin and tail for the hard core:
+
+| nucleus | r [fm] | r_p [fm] | skin [fm] | T/A hard core [MeV] | T/A VMC [MeV] | tail |
+|---|---|---|---|---|---|---|
+| 4He | 1.766 / 1.759 | 1.766 / 1.763 | 0.000 / -0.007 | 27.76 / 29.09 | 23.20 / 24.03 | 0.0560 / 0.0611 |
+| 9Be | 2.214 / 2.271 | 2.181 / 2.127 | +0.059 / +0.253 | 30.46 / 30.15 | 26.33 / 25.88 | 0.0582 / 0.0591 |
+| 11Be | 2.304 / 2.433 | 2.223 / 2.103 | +0.127 / +0.500 | 30.64 / 29.21 | 26.44 / 25.08 | 0.0582 / 0.0567 |
+| 12C | 2.342 / 2.289 | 2.342 / 2.303 | 0.000 / -0.028 | 31.51 / 33.39 | 27.18 / 28.75 | 0.0629 / 0.0677 |
+| 16O | 2.457 / 2.402 | 2.457 / 2.419 | 0.000 / -0.034 | 32.06 / 33.80 | 27.53 / 29.03 | 0.0657 / 0.0696 |
+| 40Ca | 3.173 / 3.110 | 3.173 / 3.143 | 0.000 / -0.068 | 33.92 / 35.48 | 29.35 / 30.78 | 0.0699 / 0.0729 |
+| 48Ca | 3.397 / 3.353 | 3.269 / 3.179 | +0.217 / +0.292 | 33.94 / 35.19 | 29.47 / 30.60 | 0.0686 / 0.0710 |
+| 56Fe | 3.558 / 3.505 | 3.521 / 3.469 | +0.070 / +0.067 | 34.40 / 35.87 | 29.92 / 31.26 | 0.0701 / 0.0730 |
+| 108Ag | 4.335 / 4.315 | 4.239 / 4.241 | +0.168 / +0.132 | 35.06 / 36.25 | 30.49 / 31.58 | 0.0716 / 0.0741 |
+| 184W | 5.068 / 5.117 | 4.895 / 4.988 | +0.285 / +0.214 | 35.72 / 36.11 | 31.05 / 31.45 | 0.0726 / 0.0734 |
+| 208Pb | 5.309 / 5.381 | 5.110 / 5.247 | +0.323 / +0.219 | 35.67 / 36.07 | 31.04 / 31.43 | 0.0723 / 0.0732 |
+
+- Woods-Saxon radii are smaller for most nuclei up to A ~ 100 and larger for the heaviest ones. The largest changes are those of weakly bound neutrons (11Be: radius +6%, skin 0.13 -> 0.50 fm). N = Z nuclei get a negative skin from the Coulomb potential.
+- The kinetic energy is 1-6% higher, except for 9Be, 10Be and 11Be (down to -5%).
+- n(k): the largest change is at 1.5 fm^-1, between the mean-field and the correlated part (+28% for 56Ni, -7% for 208Pb; hard core). Above 2.5 fm^-1 the ratio is almost constant for a nucleus: 1.01 for A >= 184, 1.05-1.09 for 12C (VMC up to 1.12).
+- The fractions of the pairs with given S, T of the measured pair hardly depend on the mean field (at most 0.004, 4He).
+
+Wall times in seconds (VMC, 4 threads, low priority) and peak memory. "S, T" = all four S, T of the measured pair with both two-body distributions:
+
+| nucleus | setup, norms, radii, kin. energy | `obmd` | `obwd` | two-body | `obdens` | angles | `shells=pairs` | S, T | S, T oscillator | peak MB without S, T | peak MB S, T |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4He | 0.0 | 0.6 | 1.3 | 0.7 | 0.2 | 0.4 | 0.9 | 2.1 | 0.5 | 92 | 233 |
+| 12C | 0.2 | 0.9 | 3.3 | 1.7 | 0.4 | 1.2 | 1.3 | 6.1 | 0.7 | 190 | 635 |
+| 16O | 0.3 | 0.8 | 2.5 | 1.4 | 0.4 | 1.4 | 1.7 | 6.7 | 0.6 | 246 | 670 |
+| 27Al | 0.4 | 1.1 | 6.3 | 4.0 | 0.7 | 2.7 | 2.6 | 21.2 | 0.9 | 730 | 1429 |
+| 40Ca | 0.6 | 1.1 | 5.2 | 4.0 | 0.8 | 3.3 | 3.7 | 30.2 | 1.0 | 716 | 1414 |
+| 48Ca | 1.2 | 1.9 | 13.3 | 7.9 | 1.3 | 7.6 | 6.8 | 76.5 | 1.9 | 1177 | 2526 |
+| 56Fe | 1.0 | 1.6 | 11.6 | 13.3 | 1.9 | 13.3 | 6.3 | 162.1 | 2.2 | 1432 | 2858 |
+| 84Kr | 2.3 | 2.6 | 19.0 | 15.2 | 3.7 | 14.7 | 8.7 | 153.5 | 5.7 | 973 | 1771 |
+| 108Ag | 3.3 | 3.3 | 25.8 | 24.2 | 4.2 | 23.1 | 10.0 | 238.9 | 8.2 | 1130 | 1839 |
+| 124Xe | 5.2 | 4.1 | 28.2 | 24.0 | 5.1 | 24.0 | 13.5 | 265.0 | 8.5 | 1262 | 1969 |
+| 132Xe | 7.1 | 4.9 | 38.6 | 60.2 | 8.1 | 61.4 | 19.2 | 769.9 | 25.2 | 1665 | 3615 |
+| 184W | 10.5 | 5.2 | 65.5 | 106.5 | 13.2 | 111.0 | 35.0 | 1302.6 | 41.0 | 2294 | 4072 |
+| 196Pt | 16.5 | 6.9 | 76.9 | 268.0 | 19.9 | 262.0 | 56.8 | - | 117.7 | 3131 | > 7500 |
+| 208Pb | 17.8 | 8.8 | 108.8 | 228.1 | 19.7 | 229.4 | 63.5 | 2780.6 | 75.9 | 3587 | 6593 |
+
+The Woods-Saxon series took 48 minutes for the 35 nuclei with VMC, the S, T of the measured pair 2 h 21 min (31 nuclei and the part of 196Pt before it was stopped); the oscillator S, T of all 35 nuclei took 12 minutes.
 
 ### Kinetic energies: comparison with the Wigner paper
 
