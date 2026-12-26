@@ -709,6 +709,8 @@ public:
         const std::vector<double> *bra, *ket;
         const Basis::Layout *bra_layout, *ket_layout;
     };
+    /// The rows of a matrix [bra][ket] of relative states: element j of state i, whose energy has the parity p, is [2*i+p][j]
+    typedef std::vector<const double*> RelativeMatrix;
     explicit RelativeProducts( const Basis& basis ) : basis( basis ) {}
 
     /**
@@ -720,9 +722,9 @@ public:
      * @param items the pair states
      * @param centre the c.m. matrices
      * @param limit only pairs of relative states with at most this energy together; the others are not calculated
-     * @return the matrix [bra][ket] of the states basis.relative[S][mj+jmax] and basis.relative[Sp][mj-q+jmax], null if it is zero
+     * @return the matrix [bra][ket] of the states basis.relative[S][mj+jmax] and basis.relative[Sp][mj-q+jmax], empty if it is zero
      */
-    const double* matrix( int S, int Sp, int mj, int q, const std::vector<Item>& items, const CentreMotion& centre, int limit )
+    const RelativeMatrix& matrix( int S, int Sp, int mj, int q, const std::vector<Item>& items, const CentreMotion& centre, int limit )
     {
         const size_t n = basis.relative[Sp][mj-q+basis.jmax].size(), bra_group = basis.group( S, mj ), ket_group = basis.group( Sp, mj-q );
         const std::vector<Basis::Relative>& bra_states = basis.relative[S][mj+basis.jmax];
@@ -764,7 +766,9 @@ public:
                 }
             }
         }
-        return any? sum.data() : nullptr;
+        rows.clear();
+        for( size_t i= 0; any && i < 2*bra_states.size(); i++ ) rows.push_back( sum.data()+i/2*n );
+        return rows;
     }
 
     static void axpy( int n, double a, const double* x, double* y )
@@ -795,6 +799,7 @@ public:
 private:
     const Basis& basis;
     std::vector<double> sum, half;
+    RelativeMatrix rows;
 };
 
 /**
@@ -805,8 +810,10 @@ private:
 class CompleteProducts
 {
 public:
+    typedef RelativeProducts::RelativeMatrix RelativeMatrix;
     /// Bras with total spin S and projection mj of the relative state: the pair states, one for every ket, with the projection of the ket plus mj minus the one of the ket's relative state
     struct Target {
+        size_t total; ///< number in the call of start(), has S and mj
         int S, mj;
         const PairVectors::State* bras;
     };
@@ -824,54 +831,42 @@ public:
     void start( const std::vector<std::array<int, 2>>& states, int Sp, int mjk, int nodes, const std::function<int( int )>& limit, size_t number, const Isospins& isospins )
     {
         needed= isospins;
-        const std::vector<Basis::Relative>& kets = basis.relative[Sp][mjk+basis.jmax];
         all.resize( states.size() );
         for( size_t t= 0; t < states.size(); t++ ) {
             const std::vector<Basis::Relative>& bras = basis.relative[states[t][0]][states[t][1]+basis.jmax];
             Total& total = all[t];
-            total.size= bras.size()*kets.size();
-            total.nodes.clear();
+            total.rows= 2*bras.size();
+            total.positions.assign( nodes*total.rows, 0 );
             size_t position= 0;
             for( int node= 0; node < nodes; node++ ) {
-                total.nodes.push_back( { position, {} } );
-                for( size_t i= 0; i < bras.size(); i++ ) {
-                    for( int odd= 0; odd <= 1; odd++ ) {
-                        const int first = basis.start[Sp][mjk+basis.jmax][odd][0], columns = basis.end( Sp, mjk, odd, limit( node )-bras[i].e )-first;
-                        if( columns <= 0 || !Isospins::has( needed.bra, states[t][0], bras[i].e & 1 ) || !Isospins::has( needed.ket, Sp, odd ) ) continue;
-                        total.nodes.back().parts.push_back( { i*kets.size()+first, columns } );
-                        position+= columns;
+                for( int odd= 0; odd <= 1; odd++ ) {
+                    if( !Isospins::has( needed.ket, Sp, odd ) ) continue;
+                    const int first = basis.start[Sp][mjk+basis.jmax][odd][0];
+                    for( size_t i= 0; i < bras.size(); i++ ) {
+                        const int columns = basis.end( Sp, mjk, odd, limit( node )-bras[i].e )-first;
+                        if( columns <= 0 || !Isospins::has( needed.bra, states[t][0], bras[i].e & 1 ) ) continue;
+                        total.positions[node*total.rows+2*i+odd]= std::ptrdiff_t( position )-first;
+                        position+= stride( columns );
                     }
                 }
             }
+            total.size= position;
             total.sums.assign( number, std::vector<double>( position, 0. ) );
         }
     }
-    /// After calculate(): adds the matrices of one of its targets. @param target its number @param total number in the call of start() @param factors for every sum
-    void add( size_t target, size_t total, const std::vector<double>& factors )
+    /// After calculate(): adds the matrices of one of its targets. @param target its number @param factors for every sum
+    void add( size_t target, const std::vector<double>& factors )
     {
-        Total& to = all[total];
-        for( size_t node= 0; node < to.nodes.size(); node++ ) {
-            const double* m = sums.data()+offsets[target]+node*to.size;
-            for( size_t l= 0; l < factors.size(); l++ ) {
-                double* y = to.sums[l].data()+to.nodes[node].position;
-                for( const Part& part : to.nodes[node].parts ) {
-                    RelativeProducts::axpy( part.columns, factors[l], m+part.at, y );
-                    y+= part.columns;
-                }
-            }
-        }
+        Total& to = all[of_target[target]];
+        for( size_t l= 0; l < factors.size(); l++ ) RelativeProducts::axpy( to.size, factors[l], sums.data()+offsets[target], to.sums[l].data() );
     }
-    /// @param total number in the call of start() @param l number of the sum @param node number of the node @return the sum of the matrices [bra][ket] of the relative states
-    const double* matrix( size_t total, size_t l, int node )
+    /// @param total number in the call of start() @param l number of the sum @param node number of the node @return the sum of the matrices of the relative states
+    const RelativeMatrix& matrix( size_t total, size_t l, int node )
     {
         const Total& from = all[total];
-        one.assign( from.size, 0. );
-        const double* x = from.sums[l].data()+from.nodes[node].position;
-        for( const Part& part : from.nodes[node].parts ) {
-            std::copy_n( x, part.columns, one.data()+part.at );
-            x+= part.columns;
-        }
-        return one.data();
+        one_matrix.resize( from.rows );
+        for( size_t i= 0; i < from.rows; i++ ) one_matrix[i]= from.sums[l].data()+from.positions[node*from.rows+i];
+        return one_matrix;
     }
 
     /**
@@ -889,12 +884,13 @@ public:
     {
         const std::vector<Basis::Relative>& ket_states = basis.relative[Sp][mjk+basis.jmax];
         const size_t ket_group = basis.group( Sp, mjk );
-        n= ket_states.size();
         size_t size= 0;
         offsets.clear();
+        of_target.clear();
         for( const Target& t : targets ) {
             offsets.push_back( size );
-            size+= basis.relative[t.S][t.mj+basis.jmax].size()*n*nodes;
+            of_target.push_back( t.total );
+            size+= all[t.total].size;
         }
         sums.assign( size, 0. );
         packed.resize( targets.size() );
@@ -923,7 +919,7 @@ public:
                     for( int node= 0; node < nodes; node++ ) {
                         const int columns = std::min( most, basis.end( Sp, mjk, odd, limit( node )-lowest )-first );
                         if( columns <= 0 ) break;
-                        const size_t stride = ( columns+3 )/4*4;
+                        const size_t stride = CompleteProducts::stride( columns );
                         half.assign( rows*stride, 0. );
                         for( int i= begin; i < end; i++ ) {
                             const Basis::Layout& in = pairs.layout( kets[i] );
@@ -939,12 +935,16 @@ public:
                         for( size_t t= 0; t < targets.size(); t++ ) {
                             const std::vector<Basis::Relative>& bras = basis.relative[targets[t].S][targets[t].mj+basis.jmax];
                             const int first_bra = basis.start[targets[t].S][targets[t].mj+basis.jmax][bra_odd][0];
-                            double* sum = sums.data()+offsets[t]+node*bras.size()*n;
+                            const Total& total = all[targets[t].total];
+                            double* sum = sums.data()+offsets[t];
                             for( int i= 0, next= 0; i < packed[t].columns; i= next ) { // the bra states with one energy together
                                 const int e = bras[first_bra+i].e, last = std::min( columns, basis.end( Sp, mjk, odd, limit( node )-e )-first );
                                 while( next < packed[t].columns && bras[first_bra+next].e == e ) next++;
                                 if( last <= 0 ) break;
-                                multiply( next-i, last, [&]( int ) { return depth[e]; }, packed[t].v.data()+i, 1, packed[t].columns, half.data(), stride, sum+( first_bra+i )*n+first, n );
+                                // the rows of one energy have the same length; complete vectors of four numbers, the ones beyond the last column are not used
+                                const size_t length = CompleteProducts::stride( basis.end( Sp, mjk, odd, limit( node )-e )-first );
+                                multiply( next-i, CompleteProducts::stride( last ), [&]( int ) { return depth[e]; }, packed[t].v.data()+i, 1, packed[t].columns, half.data(), stride,
+                                          sum+total.positions[node*total.rows+2*( first_bra+i )+odd]+first, length );
                             }
                         }
                     }
@@ -1003,19 +1003,13 @@ private:
         }
     }
 
-    /// Consecutive elements of a matrix that are needed
-    struct Part {
-        size_t at;
-        int columns;
-    };
-    /// Sums over several calls of calculate(), only the elements that are needed
+    /// @return the number of columns, rounded up to complete vectors
+    static size_t stride( int columns ) { return ( columns+3 )/4*4; }
+
+    /// Sums over several calls of calculate(), only the elements that are needed, one node after the other
     struct Total {
-        struct Node {
-            size_t position;
-            std::vector<Part> parts;
-        };
-        size_t size = 0; ///< of a complete matrix
-        std::vector<Node> nodes;
+        size_t rows = 0, size = 0; ///< two rows for every bra, one for each parity of the kets; number of elements
+        std::vector<std::ptrdiff_t> positions; ///< [node*rows + row] of the element with column 0 (which may be outside)
         std::vector<std::vector<double>> sums;
     };
     std::vector<Total> all;
@@ -1024,8 +1018,8 @@ private:
     const Basis& basis;
     const PairVectors& pairs;
     std::vector<std::vector<double>> kets_v, bras_v; ///< components of the pair states: [state], [target*TOGETHER + state]
-    size_t n = 0; ///< number of relative states of the kets
-    std::vector<size_t> offsets; ///< [target]
+    std::vector<size_t> offsets, of_target; ///< [target]: position in sums, number in all
+    RelativeMatrix one_matrix;
     std::vector<double> sums, half, one;
     std::vector<Packed> packed; ///< [target]
     std::vector<Rows> of_item;
@@ -1046,7 +1040,8 @@ public:
      * for every integral D. These coefficients are the same for all states with ja, jb and the same list of u and k.
      */
     struct Place {
-        std::uint32_t at, transposed; ///< positions of <a|b> and <b|a> in the matrix (both the same if <b|a> is not needed)
+        std::uint16_t row, column; ///< of <a|b> in RelativeProducts::RelativeMatrix
+        std::uint16_t row_t, column_t; ///< of <b|a>, the same if it is not needed
         std::uint32_t reduced; ///< position of the first (u, k)
         std::uint8_t energy, kind; ///< of a and b together; class
         std::uint32_t threej : 24, count : 7, negative : 1; ///< first coefficient, number of (u, k), sign of <b|a> relative to <a|b>
@@ -1118,8 +1113,9 @@ public:
                             threej.push_back( sign( a.j-mj )*threej::local().get( 2*a.j, 2*m[1], 2*b.j, -2*mj, 2*q, 2*(mj-q) )*( rank == 0? 1. : clebsch( m[0], 0, 1, q, m[1], q ) ) );
                         }
                     }
-                    const size_t n = basis.relative[Sp][mj-q+basis.jmax].size(), row = place( a, mj ), column = place( b, mj-q ), at = row*n+column;
-                    places[q+1][group( S, Sp, mj )].push_back( { std::uint32_t( at ), std::uint32_t( transposed != 0.? column*n+row : at ), std::uint32_t( begin ), std::uint8_t( energy ), std::uint8_t( kind ), std::uint32_t( coefficients.first->second ),
+                    const size_t at_a = place( a, mj ), at_b = place( b, mj-q );
+                    const std::uint16_t row = 2*at_a+( b.e & 1 ), row_t = 2*at_b+( a.e & 1 );
+                    places[q+1][group( S, Sp, mj )].push_back( { row, std::uint16_t( at_b ), transposed != 0.? row_t : row, std::uint16_t( transposed != 0.? at_a : at_b ), std::uint32_t( begin ), std::uint8_t( energy ), std::uint8_t( kind ), std::uint32_t( coefficients.first->second ),
                                                                  std::uint32_t( multipoles.size() ), transposed < 0. } );
                 }
             }
@@ -1217,8 +1213,8 @@ public:
             for( int Sp= 0; Sp <= 1; Sp++ ) {
                 for( int mj= -jmax; mj <= jmax; mj++ ) {
                     if( !connected( S, Sp, mj, q, limit ) ) continue;
-                    const double* m = products.matrix( S, Sp, mj, q, items, centre, limit );
-                    if( m ) project( S, Sp, mj, q, m, limit, shift, out );
+                    const RelativeProducts::RelativeMatrix& m = products.matrix( S, Sp, mj, q, items, centre, limit );
+                    if( !m.empty() ) project( S, Sp, mj, q, m, limit, shift, out );
                 }
             }
         }
@@ -1230,13 +1226,13 @@ public:
         return !list.empty() && list[0].energy <= limit;
     }
     /// The same for one matrix m of RelativeProducts or CompleteProducts
-    void project( int S, int Sp, int mj, int q, const double* m, int limit, const Shift& shift, const Output& out, const Isospins& isospins = Isospins() ) const
+    void project( int S, int Sp, int mj, int q, const RelativeProducts::RelativeMatrix& m, int limit, const Shift& shift, const Output& out, const Isospins& isospins = Isospins() ) const
     {
         for( const Place& p : places[q+1][group( S, Sp, mj )] ) {
             if( p.energy > limit ) break;
             if( !isospins.has( p.kind ) ) continue;
-            double value= m[p.at];
-            if( p.transposed != p.at ) value+= p.negative? -m[p.transposed] : m[p.transposed];
+            double value= m[p.row][p.column];
+            if( p.row_t != p.row || p.column_t != p.column ) value+= p.negative? -m[p.row_t][p.column_t] : m[p.row_t][p.column_t];
             if( value == 0. ) continue;
             const double* t = threej.data()+p.threej;
             double* y = out.values+( std::ptrdiff_t( p.reduced )-shift[p.kind] )*std::ptrdiff_t( out.stride );
@@ -2061,16 +2057,16 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                                 complete.start( totals, Sp, mjk, nodes, limit, nfactors, isospins );
                                 for( size_t m= 0; m < projections.size(); m++ ) {
                                     std::vector<CompleteProducts::Target> targets;
-                                    std::vector<std::array<size_t, 2>> of; // number in totals and of q
+                                    std::vector<size_t> of; // number of q
                                     for( size_t t= 0; t < totals.size(); t++ ) {
                                         const auto q = std::find( projections[m].q.begin(), projections[m].q.end(), totals[t][1]-mjk );
                                         if( q == projections[m].q.end() ) continue;
-                                        targets.push_back( { totals[t][0], totals[t][1], bra_states.data()+( projections[m].two_mc+2**q-1 )/2*number } );
-                                        of.push_back( {{ t, size_t( q-projections[m].q.begin() ) }} );
+                                        targets.push_back( { t, totals[t][0], totals[t][1], bra_states.data()+( projections[m].two_mc+2**q-1 )/2*number } );
+                                        of.push_back( q-projections[m].q.begin() );
                                     }
                                     if( targets.empty() ) continue;
                                     complete.calculate( Sp, mjk, number, ket_states.data()+m*number, targets, centre, nodes, limit );
-                                    for( size_t t= 0; t < targets.size(); t++ ) complete.add( t, of[t][0], projections[m].factors[of[t][1]] );
+                                    for( size_t t= 0; t < targets.size(); t++ ) complete.add( t, projections[m].factors[of[t]] );
                                 }
                                 const double unit = 1.;
                                 for( size_t t= 0; t < totals.size(); t++ ) {
@@ -2317,8 +2313,8 @@ ShellPairDensity::ShellPairDensity( const NucleusIso& nucleus, const options::Se
                     if( !integrals.connected( S, S, mj, 0, Etot ) ) continue;
                     const auto limit = [&]( int node ) { return Expansion::limit( Etot, node ); };
                     complete.start( { {{ S, mj }} }, S, mj, nodes, limit, 1, isospins );
-                    complete.calculate( S, mj, all.size(), all.data(), { { S, mj, all.data() } }, centre, nodes, limit );
-                    complete.add( 0, 0, { factor } );
+                    complete.calculate( S, mj, all.size(), all.data(), { { 0, S, mj, all.data() } }, centre, nodes, limit );
+                    complete.add( 0, { factor } );
                     for( int i= 0; i < nodes; i++ ) integrals.project( S, S, mj, 0, complete.matrix( 0, 0, i ), Expansion::limit( Etot, i ), sums.nodes()[i], out, isospins );
                 }
             }
