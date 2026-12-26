@@ -40,8 +40,9 @@ void set(const std::string& key, bool value);
 inline void set(const std::string& key, const char* value) { set(key, std::string(value)); }
 
 /**
- * @brief Record all run settings: keys `central correlation function`, `correlations`, `a`, `b`, `qmax` (a driver calls this
+ * @brief Record all run settings: keys `central correlation function`, `correlations`, `a`, `b` (a driver calls this
  * instead of setting them one by one, so the provenance always matches the Settings object the calculation was run with).
+ * `qmax` is not one of them: only `tbmd_rel_triplets` still uses it and sets it itself.
  * @param s the settings
  */
 void set_settings(const options::Settings& s);

@@ -43,7 +43,6 @@ void set_settings(const options::Settings& s) {
     set("central correlation function", options::name(s.central));
     set("correlations", options::describe(s.corr, options::name(s.central)));
     set("a", s.a); set("b", s.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
-    set("qmax", s.qmax);
     set("output layout", options::name(s.layout));
     if (s.mean_field != options::MeanField::Oscillator) set("mean field", "Woods-Saxon"); // potential and energies: driver::make_nucleus
     if (s.cm) set("centre of mass", "motion of the nucleus removed");

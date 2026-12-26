@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /opt/lca
 COPY . /opt/lca
 # git metadata is not part of the build context (.dockerignore): record the version via
-#   docker build --build-arg GIT_DESCRIBE=$(git describe --always --dirty) ...
+#   docker build --build-arg GIT_DESCRIBE=$(git describe --always --dirty --match 'v[0-9]*') ...
 ARG RUN_TESTS=1
 ARG GIT_DESCRIBE=unknown
 # NMD_NATIVE=OFF: no -march=native, so the image runs on any x86-64 machine

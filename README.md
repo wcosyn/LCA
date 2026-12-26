@@ -370,7 +370,7 @@ decodes the channel, correlation flags and (new-style names) hard/nu from a file
 `Dockerfile` builds the code in an Ubuntu image (portable build, `-DNMD_NATIVE=OFF`) and optionally runs the tests:
 
 ```
-docker build -t lca .                          # --build-arg RUN_TESTS=0 to skip ctest, --build-arg GIT_DESCRIBE=$(git describe --always --dirty)
+docker build -t lca .                          # --build-arg RUN_TESTS=0 to skip ctest, --build-arg GIT_DESCRIBE=$(git describe --always --dirty --match 'v[0-9]*')
 docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 He4 all iso hardcore /out
 ```
 
