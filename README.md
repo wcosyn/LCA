@@ -578,22 +578,24 @@ So these pairs alone give most of the tail of light nuclei, but only half of it 
 
 **The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei, oscillator mean field; `~/Git/LCA_runs/selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
 
-| nucleus | l = 0 | l = 1 | l = 2 | 0 0 | 1 0 | 2 0 | 3 0 | 4 0 | l = 0, VMC | 0 0, VMC |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 4He | 1.000 | 0 | 0 | 1.000 | 0 | 0 | 0 | 0 | 1.000 | 1.000 |
-| 9Be | 0.937 | 0.055 | 0.010 | 0.907 | 0.031 | 0 | 0 | 0 | 0.902 | 0.874 |
-| 12C | 0.930 | 0.058 | 0.014 | 0.878 | 0.053 | 0 | 0 | 0 | 0.889 | 0.842 |
-| 16O | 0.938 | 0.054 | 0.011 | 0.867 | 0.073 | 0 | 0 | 0 | 0.899 | 0.831 |
-| 27Al | 0.912 | 0.070 | 0.020 | 0.776 | 0.136 | 0.004 | 0 | 0 | 0.863 | 0.738 |
-| 40Ca | 0.911 | 0.072 | 0.019 | 0.730 | 0.169 | 0.015 | 0 | 0 | 0.861 | 0.692 |
-| 48Ca | 0.902 | 0.078 | 0.022 | 0.697 | 0.189 | 0.020 | 0 | 0 | 0.850 | 0.660 |
-| 56Fe | 0.898 | 0.079 | 0.024 | 0.668 | 0.203 | 0.029 | 0 | 0 | 0.844 | 0.632 |
-| 108Ag | 0.891 | 0.083 | 0.026 | 0.572 | 0.245 | 0.069 | 0.009 | 0 | 0.836 | 0.541 |
-| 132Xe | 0.886 | 0.087 | 0.027 | 0.540 | 0.252 | 0.083 | 0.015 | 0 | 0.829 | 0.510 |
-| 184W | 0.881 | 0.091 | 0.029 | 0.490 | 0.253 | 0.103 | 0.031 | 0.005 | 0.822 | 0.462 |
-| 208Pb | 0.879 | 0.091 | 0.029 | 0.473 | 0.258 | 0.110 | 0.034 | 0.006 | 0.820 | 0.446 |
+| nucleus | l = 0 | l = 1 | l = 2 | 0 0 | 1 0 | 2 0 | 3 0 | 4 0 | l = 0, VMC | 0 0, VMC | l = 0, WS | 0 0, WS | l = 0, WS, VMC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4He | 1.000 | 0 | 0 | 1.000 | 0 | 0 | 0 | 0 | 1.000 | 1.000 | 0.990 | 0.906 | 0.991 |
+| 9Be | 0.937 | 0.055 | 0.010 | 0.907 | 0.031 | 0 | 0 | 0 | 0.902 | 0.874 | 0.928 | 0.884 | 0.892 |
+| 12C | 0.930 | 0.058 | 0.014 | 0.878 | 0.053 | 0 | 0 | 0 | 0.889 | 0.842 | 0.921 | 0.800 | 0.877 |
+| 16O | 0.938 | 0.054 | 0.011 | 0.867 | 0.073 | 0 | 0 | 0 | 0.899 | 0.831 | 0.934 | 0.801 | 0.890 |
+| 27Al | 0.912 | 0.070 | 0.020 | 0.776 | 0.136 | 0.004 | 0 | 0 | 0.863 | 0.738 | 0.911 | 0.726 | 0.861 |
+| 40Ca | 0.911 | 0.072 | 0.019 | 0.730 | 0.169 | 0.015 | 0 | 0 | 0.861 | 0.692 | 0.911 | 0.683 | 0.859 |
+| 48Ca | 0.902 | 0.078 | 0.022 | 0.697 | 0.189 | 0.020 | 0 | 0 | 0.850 | 0.660 | 0.902 | 0.659 | 0.849 |
+| 56Fe | 0.898 | 0.079 | 0.024 | 0.668 | 0.203 | 0.029 | 0 | 0 | 0.844 | 0.632 | 0.897 | 0.627 | 0.844 |
+| 108Ag | 0.891 | 0.083 | 0.026 | 0.572 | 0.245 | 0.069 | 0.009 | 0 | 0.836 | 0.541 | 0.891 | 0.538 | 0.837 |
+| 132Xe | 0.886 | 0.087 | 0.027 | 0.540 | 0.252 | 0.083 | 0.015 | 0 | 0.829 | 0.510 | 0.887 | 0.513 | 0.832 |
+| 184W | 0.881 | 0.091 | 0.029 | 0.490 | 0.253 | 0.103 | 0.031 | 0.005 | 0.822 | 0.462 | 0.883 | 0.476 | 0.827 |
+| 208Pb | 0.879 | 0.091 | 0.029 | 0.473 | 0.258 | 0.110 | 0.034 | 0.006 | 0.820 | 0.446 | 0.882 | 0.458 | 0.826 |
 
 The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take over: all l = 0 pairs together give 0.88 to 0.94 of the tail for every nucleus above 4He (VMC 0.82 to 0.91). Interference between different n is at most 0.004; l >= 3 and the interference between different l together at most 0.003. This agrees with Fig. 7 of arXiv:1405.3814 (4He, 9Be, 16O, 27Al, 48Ca, 108Ag: n = 0, l = 0 dominates above 2 fm^-1, l = 0 with n > 0 gains with A), which gives no numbers. Checks: the runs without selection equal the reference results and those with n = 0, l = 0 the series above, in all printed digits.
+
+**With the Woods-Saxon mean field** (the last three columns; `~/Git/LCA_runs/selection_l0_ws_2026-12-26`, l = 0, 1, 2 and n = 0 to 4 with l = 0, 560 runs in 34 minutes, commit `b8a0309`, the totals are those of `regen_tree_ws_2026-12-24`) the pairs with l = 0 give the same part of the tail: 0.88 to 0.93 above 4He (VMC 0.83 to 0.89). The difference from the oscillator is at most 0.017 (8Be) and below 0.01 for all nuclei above 12C. The part of n = 0, l = 0 changes more: it is smaller than with the oscillator (except for 11Be, 0.01 larger), by up to 0.08 for light nuclei above 4He and 0.01 to 0.02 for A > 180. n has less meaning here: n and l are those of oscillator states, a Woods-Saxon pair is a mixture of several n, and the interference between them (l = 0 minus the sum over n) is up to 0.07 of the tail above 4He, against at most 0.004 with the oscillator. So the statement on l = 0 does not depend on the mean field, the one on n does. The tail itself changes by -3% (11Be) to +9%.
 
 **Woods-Saxon, 197Au, 200Hg, 202Hg** (`~/Git/LCA_runs/ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
 
