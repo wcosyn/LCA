@@ -26,14 +26,15 @@ copies of files while they are written; archive.py collects finished series in o
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it; another place with --cache-dir)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
 Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a<a>_b<b>_ws/, and for other values of a or b: suffix _a<a>_b<b>, for example
-timing_vmc_a48_b20_ws.tsv. So any number of settings can share one output directory.
+timing_vmc_a48_b20_ws.tsv. --cm yes takes the motion of the centre of mass out (`cm=yes` of the drivers): suffix _cm, results in <central>_all_a<a>_b<b>_cm/. It is
+only there for the oscillator, for A > 2 in tbmd_td, and not for obwd (left out) and spectral; tbmd_rel does not depend on it. So any number of settings can share one output directory.
 
 Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
 `interrupted`. A watchdog kills the driver (`lowmem`) if the available memory falls below --min-free-mb (an out-of-memory kill
 would take the desktop with it; only where /proc/meminfo exists, on Linux). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--a 45] [--b 25] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--a 45] [--b 25] [--cm no|yes] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
 """
 import argparse
 import configparser
@@ -109,7 +110,8 @@ class Runner:
         standard = (args.a, args.b) == A_B
         self.ab = "_a%g_b%g" % (args.a, args.b)   # as in the directory names of the drivers (Settings::tag)
         self.parameters = [] if standard else ["a=%g" % args.a, "b=%g" % args.b]
-        self.suffix = ("" if args.central == "hardcore" else "_" + args.central) + ("" if standard else self.ab) + ("" if args.meanfield == "ho" else "_" + args.meanfield)   # the names without suffix are those of the hard-core runs with oscillator functions and the default a, b
+        self.tag = ("" if args.meanfield == "ho" else "_" + args.meanfield) + ("_cm" if args.cm == "yes" else "")   # end of the directory names, as in Settings::tag
+        self.suffix = ("" if args.central == "hardcore" else "_" + args.central) + ("" if standard else self.ab) + self.tag   # the names without suffix are those of the hard-core runs with oscillator functions and the default a, b
         self.logdir = os.path.join(self.out, "logs" + self.suffix)
         self.child = None
         self.stop = False
@@ -141,22 +143,26 @@ class Runner:
 
     def steps_for(self, name):
         wigner = self.a.wigner == "all" or name in names(self.a.wigner)
-        return [st for st in ONE_BODY + TWO_BODY + OPTIONAL if st in names(self.a.steps) and (st != "obwd" or wigner)]
+        return [st for st in ONE_BODY + TWO_BODY + OPTIONAL if st in names(self.a.steps) and (st != "obwd" or (wigner and self.a.cm == "no"))]
+
+    def no_wigner_note(self):
+        return "--cm yes: no Wigner distributions (obwd), they are not defined without the motion of the centre of mass" if self.a.cm == "yes" and "obwd" in names(self.a.steps) and self.a.wigner != "none" else ""
 
     def commands(self, name, A, Z, steps):
         """The processes for these steps: (steps, arguments, working directory)."""
         one = [st for st in steps if st in ONE_BODY]
         field = self.parameters + ([] if self.a.meanfield == "ho" else ["meanfield=" + self.a.meanfield])
-        jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)] + field, self.out)] if one else []
-        rundir = os.path.join(self.out, name, self.a.central + "_all" + self.ab + ("" if self.a.meanfield == "ho" else "_" + self.a.meanfield))   # the two-body drivers write into the working directory
+        cm = ["cm=yes"] if self.a.cm == "yes" else []
+        jobs = [(one, ["lca_all", str(A), str(Z), name, self.a.central, self.out, "layout=tree", "steps=" + ",".join(one)] + field + cm, self.out)] if one else []
+        rundir = os.path.join(self.out, name, self.a.central + "_all" + self.ab + self.tag)   # the two-body drivers write into the working directory
         both = [st for st in steps if st in TWO_BODY]
         if len(both) == 2:   # one calculation for both
-            jobs.append((both, ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central, "terms=yes", "relative=yes"] + field, rundir))
+            jobs.append((both, ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central, "terms=yes", "relative=yes"] + field + cm, rundir))
         for st in steps:
             if st in TWO_BODY and len(both) == 1:
-                jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"] + field, rundir))
+                jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"] + field + (cm if st != "tbmd_rel" else []), rundir))   # tbmd_rel: the relative momentum does not depend on cm
             elif st == ANGLES:
-                jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field, rundir))
+                jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field + cm, rundir))
             elif st == SPECTRAL:
                 jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=yes"] + self.parameters, self.out))
         return jobs
@@ -262,6 +268,15 @@ class Runner:
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
         if self.a.meanfield != "ho" and SPECTRAL in names(self.a.steps):
             sys.exit("the step spectral is only there for --meanfield ho")
+        if self.a.cm == "yes":
+            if self.a.meanfield != "ho":
+                sys.exit("--cm yes is only there for --meanfield ho")
+            if SPECTRAL in names(self.a.steps):
+                sys.exit("the step spectral is only there for --cm no")
+            if names(self.a.steps) == ["obwd"]:
+                sys.exit("the step obwd is only there for --cm no")
+            if {"tbmd_td", ANGLES} & set(names(self.a.steps)) and any(A < 3 for _, A, _ in nuclei):
+                sys.exit("--cm yes: no tbmd_td for A = 2, the pair is the whole nucleus")
         for v in (self.a.a, self.a.b):   # the names have 6 digits: two settings must not share a directory
             if not math.isfinite(v) or float("%g" % v) != v:
                 sys.exit("--a, --b: a number with at most 6 digits, not %r" % v)
@@ -277,6 +292,8 @@ class Runner:
             for n, argv in jobs:
                 print("%-6s %s" % (n, " ".join(argv)))
             print("%d processes, output %s" % (len(jobs), self.out))
+            if self.no_wigner_note():
+                print(self.no_wigner_note())
             return 0
         for d in (self.out, self.logdir, self.cache, os.path.join(self.out, "scratch_results")):
             os.makedirs(d, exist_ok=True)
@@ -289,7 +306,9 @@ class Runner:
         signal.signal(signal.SIGINT, self.on_signal)
         signal.signal(signal.SIGTERM, self.on_signal)
         ver = subprocess.run([os.path.join(self.bindir, "lca_all"), "--version"], capture_output=True, text=True).stdout.strip()
-        self.log("=== regenerate: %d nuclei, steps %s, %d threads, %s central correlation, mean field %s, a = %g, b = %g, output %s" % (len(steps), self.a.steps, self.a.threads, self.a.central, self.a.meanfield, self.a.a, self.a.b, self.out))
+        self.log("=== regenerate: %d nuclei, steps %s, %d threads, %s central correlation, mean field %s, a = %g, b = %g, cm = %s, output %s" % (len(steps), self.a.steps, self.a.threads, self.a.central, self.a.meanfield, self.a.a, self.a.b, self.a.cm, self.out))
+        if self.no_wigner_note():
+            self.log(self.no_wigner_note())
         self.log("code: %s  (drivers in %s)" % (ver, self.bindir))
         t0 = time.time()
         counts = {}
@@ -348,6 +367,7 @@ def main():
     ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
     ap.add_argument("--a", type=float, default=A_B[0], help="hbar omega = a A^(-1/3) - b A^(-2/3) MeV (default %(default)g)")
     ap.add_argument("--b", type=float, default=A_B[1], help="see --a (default %(default)g)")
+    ap.add_argument("--cm", choices=("no", "yes"), default="no", help="yes: without the motion of the centre of mass (default %(default)s; oscillator only, no obwd and spectral)")
     ap.add_argument("--no-wigner", action="store_true", help="the same as --wigner none")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default), none or a comma-separated list")
     ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles, spectral)")

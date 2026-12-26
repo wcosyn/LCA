@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #213 (#214 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #214 (#215 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,12 +16,12 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
-- **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: removal of the c.m. motion (`cm=yes`, not derived yet; best before the new series), Woods-Saxon mean field, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
 - **Centre-of-mass correction** (`cm=yes`, #180, #209: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
-  - decide whether the fitted `a`, `b` of #213 (README section 8, c.m. motion removed: hard core 39.1, 18.8; VMC 38.9, 14.8) are used for a new series; the default stays 45, 25.
+  - spectral function: see above;
+  - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference.zip`), in one go near the end, when all series that are needed are finished (owner's decision: every change of the file uploads 1.7 GB again). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: none yet.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
@@ -30,10 +30,17 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
-- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The longest of all is the two together, `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196. #196 and #199 gain little there: a whole run of 200Hg takes 25.9 min and 4.5 GB, before 26.9 min and 4.1 GB (the 16% of #196 are for a sample of 120Sn). Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
+- Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
+
+**F. Stretch goals (owner: not planned for the near future)**
+- **Woods-Saxon two-body distributions with S, T of the measured pair, faster**: the longest calculation of all is `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196. #196 and #199 gain little there: a whole run of 200Hg takes 25.9 min and 4.5 GB, before 26.9 min and 4.1 GB (the 16% of #196 are for a sample of 120Sn). Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
+- **CaFe ratios with a Glauber calculation**: the ratio of high-momentum strength of 54Fe to 48Ca is 1.20 in the LCA, the measured one 1.49(3). The measured ratio contains the attenuation of the outgoing nucleons and the selection of events; a comparison needs both in a calculation.
+- **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
+- **Test of the spectral function in an event generator** (GENIE, NuWro): the tables of `spectral pke=yes` in their input format are there (#187), they have not been run in a generator.
+- **New series with the fitted oscillator parameters**: `a`, `b` of #213 (README section 8, c.m. motion removed: hard core 39.1, 18.8; VMC 38.9, 14.8) with `cm=yes`: `regenerate.py --a 39.1 --b 18.8 --cm yes`. The default stays 45, 25.
 
 ### Done (archive: merged PRs, newest last)
 | PR | what |
@@ -230,6 +237,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #212 | `regenerate.py --a --b` (also in the settings file): oscillator parameters of a series, with own result directories, logs and markers, so that several sets can share one output directory |
 | #213 | `fitcode` with a table of 908 measured radii (`data/radii/`): fits to all, light, heavy nuclei or one isotope per element, without the motion of the c.m. (`cm=yes`), optional term c (N-Z)/A (`nz=`); the radius of a nucleus is calculated at a few values of hbar omega only, the 11-nuclei fits take seconds instead of minutes. Error found: radii and kinetic energies of d, 3H, 3He contained the placeholder of the missing pp or nn channel |
 | #214 | notebook `two_body.ipynb`, section 8: why there are too few np pairs at rest in 12C. Not hbar omega, the mean field or the correlation function; about half of it can be the coupling in the 0p shell (filled 0p3/2 shell in the LCA, the VMC pair numbers are close to LS coupling; estimate) |
+| #215 | `regenerate.py --cm yes`: batch runs without the motion of the centre of mass, with their own directories, logs and markers (no `obwd` and `spectral`, which do not have it); to-do list: section "Stretch goals" |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
