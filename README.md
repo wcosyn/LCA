@@ -269,6 +269,7 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 | `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
 | `--a`, `--b` | hbar omega = a A^(-1/3) - b A^(-2/3) MeV | 45, 25 |
 | `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; oscillator functions only; `obwd` is left out, `tbmd_rel` does not depend on it) | `no` |
+| `--pke` | step `spectral`: also the tables for event generators (`spectral pke=yes`), three times the time | `yes` |
 | `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
 | `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
 

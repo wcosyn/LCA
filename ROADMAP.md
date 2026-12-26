@@ -242,7 +242,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #218 | `spectral cm=yes`: spectral function without the motion of the centre of mass, exact for the oscillator, with the strength that moves to other shells (`lca::PairsAtRest`, `TwoHoleDensity`); also in Python and `regenerate.py --cm yes`; derivation and sizes in the manual (ssec:sf_cm, app:sf_cm) |
 | #219 | c.m. correction of the spectral function compared with Dieperink and de Forest (1974): occupations of the shells of 40Ca in the test, both references in the manual and in `docs/LITERATURE.md` |
 | #220 | `spectral meanfield=ws`: spectral function with Woods-Saxon functions (`TwoHoleDensity` for any `MeanField`, `SpectralFunction` takes the nucleus), also in Python and `regenerate.py --meanfield ws`. The integral over E is `obmd meanfield=ws` to 6e-4 (12C) to 4e-3 (108Ag, tail); two-hole part 2 to 5% larger than with the oscillator (manual ssec:sf_ws, app:sf_ws) |
-| #221 | pair counting by pairs of shells and relative state (n, l, S, j, T) in the library (`lca::pair_state_numbers`) and in Python (`lca.Nucleus.pair_states`, `shell_pair_numbers`), for both mean fields; 208Pb 0.1 s (Woods-Saxon 28 s). It replaces reading the `PairsPerShell.*` tables of `pairs` |
+| #221 | pair counting by pairs of shells and relative state (n, l, S, j, T) in the library (`lca::pair_state_numbers`) and in Python (`lca.Nucleus.pair_states`, `shell_pair_numbers`), for both mean fields; 208Pb 0.1 s (Woods-Saxon 28 s). It replaces reading the `PairsPerShell.*` tables of `pairs`. `regenerate.py --pke no`: spectral functions without the tables for event generators, a third of the time |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
