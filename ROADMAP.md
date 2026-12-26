@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #194 (#195 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #195 (#196 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -29,7 +29,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
-- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The longest of all is the two together, `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200. First profile with `perf` (48Ca, first 75 s): no single hot spot; the largest are `FourierSums::add` 14%, `SpectatorDensity::calculate` 12%, the matrix products (`multiply_block`) 17%, `sum_products` 10%, `RelativeIntegrals::integrate` 9%, `CompleteProducts` 8%, clearing and copying memory 7%. 1.6 instructions per cycle and many misses of the L2 cache (16O): blocks that fit into the cache are the first thing to try, measured for a heavy nucleus.
+- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The longest of all is the two together, `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196, which takes about 16% off its main loop. Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -213,6 +213,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #193 | formulas in the texts of the notebooks for VS Code: no letter or digit directly outside a `$` (`$\mathrm{fm}^{-1}$`, `$^{12}\mathrm{C}$`); checked by `python/tests/test_notebooks.py` |
 | #194 | manual: section "Isospin channels" (derivation of the iso version: strengths per pair type, terms T = 0 with 1, norms per channel), factors of the central, spin-isospin and tensor operators; code notes moved out of the theory of the one-body momentum distribution (`parts/onebody_momdistr_code.tex`), section on normalisation moved to the code guide; four wrong formulas corrected; `manual/checks/isospin_checks.py` |
 | #195 | simple estimate of the high-momentum tail from the mean field: pairs at zero distance (all n, l = 0) instead of pairs with n = l = 0, per pair type, within 3% (pn) and 10% (pp) of the LCA from 9Be to 197Au; the same per pair of shells, why like shells are hardly favoured, shares per pair of nucleons (manual section "Pairs at zero distance", `manual/checks/zero_distance_checks.py`, notebook `one_body.ipynb`) |
+| #196 | S and T of the measured pair with a Woods-Saxon mean field faster: both spin operators in one pass over the pair states, all multipoles of the spectator read the long lists once, only the needed elements of the products are stored, one table of radial integrals. Main loop of 120Sn (sample of the tasks, old and new at the same time) 13.7 -> 11.4 s, memory of the sample 595 -> 661 MB; output unchanged (6e-15 of the largest value of a column) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
