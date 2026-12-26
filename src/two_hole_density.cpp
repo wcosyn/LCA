@@ -164,37 +164,85 @@ Points make_points(double p, double shift, const std::vector<double>& q, const N
 } // namespace
 
 TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, int A, const std::vector<double>& p,
-                               const std::vector<double>& q, State state, int angles) {
+                               const std::vector<double>& q, State state, int angles, const MeanField& field, double cut) {
     if (A == 1 || A == 2 || A < 0)
         throw Error("TwoHoleDensity: no A-2 system for A = " + std::to_string(A));
     if (s.cm && A == 0)
         throw Error("TwoHoleDensity: the motion of the centre of mass needs the mass number");
+    if (s.cm && !field.oscillator())
+        throw Error("TwoHoleDensity: the motion of the centre of mass can be removed for the oscillator only");
     const double shift = A == 0 ? 0. : 1. / (A - 1.);
     // without the motion of the nucleus the functions of the c.m. of a pair and those of the second nucleon belong to the motion relative to the A-2 others
     const double nu_centre = s.cm ? nu * (A - 2.) / A : nu, nu_shell = s.cm ? nu * (A - 2.) / (A - 1.) : nu;
 
+    // the functions of the shells, and what the functions of a pair contain at most
+    const auto expansion = [&](Species t, int i) { return field.oscillator() ? oscillator_state(Shell::shells[i].getN()) : field.expansion(t, i); };
+    std::map<std::pair<int, int>, MeanField::Expansion> functions; // [species, shell]
     int highest = 0, lshell = 0;
     for (const ShellPair& pair : pairs)
-        for (int i : {pair.i1, pair.i2}) {
-            highest = std::max(highest, quanta_of(Shell::shells[pair.i1]) + quanta_of(Shell::shells[pair.i2]));
-            lshell = std::max(lshell, Shell::shells[i].getL());
+        for (int type = 0; type < 3; type++) {
+            if (!((type == 0 ? pair.pp : type == 1 ? pair.nn : pair.np) > 0.))
+                continue;
+            int quanta = 0;
+            for (int k = 0; k < 2; k++) {
+                const int i = k == 0 ? pair.i1 : pair.i2, t = type == 0 || (type == 2 && k == 1) ? 0 : 1; // np: the first one is the neutron
+                const MeanField::Expansion& c = functions.insert({{t, i}, expansion(Species(t), i)}).first->second;
+                quanta += 2 * int(c.size()) - 2 + Shell::shells[i].getL();
+                lshell = std::max(lshell, Shell::shells[i].getL());
+            }
+            highest = std::max(highest, quanta);
         }
     const int lmax = highest + 2;
+
+    const double rmax = (std::sqrt(2. * highest + 3.) + 7.) / std::sqrt(nu);
+    // a relative function with the correlation operator at the distance r
+    const auto correlated = [&](const Wave& w, double r) {
+        int n, l, S, j, lp;
+        bool free;
+        std::tie(n, l, S, j, lp, free) = w;
+        const int T = (l + S) & 1 ? 0 : 1;
+        double me = 0., f = 0.;
+        if (free) {
+            f = 1.;
+        } else if (lp == l) {
+            f = state == COMPLETE_PAIR ? 1. : 0.;
+            if (s.corr.central)
+                f += s.hard() ? min_central_fit_Hard(r) : min_central_fit_VMC(r); // -g_c
+            if (s.corr.spinisospin)
+                f += (4 * S - 3) * (4 * T - 3) * spinisospin_fit(r);
+        }
+        if (!free && s.corr.tensor && tensor_me(lp, l, S, j, T, me))
+            f += me * tensor_fit(r);
+        return f * radial_function(oscillator_state(n), l, nu, r);
+    };
+    // Other functions than those of the oscillator: a pair has very many components, most of them negligible after the correlation operator
+    const Nodes coarse = gauss_legendre(60 + 4 * highest, 0., rmax);
+    std::map<Wave, double> sizes; // norm of the relative functions
+    const auto size_of = [&](const Wave& w) {
+        const auto found = sizes.insert({w, 0.});
+        if (found.second) {
+            for (size_t i = 0; i < coarse.x.size(); i++)
+                found.first->second += coarse.w[i] * std::pow(coarse.x[i] * correlated(w, coarse.x[i]), 2);
+            found.first->second = std::sqrt(found.first->second);
+        }
+        return found.first->second;
+    };
 
     // the pair states as sums over relative and c.m. functions
     std::map<Wave, int> waves;
     std::map<std::array<int, 2>, int> centres;
     std::vector<PairState> pair_states;
-    const auto add_state = [&](size_t ipair, const std::array<double, 4>& weight, const std::vector<double>& R) {
-        pair_states.push_back({ipair, weight, {}});
-        const EnergyShell energy(quanta_of(Shell::shells[pairs[ipair].i1]) + quanta_of(Shell::shells[pairs[ipair].i2]));
+    const auto add_components = [&](const EnergyShell& energy, const std::vector<double>& R) { // to the last state
         for (size_t i = 0; i < energy.states.size(); i++) {
             const ProjectedLinks::State& st = energy.states[i];
             const int Jmin = std::abs(st.j - st.L), number = st.j + st.L - Jmin + 1;
             const double* first = &R[energy.offset[i]];
             if (std::all_of(first, first + number, [](double x) { return x == 0.; }))
                 continue;
+            const double largest = std::fabs(*std::max_element(first, first + number, [](double x, double y) { return std::fabs(x) < std::fabs(y); }));
             const auto add = [&](int lp, bool free) {
+                if (!field.oscillator() && largest * size_of(Wave(st.n, st.l, st.S, st.j, lp, free)) < cut)
+                    return;
                 PairTerm t = {0, 0, st.S, st.j, lp, st.L, st.T, free, Jmin, Values(first, first + number)};
                 t.wave = waves.insert({Wave(st.n, st.l, st.S, st.j, lp, free), int(waves.size())}).first->second;
                 t.centre = centres.insert({{{st.N, st.L}}, int(centres.size())}).first->second;
@@ -208,9 +256,13 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                 if (lp >= 0 && (lp == st.l || (s.corr.tensor && tensor_me(lp, st.l, st.S, st.j, st.T, me))))
                     add(lp, false);
             }
-            if (state == TWO_HOLES)
+            if (state == TWO_HOLES && s.cm)
                 add(st.l, true);
         }
+    };
+    const auto add_state = [&](size_t ipair, const std::array<double, 4>& weight, const std::vector<double>& R) {
+        pair_states.push_back({ipair, weight, {}});
+        add_components(EnergyShell(quanta_of(Shell::shells[pairs[ipair].i1]) + quanta_of(Shell::shells[pairs[ipair].i2])), R);
     };
     if (s.cm) {
         const PairsAtRest rest(pairs, A, mosh_path);
@@ -224,6 +276,41 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
             if (!np.empty())
                 add_state(i, {0., 0., 1., 1.}, np);
         }
+    } else if (!field.oscillator()) { // the functions depend on the species
+        std::vector<EnergyShell> energies;
+        for (int E = 0; E <= highest; E++)
+            energies.emplace_back(E);
+        for (size_t i = 0; i < pairs.size(); i++) {
+            const Shell &a = Shell::shells[pairs[i].i1], &b = Shell::shells[pairs[i].i2];
+            const double weight[3] = {pairs[i].pp, pairs[i].nn, pairs[i].np};
+            for (int type = 0; type < 3; type++) {
+                if (!(weight[type] > 0.))
+                    continue;
+                const MeanField::Expansion &c = functions.at({type == 0 ? 0 : 1, pairs[i].i1}), &d = functions.at({type == 1 ? 1 : 0, pairs[i].i2});
+                pair_states.push_back({i, {type == 0 ? weight[0] : 0., type == 1 ? weight[1] : 0., type == 2 ? weight[2] : 0., type == 2 ? weight[2] : 0.}, {}});
+                const int most = c.size() + d.size() - 2;
+                std::vector<std::vector<double>> R(most + 1);
+#pragma omp parallel for schedule(dynamic, 1)
+                for (int k = 0; k <= most; k++) {
+                    const EnergyShell& energy = energies[2 * k + a.getL() + b.getL()];
+                    R[k].assign(energy.size, 0.);
+                    for (int n = std::max(0, k + 1 - int(d.size())); n <= std::min(k, int(c.size()) - 1); n++) {
+                        const double product = c[n] * d[k - n];
+                        if (std::fabs(product) < 0.01 * cut)
+                            continue;
+                        const std::vector<double> one = pair_overlaps(energy, Shell(n, a.getL(), a.getTwo_j()), Shell(k - n, b.getL(), b.getTwo_j()), mosh_path);
+                        for (size_t x = 0; x < one.size(); x++)
+                            R[k][x] += product * one[x];
+                    }
+                }
+                for (int k = 0; k <= most; k++)
+                    add_components(energies[2 * k + a.getL() + b.getL()], R[k]);
+                if (type < 2) { // T = 1 only
+                    std::vector<PairTerm>& terms = pair_states.back().terms;
+                    terms.erase(std::remove_if(terms.begin(), terms.end(), [](const PairTerm& t) { return t.T == 0; }), terms.end());
+                }
+            }
+        }
     } else {
         for (size_t i = 0; i < pairs.size(); i++) {
             const Shell &a = Shell::shells[pairs[i].i1], &b = Shell::shells[pairs[i].i2];
@@ -234,7 +321,6 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
     // relative functions
     const double range = std::sqrt(nu) * (std::sqrt(2. * highest + 3.) + 5.5); // of the momentum in a shell
     const double kmax = (*std::max_element(p.begin(), p.end()) * (1. + shift) + std::max(range, *std::max_element(q.begin(), q.end()))) * M_SQRT1_2;
-    const double rmax = (std::sqrt(2. * highest + 3.) + 7.) / std::sqrt(nu);
     const Nodes radial = gauss_legendre(80 + int(kmax * rmax), 0., rmax);
     std::vector<Wave> wave_list(waves.size());
     for (const auto& w : waves)
@@ -242,29 +328,10 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
     std::vector<Table> relative(waves.size(), Table({}));
 #pragma omp parallel for schedule(dynamic, 1)
     for (size_t w = 0; w < wave_list.size(); w++) {
-        int n, l, S, j, lp;
-        bool free;
-        std::tie(n, l, S, j, lp, free) = wave_list[w];
-        const int T = (l + S) & 1 ? 0 : 1;
-        double me = 0.;
-        const bool tensor = !free && s.corr.tensor && tensor_me(lp, l, S, j, T, me);
+        const int lp = std::get<4>(wave_list[w]);
         Values f(radial.x.size()), values(Table::size(kmax), 0.);
-        const MeanField::Expansion one = oscillator_state(n);
-        for (size_t i = 0; i < f.size(); i++) {
-            const double r = radial.x[i];
-            if (free) {
-                f[i] = 1.;
-            } else if (lp == l) {
-                f[i] = state == COMPLETE_PAIR ? 1. : 0.;
-                if (s.corr.central)
-                    f[i] += s.hard() ? min_central_fit_Hard(r) : min_central_fit_VMC(r); // -g_c
-                if (s.corr.spinisospin)
-                    f[i] += (4 * S - 3) * (4 * T - 3) * spinisospin_fit(r);
-            }
-            if (tensor)
-                f[i] += me * tensor_fit(r);
-            f[i] *= std::sqrt(M_2_PI) * radial.w[i] * r * r * radial_function(one, l, nu, r);
-        }
+        for (size_t i = 0; i < f.size(); i++)
+            f[i] = std::sqrt(M_2_PI) * radial.w[i] * radial.x[i] * radial.x[i] * correlated(wave_list[w], radial.x[i]);
         for (size_t ik = 0; ik < values.size(); ik++)
             for (size_t i = 0; i < f.size(); i++)
                 values[ik] += f[i] * sph_bessel_jl(lp, ik * Table::STEP * radial.x[i]);
@@ -358,16 +425,15 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
             for (size_t i = 0; i < np; i++)
                 g[c.second][i] = momentum_function(one, c.first[1], nu_centre, x.P[i]);
         }
-        std::map<int, Values> shell_functions;
-        for (const ShellPair& pair : pairs)
-            for (int i : {pair.i1, pair.i2}) {
-                Values& r = shell_functions[i];
-                if (!r.empty())
-                    continue;
-                const Shell& c = Shell::shells[i];
-                for (double h : x.h)
-                    r.push_back(momentum_function(oscillator_state(c.getN()), c.getL(), nu_shell, h));
-            }
+        std::map<std::pair<int, int>, Values> shell_functions; // [species, shell]
+        std::map<std::pair<int, int>, double> at_p;            // of the measured nucleon, with Y_l0
+        for (const auto& c : functions) {
+            const int l = Shell::shells[c.first.second].getL();
+            Values& r = shell_functions[c.first];
+            for (double h : x.h)
+                r.push_back(momentum_function(c.second, l, nu_shell, h));
+            at_p[c.first] = momentum_function(c.second, l, nu, p[ip]) * std::sqrt((2. * l + 1.) / (4. * M_PI));
+        }
 
         // work space, used again for every pair and projection: allocating it there takes a third of the time and the threads wait for each other
         typedef std::array<std::array<std::array<Values, 4>, 2>, 2> States; // [free][T][spin state]
@@ -481,7 +547,7 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                 }
                 std::fill(moved.begin(), moved.end(), 0.);
                 for (int M = 0; M <= J; M++) {
-                    for (int free = 0; free < 2; free++)
+                    for (int free = 0; free < (s.cm ? 2 : 1); free++)
                         for (int T = 0; T < 2; T++)
                             for (int s1 = 0; s1 < 2; s1++)
                                 for (int s2 = 0; s2 < 2; s2++) {
@@ -506,7 +572,7 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                             for (int s2 = 0; s2 < 2; s2++) {
                                 for (size_t i = 0; i < np; i++)
                                     total[s2][i] = t0 * psi[0][0][s1][s2][i] + t1 * psi[0][1][s1][s2][i];
-                                for (size_t i = x.wanted; i < np; i++)
+                                for (size_t i = x.wanted; s.cm && i < np; i++)
                                     uncorrelated[s2][i] = t0 * psi[1][0][s1][s2][i] + t1 * psi[1][1][s1][s2][i];
                             }
                             const int two_m = 2 * M - (2 * s1 - 1); // of the second nucleon in a shell: p has no orbital projection
@@ -543,8 +609,9 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                                 const Shell& c = Shell::shells[hole.partner];
                                 if (std::abs(two_m) > c.getTwo_j())
                                     continue;
-                                const Values& r = shell_functions[hole.partner];
-                                double overlap = 0., overlap_mf = 0.;
+                                const int measured = channel & 1, second = like ? measured : 1 - measured; // species
+                                const Values& r = shell_functions.at({second, hole.partner});
+                                double overlap = 0.;
                                 for (int s2 = 0; s2 < 2; s2++) {
                                     const int m = (two_m - (2 * s2 - 1)) / 2;
                                     if (std::abs(m) > c.getL())
@@ -554,10 +621,8 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                                     has[ic][s2] = true;
                                     for (size_t i = 0; i < np; i++)
                                         bound[ic][s2][i] = cg * r[i] * y[i];
-                                    for (size_t i = x.wanted; i < np; i++) {
+                                    for (size_t i = x.wanted; i < np; i++)
                                         overlap += 2. * M_PI * x.weight[i] * bound[ic][s2][i] * total[s2][i];
-                                        overlap_mf += 2. * M_PI * x.weight[i] * bound[ic][s2][i] * uncorrelated[s2][i];
-                                    }
                                 }
                                 for (int s2 = 0; s2 < 2; s2++)
                                     if (has[ic][s2])
@@ -567,6 +632,18 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                                     hole.bound[ip] += factor / (2. * M_PI) * overlap * overlap;
                                     continue;
                                 }
+                                // the uncorrelated pair with the second nucleon in the shell c is the function of the first one: (|a b> - |b a>)/sqrt(2) for like nucleons, and a(n) b(p),
+                                // which is the sum or the difference of the parts T = 0 and 1. The phase is that of the pair states, i^-(l+l') up to a common factor
+                                const Shell& h = Shell::shells[hole.hole];
+                                const bool first = ic == 1 || channel == 3 || (like && pair.i1 == pair.i2);
+                                double overlap_mf = at_p.at({measured, hole.hole}) * coupling(2 * h.getL(), 0, 1, 2 * s1 - 1, h.getTwo_j(), 2 * s1 - 1) *
+                                                    coupling(h.getTwo_j(), 2 * s1 - 1, c.getTwo_j(), two_m, 2 * J, 2 * M) * (like && pair.i1 != pair.i2 ? M_SQRT1_2 : M_SQRT2);
+                                if (like && pair.i1 == pair.i2 && J % 2 == 1)
+                                    overlap_mf = 0.;
+                                if (((h.getL() + c.getL()) / 2) & 1)
+                                    overlap_mf = -overlap_mf;
+                                if (!first && (((h.getTwo_j() + c.getTwo_j()) / 2 - J) & 1) != (like ? 1 : 0))
+                                    overlap_mf = -overlap_mf;
                                 hole.mf[ip] += factor / (2. * M_PI) * overlap_mf * overlap_mf;
                                 hole.linear[ip] += factor / M_PI * overlap_mf * overlap;
                                 hole.bound[ip] += factor / (2. * M_PI) * overlap * overlap;

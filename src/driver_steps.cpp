@@ -289,7 +289,7 @@ void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Set
     const std::vector<double> p = s.grid.k();
     record_grid("momentum grid", "fm^-1", p);
     provenance::set("energies", options.energies.empty() ? "defaults" : options.energies);
-    const lca::SpectralFunction spectral(spec.A, spec.Z, s, norms.total, energies, p, options.Estep, int(std::lround(options.Emax / options.Estep)));
+    const lca::SpectralFunction spectral(nuc, s, norms.total, energies, p, options.Estep, int(std::lround(options.Emax / options.Estep)));
     const size_t nE = spectral.E().size();
     for (int t = 0; t < 2; t++) {
         if ((t == 0 ? spec.Z : spec.A - spec.Z) == 0) continue;
@@ -324,7 +324,7 @@ void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Set
     const double hbarc = 197.327, dp = 10.; // [MeV fm], [MeV]
     std::vector<double> centres;
     for (int i = 0; i == 0 || i * dp < p.back() * hbarc - 1e-9; i++) centres.push_back((i + 0.5) * dp / hbarc);
-    const lca::SpectralFunction table(spec.A, spec.Z, s, norms.total, energies, centres, options.Estep, int(nE));
+    const lca::SpectralFunction table(nuc, s, norms.total, energies, centres, options.Estep, int(nE));
     for (int t = 0; t < 2; t++) {
         if ((t == 0 ? spec.Z : spec.A - spec.Z) == 0) continue;
         const std::string file = layout::run_dir(outputdir, spec.name, s) + (t == 0 ? "/spectral_pke.p.dat" : "/spectral_pke.n.dat");

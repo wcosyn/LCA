@@ -7,7 +7,7 @@ Moshinsky brackets) is built and the norm computed once, then the steps run on t
 momentum distributions, in one process: `tbmd_td relative=yes`, the files of `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
 divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. The step `tbmd_angles` is not part of the default:
 n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). Neither is `spectral`: the spectral function P(p, E) of protons and
-neutrons with the default energies, also as tables for event generators (`spectral ... pke=yes`; not with --meanfield ws). All with the central correlation of
+neutrons with the default energies, also as tables for event generators (`spectral ... pke=yes`). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), `layout=tree`. The oscillator energy is hbar omega = a A^(-1/3) - b A^(-2/3) MeV with --a and --b (45 and 25, the driver defaults):
     <out>/<name>/<central>_all_a<a>_b<b>/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*, spectral.*, spectral_pke.*}
 
@@ -51,7 +51,7 @@ ONE_BODY = ["radius", "kinenergy", "obmd", "obwd"]   # the steps of lca_all
 TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # tbmd_td relative=yes calculates both, for one of them the driver of this name
 ANGLES = "tbmd_angles"                               # optional step: tbmd_td at fixed angles between k and P, on a coarser grid
 ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pstep=0.1"]
-SPECTRAL = "spectral"                                # optional step: the spectral function, oscillator functions only
+SPECTRAL = "spectral"                                # optional step: the spectral function
 OPTIONAL = [ANGLES, SPECTRAL]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(os.path.dirname(REPO), "LCA_runs", "regen_tree")
@@ -164,7 +164,7 @@ class Runner:
             elif st == ANGLES:
                 jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field + cm, rundir))
             elif st == SPECTRAL:
-                jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=yes"] + self.parameters + cm, self.out))
+                jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=yes"] + field + cm, self.out))
         return jobs
 
     def run_nucleus(self, name, A, Z):
@@ -266,8 +266,6 @@ class Runner:
             sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(names(self.a.wigner)) - known)))
         if not set(names(self.a.steps)) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
-        if self.a.meanfield != "ho" and SPECTRAL in names(self.a.steps):
-            sys.exit("the step spectral is only there for --meanfield ho")
         if self.a.cm == "yes":
             if self.a.meanfield != "ho":
                 sys.exit("--cm yes is only there for --meanfield ho")

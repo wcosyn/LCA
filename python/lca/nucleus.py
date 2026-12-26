@@ -192,7 +192,7 @@ class Nucleus:
     def spectral(self, central="hardcore", correlations="all", a=45., b=25., p=None, Emax=600., Estep=1., energies=None):
         """The spectral functions P(p, E), {"p", "n"}: ``SpectralFunction``. ``p``: momenta in fm^-1 (ascending, <= 20; default 0 to 4.9 in steps of 0.1), bins of E of ``Estep`` MeV from 0 to
         ``Emax``; ``energies``: changes of the energies of the holes as in ``hole_energies``, e.g. ``{"0s1/2 p": {"mean": 40.5, "width": 23.5}}``. The sum over E is n(p) for any energies.
-        A >= 3, oscillator mean field only."""
+        A >= 3."""
         s = self._settings(central, correlations, a, b)
         p = np.arange(50) * 0.1 if p is None else np.atleast_1d(np.asarray(p, dtype=float))
         bins = int(round(Emax / Estep)) if Estep > 0 else 0

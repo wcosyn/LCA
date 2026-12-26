@@ -63,11 +63,34 @@ The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to 
 
 \paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum.
 
-\paragraph{Limitations.} The spectral function is available for the HO mean field. The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
+\paragraph{Limitations.} The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells: also with Woods-Saxon functions the shells are shifted to the measured separation energies. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
 
 \paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-6.6$ and $-8.5$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
 
 \noindent Results: \nb{spectral}{1--7}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~8 and Appendix~\ref{app:genie}.
+
+\subsection{Woods-Saxon functions}
+\label{ssec:sf_ws}
+With \code{meanfield=ws} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:sf_amplitude} and \eqref{eq:sf_projection} are the eigenfunctions of Section~\ref{sec:meanfield}, for protons and neutrons separately. The parts and their energies are defined in the same way, and the integral over $E$ is $n(p)$ for the same mean field. The calculation is described in Appendix~\ref{app:sf_ws}.
+
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{ll|c|cc|cc|cc|ccc}
+\toprule
+& & & \multicolumn{2}{c|}{two holes [\%]} & \multicolumn{2}{c|}{$\langle E\rangle$ [MeV]} & \multicolumn{2}{c|}{$E>200$~MeV [\%]} & \multicolumn{3}{c}{$n_{2h}^{\rm WS}/n_{2h}^{\rm HO}$ at $p$ [$\mathrm{fm}^{-1}$]}\\
+& & c.o.m.\ corr. & HO & WS & HO & WS & HO & WS & 0 & 2 & 4\\ \midrule
+\nuc{12}{C} & p & no & 8.4 & 8.8 & 38.1 & 38.7 & 2.8 & 2.9 & 1.02 & 1.03 & 1.07\\
+\nuc{16}{O} & p & no & 9.0 & 9.4 & 36.9 & 37.5 & 2.9 & 3.1 & 1.02 & 1.02 & 1.06\\
+\nuc{40}{Ca} & p & no & 9.9 & 10.2 & 36.0 & 36.4 & 3.2 & 3.3 & 1.03 & 1.02 & 1.04\\
+\nuc{48}{Ca} & p & no & 11.0 & 11.3 & 44.0 & 44.5 & 3.6 & 3.8 & 1.02 & 1.02 & 1.05\\
+\nuc{48}{Ca} & n & no & 8.8 & 9.0 & 37.1 & 37.3 & 3.0 & 3.0 & & & \\
+\bottomrule
+\end{tabular}
+\caption{Spectral functions with HO and Woods-Saxon functions, hard-core correlations, $a=45$, $b=25$: fraction of the two-hole part for $E<600$~MeV, mean removal energy and fraction above 200~MeV (both for $p<800$~MeV/$c$ and $E<400$~MeV), and the ratio of the two-hole parts integrated over $E$. All without the correction for the motion of the center of mass, which is available for the HO only.}
+\label{tab:sfws}
+\end{table}
+
+Table~\ref{tab:sfws} compares the two mean fields. The two-hole part increases by 2 to 5\%, and its mean energy changes by at most 4\%, as both are determined by pairs at small relative distance. The mean removal energy increases by 0.2 to 0.6~MeV. The numbers of nucleons per shell change by at most 3\%. The largest differences are those of the momentum distribution of the shells themselves, around $1.5\fmi$ (Table~\ref{tab:wsresults}).
 
 \subsection{Motion of the center of mass}
 \label{ssec:sf_cm}

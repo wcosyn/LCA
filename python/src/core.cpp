@@ -275,7 +275,7 @@ public:
             prepare(s);
             const lca::HoleEnergies energies = lca::HoleEnergies::from_text(A, Z, s.nu(A), changes);
             table = energies.table();
-            return std::make_unique<lca::SpectralFunction>(A, Z, s, driver::compute_norms(*nucleus, s).total, energies, p, step, bins);
+            return std::make_unique<lca::SpectralFunction>(*nucleus, s, driver::compute_norms(*nucleus, s).total, energies, p, step, bins);
         });
         const auto grid = [&](const std::vector<double>& x) { return py::array_t<double>({p.size(), (std::size_t)bins}, x.data()); };
         py::list species;
