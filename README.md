@@ -163,7 +163,7 @@ that is not bound gives an error. Compared with the oscillator (A >= 12): radii 
 **Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd`, `obdens` and `tbmd_td` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:
 <r^2> decreases by 3/(2 A nu), the kinetic energy of the whole nucleus by 3/4 hbar omega (standard `a`, `b`: rms radius 4He -0.25, 12C -0.07, 208Pb -0.004 fm; kinetic energy per nucleon 4He -3.5, 12C -0.9 MeV). The norms and `tbmd_rel` do not depend on it. In `tbmd_td` the pair momentum P is then the one in a nucleus at rest
 (A >= 3, all options, 10% more time): <P^2> of s-wave nucleons decreases by the factor 1-2/A, and there are more pairs with P = 0 (4He 2.8 times, 12C 1.3 times). Not available with `meanfield=ws`, for `obmd` and `obdens` with a selection
-of pair states, for `shells=` and `obwd`. The fitted parameters in section 8 were obtained without it. Manual, sections "Center-of-mass motion", "Pairs in a nucleus at rest" and "Charge density".
+of pair states, for `shells=` and `obwd`. Section 8 has fitted `a`, `b` for calculations with and without it. Manual, sections "Center-of-mass motion", "Pairs in a nucleus at rest" and "Charge density".
 
 **Charge density.** `obdens charge=yes` folds the densities of protons and neutrons with the charge distributions of the nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term; no spin-orbit term, no meson-exchange currents). Use it with `cm=yes` to compare with electron scattering.
 
@@ -452,31 +452,51 @@ Results written before these fixes are slightly off. The code version of an outp
 | #157 | `density_rel` with a selection of S or T of the measured pair left out terms of the three-body part (interference of states of the correlated pair with opposite parity) | `tbmd_rel_triplets` with `S=` or `T=` (and `tbmd_rel` before #147), not 4He | three-body part of 7Li and 12C (np triplets): 2-12% at k = 0.7 fm^-1, 0.5-6% at 2.5 fm^-1; integrals and norms unchanged. Reference results not affected |
 | #213 | nuclei with one proton or one neutron: the placeholder 1 for the norm of the missing pp or nn channel was also added to the radii and kinetic energies | `radius`, `kinenergy`, `charge` radii and `lca.Nucleus.radius/kinenergy` of d, 3H and 3He only (not in the reference results) | mean field, a = 45, b = 25: radius of d 2.26 -> 1.77 fm, of 3H and 3He 2.06 -> 1.80 fm; kinetic energy per nucleon 35.7 -> 15.0 and 21.3 -> 14.4 MeV |
 
-Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
+**Fitted oscillator parameters**, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode`. Every table says whether the motion of the centre of mass (c.m.) was removed from the calculated radii: use a, b of a fit with "c.m. removed: yes" together with `cm=yes`, the others without it.
 
-| set | radius | a | b | before #122 |
-|---|---|---|---|---|
-| `MFfit` | mean field | 41.5 +- 0.8 | 15.9 +- 3.3 | 41.3, 15.7 |
-| `MFfitcorr` | mean field | 40.0 +- 1.0 | 2.7 +- 4.4 | 40.0, 2.8 |
-| `hardfit` | LCA, hard core | 37.9 +- 0.8 | 15.1 +- 3.2 | 37.8, 14.9 |
-| `hardfitcorr` | LCA, hard core | 36.7 +- 1.0 | 4.0 +- 4.3 | 36.7, 4.1 |
-| `softfit` | LCA, VMC | 37.8 +- 0.8 | 12.0 +- 3.3 | 37.7, 11.9 |
-| `softfitcorr` | LCA, VMC | 36.4 +- 1.0 | -0.4 +- 4.6 | 36.5, 0.0 |
+(1) Published method, `fitcode`, **c.m. removed: no** (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
+
+| set | c.m. removed | radius | a | b | before #122 |
+|---|---|---|---|---|---|
+| `MFfit` | no | mean field | 41.5 +- 0.8 | 15.9 +- 3.3 | 41.3, 15.7 |
+| `MFfitcorr` | no | mean field | 40.0 +- 1.0 | 2.7 +- 4.4 | 40.0, 2.8 |
+| `hardfit` | no | LCA, hard core | 37.9 +- 0.8 | 15.1 +- 3.2 | 37.8, 14.9 |
+| `hardfitcorr` | no | LCA, hard core | 36.7 +- 1.0 | 4.0 +- 4.3 | 36.7, 4.1 |
+| `softfit` | no | LCA, VMC | 37.8 +- 0.8 | 12.0 +- 3.3 | 37.7, 11.9 |
+| `softfitcorr` | no | LCA, VMC | 36.4 +- 1.0 | -0.4 +- 4.6 | 36.5, 0.0 |
 
 The errors are scaled with sqrt(chi^2/dof) (chi^2/dof ~ 500-800: two parameters do not describe the radii within the experimental errors; largest deviations 9Be -0.25 fm, 4He +0.15 fm). a and b are strongly correlated. The published errors of `softfitcorr` (0.4 and 1.0) were too small: the numerical derivative with respect to b failed at b ~ 0.
 
-Fits without the motion of the centre of mass, `fitcode cm=yes nuclei=all,elements,light,heavy nz=both` (#213), for calculations with `cm=yes`. Radii with the corrections for the size of the nucleons, all nuclei with the same weight; deviation = root mean square of calculated - measured radius:
+(2) `fitcode cm=yes nuclei=all,elements,light,heavy nz=both` and `fitcode cm=yes` (#213), **c.m. removed: yes**. Radii with the corrections for the size of the nucleons; deviation = root mean square of calculated - measured radius. All nuclei have the same weight, except in the row `eleven` (measured errors as weights, as in (1)):
 
-| nuclei | number | hard core: a | b | deviation [fm] | VMC: a | b | deviation [fm] | mean field: a | b | deviation [fm] |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `all` | 846 | 39.1 +- 0.2 | 18.8 +- 0.7 | 0.060 | 38.9 +- 0.2 | 14.8 +- 0.8 | 0.059 | 42.7 +- 0.2 | 19.1 +- 0.8 | 0.059 |
-| `elements` | 80 | 39.2 +- 0.5 | 18.5 +- 2.1 | 0.071 | 38.9 +- 0.5 | 14.4 +- 2.2 | 0.070 | 42.8 +- 0.5 | 18.7 +- 2.4 | 0.070 |
-| `light` | 75 | 44.9 +- 1.0 | 36.4 +- 2.7 | 0.090 | 45.7 +- 1.1 | 35.8 +- 3.1 | 0.090 | 50.5 +- 1.2 | 42.3 +- 3.1 | 0.088 |
-| `heavy` | 771 | 37.0 +- 0.2 | 7.6 +- 1.0 | 0.049 | 36.8 +- 0.2 | 3.9 +- 1.0 | 0.048 | 40.1 +- 0.2 | 5.2 +- 1.1 | 0.046 |
+| nuclei | number | c.m. removed | hard core: a | b | deviation [fm] | VMC: a | b | deviation [fm] | mean field: a | b | deviation [fm] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `all` | 846 | yes | 39.1 +- 0.2 | 18.8 +- 0.7 | 0.060 | 38.9 +- 0.2 | 14.8 +- 0.8 | 0.059 | 42.7 +- 0.2 | 19.1 +- 0.8 | 0.059 |
+| `elements` | 80 | yes | 39.2 +- 0.5 | 18.5 +- 2.1 | 0.071 | 38.9 +- 0.5 | 14.4 +- 2.2 | 0.070 | 42.8 +- 0.5 | 18.7 +- 2.4 | 0.070 |
+| `light` | 75 | yes | 44.9 +- 1.0 | 36.4 +- 2.7 | 0.090 | 45.7 +- 1.1 | 35.8 +- 3.1 | 0.090 | 50.5 +- 1.2 | 42.3 +- 3.1 | 0.088 |
+| `heavy` | 771 | yes | 37.0 +- 0.2 | 7.6 +- 1.0 | 0.049 | 36.8 +- 0.2 | 3.9 +- 1.0 | 0.048 | 40.1 +- 0.2 | 5.2 +- 1.1 | 0.046 |
+| `eleven` | 11 | yes | 38.5 +- 0.7 | 13.6 +- 2.9 | 0.088 | 38.2 +- 0.7 | 9.3 +- 3.0 | 0.086 | 42.0 +- 0.8 | 12.9 +- 3.2 | 0.089 |
 
 Use the values of `all`: the most abundant isotopes alone give the same ones, so the long chains of isotopes have no influence. With them the deviation is 0.11 fm for A <= 40 (largest for halo and cluster nuclei: Li, Be, He isotopes) and 0.05 fm for A > 40.
 The fit to light nuclei is determined by these exceptional nuclei; the 15 most abundant isotopes with A = 12 to 40 alone give a = 39.0 +- 2.6, b = 18.5 +- 7.8 (hard core), as all nuclei.
 The term c (N-Z)/A improves the deviation for all nuclei from 0.060 to 0.059 fm, and c is not a stable number: -0.8 +- 0.1 (`all`), -2.7 +- 0.5 (`elements`), +1.4 +- 0.7 (`light`), -0.2 +- 0.1 MeV (`heavy`; hard core). For the most abundant isotopes N-Z follows from A, so that c is correlated with a and b.
+
+(3) hbar omega [MeV] of these fits (sets with the corrections for the size of the nucleons):
+
+| c.m. removed | - | no | yes | yes | no | yes | yes | yes |
+|---|---|---|---|---|---|---|---|---|
+| **fit** | default 45, 25 | hard core, `eleven` | hard core, `eleven` | hard core, `all` | VMC, `eleven` | VMC, `eleven` | VMC, `all` | hard core, value that gives the measured radius |
+| 4He | 18.4 | 21.5 | 18.9 | 17.2 | 23.1 | 20.4 | 18.6 | 19.7 |
+| 9Be | 15.9 | 16.7 | 15.4 | 14.5 | 17.6 | 16.2 | 15.3 | 12.2 |
+| 12C | 14.9 | 15.3 | 14.2 | 13.5 | 16.0 | 14.9 | 14.2 | 14.2 |
+| 16O | 13.9 | 13.9 | 13.1 | 12.6 | 14.5 | 13.7 | 13.1 | 12.2 |
+| 27Al | 12.2 | 11.8 | 11.3 | 11.0 | 12.2 | 11.7 | 11.3 | 11.5 |
+| 40Ca | 11.0 | 10.4 | 10.1 | 9.8 | 10.7 | 10.4 | 10.1 | 9.7 |
+| 48Ca | 10.5 | 9.8 | 9.6 | 9.3 | 10.0 | 9.8 | 9.6 | 9.7 |
+| 56Fe | 10.1 | 9.3 | 9.1 | 8.9 | 9.5 | 9.4 | 9.2 | 9.3 |
+| 109Ag | 8.3 | 7.5 | 7.5 | 7.4 | 7.6 | 7.6 | 7.5 | 7.5 |
+| 197Au | 7.0 | 6.2 | 6.2 | 6.2 | 6.3 | 6.3 | 6.2 | 6.2 |
+| 208Pb | 6.9 | 6.1 | 6.1 | 6.1 | 6.2 | 6.2 | 6.1 | 6.1 |
 
 Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.
