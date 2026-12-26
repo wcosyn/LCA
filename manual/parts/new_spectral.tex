@@ -4,7 +4,7 @@
 The spectral function $P(p,E)$ needs the energy that is left in the $(A-1)$ system. In the LCA the correlated part of $n(p)$ comes from pairs $\alpha\beta$ on which
 $\widehat{l}(1,2)$ acts, and there are two possibilities for the second nucleon: it stays in its shell (one hole, the energy of the hole), or it is in the continuum (two holes and a
 nucleon, the energy of the two holes plus the kinetic energy of the nucleon and of the $(A-2)$ system). This section is the separation of the two (class \texttt{lca::HoleStrength}). Energies are not
-in it yet.
+in it yet. The two-hole part as a function of the momenta of both nucleons is in section~\ref{ssec:sf_two}.
 
 \subsection{Separation}
 With $\Psi_{hc}=(1+\widehat{l})\,|hc\rangle$ and the second nucleon in shell $c$, the amplitude for a nucleon of momentum $p$ is
@@ -86,3 +86,49 @@ $^{48}$Ca & 0.450 & 0.004 & 0.175 & 1.629 & 10.7\% & 10.2\% \\
 \end{center}
 (per nucleon, mean field 1). For $^{12}$C the two-hole part is 83\% of $n(p)$ at 2~fm$^{-1}$ and more than 99\% above 2.8~fm$^{-1}$. The strength of a single shell relative to the mean field is not a spectroscopic factor in the usual sense: the linear
 part is larger for the deep shells, and with the common norm $0s_{1/2}$ of $^{48}$Ca gets 1.03, $0f_{7/2}$ of the neutrons 0.80 (hard core).
+
+\subsection{Two holes: momentum of the second nucleon}
+\label{ssec:sf_two}
+The energy of the two-hole part contains the kinetic energy in the $(A-1)$ system: the second nucleon has momentum $\vec h$, and the other $A-2$ together $-\vec p-\vec h$. With the momentum of the second nucleon relative to the $A-2$ others,
+\begin{equation}
+\vec q=\vec h+\frac{\vec p}{A-1},\qquad T_{A-1}=\frac{q^2}{2\mu},\qquad \mu=M\,\frac{A-2}{A-1},
+\label{eq:sf_recoil}
+\end{equation}
+so the density $n_{hc}(p,q)$, averaged over the direction, is all that is needed next to the energies of the holes. The class \texttt{lca::TwoHoleDensity} calculates it from the wave function of the pair, without projected links. For $\vec p$ along $z$ and $\vec h$ in the
+$xz$ plane, with $\vec k=(\vec p-\vec h)/\sqrt2$ and $\vec P=(\vec p+\vec h)/\sqrt2$,
+\begin{equation}
+\Psi^{JM}(\vec p,\vec h)=\sum_{a\,l'}R_J(a;hc)\,(-i)^{l'+L}\,g_{a l'}(k)\,\phi_{NL}(P)\,\Big[\big[Y_{l'}(\hat k)\,\chi_S\big]_jY_L(\hat P)\Big]_{JM},
+\label{eq:sf_pairwave}
+\end{equation}
+\begin{equation}
+g_{al'}(k)=\sqrt{\tfrac2\pi}\int r^2dr\,j_{l'}(kr)\,\langle l'|\,l_{SjT}(r)\,|l\rangle\,R_{nl}(r) ,
+\end{equation}
+and the state with two holes is what is left when the second nucleon is taken out of the shells of the pair,
+\begin{equation}
+\Psi^{JM}_{2h}(\vec p\,s_1,\vec h\,s_2)=\Psi^{JM}(\vec p\,s_1,\vec h\,s_2)-\sum_{c'm}\phi_{c'm}(\vec h\,s_2)\,\langle\phi_{c'm}|\Psi^{JM}(\vec p\,s_1,\cdot)\rangle,
+\label{eq:sf_twohole}
+\end{equation}
+\begin{equation}
+n_{hc}(p,q)\propto\sum_{JM s_1s_2}\int d\cos\theta_q\,|\Psi^{JM}_{2h}|^2 .
+\end{equation}
+$c'$ is $c$ for np pairs, and $h$ and $c$ for pp and nn, where either nucleon can be the measured one. The projection is orthogonal, so the integral over $q$ is the quadratic part of $n(p)$ minus ``bound'', the two-hole part above; and $n_{hc}(p,q)\ge0$ by construction. Since
+$p_z$ has no orbital projection, only $m=M-s_1$ occurs in the sum. For np pairs the product function of a neutron in $h$ and a proton in $c$ is $\sum_aR_J(a)|a\rangle/\sqrt2$ with $T=0$ and 1; if the proton is measured instead of the neutron the $T=1$ part changes sign.
+
+There is no expansion in oscillator functions of the fast nucleon here, only integrals over $\cos\theta$ and, for the projection, over a shell. This converges faster than \texttt{HoleStrength} at $p=0$, where 32 quanta give the two-hole part to 0.4\% and 44 quanta to $10^{-4}$ ($^7$Li).
+
+\emph{Checks.} (i) $\int q^2dq$ against the two-hole part of section~\ref{sec:spectral} for every pair of shells and channel, and the projected part against ``bound'' ($10^{-7}$). (ii) With $1+\widehat{l}$ and without projection the same code gives $n_2(k,P,\theta)$ of
+\texttt{lca::PairDensity}, with the odd multipoles, to $5\cdot10^{-10}$ at every $p$, $q$ ($^7$Li, $^{18}$Ne; all correlations). (iii) $^4$He with central correlations against the wave function written out.
+
+\emph{Size.} Mean and width of $T_{A-1}$ in the two-hole part (hard core, MeV), and the energy for a pair at rest, $\vec h=-\vec p$, $T_{A-1}=\frac{p^2}{2M}\frac{A-2}{A-1}$:
+\begin{center}
+\begin{tabular}{c|ccc|ccc|cc}
+ & \multicolumn{3}{c|}{$^{12}$C} & \multicolumn{3}{c|}{$^{40}$Ca} & \multicolumn{2}{c}{part of np pairs} \\
+$p$ [fm$^{-1}$] & mean & rms & at rest & mean & rms & at rest & $^{12}$C & $^{40}$Ca \\ \hline
+0 & 45 & 31 & 0 & 40 & 29 & 0 & 0.74 & 0.73 \\
+1 & 64 & 41 & 19 & 60 & 41 & 20 & 0.88 & 0.83 \\
+2 & 97 & 59 & 75 & 99 & 61 & 81 & 0.93 & 0.92 \\
+3 & 174 & 86 & 170 & 182 & 90 & 182 & 0.82 & 0.82 \\
+4 & 274 & 107 & 302 & 290 & 111 & 323 & 0.73 & 0.72 \\
+\end{tabular}
+\end{center}
+From 2.5~fm$^{-1}$ on the mean follows the pair at rest to about 10\%; the width is the motion of the pair. At small $p$ the second nucleon still is fast: the two-hole strength below the Fermi momentum is at $T_{A-1}\approx40$ to 60~MeV, not at zero.

@@ -1,0 +1,380 @@
+#include "two_hole_density.h"
+
+#include "correlation_functions.h"
+#include "lca_error.h"
+#include "mean_field.h"
+#include "pair_waves.h"
+#include "shell.h"
+#include "sphbessel.h"
+#include "tensor_me.h"
+#include "threej.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <tuple>
+
+namespace lca {
+
+namespace {
+
+typedef std::vector<double> Values; ///< one number per point
+
+int quanta_of(const Shell& s) { return 2 * s.getN() + s.getL(); }
+
+/// Clebsch-Gordan coefficient <j1 m1 j2 m2|J M>, all arguments doubled (lca::clebsch is for integers)
+double coupling(int j1, int m1, int j2, int m2, int J, int M) {
+    const double value = std::sqrt(J + 1.) * threej::local().get(j1, j2, J, m1, m2, -M);
+    return ((j1 - j2 + M) / 2) & 1 ? -value : value;
+}
+
+MeanField::Expansion oscillator_state(int n) {
+    MeanField::Expansion one(n + 1, 0.);
+    one[n] = 1.;
+    return one;
+}
+
+/// Spherical harmonics Y_lm at phi = 0 with m >= 0, for points with cos(theta) = c and a sin(theta) = s that may be negative (phi = pi)
+class Harmonics {
+public:
+    Harmonics(int lmax, const Values& c, const Values& s) : table((lmax + 1) * (lmax + 1), Values(c.size())) {
+        for (size_t i = 0; i < c.size(); i++) {
+            double diagonal = std::sqrt(1. / (4. * M_PI));
+            for (int m = 0; m <= lmax; m++) {
+                if (m > 0)
+                    diagonal *= -std::sqrt((2. * m + 1.) / (2. * m)) * s[i];
+                double before = 0., now = diagonal;
+                at(m, m)[i] = now;
+                for (int l = m + 1; l <= lmax; l++) {
+                    const double a = std::sqrt((4. * l * l - 1.) / (l * l - m * m)), b = std::sqrt(((l - 1.) * (l - 1.) - m * m) / (4. * (l - 1.) * (l - 1.) - 1.));
+                    const double next = a * (c[i] * now - b * before);
+                    before = now;
+                    now = next;
+                    at(l, m)[i] = now;
+                }
+            }
+        }
+    }
+    /// @return Y_lm at all points, for m < 0 without the factor (-1)^m
+    const Values& get(int l, int m) const { return table[l * l + std::abs(m)]; }
+    static double sign(int m) { return m < 0 && (m & 1) ? -1. : 1.; }
+
+private:
+    Values& at(int l, int m) { return table[l * l + m]; }
+    std::vector<Values> table;
+};
+
+/// Smooth function of the relative momentum: values at equal steps and Lagrange interpolation with 8 points
+class Table {
+public:
+    static constexpr double STEP = 0.04; ///< [fm^-1] the functions end at about 10 fm, the error is about 1e-10 of the largest value
+    static size_t size(double kmax) { return size_t(kmax / STEP) + 10; }
+    explicit Table(Values values) : values(std::move(values)) {}
+    /// Position and weights of a point, the same for all functions
+    struct Position {
+        size_t first;
+        std::array<double, 8> w;
+        explicit Position(double k) {
+            const double x = k / STEP;
+            first = size_t(std::max(0., std::floor(x) - 3.));
+            for (int i = 0; i < 8; i++) {
+                w[i] = 1.;
+                for (int j = 0; j < 8; j++)
+                    if (j != i)
+                        w[i] *= (x - double(first) - j) / (i - j);
+            }
+        }
+    };
+    double operator()(const Position& p) const {
+        double sum = 0.;
+        for (int i = 0; i < 8; i++)
+            sum += p.w[i] * values[p.first + i];
+        return sum;
+    }
+
+private:
+    Values values;
+};
+
+/// A relative wave after the correlation operator: from the state n l S j to the orbital momentum lp
+typedef std::tuple<int, int, int, int, int> Wave; // n, l, S, j, lp
+
+/// One term of a pair state: coefficient times relative function times c.m. function
+struct PairTerm {
+    int wave;           ///< index of the relative function
+    int centre;         ///< index of the c.m. function
+    int S, j, lp, L, T; ///< quantum numbers
+    int Jmin;           ///< |j-L|
+    Values R;           ///< overlap with the pair of shells for J = Jmin, ... with the phase i^-(lp+L) up to a common factor
+};
+
+/// The points of a momentum p: first the wanted q, then those of the integral over the shells
+struct Points {
+    size_t wanted;          ///< number of the first ones
+    Values h, c, s, weight; ///< momentum of the second nucleon, its angle with p, weight in the integral over q or h
+    Values k, ck, sk, P, cP, sP;
+};
+
+Points make_points(double p, double shift, const std::vector<double>& q, const Nodes& angle, const Nodes& radius, const Nodes& shell_angle) {
+    Points x;
+    const auto add = [&](double hz, double hx, double weight) {
+        const auto polar = [](double z, double r, Values& size, Values& c, Values& s) {
+            const double length = std::hypot(z, r);
+            size.push_back(length);
+            c.push_back(length > 0. ? z / length : 1.);
+            s.push_back(length > 0. ? r / length : 0.);
+        };
+        polar(hz, hx, x.h, x.c, x.s);
+        polar((p - hz) * M_SQRT1_2, -hx * M_SQRT1_2, x.k, x.ck, x.sk);
+        polar((p + hz) * M_SQRT1_2, hx * M_SQRT1_2, x.P, x.cP, x.sP);
+        x.weight.push_back(weight);
+    };
+    for (double qi : q)
+        for (size_t j = 0; j < angle.x.size(); j++)
+            add(qi * angle.x[j] - shift * p, qi * std::sqrt(1. - angle.x[j] * angle.x[j]), angle.w[j]);
+    x.wanted = x.h.size();
+    for (size_t i = 0; i < radius.x.size(); i++)
+        for (size_t j = 0; j < shell_angle.x.size(); j++)
+            add(radius.x[i] * shell_angle.x[j], radius.x[i] * std::sqrt(1. - shell_angle.x[j] * shell_angle.x[j]), radius.w[i] * radius.x[i] * radius.x[i] * shell_angle.w[j]);
+    return x;
+}
+
+} // namespace
+
+TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, int A, const std::vector<double>& p,
+                               const std::vector<double>& q, State state, int angles) {
+    if (A == 1 || A == 2 || A < 0)
+        throw Error("TwoHoleDensity: no A-2 system for A = " + std::to_string(A));
+    const double shift = A == 0 ? 0. : 1. / (A - 1.);
+
+    int highest = 0, lshell = 0;
+    for (const ShellPair& pair : pairs)
+        for (int i : {pair.i1, pair.i2}) {
+            highest = std::max(highest, quanta_of(Shell::shells[pair.i1]) + quanta_of(Shell::shells[pair.i2]));
+            lshell = std::max(lshell, Shell::shells[i].getL());
+        }
+    const int lmax = highest + 2;
+
+    // the pair states as sums over relative and c.m. functions
+    std::map<Wave, int> waves;
+    std::map<std::array<int, 2>, int> centres;
+    std::vector<std::vector<PairTerm>> terms(pairs.size());
+    for (size_t ipair = 0; ipair < pairs.size(); ipair++) {
+        const Shell &a = Shell::shells[pairs[ipair].i1], &b = Shell::shells[pairs[ipair].i2];
+        const EnergyShell energy(quanta_of(a) + quanta_of(b));
+        const std::vector<double> R = pair_overlaps(energy, a, b, mosh_path);
+        for (size_t i = 0; i < energy.states.size(); i++) {
+            const ProjectedLinks::State& st = energy.states[i];
+            const int Jmin = std::abs(st.j - st.L), number = st.j + st.L - Jmin + 1;
+            const double* first = &R[energy.offset[i]];
+            if (std::all_of(first, first + number, [](double x) { return x == 0.; }))
+                continue;
+            for (int lp = st.l - 2; lp <= st.l + 2; lp += 2) {
+                if (lp < 0)
+                    continue;
+                double me = 0.;
+                if (lp != st.l && !(s.corr.tensor && tensor_me(lp, st.l, st.S, st.j, st.T, me)))
+                    continue;
+                PairTerm t = {0, 0, st.S, st.j, lp, st.L, st.T, Jmin, Values(first, first + number)};
+                t.wave = waves.insert({Wave(st.n, st.l, st.S, st.j, lp), int(waves.size())}).first->second;
+                t.centre = centres.insert({{{st.N, st.L}}, int(centres.size())}).first->second;
+                if (((lp + st.L) / 2) & 1) // the parity of lp+L is the same for all states of a pair
+                    for (double& x : t.R)
+                        x = -x;
+                terms[ipair].push_back(t);
+            }
+        }
+    }
+
+    // relative functions
+    const double range = std::sqrt(nu) * (std::sqrt(2. * highest + 3.) + 5.5); // of the momentum in a shell
+    const double kmax = (*std::max_element(p.begin(), p.end()) * (1. + shift) + std::max(range, *std::max_element(q.begin(), q.end()))) * M_SQRT1_2;
+    const double rmax = (std::sqrt(2. * highest + 3.) + 7.) / std::sqrt(nu);
+    const Nodes radial = gauss_legendre(80 + int(kmax * rmax), 0., rmax);
+    std::vector<Wave> wave_list(waves.size());
+    for (const auto& w : waves)
+        wave_list[w.second] = w.first;
+    std::vector<Table> relative(waves.size(), Table({}));
+#pragma omp parallel for schedule(dynamic, 1)
+    for (size_t w = 0; w < wave_list.size(); w++) {
+        int n, l, S, j, lp;
+        std::tie(n, l, S, j, lp) = wave_list[w];
+        const int T = (l + S) & 1 ? 0 : 1;
+        double me = 0.;
+        const bool tensor = s.corr.tensor && tensor_me(lp, l, S, j, T, me);
+        Values f(radial.x.size()), values(Table::size(kmax), 0.);
+        const MeanField::Expansion one = oscillator_state(n);
+        for (size_t i = 0; i < f.size(); i++) {
+            const double r = radial.x[i];
+            if (lp == l) {
+                f[i] = state == COMPLETE_PAIR ? 1. : 0.;
+                if (s.corr.central)
+                    f[i] += s.hard() ? min_central_fit_Hard(r) : min_central_fit_VMC(r); // -g_c
+                if (s.corr.spinisospin)
+                    f[i] += (4 * S - 3) * (4 * T - 3) * spinisospin_fit(r);
+            }
+            if (tensor)
+                f[i] += me * tensor_fit(r);
+            f[i] *= std::sqrt(M_2_PI) * radial.w[i] * r * r * radial_function(one, l, nu, r);
+        }
+        for (size_t ik = 0; ik < values.size(); ik++)
+            for (size_t i = 0; i < f.size(); i++)
+                values[ik] += f[i] * sph_bessel_jl(lp, ik * Table::STEP * radial.x[i]);
+        relative[w] = Table(std::move(values));
+    }
+
+    // the results: [pair][channel]
+    std::vector<std::array<TwoHolePart, 4>> results(pairs.size());
+    for (size_t ipair = 0; ipair < pairs.size(); ipair++) {
+        const ShellPair& pair = pairs[ipair];
+        const double weight[4] = {pair.pp, pair.nn, pair.np, pair.np};
+        for (int channel = 0; channel < 4; channel++)
+            if (weight[channel] > 0.)
+                results[ipair][channel] = {channel, pair.i1, pair.i2, Values(p.size() * q.size(), 0.), Values(p.size(), 0.)};
+    }
+
+    const Nodes angle = gauss_legendre(angles, -1., 1.), radius = gauss_legendre(40, 0., range), shell_angle = gauss_legendre(40, -1., 1.);
+#pragma omp parallel for schedule(dynamic, 1)
+    for (size_t ip = 0; ip < p.size(); ip++) {
+        const Points x = make_points(p[ip], shift, q, angle, radius, shell_angle);
+        const size_t np = x.h.size();
+        const Harmonics Yk(lmax, x.ck, x.sk), YP(highest, x.cP, x.sP), Yh(lshell, x.c, x.s);
+        std::vector<Table::Position> position;
+        for (double k : x.k)
+            position.push_back(Table::Position(k));
+        std::vector<Values> f(relative.size(), Values(np)), g(centres.size(), Values(np));
+        for (size_t w = 0; w < f.size(); w++)
+            for (size_t i = 0; i < np; i++)
+                f[w][i] = relative[w](position[i]);
+        for (const auto& c : centres) {
+            const MeanField::Expansion one = oscillator_state(c.first[0]);
+            for (size_t i = 0; i < np; i++)
+                g[c.second][i] = momentum_function(one, c.first[1], nu, x.P[i]);
+        }
+        std::map<int, Values> shell_functions;
+        for (const ShellPair& pair : pairs)
+            for (int i : {pair.i1, pair.i2}) {
+                Values& r = shell_functions[i];
+                if (!r.empty())
+                    continue;
+                const Shell& c = Shell::shells[i];
+                for (double h : x.h)
+                    r.push_back(momentum_function(oscillator_state(c.getN()), c.getL(), nu, h));
+            }
+
+        for (size_t ipair = 0; ipair < pairs.size(); ipair++) {
+            const ShellPair& pair = pairs[ipair];
+            const Shell &a = Shell::shells[pair.i1], &b = Shell::shells[pair.i2];
+            const int Jlow = std::abs(a.getTwo_j() - b.getTwo_j()) / 2, Jhigh = (a.getTwo_j() + b.getTwo_j()) / 2;
+            for (int J = Jlow; J <= Jhigh; J++) {
+                // sums over the radial quantum numbers: [S, lp, L, j, T]
+                std::map<std::array<int, 5>, Values> sums;
+                for (const PairTerm& t : terms[ipair]) {
+                    if (J < t.Jmin || J >= t.Jmin + int(t.R.size()) || t.R[J - t.Jmin] == 0.)
+                        continue;
+                    Values& sum = sums[{{t.S, t.lp, t.L, t.j, t.T}}];
+                    sum.resize(np, 0.);
+                    const double R = t.R[J - t.Jmin];
+                    const double *fw = f[t.wave].data(), *gc = g[t.centre].data();
+                    for (size_t i = 0; i < np; i++)
+                        sum[i] += R * fw[i] * gc[i];
+                }
+                for (int M = 0; M <= J; M++) {
+                    // amplitudes [T][spin of the measured nucleon][spin of the second one]
+                    std::array<std::array<std::array<Values, 2>, 2>, 2> psi;
+                    for (auto& t : psi)
+                        for (auto& one : t)
+                            for (Values& two : one)
+                                two.assign(np, 0.);
+                    for (const auto& entry : sums) {
+                        const int S = entry.first[0], lp = entry.first[1], L = entry.first[2], j = entry.first[3], T = entry.first[4];
+                        for (int s1 = 0; s1 < 2; s1++)
+                            for (int s2 = 0; s2 < 2; s2++) {
+                                const int MS = s1 + s2 - 1;
+                                if (std::abs(MS) > S)
+                                    continue;
+                                const double spin = coupling(1, 2 * s1 - 1, 1, 2 * s2 - 1, 2 * S, 2 * MS);
+                                double* out = psi[T][s1][s2].data();
+                                for (int m = std::max(-lp, M - MS - L); m <= std::min(lp, M - MS + L); m++) {
+                                    const int mL = M - MS - m;
+                                    const double c = spin * coupling(2 * lp, 2 * m, 2 * S, 2 * MS, 2 * j, 2 * (m + MS)) * coupling(2 * j, 2 * (m + MS), 2 * L, 2 * mL, 2 * J, 2 * M)
+                                        * Harmonics::sign(m) * Harmonics::sign(mL);
+                                    if (c == 0.)
+                                        continue;
+                                    const double *y1 = Yk.get(lp, m).data(), *y2 = YP.get(L, mL).data(), *r = entry.second.data();
+                                    for (size_t i = 0; i < np; i++)
+                                        out[i] += c * r[i] * y1[i] * y2[i];
+                                }
+                            }
+                    }
+                    // the wave function of the first nucleon of the pair at p and the second at h; the other way round only T = 1 changes sign
+                    for (int channel = 0; channel < 4; channel++) {
+                        TwoHolePart& result = results[ipair][channel];
+                        if (result.n.empty())
+                            continue;
+                        const bool like = channel < 2;
+                        const double t0 = like ? 0. : 1., t1 = channel == 2 ? -1. : 1.;
+                        // 8 pi^2: directions of p and azimuth; M and -M; like nucleons: 2 of them; np: 1/2 from the normalisation of the overlaps
+                        const double factor = 8. * M_PI * M_PI * (M == 0 ? 1. : 2.) * (channel == 0 ? 2. * pair.pp : channel == 1 ? 2. * pair.nn : 0.5 * pair.np);
+                        std::vector<int> shells;
+                        if (state == TWO_HOLES) {
+                            if (channel != 3)
+                                shells.push_back(pair.i1);
+                            if (channel != 2 && !(like && pair.i1 == pair.i2))
+                                shells.push_back(pair.i2);
+                        }
+                        Values total[2];
+                        for (int s1 = 0; s1 < 2; s1++) {
+                            for (int s2 = 0; s2 < 2; s2++) {
+                                total[s2].resize(np);
+                                const double *zero = psi[0][s1][s2].data(), *one = psi[1][s1][s2].data();
+                                for (size_t i = 0; i < np; i++)
+                                    total[s2][i] = t0 * zero[i] + t1 * one[i];
+                            }
+                            const int two_m = 2 * M - (2 * s1 - 1); // of the second nucleon in a shell: p has no orbital projection
+                            std::vector<std::array<Values, 2>> bound(shells.size());
+                            for (size_t ic = 0; ic < shells.size(); ic++) {
+                                const Shell& c = Shell::shells[shells[ic]];
+                                if (std::abs(two_m) > c.getTwo_j())
+                                    continue;
+                                const Values& r = shell_functions[shells[ic]];
+                                double overlap = 0.;
+                                for (int s2 = 0; s2 < 2; s2++) {
+                                    const int m = (two_m - (2 * s2 - 1)) / 2;
+                                    if (std::abs(m) > c.getL())
+                                        continue;
+                                    const double cg = coupling(2 * c.getL(), 2 * m, 1, 2 * s2 - 1, c.getTwo_j(), two_m) * Harmonics::sign(m);
+                                    const Values& y = Yh.get(c.getL(), m);
+                                    bound[ic][s2].resize(np);
+                                    for (size_t i = 0; i < np; i++)
+                                        bound[ic][s2][i] = cg * r[i] * y[i];
+                                    for (size_t i = x.wanted; i < np; i++)
+                                        overlap += 2. * M_PI * x.weight[i] * bound[ic][s2][i] * total[s2][i];
+                                }
+                                for (Values& v : bound[ic])
+                                    for (double& value : v)
+                                        value *= overlap;
+                                result.bound[ip] += factor / (2. * M_PI) * overlap * overlap;
+                            }
+                            for (int s2 = 0; s2 < 2; s2++) {
+                                for (const auto& v : bound)
+                                    if (!v[s2].empty())
+                                        for (size_t i = 0; i < x.wanted; i++)
+                                            total[s2][i] -= v[s2][i];
+                                for (size_t i = 0; i < x.wanted; i++)
+                                    result.n[ip * q.size() + i / angle.x.size()] += factor * x.weight[i] * total[s2][i] * total[s2][i];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (auto& pair : results)
+        for (TwoHolePart& part : pair)
+            if (!part.n.empty())
+                list.push_back(std::move(part));
+}
+
+} // namespace lca
