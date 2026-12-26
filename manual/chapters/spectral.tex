@@ -1,0 +1,113 @@
+\section{Spectral function}
+\label{sec:spectral}
+
+The spectral function $P(p,E)$ is the joint probability to remove a nucleon with momentum $p$ and to leave the residual nucleus with removal energy $E$, the sum of the separation energy and the excitation energy of the $A-1$ system. The recoil energy of the residual nucleus is not included in $E$. The normalization is
+\begin{align}
+\int_0^\infty\!\dd E\,P(p,E)=n(p)\, .
+\end{align}
+The LCA determines the momentum distribution, but contains no Hamiltonian. The spectral function is therefore constructed in two steps. First, $n(p)$ is separated exactly into contributions with different final states of the residual nucleus. In a second step energies are assigned to these states.
+
+\subsection{One and two holes}
+\label{ssec:sf_holes}
+The correlated part of $n(p)$ is a sum over pairs of shells $hc$. For the pair state $\ket{\Psi_{hc}}=(1+\hat l)\ket{hc}$ we project the second nucleon on its original shell $c$,
+\begin{align}\label{eq:sf_amplitude}
+\braket{p,c|\Psi_{hc}}=\phi_h(p)+X_{hc}(p)\,,\qquad X_{hc}(p)=\braket{p,c|\hat l|hc}\, .
+\end{align}
+The square contains the IPM term, a term linear in $\hat l$, and a quadratic one,
+\begin{align}\label{eq:sf_parts}
+|\phi_h+X_{hc}|^2=\phi_h^2+2\phi_hX_{hc}+X_{hc}^2\, .
+\end{align}
+\begin{itemize}
+\item \emph{One hole.} All terms of Eq.~\eqref{eq:sf_parts}: the second nucleon remains in its shell, and the residual nucleus has one hole $h$. This includes all contributions linear in $\hat l$, as these contain the uncorrelated pair in bra or ket.
+\item \emph{Two holes.} The remaining part of the quadratic term, where the second nucleon has left its shell. The residual system has two holes and a nucleon in the continuum.
+\end{itemize}
+In the sum over the second nucleon $c$ the LCA contains $\sum_cX_{hc}^2$, while $\phi_h^2$ is counted once. The sum of the one-hole and two-hole parts is the LCA momentum distribution. The two-hole part contains 7\% (\nuc4{He}) to 12\% (protons in \nuc{208}{Pb}) of the nucleons, and more than 99\% of those above $2.8\fmi$ (\nuc{12}{C}). For the comparison with experimental spectroscopic factors it should be noted that the LCA does not include long-range correlations.
+
+\paragraph{Second nucleon in another occupied shell.} As $\hat l$ acts on the pair only, the second nucleon can end up in a shell that is occupied by the other nucleons. With $\hat l$ acting on the full Slater determinant such contributions cancel against exchange terms with a third nucleon, which are beyond the LCA. They are thus present in all correlated LCA distributions, and are included in the two-hole part. Their size can be calculated (\code{HolePart::blocked}): 0.2\% of the nucleons for \nuc{12}{C} and 0.7\% for \nuc{40}{Ca}, with a maximum of 3\% and 9\% of $n(p)$ near $2\fmi$ (hard core), and below 0.4\% at $3\fmi$.
+
+\subsection{Momentum of the second nucleon}
+\label{ssec:sf_two}
+In the two-hole part the energy of the residual system includes the kinetic energy of the second nucleon, with momentum $\vec h$, and of the $A-2$ others. In terms of their relative momentum,
+\begin{align}\label{eq:sf_recoil}
+\vec q=\vec h+\frac{\vec p}{A-1}\,,\qquad T_{A-1}=\frac{q^2}{2\mu}\,,\qquad\mu=M\,\frac{A-2}{A-1}\, .
+\end{align}
+We therefore need the joint distribution $n_{hc}(p,q)$. With $\vec p$ along the $z$ axis the pair wave function is
+\begin{align}\label{eq:sf_wave}
+\Psi^{JM}_{hc}(\vec p,\vec h)=\sum_{al'}R^a_J(hc)\,(-i)^{l'+L}\,g_{al'}(\kappa)\,\Pi_{NL}(K)\,\Big[\big[Y_{l'}(\hat\kappa)\,\chi_S\big]_jY_L(\hat K)\Big]_{JM}\, ,
+\end{align}
+with $\vec\kappa=(\vec p-\vec h)/\sqrt2$, $\vec K=(\vec p+\vec h)/\sqrt2$ and $g_{al'}$ the correlated part of $\phi_{a,l'}$ in Eq.~\eqref{eq:phi}. The projection on the shells of the pair is subtracted,
+\begin{align}\label{eq:sf_projection}
+\Psi^{JM}_{2h}(\vec p\,s_1,\vec h\,s_2)&=\Psi^{JM}(\vec p\,s_1,\vec h\,s_2)-\sum_{c'm}\phi_{c'm}(\vec h\,s_2)\braket{\phi_{c'm}|\Psi^{JM}(\vec p\,s_1,\cdot)}\, ,\nonumber\\
+n_{hc}(p,q)&\propto\sum_{JMs_1s_2}\int\dd\cos\theta_q\,|\Psi_{2h}^{JM}|^2\, ,
+\end{align}
+where $c'=c$ for np pairs, and $c'=h,c$ for pp and nn pairs, in which either nucleon can be the measured one. By construction $n_{hc}(p,q)\ge0$. The part removed by the projection is the term $X_{hc}^2$ of the one-hole contribution.
+
+For a pair at rest $\vec h=-\vec p$, and $T_{A-1}=\frac{A-2}{A-1}\frac{p^2}{2M}$. Above $2.5\fmi$ the mean value of $T_{A-1}$ follows this estimate within about 10\%, with a width caused by the c.o.m.\ motion of the pair. A slow nucleon in the two-hole part has a fast partner: at $p=0$ the mean $T_{A-1}$ is 40 to 45~MeV.
+
+\subsection{Energies}
+\label{ssec:sf_energies}
+The spectral function is
+\begin{align}\label{eq:sf}
+P(p,E)&=\sum_hn_h(p)\,S_h(E-S_1)+\sum_{hc}\int\dd q\,q^2\,n_{hc}(p,q)\,S_{hc}\Big(E-S_2-\frac{q^2}{2\mu}\Big)\, ,\\
+S_{hc}(x)&=\int_0^x\dd y\,S_h(y)\,S_c(x-y)\,,\qquad\int_0^\infty\dd x\,S_h(x)=1\, ,\nonumber
+\end{align}
+with $S_1$ the separation energy of the nucleon and $S_2$ that of the pair (pp, nn or np). The energy distribution of two holes is the convolution of those of the single holes \cite{Ryckebusch:1994}. Each isospin channel is divided by its norm. As all $S$ are normalized, the integral over $E$ is $n(p)$ for any choice of energies.
+
+\paragraph{Position.} By default, the energies of the holes are the eigenvalues of the Woods-Saxon potential of Section~\ref{sec:meanfield}, shifted for each species such that the least bound occupied shell is at the measured separation energy. The separation energies are differences of the AME2020 masses \cite{Wang:2021xhn}. The same prescription is used for all nuclei.
+
+\paragraph{Width.} The default is a Breit-Wigner form with an energy-dependent half width \cite{Jeukenne:1983,Ryckebusch:1994},
+\begin{align}\label{eq:sf_width}
+S_h(x)\propto\frac{W(x)}{(x-x_h)^2+W(x)^2}\,,\qquad W(x)=\frac{9\,x^4}{x^4+(13.27)^4}\ \text{MeV}\,,\qquad 0<x<100\ \text{MeV}\, .
+\end{align}
+A hole at the Fermi energy is a line with 84\% of the strength and a background with the other 16\%.
+
+\paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum.
+
+\paragraph{Limitations.} The spectral function is available for the HO mean field, without the correction for the c.o.m.\ motion of the nucleus. The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
+
+\noindent Results: \nb{spectral}{1--7}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~8.
+
+\subsection{Comparison with a convolution model}
+\label{ssec:sf_convolution}
+Banerjee and McKean \cite{Banerjee:2026} constructed a correlated spectral function based on the model of Ciofi degli Atti and Simula \cite{CiofidegliAtti:1995qe}, in which an np pair has a relative momentum distribution given by the sum of a narrow and a broad Gaussian, and a Gaussian c.o.m.\ distribution. The residual $A-2$ system remains in its ground state, $S_{hc}(x)=\delta(x)$. The strength is fixed by the depletion of the shells in their analysis.
+
+The two calculations can only be compared directly if the same assumptions are made. We therefore place all holes at the separation energy, adopt the np threshold of the paper, and select neutron partners. Table~\ref{tab:sfconv} shows that the mean removal energies then agree within 13~MeV at $2\fmi$ and 6~MeV at 3 and $4\fmi$. With the default energies the LCA values above $2\fmi$ are 25 to 45~MeV higher, which reflects the holes in the deeper shells.
+
+\begin{table}[htb]
+\centering
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l|cc|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{\nuc{12}{C}}&\multicolumn{2}{c|}{\nuc{16}{O}}&\multicolumn{2}{c}{\nuc{40}{Ar}}\\
+& model&LCA&model&LCA&model&LCA\\ \midrule
+$\braket E$ at $1\fmi$ [MeV]&53&95&49&87&46&85\\
+$\braket E$ at $2\fmi$&113&124&107&120&112&119\\
+$\braket E$ at $3\fmi$&191&196&191&195&194&197\\
+$\braket E$ at $4\fmi$&290&296&300&298&301&305\\
+strength, $E>100$~MeV, $300<p<800$~MeV [\%]&3.7&4.1&5.2&4.2&4.2&4.9\\
+\bottomrule
+\end{tabular}
+\caption{Mean removal energy and strength of protons with a neutron as partner, for the convolution model of Ref.~\cite{Banerjee:2026} and the LCA (hard core), both with the residual nucleus in its ground state.}
+\label{tab:sfconv}
+\end{table}
+
+At $1\fmi$ the difference amounts to about 40~MeV. Table~\ref{tab:sfsteps} separates the contributions. The largest one is that of the narrow Gaussian, which makes up 76 to 82\% of the correlated strength of the model at this momentum. It resembles the mean field and contains the low-momentum strength that is missing from the shells, with the energy of a back-to-back pair, although the convolution is only justified for large relative momenta. The relative distribution also matters: the tensor operator generates a $D$ wave, which vanishes at small $\kappa$, where a Gaussian has its maximum. The remaining differences are due to the c.o.m.\ motion and the relative states of the pairs in the shells, and to the projection of Eq.~\eqref{eq:sf_projection}, which is absent in a convolution.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc}
+\toprule
+$\braket E$ at $p=1\fmi$ [MeV]&\nuc{12}{C}&\nuc{16}{O}&\nuc{40}{Ar}\\ \midrule
+convolution model&53&49&46\\
+\quad broad Gaussian only&74&65&67\\
+\quad with the relative distribution of the LCA&81&71&74\\
+LCA, $\hat l\ket{hc}$ without projection&87&81&81\\
+LCA, two holes&95&87&85\\ \midrule
+LCA, second nucleon in none of the filled shells&98&95&96\\
+\bottomrule
+\end{tabular}
+\caption{From the convolution model to the LCA in steps (np pairs, residual nucleus in its ground state).}
+\label{tab:sfsteps}
+\end{table}
+
+\paragraph{Size of the tail.} In Ref.~\cite{Banerjee:2026} the original model is multiplied by a factor (0.68 for \nuc{12}{C}, 0.88 for \nuc{16}{O} and 0.67 for \nuc{40}{Ar}), such that its integral equals the strength missing from the shells. The ratio to the LCA at 2, 3 and $4\fmi$ is 1.06, 0.90, 0.72 for \nuc{12}{C}, 1.48, 1.24, 0.99 for \nuc{16}{O} and 0.95, 0.87, 0.71 for \nuc{40}{Ar}. The larger tail for \nuc{16}{O} can be attributed to this factor. As the depletion of the shells also has a contribution from long-range correlations, which do not generate high momenta, the agreement in strength depends on the adopted spectroscopic factors. The mean energies do not depend on them. The distributions are shown in \nb{spectral}{9}.

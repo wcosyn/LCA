@@ -1,7 +1,8 @@
 # Literature guide
 
 Which papers, theses and notes stand behind the LCA code, and where each
-ingredient lives in the manual (`manual/manual.tex`) and the code.
+ingredient lives in the earlier manual (`manual/manual.tex`) and the code; the
+references of the present manual are in `manual/chapters/references.tex`.
 Bibliographic data (journal, arXiv id) were checked against INSPIRE; items
 marked *(unverified)* were not.
 

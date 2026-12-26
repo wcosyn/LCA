@@ -1,0 +1,194 @@
+\section{One-body observables}
+\label{sec:onebody}
+
+\subsection{Structure}
+\label{ssec:ob_structure}
+For a one-body operator, Eqs.~\eqref{eq:onebody_eff} and \eqref{eq:master} lead to a common structure for all observables. Since the two nucleons of a pair contribute equally,
+\begin{align}\label{eq:ob_structure}
+\braket{\widehat\Omega}^{\rm corr}=2\sum_{ab}\sum_Js_J^{ab}\Big[\braket{a;J|(1+\hat l^\dagger)\,\widehat\Omega_1\,(1+\hat l)|b;J}-\braket{a;J|\widehat\Omega_1|b;J}\Big]
+\end{align}
+for each isospin channel, with the strengths of Table~\ref{tab:isofactors}. The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. The IPM part is the second term in Eq.~\eqref{eq:ob_structure} divided by $A-1$, the number of pairs that contain a given nucleon. Each channel is divided by its norm as in Eq.~\eqref{eq:channelnorm}.
+
+\subsection{Momentum distribution}
+\label{ssec:obmd}
+The momentum distribution is integrated over the direction of $\vec p$ and normalized as
+\begin{align}
+\int_0^\infty\dd p\,p^2\,n_p(p)=Z\,,\qquad\int_0^\infty\dd p\,p^2\,n_n(p)=N\, .
+\end{align}
+
+\paragraph{Factorization.} The operator $\delta^{(3)}(\hat{\vec p}_1-\vec p)$ involves both the relative and the c.o.m.\ momentum of the pair, as $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$. We separate the two by writing the $\delta$ function as a Fourier integral,
+\begin{align}\label{eq:delta}
+\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd^3x\;e^{-i\vec x\cdot\vec p}\;e^{i\vec x\cdot\hat{\vec K}/\sqrt2}\;e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}\, .
+\end{align}
+For fixed $\vec x$ the operator is a product of an operator on the relative motion and one on the c.o.m.\ motion. The average over the direction of $\vec p$ yields $j_0(px)$ and an average over the direction of $\vec x$. In the expansion of both exponentials in spherical harmonics the latter only retains equal multipoles,
+\begin{align}\label{eq:average}
+\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}=\sum_{u}(-)^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\;C_u(\hat\kappa)\cdot C_u(\hat K)\, .
+\end{align}
+The multipole operators act between states with definite orbital angular momentum, and the triangle rules
+\begin{align}\label{eq:urange}
+\max(|l'_A-l'_B|,|L_A-L_B|)\le u\le\min(l'_A+l'_B,\,L_A+L_B,\,j_A+j_B)
+\end{align}
+limit the sum to a few terms: $u=0$ for \nuc4{He}, $u\le2$ for \nuc{12}{C}, $u\le6$ for \nuc{48}{Ca} and $u\le12$ for \nuc{208}{Pb}.
+
+\paragraph{Result.} With the one-dimensional integrals
+\begin{align}\label{eq:DE}
+D^u_{al'_A,bl'_B}(x)&=\int_0^\infty\!\dd\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\big[\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}\big](\kappa)\, ,\nonumber\\
+E^u_{ab}(x)&=\int_0^\infty\!\dd K\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\,\Pi_{N_AL_A}(K)\,\Pi_{N_BL_B}(K)\, ,
+\end{align}
+the correlated part of the momentum distribution, before the division by the norm, is
+\begin{align}\label{eq:np}
+&\boxed{\;n^{\rm corr}(p)=2\cdot\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\,F(x)\;}\\
+&F(x)=\sum_{ab}\sum_{l'_Al'_Bu}(-)^u\Big[\sum_Js_J^{ab}\,\mathcal A^{uJ}_{al'_A,bl'_B}\Big]D^u_{al'_A,bl'_B}(x)\,E^u_{ab}(x)\, ,\nonumber
+\end{align}
+with the angular factor ($S_A=S_B$)
+\begin{align}\label{eq:angular}
+\mathcal A^{uJ}={}&(2u+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\nonumber\\
+&\times\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\, .
+\end{align}
+Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion, and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. For nucleon 2 the factor $(-)^u$ in Eq.~\eqref{eq:average} is absent. Even $u$ belong to $T_A=T_B$, odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
+
+\paragraph{IPM part.} For the IPM the function $F(x)$ is a polynomial in $x^2$ times $e^{-\nu x^2/4}$. The code expands it in HO functions with parameter $\nu/2$, whose Fourier transforms are known, which gives the correct Gaussian fall-off at large $p$ without numerical noise.
+
+\paragraph{Evaluation with sums of oscillator functions.} Equation~\eqref{eq:DE} requires an integral for each pair of relative functions. In a Woods-Saxon well all pairs of energies are linked, and their number becomes prohibitively large. We therefore perform the sum over the pair states before the integration. In coordinate space the operator $e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}$ shifts the arguments of bra and ket to $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$, with $\vec\xi=\vec x/\sqrt2$ along the $z$ axis. Apart from the correlation functions, the product of the two wave functions is a polynomial times $e^{-\nu\rho^2-\nu\xi^2/4}$, and thus a finite sum of HO functions $\chi_{tq}$ with parameter $2\nu$ and $q+2t\le\mathcal N$, the total number of quanta,
+\begin{align}\label{eq:shifted}
+\boxed{\;R_{n_Al_A}(\rho_-)\,R_{n_Bl_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)\,Y_{l'_B}(\hat\rho_+)\big]_{Km}=\sum_{tq}e_{tq}(\xi)\,\chi_{tq}(\rho)\,Y_{qm}(\hat\rho)\;}
+\end{align}
+For the tensor operator the function $f_{t\tau}$ is divided by $\rho^2$, and $\rho^2R_{nl}$ is written as a finite sum of HO functions $R_{n'l'}$ with $l'=l,\,l\pm2$. All pair states are then added into coefficients $Q^{ij}(tq;x)$, with $i,j$ the type of correlation function in bra and ket, and
+\begin{align}\label{eq:Fproducts}
+F(x)=\sum_{ij}\sum_{tq}Q^{ij}(tq;x)\int\dd^3\rho\;\big[f_i(\rho_-)f_j(\rho_+)\big]_{\rm corr}\,\chi_{tq}(\rho)\,Y_{q0}(\hat\rho)\, .
+\end{align}
+For each $x$ this is one two-dimensional integral with a few hundred coefficients, regardless of the number of pair states. As a function of $x$ the coefficients are polynomials times $e^{-\nu x^2/4}$, and are only calculated at the $\mathcal N/2+1$ values of $x$ that determine the polynomial. This is the method of the code.
+
+\paragraph{Comparison with the previous method.} The previous calculation \cite{VanhalstThesis} fixes $\vec p$ and integrates over the c.o.m.\ momentum. The relative wave functions then depend on $\vec\kappa=\sqrt2\,\vec p-\vec K$, and hence on the angle between $\vec p$ and $\vec K$, and are expanded in partial waves,
+\begin{align}\label{eq:oldchi}
+\chi^{kl_a}_{x,nl}(p,K)=\int_0^\infty\!\dd r\,r^2f_x(r)R_{nl}(r)\,j_k(\sqrt2\,pr)\,j_{l_a}(Kr)\, .
+\end{align}
+The matrix elements have the form
+\begin{align}\label{eq:oldmaster}
+\braket{A|\hat n(p)|B}\propto{}&\sum_{l'_Al'_B}\sum_{kl_al_bq}\big(\text{products of $3j$ symbols}\big)\nonumber\\
+&\times\int_0^\infty\!\dd K\,K^2\,\Pi_{N_AL_A}(K)\,\Pi_{N_BL_B}(K)\,\chi^{kl_a}_{x,n_Al_A}(p,K)\,\chi^{kl_b}_{y,n_Bl_B}(p,K)\, ,
+\end{align}
+where $q$ results from the coupling of $(L_A,l_b)$ and of $(L_B,l_a)$. No selection rule limits $q$, and the sum was truncated at a value \code{qmax}. The main differences are listed in Table~\ref{tab:oldnew}. In addition, the functions $\chi$ were interpolated linearly in $K$, which limited the accuracy to about 1\% of the maximum of a column. The value $\code{qmax}=10$ was sufficient for \nuc{48}{Ca}, but led to deviations of 2.5\% for \nuc{208}{Pb}. The option \code{qmax} is still accepted for existing scripts and has no effect. The previous method (without the interpolation) is kept as \code{density\_iso\_ob3::compute\_multipoles}.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{p{0.23\textwidth}p{0.33\textwidth}p{0.33\textwidth}}
+\toprule
+& previous, Eq.~\eqref{eq:oldmaster} & present, Eqs.~\eqref{eq:np}, \eqref{eq:Fproducts}\\ \midrule
+separated & wave functions of bra and ket & relative and c.o.m.\ motion\\
+fixed variable & $p$, integral over $K$ & $x$, Fourier integral over $x$\\
+multipoles & $k,l_a,l_b$ and $q\le\code{qmax}$ & $u$, finite and exact\\
+momentum grid & all integrals for each $p$ & $j_0(px)$ only\\
+pair states & integral per pair of functions & summed before the integration\\
+time for \nuc{208}{Pb} (4 threads) & 97 s & 2 s\\
+\bottomrule
+\end{tabular}
+\caption{Comparison of the previous and the present calculation of the momentum distribution.}
+\label{tab:oldnew}
+\end{table}
+
+\noindent Results: \nb{one\_body}{1--9}.
+
+\subsection{Density}
+\label{ssec:density}
+The derivation can be repeated with the position $\hat{\vec r}_1=(\hat{\vec R}_{12}+\hat{\vec r}_{12})/\sqrt2$. This gives
+\begin{align}\label{eq:rho}
+\rho^{\rm corr}(r)=2\cdot\frac2\pi\int_0^\infty\!\dd y\,y^2\,j_0(ry)\,\tilde F(y)\,,\qquad\int_0^\infty\dd r\,r^2\rho_p(r)=Z\, ,
+\end{align}
+where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. Results: \nb{one\_body}{13}.
+
+\subsection{Wigner distribution}
+\label{ssec:wigner}
+The Wigner distribution provides the joint dependence on momentum and position,
+\begin{align}\label{eq:wigner}
+W(\vec p,\vec r)=\frac1{(2\pi)^3}\int\dd^3s\;e^{i\vec p\cdot\vec s}\,\psi(\vec r-\tfrac{\vec s}2)\,\psi^*(\vec r+\tfrac{\vec s}2)\, .
+\end{align}
+It is the expectation value of the operator
+\begin{align}\label{eq:weyl}
+\hat w(\vec p,\vec r)=\frac1{(2\pi)^6}\int\dd^3x\,\dd^3y\;e^{-i(\vec x\cdot\vec p+\vec y\cdot\vec r)}\;e^{i(\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1)}\, ,
+\end{align}
+which factorizes into a relative and a c.o.m.\ operator, both of the form $e^{i(\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho})}$ with $\vec\xi=\vec x/\sqrt2$ and $\vec\eta=\vec y/\sqrt2$. After integration over the directions of $\vec p$ and $\vec r$,
+\begin{align}\label{eq:wpr}
+w(p,r)=2\cdot\frac{4}{\pi^2}\int_0^\infty\!\!\dd x\,x^2j_0(px)\int_0^\infty\!\!\dd y\,y^2j_0(ry)\;\bar F(x,y)\, ,
+\end{align}
+where $\bar F$ is the expectation value of the product of the two operators, averaged independently over the directions of $\vec x$ and $\vec y$. The limits $y=0$ and $x=0$ correspond to integration over $r$ and $p$, and reproduce the momentum distribution and the density.
+
+With two independent directions the multipoles are no longer limited by triangle rules alone. The sum is nevertheless finite, as for HO functions the c.o.m.\ matrix element is a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N$, multiplied by $e^{-(\nu\xi^2+\eta^2/\nu)/4}$, a Gaussian that does not depend on the angle between the two vectors. The evaluation follows the method of Eq.~\eqref{eq:shifted}. The products of shifted relative functions and those of shifted c.o.m.\ functions are expanded in HO functions $\chi_{tq}$ and $\chi_{kb}$ with parameter $2\nu$, and the pair states are summed into a single table
+\begin{align}\label{eq:Q}
+Q^{ij}_m(tq;kb;x)&=\sum_{ab}\sum_KS^{ab}_K\,(-)^{L_A+L_B+K}\,e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
+S_K^{ab}&=\sum_Js_J^{ab}\,\frac{\braket{(j_AL_A)J|T^K\cdot U^K|(j_BL_B)J}}{2K+1}\, ,\nonumber
+\end{align}
+with $T^K$ and $U^K$ tensor operators with unit reduced matrix elements between $l'_A,l'_B$ and $L_A,L_B$. The remaining integrals,
+\begin{align}\label{eq:wfinal}
+\bar F(x,y)=\;&4\pi\sum_{m\ge0}(2-\delta_{m0})\sum_{ij}\sum_{kb}(-)^b\,\tilde\chi_{kb}(\eta)\sum_{tq}Q^{ij}_m(tq;kb;x)\nonumber\\
+&\times\int\!\dd^3\rho\;f_i(\rho_-)f_j(\rho_+)\,\chi_{tq}(\rho)\,\Theta_{qm}(\hat\rho)\,\Theta_{bm}(\hat\rho)\,j_b(\eta\rho)\, ,
+\end{align}
+contain the correlation functions but no quantum numbers of the nucleus. Here $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ is the Hankel transform of $\chi$. The interchange of bra and ket is a coordinate inversion and gives a sign $(-)^{q+b}$, which halves the number of pairs.
+
+\paragraph{Comparison with the previous method.} The previous expression is the analogue of Eq.~\eqref{eq:oldmaster} with two separate integrals over the c.o.m.\ momenta of bra and ket, each with a Bessel function $j_q(\sqrt2Kr)$, at every point $(p,r)$, and with the infinite sum over $q$. The time for \nuc{208}{Pb} (50 values of $p$ and $r$, 4 threads) is reduced from 10~min to 5~s and the IPM part is exact. The previous method is kept as \code{wigner\_iso\_ob3::compute\_multipoles}. In the output files of \code{obwd} the IPM column is not divided by the norm. Results: notebook \code{wigner.ipynb}.
+
+\subsection{Radii}
+\label{ssec:radii}
+With $r_1^2=\frac12(R_{12}^2+r_{12}^2)+\vec R_{12}\cdot\vec r_{12}$ the mean square radius has a part that is diagonal in $T$ and one that connects $T=0$ and $T=1$ states (Section~\ref{ssec:isospin}). The first involves the radial integrals of $R_{12}^2$ and $r_{12}^2$ between HO functions, with the products of correlation functions for the relative motion. The second is a scalar product of two vectors. By the Wigner-Eckart theorem it is the product of the radial integrals $\braket{R_{12}}$ and $\braket{r_{12}f_x^\dagger f_y}$ with an angular factor that only depends on $(l'SjL)$ and $J$,
+\begin{align}\label{eq:rcross}
+\braket{a;J|\vec R_{12}\cdot\vec r_{12}|b;J}=(-)^{j_B+L_A+J}\sixj{J,L_A,j_A,1,j_B,L_B}\braket{L_A||\vec R_{12}||L_B}\,\braket{j_A||\vec r_{12}||j_B}\, .
+\end{align}
+As all correlation functions are powers of $r$ times Gaussians, all integrals are Gamma functions. The IPM radii are those of the HO shells, $\nu\braket{r^2}=2n+l+\frac32$.
+
+The radius of the nucleus is obtained with Eq.~\eqref{eq:channelnorm}, where each channel is divided by its own norm. The original code used one norm for all channels, which changes the radius of the nucleus by up to $4\times10^{-3}$~fm but the separate proton and neutron radii of \nuc{48}{Ca} by up to 0.06~fm.
+
+\subsection{Kinetic energy}
+\label{ssec:kinetic}
+In pair coordinates
+\begin{align}
+T_1+T_2=-\frac{\hbar^2}{2m}\big(\nabla_R^2+\nabla_r^2\big)\,,\qquad T_1-T_2=-\frac{\hbar^2}{2m}\,2\,\vec\nabla_R\cdot\vec\nabla_r\, ,
+\end{align}
+with $\hbar^2/2m=20.7498$~MeV\,fm$^2$, and the structure is the same as for the radius. The IPM matrix elements between HO functions are, in units of $\nu$,
+\begin{align}
+\braket{n_Al|-\nabla^2|n_Bl}=\begin{cases}2n_A+l+\frac32&n_B=n_A\\\sqrt{(n_A+1)(n_A+l+\frac32)}&n_B=n_A+1\, .\end{cases}
+\end{align}
+In the correlated terms the operator acts on products of powers and Gaussians. For $u_1=x^{N_i}e^{-\alpha x^2}$, $u_2=x^{N_j}e^{-\beta x^2}$ and $\sigma=\alpha+\beta$,
+\begin{align}\label{eq:kinint}
+&\int_0^\infty\!\dd x\,x^2u_1\big(-\nabla^2_{l'}u_2\big)=\tfrac12\,\Gamma\Big(\tfrac{N_i+N_j+1}2\Big)\,\sigma^{-(N_i+N_j+5)/2}\nonumber\\
+&\qquad\times\Big[\alpha^2\big(l'(l'+1)-N_j(N_j+1)\big)+\beta^2\big(l'(l'+1)-N_i(N_i+1)\big)\nonumber\\
+&\qquad\quad+\alpha\beta\big(3+2l'(l'+1)+3N_i+3N_j+2N_iN_j\big)\Big]\, .
+\end{align}
+The kinetic energy contains all momenta. An integral of $k^4n(k)$ over the default momentum grid of \code{obmd}, which ends at $4.9\fmi$, underestimates the kinetic energy of \nuc4{He} by 6\%. Results: \nb{one\_body}{10}; the spatial structure of the kinetic energy is studied in \nb{wigner}{3}.
+
+\subsection{Center-of-mass motion}
+\label{ssec:cm}
+The IPM potential has a fixed center, and one-body observables contain the spurious c.o.m.\ motion of the nucleus. For the HO this motion can be removed exactly. Because the shells are filled in the order of $2n+l$, no antisymmetric state with fewer quanta exists, and the c.o.m.\ of the nucleus is in its ground state:
+\begin{align}\label{eq:cmstate}
+\Phi=\phi_{0s}(\vec R_A)\,\Phi_{\rm int}\,,\qquad|\phi_{0s}(\vec R_A)|^2\propto e^{-A\nu R_A^2}\,,\qquad|\phi_{0s}(\vec P_A)|^2\propto e^{-P_A^2/(A\nu)}\, .
+\end{align}
+This also holds for open shells. The correlation operators only depend on relative coordinates and do not change $\phi_{0s}$, so that the factorization applies to each term of the LCA separately. Relative to the c.o.m., the nucleon has momentum $\vec p_1-\vec P_A/A$ and position $\vec r_1-\vec R_A$, which are independent of $\vec P_A$ and $\vec R_A$. The Fourier transforms of the distributions therefore factorize, and
+\begin{align}\label{eq:cmF}
+F_{\rm int}(x)=F(x)\,e^{\nu x^2/(4A)}\,,\qquad\tilde F_{\rm int}(y)=\tilde F(y)\,e^{y^2/(4A\nu)}
+\end{align}
+for the momentum distribution and the density. The second moments become
+\begin{align}
+\braket{r^2}_{\rm int}=\braket{r^2}-\frac3{2A\nu}\,,\qquad\braket{p^2}_{\rm int}=\braket{p^2}-\frac{3\nu}{2A}\, ,
+\end{align}
+which lowers the total kinetic energy by $\frac34\hbar\omega$. The norms are unaffected. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, radii and kinetic energies. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion. For $n_2(k,P)$ and the Wigner distribution, for the selection of pair states or shells, and for Woods-Saxon wave functions the correction is not available. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
+
+\subsection{Charge density}
+\label{ssec:charge}
+The charge density follows from the proton and neutron densities and the electric form factors of the nucleons \cite{Kelly:2004hm},
+\begin{align}
+\rho_{\rm ch}(r)=\frac2\pi\int_0^\infty\!\dd q\,q^2j_0(qr)\sum_{t=p,n}\frac{G_E^t(q^2)}{\sqrt{1+\tau}}\int_0^\infty\!\dd r'\,r'^2j_0(qr')\,\rho_t(r')\,,\qquad\tau=\frac{q^2}{4M^2}\, ,
+\end{align}
+with $1/\sqrt{1+\tau}$ the Darwin-Foldy factor. The corresponding mean square charge radius is
+\begin{align}
+\braket{r^2}_{\rm ch}=\braket{r^2}_p+0.744\ \mathrm{fm}^2-0.113\,\frac NZ\ \mathrm{fm}^2+\frac3{4M^2}\, .
+\end{align}
+Spin-orbit and meson-exchange contributions are not included. Results: \nb{one\_body}{13}.
+
+\subsection{Selection of pair states and shells}
+\label{ssec:selections}
+The contributions of selected IPM pairs to the correlated distributions are obtained by restricting the sum over $a$ and $b$ in Eq.~\eqref{eq:master}. The quantum numbers $n$, $l$, $S$ and $T$ of the selection (\code{nA=}, \code{lA=}, \code{nB=}, \code{lB=}, \code{S=}, \code{T=}) refer to the state before the action of the correlation operators. For different $a$ and $b$ the average of $(a,b)$ and $(b,a)$ is taken. The contributions are always divided by the norm of the full calculation and add up to the total. For $T$ this holds for the sum $\npp+\npn$, and not for each separately, because of the $T=0$--$T=1$ interference.
+
+The strengths are sums over pairs of shells, Eq.~\eqref{eq:sJ}, and so are the distributions, $n(p)=\sum_{\alpha_1\alpha_2}n_{\alpha_1\alpha_2}(p)$. For the assignment to a single shell a convention is needed in the pp and nn channels, where the correlated nucleons are no longer in definite shells: each shell of the pair receives half of the correlated part. In the np channels the proton contribution belongs to the proton shell. The part of the norm above a momentum $k_c$ follows without a momentum grid from
+\begin{align}
+\int_{k_c}^\infty\!\dd p\,p^2n(p)=2F(0)-\frac4\pi\int_0^\infty\!\dd x\,x\,k_c^2\,j_1(k_cx)\,F(x)\, .
+\end{align}
+Results: \nb{one\_body}{8}.

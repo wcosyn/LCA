@@ -4,7 +4,7 @@ Working list for the ROADMAP item "same variable names in the manual and the cod
 manual, code and papers, or whose name means more than one thing. Column "proposal": the name to use in both (agreed). Column "code": the name before the
 renaming; section 7 says which steps are done. Names that already agree (`n l S j N L T`, `nu`, `Lambda`, ...) are left out.
 
-A and B are the bra and ket pair states. "Manual" is `manual_reorg.tex` with `parts/`. The master formula is the last equation of the comparison with
+A and B are the bra and ket pair states. "Manual" is `manual_reorg.tex` with `parts/` (the earlier manual; `lca_manual.tex` uses `a`, `b` for the relative states and is explained in its appendix). The master formula is the last equation of the comparison with
 thesis Eq. D.37 in `parts/onebody_momdistr.tex`: number 49 in `manual_reorg.tex`, 56 in the old `manual.tex`.
 
 ## 1. Angular momenta of the momentum and Wigner distributions

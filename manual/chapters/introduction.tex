@@ -1,0 +1,44 @@
+\section{Introduction}
+\label{sec:intro}
+
+Nuclear short-range correlations (SRCs) generate high-momentum and high-energy components in the nuclear ground state that are absent in an independent-particle model (IPM). In the low-order correlation operator approximation (LCA) \cite{Vanhalst:2014cqa} the SRCs are introduced by universal central, tensor and spin-isospin correlation operators that act on the pairs of an IPM Slater determinant. The expectation values of operators are expanded to the lowest orders in the correlation operators, which makes the calculations feasible for nuclei throughout the mass table. The framework has been applied to the counting of correlated pairs \cite{Vanhalst:2011es,Vanhalst:2012ur}, the momentum distributions and their isospin composition \cite{Vanhalst:2014cqa,Ryckebusch:2018rct,Ryckebusch:2019oya}, and the Wigner distributions, radii and kinetic energies of nuclei \cite{Cosyn:2021ber}.
+
+This manual describes the formalism and its implementation in the code. The code calculates
+\begin{itemize}
+\item one-body quantities: norms, momentum distributions $n(p)$, densities $\rho(r)$ and charge densities, Wigner distributions $w(p,r)$, radii and kinetic energies;
+\item two-body momentum distributions $n_2(k)$, $n_2(k,P)$ and $n_2(k,P,\theta)$ of pp, nn and np pairs;
+\item spectral functions $P(p,E)$ of protons and neutrons.
+\end{itemize}
+All quantities are obtained per isospin channel and per correlation operator, for closed- and open-shell nuclei, and (except for the spectral function) with harmonic-oscillator (HO) or Woods-Saxon single-particle wave functions.
+
+\subsection*{How to use this manual}
+
+Section~\ref{sec:formalism} introduces the LCA and the effective operators. Section~\ref{sec:pairs} treats the ingredients shared by all observables: the expansion of the pairs in relative and center-of-mass (c.o.m.) states, the action of the correlation operators, and the strengths that contain all information on the nucleus. The one-body observables follow in Section~\ref{sec:onebody}, the two-body momentum distributions in Section~\ref{sec:twobody} and the spectral function in Section~\ref{sec:spectral}. Section~\ref{sec:meanfield} discusses Woods-Saxon wave functions, and Section~\ref{sec:estimates} simple estimates that help to interpret the results. The validation of the code is summarized in Section~\ref{sec:checks}, and Section~\ref{sec:code} indicates where everything is implemented and how the code is used.
+
+Several observables are calculated in a different way than in the earlier versions of the code. Where this is the case, a paragraph \emph{Comparison with the previous method} at the end of the derivation lists the differences. The previous methods remain in the code as references for the tests.
+
+Plots and numerical results are collected in four notebooks in the directory \code{notebooks/}, to which we refer throughout the text:
+\begin{center}
+\begin{tabular}{lp{0.68\textwidth}}
+\toprule
+\code{one\_body.ipynb} & momentum distributions, high-momentum tail, kinetic energies, densities, charge radii\\
+\code{wigner.ipynb} & Wigner distributions\\
+\code{two\_body.ipynb} & momentum distributions of pairs\\
+\code{spectral.ipynb} & spectral functions\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \code{README} documents the installation, the drivers with all their options, and the available series of results. The earlier manual (\code{manual\_reorg.pdf}) contains the step-by-step derivation of the original expressions with all intermediate angular-momentum algebra, and a list of errata for the thesis of M.~Vanhalst \cite{VanhalstThesis}.
+
+\subsection*{Notation}
+
+We use the notation of \code{docs/NOTATION.md}, which is also that of the code. $A$ and $B$ denote the pair states in bra and ket. The numbers 1 and 2 are reserved for the two nucleons of a pair. The single-nucleon momentum is $p$ and the relative and c.o.m.\ momenta of a pair are
+\begin{align}
+\vec k=\tfrac12(\vec p_1-\vec p_2)\,,\qquad \vec P=\vec p_1+\vec p_2\, .
+\end{align}
+In all derivations we employ the oscillator coordinates of the pair and their conjugate momenta,
+\begin{align}\label{eq:coordinates}
+\vec r_{12}=\frac{\vec r_1-\vec r_2}{\sqrt2}\,,\quad \vec R_{12}=\frac{\vec r_1+\vec r_2}{\sqrt2}\,,\qquad
+\vec\kappa=\frac{\vec p_1-\vec p_2}{\sqrt2}=\sqrt2\,\vec k\,,\quad \vec K=\frac{\vec p_1+\vec p_2}{\sqrt2}=\frac{\vec P}{\sqrt2}\, ,
+\end{align}
+for which the HO functions of the relative and c.o.m.\ motion have the same parameter $\nu$ as the single-particle ones, and all Jacobians equal one. A prime on an orbital angular momentum ($l'$) indicates its value after the action of a correlation operator. We write $\hat\jmath=\sqrt{2j+1}$ in angular momentum factors and $C_{u\mu}=\sqrt{4\pi/(2u+1)}\,Y_{u\mu}$.

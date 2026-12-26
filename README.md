@@ -11,7 +11,7 @@ spin-isospin correlation operators, expanded to low order. Per isospin channel (
 
 The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and restyled and extended by Wim Cosyn. The `_iso_`
 classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
-`manual/manual.pdf` (partly disorganised; a reorganised version in theory / code guide / thesis errors is `manual/manual_reorg.pdf`; the thesis has known errors, see `CLAUDE.md`). Plans: `ROADMAP.md`.
+`manual/lca_manual.pdf` (theory, checks, and where everything is in the code). The earlier manuals `manual/manual.pdf` and `manual/manual_reorg.pdf` are kept for the detailed derivations and the errors in the thesis. Plans: `ROADMAP.md`.
 
 ## 1. Build
 
@@ -83,7 +83,7 @@ Limits: `kmax` <= 10 for `tbmd_rel`, 20 for `kmax` and `Pmax` of `tbmd_td`, whic
 n2(k, P, theta) = 1/2 sum_K n_K(k, P) P_K(cos theta) pairs per k^2 dk P^2 dP dcos(theta); K = 0 is n2(k, P), the columns `mf`, `corr` and `total` that are always there. Odd K vanish (except for np pairs with `odd=yes`, below), and so do all K above a largest one (0 for 4He, 2 for 12C and 16O, 6 for 48Ca, 12 for 208Pb):
 for the mean field and the two-body part. For the three-body part (`3b2`, `3b4`, ...) the multipoles do not end: at large k it is a narrow peak at theta = 0 and 180 degrees (one fast nucleon and one slow one). Use `angles=0,30,90` for it: it adds `mf@30 corr@30 3b@30 total@30`, n2(k, P, theta) at every angle (degrees), exact for all parts.
 `odd=yes` (with `Kmax=` or `angles=`) takes k = (k_n - k_p)/2, neutron minus proton, for the np pairs, instead of the average over both orders: the np file then also has the odd multipoles (`mf1 corr1 3b1`, `mf3` ...), and theta and 180 - theta differ (`angles=0,180`). Because k_n^2 - k_p^2 = 2 k P cos(theta), the neutron is the faster nucleon for theta < 90 degrees. The files of pp and nn do not change (their odd K vanish), nor does n2(k, P); for N = Z the odd K are zero. In neutron-rich nuclei the neutron is on average the faster one below k = 1.1 fm^-1 and the proton above it (manual, section "Angle between the relative and the pair momentum").
-The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k, P): manual, section "One-body distribution from the two-body one" (`test_pair_marginal`).
+The one-body distribution of `obmd` follows from n2(k, P, theta), not from n2(k, P): manual, section "Connection to the one-body distribution" (`test_pair_marginal`).
 
 **ppp, ppn, pnn, nnn** (`tbmd_td`, `tbmd_rel`; `triplets=no` leaves it out): splits the three-body part by correlated pair + spectator, the measured pair is the spectator (after the `+`) and one nucleon of the correlated pair, so `3b[np+p]` is the p of the np pair with the spectator p for `pairs=pp`, and the n with the spectator p for `pairs=np`. The file header says it for every column. The extra columns come after all others and add up to `3b`, also for the multipoles and angles (`3b2[pp+p]`, `3b@30[pp+p]`):
 
@@ -117,7 +117,7 @@ Selections and momentum grids work as in `obmd`; not with `layout=legacy`. Pytho
 - The four parts add up to the full distribution, for every pair type and column. Can be combined with a selection of the correlated pair (`S=1 mS=0`), not with `odd=yes` if `mT` is given.
 - np file with `mT`: the columns `3b[pp+n]` and `3b[np+p]` interfere (also `3b[nn+p]` and `3b[np+n]`), half of the interference is in each. Their sum, the ppn (pnn) triplet, is unique.
 - `each` instead of 0 or 1 calculates both values, in files of their own with the same names: `mS=each mT=each` writes the four combinations and takes hardly longer than one of them, because they share all expensive sums. `tbmd_td` with 4 threads: 48Ca 2 s, 108Ag 7 s, 208Pb 1 min (1.9 GB) for the four together, with the columns per correlation function.
-- Python: `n.tbmd_rel(measured={"S": 1, "T": 0})`, `Runner().tbmd_rel(4, 2, "He4", mS=1, mT=0)`; `n.tbmd_rel(measured={"S": "each", "T": "each"})[1, 0]["np"]` for the four combinations together. Derivation and numbers of pairs: manual, "Spin and isospin of the measured pair".
+- Python: `n.tbmd_rel(measured={"S": 1, "T": 0})`, `Runner().tbmd_rel(4, 2, "He4", mS=1, mT=0)`; `n.tbmd_rel(measured={"S": "each", "T": "each"})[1, 0]["np"]` for the four combinations together. Derivation and numbers of pairs: manual, "Spin and isospin".
 
 **Normalisation of `tbmd_td` and `tbmd_rel`.** The files are not normalised (unless `normalised=yes`: one norm per measured pair type, applied when writing). The pp, nn and np files have everything in the header to do it afterwards, without a new calculation:
 
@@ -134,7 +134,7 @@ Selections and momentum grids work as in `obmd`; not with `layout=legacy`. Pytho
 - *One norm per measured pair:* divide every column by `pair norm`. The ratio of ppn to ppp stays as calculated.
 - *One norm per triplet,* like the channels of `obmd`: multiply `mf` and `corr` by the sum over the triplets of fraction/norm, divide every `3b[...]` by the norm of its triplet; `3b` is their sum and `total` = `mf` + `corr` + `3b`. `fraction` is the share of the possible third nucleons.
 
-Both hold for the multipoles and angles too, and give the number of pairs as total integral. For all pairs normalise the three files and add them. The two differ at second order in the correlations, which the LCA does not fix (manual, "What it gives in the LCA"). In Python:
+Both hold for the multipoles and angles too, and give the number of pairs as total integral. For all pairs normalise the three files and add them. The two differ at second order in the correlations, which the LCA does not fix (manual, "Triplets and norms"). In Python:
 
 ```python
 d = {p: lca.read_pair_distribution(f) for p, f in files.items()}     # p = "pp", "nn", "np"; or d = lca.Runner().tbmd_td(12, 6, "C12")
@@ -145,11 +145,11 @@ r = lca.Runner().tbmd_rel(12, 6, "C12")                                   # n2(k
 
 With `correlations=central`, `central,tensor` or `all` this shows where the tensor correlation (mostly np pairs) dominates. 12C, ppn share of the three-body part of the pp pairs: 0.68 at k = 0.5, 0.87 at 1.5 and 0.73 at 3 fm^-1 (hard core; VMC 0.88 at 3 fm^-1).
 
-Derivation, size of the effect and checks: manual, sections "Angle between the relative and the pair momentum" and "Three-body part: correlated pair and spectator".
+Derivation, size of the effect and checks: manual, sections "IPM and two-body part" and "Three-body part".
 
 Parameters: `hardcore` = standard hard-core central correlation, `vmc` = VMC fit; the HO parameter is
 hbar*omega = a A^(-1/3) - b A^(-2/3) MeV, i.e. nu = 938 hbar*omega / 197.327^2 fm^-2 (wave functions ~ exp(-nu r^2 / 2));
-`qmax` has no effect any more: `obmd` (since #148) and `obwd` (since #149) have no sum over multipoles that is cut off (manual section "One-body distributions as a Fourier integral"). It is still accepted, so that existing scripts keep working, but it is no longer part of the directory name (before #152 the names ended with `_q18`; the Python readers accept both). In older results it was the largest multipole q (Eq. D.37 of the thesis, which is incomplete, see the manual).
+`qmax` has no effect any more: `obmd` (since #148) and `obwd` (since #149) have no sum over multipoles that is cut off (manual section "Momentum distribution"). It is still accepted, so that existing scripts keep working, but it is no longer part of the directory name (before #152 the names ended with `_q18`; the Python readers accept both). In older results it was the largest multipole q (Eq. D.37 of the thesis, which is incomplete, see the manual).
 
 **Mean field.** `meanfield=ho` (default) fills the shells of a harmonic oscillator, `meanfield=ws` those of a Woods-Saxon potential (parameters of arXiv:0709.3525, with spin-orbit and Coulomb part; the shells and their
 occupation are the same). Options of `obmd`, `obdens`, `obwd`, `kinenergy`, `radius`, `lca_all`, `tbmd_rel` and `tbmd_td`; not with `layout=legacy`, or `shells=` together with a selection of pair states. The Woods-Saxon functions are expanded in
@@ -159,7 +159,7 @@ that is not bound gives an error. Compared with the oscillator (A >= 12): radii 
 
 **Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd` and `obdens` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:
 <r^2> decreases by 3/(2 A nu), the kinetic energy of the whole nucleus by 3/4 hbar omega (standard `a`, `b`: rms radius 4He -0.25, 12C -0.07, 208Pb -0.004 fm; kinetic energy per nucleon 4He -3.5, 12C -0.9 MeV). The norms and `tbmd_rel` do not depend on it. Not available with `meanfield=ws`, for a selection
-of pair states, `shells=`, `obwd` and `tbmd_td`. The fitted parameters in section 8 were obtained without it. Manual, section "Motion of the centre of mass and charge density".
+of pair states, `shells=`, `obwd` and `tbmd_td`. The fitted parameters in section 8 were obtained without it. Manual, sections "Center-of-mass motion" and "Charge density".
 
 **Charge density.** `obdens charge=yes` folds the densities of protons and neutrons with the charge distributions of the nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term; no spin-orbit term, no meson-exchange currents). Use it with `cm=yes` to compare with electron scattering.
 
@@ -243,7 +243,7 @@ include/ src/   library libnmd (flat, ~50 classes; see CLAUDE.md "Architecture" 
 main/           drivers
 test/           ctest suite + test/reference/ data
 data/mosh/      shipped Moshinsky brackets (read only; new ones go to the cache dir)
-manual/         LaTeX manual (`manual_reorg.tex` + `parts/`: theory / code guide / thesis errors; `checks/`: checks of the angular sums and radial formulas)
+manual/         LaTeX manual (`lca_manual.tex` + `chapters/`; `checks/`: scripts that verify its formulas; `manual.tex` and `manual_reorg.tex` + `parts/`: earlier versions)
 python/         `lca/`: Python package (calculations in Python, runner for the drivers, readers); `src/core.cpp`: its compiled part
 tools/profile/  self-sampling profiler
 docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
@@ -454,7 +454,7 @@ Checks of the new files, all 35 nuclei and both central correlations:
 - the mean-field integrals of `tbmd_td` and `tbmd_rel` are the numbers of pp, nn and np pairs, and the integrals of all parts divided by the number of pairs give the pair norm to 4e-9;
 - n2(k, P) integrated over P (trapezoidal rule on the grid of the file) gives n2(k) to 2e-4 of the maximum.
 
-Accuracy of `obmd`: largest deviation from an independent calculation (`test_obmd_shape`, manual section on closed-shell nuclei), as a fraction of the maximum of the column, for 4He and 16O:
+Accuracy of `obmd`: largest deviation from an independent calculation (`test_obmd_shape`, manual, section "Closed expressions for filled shells"), as a fraction of the maximum of the column, for 4He and 16O:
 
 | compared | columns | before #126 | since #126 |
 |---|---|---|---|

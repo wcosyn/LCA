@@ -1,0 +1,98 @@
+\section{The low-order correlation operator approximation}
+\label{sec:formalism}
+
+\subsection{Correlated wave functions}
+In the LCA the correlated ground state is obtained by the action of a correlation operator on an IPM Slater determinant $\ket\Phi$,
+\begin{align}\label{eq:Psi}
+\ket\Psi=\frac{1}{\sqrt{\mathcal N}}\,\widehat{\mathcal G}\,\ket\Phi\,,\qquad
+\widehat{\mathcal G}=\widehat{\mathcal S}\prod_{i<j}^{A}\big[1+\hat l(i,j)\big]\,,\qquad \mathcal N=\braket{\Phi|\widehat{\mathcal G}^\dagger\widehat{\mathcal G}|\Phi}\, ,
+\end{align}
+with $\widehat{\mathcal S}$ the symmetrization operator. The operator $\hat l$ contains the central, spin-isospin and tensor correlations,
+\begin{align}\label{eq:l}
+\hat l(i,j)=-g_c(r_{ij})+f_{\sigma\tau}(r_{ij})\,\vec\sigma_i\cdot\vec\sigma_j\,\vec\tau_i\cdot\vec\tau_j+f_{t\tau}(r_{ij})\,\widehat S_{ij}\,\vec\tau_i\cdot\vec\tau_j\, ,
+\end{align}
+where $\widehat S_{ij}$ is the tensor operator. The correlation functions are the same for all nuclei. For $g_c$ there are two choices: a function with a hard core, $g_c(0)=1$, from a $G$-matrix calculation (\code{hardcore}), and a softer one from variational Monte Carlo (VMC) calculations (\code{vmc}). The functions $f_{\sigma\tau}$ and $f_{t\tau}$ are taken from VMC calculations \cite{Vanhalst:2014cqa}. All are parametrized as
+\begin{align}\label{eq:fits}
+f_x(r)=\sum_\lambda a^x_\lambda\,r^\lambda\,e^{-b_xr^2}\,,\qquad x=c,\,\sigma\tau,\,t\tau\, .
+\end{align}
+In the code these functions depend on the coordinate $r=r_{12}$ of Eq.~\eqref{eq:coordinates}, which is the distance between the nucleons divided by $\sqrt2$.
+
+The IPM wave function is a product of HO orbitals with
+\begin{align}\label{eq:hbaromega}
+\hbar\omega=a\,A^{-1/3}-b\,A^{-2/3}\ \text{MeV}\,,\qquad \nu=\frac{m_N\omega}{\hbar}\, ,
+\end{align}
+and the default values $a=45$, $b=25$. Shells are filled in the order of increasing $2n+l$. In a partially filled shell the nucleons are distributed with equal probability over the $2j+1$ states. Woods-Saxon orbitals are discussed in Section~\ref{sec:meanfield}.
+
+\subsection{Effective operators}
+The expectation value of an operator $\widehat\Omega$ in the correlated state equals that of $\widehat{\mathcal G}^\dagger\widehat\Omega\widehat{\mathcal G}$ in the IPM state. The LCA keeps the terms with one correlation operator, and those with two correlation operators that act on the same pair. For a one-body operator this yields
+\begin{align}\label{eq:onebody_eff}
+\sum_i\widehat\Omega_i\;\longrightarrow\;\sum_i\widehat\Omega_i+\sum_{i<j}\Big[\hat l_{ij}^\dagger\big(\widehat\Omega_i+\widehat\Omega_j\big)+\big(\widehat\Omega_i+\widehat\Omega_j\big)\hat l_{ij}+\hat l_{ij}^\dagger\big(\widehat\Omega_i+\widehat\Omega_j\big)\hat l_{ij}\Big]\, ,
+\end{align}
+where the operator only acts on the nucleons of the correlated pair (Fig.~\ref{fig:onebody}). The effective one-body operator is thus the sum of a one-body operator (the IPM contribution) and a two-body operator. For a two-body operator
+\begin{align}\label{eq:twobody_eff}
+\sum_{i<j}\widehat\Omega_{ij}\;\longrightarrow\;\sum_{i<j}\widehat\Omega_{ij}
+&+\sum_{i<j}\Big[\hat l_{ij}^\dagger\widehat\Omega_{ij}+\widehat\Omega_{ij}\hat l_{ij}+\hat l_{ij}^\dagger\widehat\Omega_{ij}\hat l_{ij}\Big]\nonumber\\
+&+\sum_{i<j}\sum_{c\neq i,j}\Big[\hat l_{ij}^\dagger\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)+\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)\hat l_{ij}+\hat l_{ij}^\dagger\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)\hat l_{ij}\Big]\, .
+\end{align}
+The second term is the \emph{two-body part}, in which the measured pair is the correlated one. In the third term, the \emph{three-body part}, the measured pair shares one nucleon with the correlated pair (Fig.~\ref{fig:twobody}). Contributions where the operator does not act on any nucleon of the correlated pair are not included explicitly in either expansion. Their effect is accounted for by the norm.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[scale=0.62]{figures/one_body_with_eq.pdf}
+\caption{Diagrams for the effective one-body operator of Eq.~\eqref{eq:onebody_eff}. The dot is the nucleon on which the operator acts, the dashed line a correlation operator.}
+\label{fig:onebody}
+\end{figure}
+\begin{figure}[htb]
+\centering
+\includegraphics[scale=0.62]{figures/two_body_with_eq.pdf}
+\caption{Diagrams for the effective two-body operator of Eq.~\eqref{eq:twobody_eff}. The dots are the measured nucleons.}
+\label{fig:twobody}
+\end{figure}
+
+\subsection{Norms}
+\label{ssec:norms}
+As the correlation operators are not unitary, all results have to be divided by the norm $\mathcal N$. The norm is calculated in the same approximation as the operator: it follows from Eq.~\eqref{eq:onebody_eff} or \eqref{eq:twobody_eff} after replacing $\widehat\Omega$ by the unit operator (divided by $A$ or by the number of pairs). With
+\begin{align}\label{eq:C}
+C=\sum_{i<j}\braket{ij|\hat l^\dagger+\hat l+\hat l^\dagger\hat l|ij-ji}
+\end{align}
+one obtains
+\begin{align}\label{eq:norms}
+\mathcal N^{[1]}=1+\frac{2C}{A}\,,\qquad \mathcal N^{[2]}=1+\frac{(2A-3)\,C}{\frac12A(A-1)}\, .
+\end{align}
+The norms for one- and two-body operators differ, as the expansions contain a different number of terms per correlated pair.
+
+\subsection{Isospin channels}
+\label{ssec:isospin}
+The effective operators act on pairs, and the results are separated into four channels: pp pairs, nn pairs, and np pairs with the one-body operator acting on the proton ($\npp$) or on the neutron ($\npn$). The proton results are the sum of pp and $\npp$, those for the neutron the sum of nn and $\npn$. \emph{Each channel has its own norm.} Since the tensor correlations mainly act on np pairs, the norms of the channels are different. The final result is
+\begin{align}\label{eq:channelnorm}
+\braket{\widehat\Omega}=\sum_x\frac{\braket{\widehat\Omega}_x^{\rm IPM}+\braket{\widehat\Omega}_x^{\rm corr}}{\mathcal N_x}\,,\qquad x=\pp,\,\nn,\,\npp,\,\npn\, .
+\end{align}
+This ensures the correct normalization of each of the separate contributions. In the IPM a nucleon is part of $A-1$ pairs, and the number of nucleons in the four channels is
+\begin{align}\label{eq:channelnumbers}
+\frac{Z(Z-1)}{A-1}\,,\qquad\frac{N(N-1)}{A-1}\,,\qquad\frac{NZ}{A-1}\,,\qquad\frac{NZ}{A-1}\, .
+\end{align}
+These numbers are preserved by Eq.~\eqref{eq:channelnorm}, and the one-body distributions integrate to $Z$ and $N$ for any nucleus. A common norm for all channels would only conserve the total $A$. For the hard-core correlation function the norms are 1.31 (pp, nn) and 1.54 (np) for \nuc{12}{C}, and 1.51 (pp), 1.41 (nn) and 1.82 (np) for \nuc{48}{Ca}.
+
+The charge of a single nucleon is not a scalar in isospin space, and for np pairs the one-body operator connects states with total isospin $T=0$ and $T=1$. For a pair with $M_T=0$ the operator that acts on the nucleon with charge $t$ ($t=\frac12$ for a proton) has the matrix elements
+\begin{align}\label{eq:isospin}
+\braket{A|\widehat\Omega_t|B}=\begin{cases}
+\tfrac12\braket{A|\widehat\Omega_1+\widehat\Omega_2|B} & T_A=T_B\,,\\[1mm]
+t\,\braket{A|\widehat\Omega_1-\widehat\Omega_2|B} & T_A\neq T_B\, ,
+\end{cases}
+\end{align}
+with only the spatial and spin parts on the right-hand side. For pp and nn pairs only the first line occurs, without the factor $\frac12$. The $T_A\neq T_B$ terms have opposite signs for the proton and the neutron and cancel in their sum. They generate the difference between $\npp$ and $\npn$ and vanish when protons and neutrons occupy the same orbitals. As $\widehat\Omega_1-\widehat\Omega_2$ is odd under the exchange of the nucleons, these terms connect relative states of opposite parity: $\vec R_{12}\cdot\vec r_{12}$ for the radius, $\vec K\cdot\vec\kappa$ for the kinetic energy and the odd multipoles for the momentum distributions.
+
+\paragraph{Comparison with the previous method.} In the original version the isospin of the pairs was selected before the calculation, with one run for each combination and one global norm. All channels are now obtained in a single pass, since one spatial matrix element is multiplied with the strengths of the four channels (Table~\ref{tab:isofactors}), and each channel is divided by its own norm.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{c|cccc}
+\toprule
+& pp & nn & $\npp$ & $\npn$\\ \midrule
+$T_A=T_B$, $\widehat\Omega_1+\widehat\Omega_2$ & $V^{\pp}$ & $V^{\nn}$ & $\frac12V^{\np}$ & $\frac12V^{\np}$\\
+$T_A\neq T_B$, $\widehat\Omega_1-\widehat\Omega_2$ & 0 & 0 & $\frac12V^{\np}$ & $-\frac12V^{\np}$\\
+\bottomrule
+\end{tabular}
+\caption{Factors that multiply the spatial matrix elements in the four isospin channels, in terms of the strengths $V_{AB}$ of the pp, nn and np pairs.}
+\label{tab:isofactors}
+\end{table}

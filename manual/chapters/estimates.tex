@@ -1,0 +1,48 @@
+\section{Simple estimates of the high-momentum tail}
+\label{sec:estimates}
+
+The correlation functions act at short distances. This suggests that the size of the high-momentum tail can be estimated from the IPM wave function alone, by counting pairs of nucleons that are close together. In this section we show that such estimates reproduce the LCA results to a good approximation, and discuss what they teach about the shells that contribute. The corresponding results are in \nb{one\_body}{2 and 8}.
+
+\subsection{Pairs at zero distance}
+\label{ssec:zero}
+In earlier work the number of pairs with relative quantum numbers $n=l=0$ was used as a measure for the SRCs \cite{Vanhalst:2011es,Vanhalst:2012ur}. This number overestimates the growth of the tail with $A$, by a factor of 2 for \nuc{197}{Au} relative to \nuc{12}{C}. Only relative $S$ waves are non-zero at $r=0$, with
+\begin{align}\label{eq:zd}
+|R_{n0}(0)|^2=\frac4{\sqrt\pi}\,\nu^{3/2}\,\frac{(2n+1)!!}{2^nn!}\, .
+\end{align}
+The counting thus omits the pairs with nodes, which have an even larger probability at $r=0$, and the factor $\nu^{3/2}$, which decreases with $A$ as the nucleus becomes larger. Including both, the sum over all np pairs is the number of \emph{pairs at zero distance},
+\begin{align}\label{eq:zd_np}
+\frac1{4\pi}\sum_nN_n\,|R_{n0}(0)|^2=2^{3/2}\int\dd^3r\,\rho_p(r)\,\rho_n(r)\, ,
+\end{align}
+with $\rho$ the IPM densities in fm$^{-3}$. For pp pairs the Pauli principle removes the $S=1$ half. This leads to the estimate
+\begin{align}\label{eq:zd_estimate}
+\text{protons in the tail}\;\approx\;\frac{c_{\np}}{\mathcal N_{\np}}\int\dd^3r\,\rho_p\rho_n+\frac{c_{\pp}}{\mathcal N_{\pp}}\,\frac12\int\dd^3r\,\rho_p^2\, ,
+\end{align}
+with constants $c$ that are the same for all nuclei and $c_{\np}/c_{\pp}\approx2.9$. Between 1.9 and $3.5\fmi$ the estimate agrees with the LCA within 8\% for both types of pairs from \nuc9{Be} to \nuc{197}{Au} (HO, hard core). The number of pairs at zero distance is a property of the uncorrelated wave function, to which the strength of the correlated pairs is assumed to be proportional.
+
+\subsection{Range of the correlations}
+\label{ssec:range}
+The estimate can be improved by accounting for the finite range of about 1~fm of the correlation functions. We replace $|R_{n0}(0)|^2$ by the number of nucleons that the correlation operators bring into the momentum range $\Delta$,
+\begin{align}\label{eq:range}
+W_{nlST}=\frac1{(2l+1)(2S+1)}\sum_{jl'}(2j+1)\int_\Delta\dd k\,2^{3/2}k^2\,\Big|\sum_xO^x_{l'l}\,\chi^x_{nl,l'}(\sqrt2k)\Big|^2\, ,
+\end{align}
+where the momentum of the nucleons equals $k$ if the pair is at rest. The sum over all pairs is essentially the two-body part of $n_2(k)$, and without any fitted parameter
+\begin{align}
+\text{protons in }\Delta\;\approx\;\int_\Delta\dd k\,k^2\Big[\frac{n_2^{\np,{\rm 2b}}(k)}{\mathcal N_{\np}}+2\,\frac{n_2^{\pp,{\rm 2b}}(k)}{\mathcal N_{\pp}}\Big]\, .
+\end{align}
+Between 1.9 and $3.5\fmi$ this agrees with the full result within 3\% for the np contribution and 8\% for the pp contribution, without a systematic dependence on $A$. Between 3 and $4.9\fmi$ it is lower by 6 to 18\% for the np pairs. This can be attributed to the c.o.m.\ motion of the pairs, which moves nucleons to higher momenta.
+
+\subsection{Contributions of the shells}
+\label{ssec:shells}
+Two nucleons in the same shell can more easily form a relative $S$ wave when they are coupled to a low angular momentum. If $l_\alpha$ and $l_\beta$ are coupled to $\Lambda$, the probability to find the nucleons at the same position, relative to that for independent directions, is
+\begin{align}
+P_\Lambda=\frac{(2l_\alpha+1)(2l_\beta+1)}{2\Lambda+1}\braket{l_\alpha0\,l_\beta0|\Lambda0}^2\, .
+\end{align}
+For $l_\alpha=l_\beta=l$ and $\Lambda=0$ this equals $2l+1$. Averaged over all $\Lambda$ with weights $2\Lambda+1$, however, it equals 1 for any pair of shells. In a nucleus with filled shells there is consequently no preference for equal shells beyond the overlap of their densities, and the contribution of a pair of shells is proportional to $\int\dd^3r\,\rho_\alpha\rho_\beta$. For the np pairs of \nuc{48}{Ca} this agrees with the LCA result above $2\fmi$ within 10\% for most pairs of shells and within 20\% for all of them. Shells with the same $nl$ contain 26\% of the np pairs and generate 31\% of the tail. Per pair, the contribution is largest for the inner shells, which have the highest density.
+
+\subsection{Absorption in $A(e,e'p)$}
+\label{ssec:absorption}
+In $A(e,e'p)$ experiments protons from the inner shells have a larger probability to be absorbed. We estimate the transparency for a pair of shells from
+\begin{align}
+T_{\alpha\beta}=\frac{\int\dd^3r\,\rho_\alpha\rho_\beta\,T(r)}{\int\dd^3r\,\rho_\alpha\rho_\beta}\,,\qquad T(r)=\int\frac{\dd\Omega_{\hat u}}{4\pi}\exp\Big[-\sigma\int_0^\infty\!\dd s\,\tfrac{A-1}A\,\rho(|\vec r+s\hat u|)\Big]\, .
+\end{align}
+For the nuclei of the CaFe experiment \cite{Nguyen:2026} the effect per pair of shells is large, but it nearly cancels in the ratio \nuc{54}{Fe}/\nuc{48}{Ca}, which changes from 1.20 to 1.21--1.22 for $\sigma$ between 15 and 40~mb, compared to the measured 1.49(3). An enhanced weight for pairs in the same shell raises this ratio to at most 1.27, and lowers \nuc{48}{Ca}/\nuc{40}{Ca} to 0.93, compared to the measured 1.10(2). The origin of the measured \nuc{54}{Fe}/\nuc{48}{Ca} ratio is thus not explained by these effects. A quantitative study requires a full Glauber calculation.

@@ -1,0 +1,50 @@
+\section{Conventions}
+\label{app:conventions}
+
+\subsection{Harmonic-oscillator functions}
+\label{app:ho}
+The radial functions are
+\begin{align}\label{eq:ho}
+R_{nl}(r)=\sqrt{\frac{2\,n!\,\nu^{l+3/2}}{\Gamma(n+l+\frac32)}}\;r^l\,e^{-\nu r^2/2}\,L_n^{(l+1/2)}(\nu r^2)\,,\qquad\int_0^\infty\!\dd r\,r^2R_{nl}R_{n'l}=\delta_{nn'}\, ,
+\end{align}
+with $n=0,1,\dots$ the number of nodes, $R_{nl}>0$ at small $r$, $\nu=M\omega/\hbar$ and energy $(2n+l+\frac32)\hbar\omega$. The Laguerre polynomials are
+\begin{align}
+L_n^{(\alpha)}(x)=\sum_{i=0}^n\frac{(-1)^i}{i!}\binom{n+\alpha}{n-i}x^i\, .
+\end{align}
+In momentum space, with $\phi(\vec p)=(2\pi)^{-3/2}\int\dd^3r\,e^{-i\vec p\cdot\vec r}\phi(\vec r)$,
+\begin{align}\label{eq:hop}
+\phi_{nlm}(\vec p)=(-i)^l\,\Pi_{nl}(p)\,Y_{lm}(\hat p)\,,\qquad\Pi_{nl}(p)=\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^2j_l(pr)R_{nl}(r)=(-1)^nR_{nl}(p)\big|_{\nu\to1/\nu}\, .
+\end{align}
+With the relative and c.o.m.\ coordinates of Eq.~\eqref{eq:coordinates}, which contain a factor $1/\sqrt2$, all functions have the same parameter $\nu$.
+
+Integrals of products of these functions are finite sums of
+\begin{align}
+\int_0^\infty\!\dd r\,r^{m}e^{-\beta r^2}=\frac{\Gamma(\frac{m+1}2)}{2\,\beta^{(m+1)/2}}\, .
+\end{align}
+For integrals up to a finite limit (or above it) the $\Gamma$ function is replaced by the incomplete $\Gamma$ function.
+
+\subsection{Angular momentum}
+We use the Condon-Shortley phase convention, $\hat\jmath=\sqrt{2j+1}$, and
+\begin{align}
+\braket{j_1m_1\,j_2m_2|JM}=(-1)^{j_1-j_2+M}\,\hat J\,\threej{j_1,j_2,J,m_1,m_2,-M}\, .
+\end{align}
+Single-particle states are coupled in the order $[l\,s]_j$, and pair states as $[\,[l\,S]_j\,L]_J$. The isospin projection is $+\frac12$ for the proton. The Moshinsky brackets \cite{Moshinsky:1959} are calculated by recursion in the order of Eq.~\eqref{eq:RJ}.
+
+\subsection{Notation in the thesis and the earlier manual}
+The present notation follows the articles. Table~\ref{tab:notation} lists the symbols that differ from those in Ref.~\cite{VanhalstThesis}, the earlier manual and the code; a complete list is given in \code{docs/NOTATION.md}.
+\begin{table}[htb]
+\centering
+\begin{tabular}{lll}
+\toprule
+this manual & thesis, earlier manual & code\\ \midrule
+$\vec p$, one-body momentum & $\vec k$ & \code{p}, \code{k} in the files\\
+$a$, $b$: relative states in bra and ket & $1$, $2$ or $A$, $B$ & \code{A}, \code{B}\\
+$l'$: after the correlation operator & $l_p$, $l'$ & \code{lp}\\
+$a$, $b$ in $\hbar\omega$ & numerical values 45, 25 & \code{a}, \code{b}\\
+IPM & mean field & \code{mf}\\
+\bottomrule
+\end{tabular}
+\caption{Notation.}
+\label{tab:notation}
+\end{table}
+The earlier manuals (\code{manual.tex}, \code{manual\_reorg.tex}) remain in the repository. They contain more detailed derivations of the multipole expansion, a list of misprints in the thesis, and the history of the corrections.
