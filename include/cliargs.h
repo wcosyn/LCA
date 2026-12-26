@@ -315,7 +315,34 @@ inline bool take_central_key(int argc, char** argv, int slot) {
 }
 
 /**
- * @brief Take an option yes|no that only one driver has out of the command line.
+ * @brief Take an option that only one driver has out of the command line.
+ * @param argc number of command-line arguments, one less if the option is there
+ * @param argv command-line argument vector (the pointers are rearranged)
+ * @param key name of the option, written key=value or --key=value
+ * @param[out] value the value, unchanged without the option
+ * @return true if the option was there
+ * @throws Error if the option is given twice or is empty
+ */
+inline bool take_value(int& argc, char** argv, const std::string& key, std::string& value) {
+    int found = 0;
+    for (int i = 1; i < argc; ++i) {
+        const std::string t = argv[i];
+        for (const std::string& start : {key + "=", "--" + key + "="}) {
+            if (t.compare(0, start.size(), start) != 0) continue;
+            if (++found > 1) throw Error("option '" + key + "' given twice");
+            value = t.substr(start.size());
+            if (value.empty()) throw Error("option '" + key + "' has no value");
+            for (int j = i; j + 1 < argc; ++j) argv[j] = argv[j + 1];
+            --argc;
+            --i;
+            break;
+        }
+    }
+    return found > 0;
+}
+
+/**
+ * @brief Take an option yes|no that only one driver has out of the command line, see take_value().
  * @param argc number of command-line arguments, one less if the option is there
  * @param argv command-line argument vector (the pointers are rearranged)
  * @param key name of the option, written key=yes or --key=yes
@@ -323,23 +350,10 @@ inline bool take_central_key(int argc, char** argv, int slot) {
  * @throws Error if the option is given twice or has another value
  */
 inline bool take_switch(int& argc, char** argv, const std::string& key) {
-    int found = 0;
-    bool on = false;
-    for (int i = 1; i < argc; ++i) {
-        const std::string t = argv[i];
-        for (const std::string& start : {key + "=", "--" + key + "="}) {
-            if (t.compare(0, start.size(), start) != 0) continue;
-            if (++found > 1) throw Error("option '" + key + "' given twice");
-            const std::string value = t.substr(start.size());
-            parse_choice(value, key, {"no", "yes"});
-            on = value == "yes";
-            for (int j = i; j + 1 < argc; ++j) argv[j] = argv[j + 1];
-            --argc;
-            --i;
-            break;
-        }
-    }
-    return on;
+    std::string value;
+    if (!take_value(argc, argv, key, value)) return false;
+    parse_choice(value, key, {"no", "yes"});
+    return value == "yes";
 }
 
 /**

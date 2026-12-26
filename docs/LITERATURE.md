@@ -70,7 +70,8 @@ strengths) are described only in the code and README.
 
 ## 5. Spectral function
 
-Used for the approach of ROADMAP section 4 (step 1 is `lca::HoleStrength`):
+Used for the approach of ROADMAP section 4 (steps 1 to 3: `lca::HoleStrength`,
+`lca::TwoHoleDensity`, `lca::SpectralFunction`):
 
 - Ryckebusch et al., PRC 49, 2704 (1994), nucl-th/9310027: energy distribution
   of a hole state (Breit-Wigner, width growing with the distance to the Fermi
@@ -78,6 +79,8 @@ Used for the approach of ROADMAP section 4 (step 1 is `lca::HoleStrength`):
 - Banerjee, McKean (2026), arXiv:2612.14266: mean-field part per shell with
   Gaussian widths plus a correlated part (convolution of Ciofi degli Atti and
   Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar.
+- Wang et al., Chinese Physics C 45, 030003 (2021), AME2020: measured masses,
+  separation energies of one and two nucleons (table in `src/hole_energies.cpp`).
 
 Background, in the order I would read them for this code base:
 

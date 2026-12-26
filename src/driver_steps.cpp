@@ -1,4 +1,5 @@
 #include "driver_steps.h"
+#include "spectral_function.h"
 #include "density_iso_ob3.h"
 #include "form_factors.h"
 #include "integration_params.h"
@@ -280,6 +281,44 @@ void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     }
     lca::close_out(out, file);
     lca::logger::info() << "[obdens] charge density written to " << file << ", rms charge radius IPM " << charge.ipm << "  LCA " << charge.lca << " fm" << std::endl;
+}
+
+void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const SpectralOptions& options) {
+    nuc.check(s);
+    const lca::HoleEnergies energies = lca::HoleEnergies::standard(spec.A, spec.Z, s.nu(spec.A), options.energies);
+    const std::vector<double> p = s.grid.k();
+    record_grid("momentum grid", "fm^-1", p);
+    provenance::set("energies", options.energies.empty() ? "defaults" : options.energies);
+    const lca::SpectralFunction spectral(spec.A, spec.Z, s, norms.total, energies, p, options.Estep, int(std::lround(options.Emax / options.Estep)));
+    const size_t nE = spectral.E().size();
+    for (int t = 0; t < 2; t++) {
+        if ((t == 0 ? spec.Z : spec.A - spec.Z) == 0) continue;
+        const lca::SpectralFunction::Species& x = spectral.species(t);
+        const std::string file = layout::run_dir(outputdir, spec.name, s) + (t == 0 ? "/spectral.p.dat" : "/spectral.n.dat");
+        double lost = 0.;
+        for (size_t ip = 0; ip < p.size(); ip++) lost = std::max(lost, 1. - spectral.integral(t, ip) / x.n[ip]);
+        std::ofstream out;
+        lca::open_out(out, file);
+        out << provenance::header() << "# A = " << spec.A << "  Z = " << spec.Z << "\n"
+            << "# spectral function of the " << (t == 0 ? "protons" : "neutrons") << " P(p,E) [fm^3/MeV], averages over bins of E; int p^2 dp dE P is their number\n"
+            << "# E: removal energy, separation energy plus excitation energy of the A-1 system (its recoil is not included), centre of the bin\n"
+            << "# 1h, 2h: one hole and two holes; 1h[shell]: by the shell of the hole; 2h[" << (t == 0 ? "p" : "n") << "], 2h[" << (t == 0 ? "n" : "p") << "]: by the species of the second nucleon\n"
+            << "# the integral over E is the momentum distribution (obmd); above the last bin: at most " << std::setprecision(3) << 100. * lost << "% of it, at the largest p\n"
+            << "# energies of the holes [MeV], in the format of the option energies= :\n"
+            << energies.table("#   ") << "# p[fm^-1] E[MeV] total 1h 2h";
+        for (size_t i = 0; i < x.one.size(); i++) out << " 1h[" << Shell::shells[i].name() << "]";
+        out << " 2h[" << (t == 0 ? "p" : "n") << "] 2h[" << (t == 0 ? "n" : "p") << "]\n";
+        const int digits = options::grid_precision(p);
+        for (size_t ip = 0; ip < p.size(); ip++)
+            for (size_t i = 0; i < nE; i++) {
+                const double one = x.one_hole(ip, i, nE), two = x.two_holes(ip, i, nE);
+                out << std::defaultfloat << std::setprecision(digits) << p[ip] << " " << std::setprecision(8) << spectral.E()[i] << std::scientific << std::setprecision(4) << " " << one + two << " " << one << " " << two;
+                for (const std::vector<double>& shell : x.one) out << " " << shell[ip * nE + i];
+                out << " " << x.two[0][ip * nE + i] << " " << x.two[1][ip * nE + i] << "\n";
+            }
+        lca::close_out(out, file);
+        lca::logger::info() << "[spectral] written to " << file << std::endl;
+    }
 }
 
 void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection) {

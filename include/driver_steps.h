@@ -121,6 +121,19 @@ ChargeDensity compute_charge(NucleusIso& nuc, const options::Settings& s, const 
 /** @brief Charge density (`obdens.charge.dat`, tree layout) on the radii of the grid; arguments as write_radius(). */
 void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir);
 
+/** @brief Bins of the energy and the energies of the holes for write_spectral(). */
+struct SpectralOptions {
+    double Emax = 600.;   ///< [MeV] end of the last bin
+    double Estep = 1.;    ///< [MeV] width of the bins
+    std::string energies; ///< file with changes of the energies, see lca::HoleEnergies::standard(); empty: the defaults
+};
+/**
+ * @brief Writes the spectral function P(p, E): `spectral.p.dat` and `spectral.n.dat` in the tree layout (driver `spectral`).
+ * @param nuc the nucleus @param spec its numbers and name @param s settings; the momenta are s.grid.k()
+ * @param norms from compute_norms() with the same settings @param outputdir output directory @param options energies
+ */
+void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const SpectralOptions& options);
+
 /** @brief The momentum distribution split by pairs of shells, normalised like `obmd`: every channel divided by its own norm. */
 struct ShellSplit {
     /** @brief The nucleons of one species that were in one shell before the correlation operator acted. */

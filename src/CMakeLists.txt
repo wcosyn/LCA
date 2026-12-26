@@ -5,6 +5,8 @@ set( SRC
 	density_iso_ob3.cpp
 	hole_strength.cpp
 	two_hole_density.cpp
+	hole_energies.cpp
+	spectral_function.cpp
 	one_body_density.cpp
 	wigner_density.cpp
 	shifted_products.cpp
