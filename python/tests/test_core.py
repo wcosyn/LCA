@@ -161,6 +161,11 @@ class TestCore(unittest.TestCase):
             np.testing.assert_allclose(n.tbmd_rel(k=k)[pairs]["total"], free.tbmd_rel(k=k)[pairs]["total"], rtol=1e-10)
             self.assertEqual(x.pair_norm, y.pair_norm)
         self.assertIn("centre of mass", a["np"].provenance)
+        with lca.Runner() as r:
+            f = r.tbmd_td(7, 3, "Li7", cm="yes", kmax=2, kstep=0.5, Pmax=2, Pstep=0.5)["np"]
+        m = n.tbmd_td(k=np.arange(5) * 0.5, P=np.arange(5) * 0.5)["np"]
+        np.testing.assert_allclose(f["total"], m["total"], atol=1e-5 * m["total"].max())
+        self.assertEqual(f.provenance["centre of mass"], m.provenance["centre of mass"])
 
     def test_density(self):
         """rho(r) against the driver files (4 digits), its moments against norms and radii, a selection, wrong values."""
