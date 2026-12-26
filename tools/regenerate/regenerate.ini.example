@@ -33,7 +33,7 @@
 ;b = 25
 # yes: without the motion of the centre of mass (own directories and logs; oscillator functions only, no obwd).
 ;cm = no
-; step spectral: also the tables for event generators (three times the time)
+# Step spectral: also the tables for event generators (three times the time)
 ;pke = yes
 # Nuclei with a Wigner distribution: all, none or a list
 ;wigner = all
