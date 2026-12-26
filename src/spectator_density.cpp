@@ -650,12 +650,14 @@ private:
 };
 
 typedef double Vector __attribute__( ( vector_size( 32 ), aligned( 8 ), may_alias ) ); ///< four numbers, only used by pointer or as a local variable
+typedef double Half __attribute__( ( vector_size( 16 ), aligned( 8 ), may_alias ) ); ///< two numbers
 
 /**
- * Several sums with different factors that are made at the same time are stored next to each other, in "lanes": one, or a multiple of four for complete vectors.
+ * Several sums with different factors that are made at the same time are stored next to each other, in "lanes": one, or an even number. (A multiple
+ * of four would be complete vectors only, but the elements for all lanes are the largest part of the memory.)
  * @param number number of sums @return number of lanes
  */
-int number_of_lanes( size_t number ) { return number == 1? 1 : ( number+3 )/4*4; }
+int number_of_lanes( size_t number ) { return number == 1? 1 : ( number+1 )/2*2; }
 
 /// y[i*lanes + l] += a[i] x[l] for n numbers i. @param n numbers @param lanes see number_of_lanes() @param a, x the factors @param[in,out] y the sums
 inline void add_lanes( int n, int lanes, const double* a, const double* x, double* y )
@@ -671,8 +673,10 @@ inline void add_lanes( int n, int lanes, const double* a, const double* x, doubl
         return;
     }
     const int vectors = lanes/4;
-    for( int i= 0; i < n; i++ ) {
-        for( int l= 0; l < vectors; l++ ) reinterpret_cast<Vector*>( y )[i*vectors+l]+= a[i]*reinterpret_cast<const Vector*>( x )[l];
+    const bool half = lanes%4 != 0;
+    for( int i= 0; i < n; i++, y+= lanes ) {
+        for( int l= 0; l < vectors; l++ ) reinterpret_cast<Vector*>( y )[l]+= a[i]*reinterpret_cast<const Vector*>( x )[l];
+        if( half ) *reinterpret_cast<Half*>( y+4*vectors )+= a[i]**reinterpret_cast<const Half*>( x+4*vectors );
     }
 }
 
@@ -1453,21 +1457,23 @@ public:
      */
     void add_integrals( size_t begin, size_t end, int N, const std::vector<Elements>& elements, const double* reduced, int lanes, const std::vector<double*>& out ) const
     {
-        const int vectors = lanes/4;
         constexpr int LARGEST = 512;
         Vector sum[LARGEST];
-        if( N*vectors > LARGEST ) throw Error( "SpectatorDensity: too many oscillator functions" );
+        const int used = ( N*lanes+3 )/4;
+        if( used > LARGEST ) throw Error( "SpectatorDensity: too many oscillator functions" );
+        double* values = reinterpret_cast<double*>( sum );
         for( size_t i= begin; i < end; i++ ) {
-            std::fill_n( sum, N*vectors, Vector{} );
+            std::fill_n( sum, used, Vector{} );
             for( size_t k= first_weight[i]; k < first_weight[i+1]; k++ ) {
                 const Elements& e = elements[weight_energy[k]];
-                const double w = weight_factor[k];
-                const Vector* in = reinterpret_cast<const Vector*>( reduced+( e.offset+( weight_element[k]-e.first )*e.count )*lanes );
-                for( int n= 0; n < e.count*vectors; n++ ) sum[n]+= w*in[n];
+                const double w = weight_factor[k], *in = reduced+( e.offset+( weight_element[k]-e.first )*e.count )*lanes;
+                const int number = e.count*lanes, vectors = number/4;
+                for( int n= 0; n < vectors; n++ ) sum[n]+= w*reinterpret_cast<const Vector*>( in )[n];
+                if( number%4 != 0 ) *reinterpret_cast<Half*>( values+4*vectors )+= w**reinterpret_cast<const Half*>( in+4*vectors );
             }
             for( size_t l= 0; l < out.size(); l++ ) {
                 double* y = out[l]+( i-begin )*N;
-                for( int n= 0; n < N; n++ ) y[n]+= sum[n*vectors+l/4][l%4];
+                for( int n= 0; n < N; n++ ) y[n]+= sum[( n*lanes+l )/4][( n*lanes+l )%4];
             }
         }
     }
@@ -1641,7 +1647,7 @@ public:
         needed_isospins= isospins;
         Etot= largest;
         rows= 0;
-        V.clear();
+        std::vector<double>().swap( V ); // tens of MB in every object, which are not needed until the next rows
         size= 0;
         // the integrals of one class and energy have the same number of oscillator functions
         levels.clear();
@@ -1741,8 +1747,9 @@ public:
      * @param step distance between the rows
      * @param number number of rows
      * @param reduced the reduced elements [position][lane], number_of_lanes( number ) lanes
+     * @param several work space, one for all objects of a thread because it is large
      */
-    void add_rows( size_t row, size_t step, size_t number, const double* reduced )
+    void add_rows( size_t row, size_t step, size_t number, const double* reduced, std::vector<double>& several )
     {
         const int lanes = number_of_lanes( number );
         if( lanes == 1 ) {
@@ -1832,7 +1839,6 @@ private:
     std::array<std::vector<RelativeIntegrals::Elements>, RelativeIntegrals::CLASSES> elements; ///< [class][energy]: positions in expanded, for every class from 0 on
     std::vector<RelativeIntegrals::Shift> needed; ///< [node]
     size_t nneeded = 0; ///< elements_size()
-    std::vector<double> several; ///< as expanded, in lanes
     std::vector<double> V, expanded; ///< V: [row], then for every run [column][oscillator function]; expanded: coefficients of the reduced elements of one class
     std::vector<Classes> result;
     std::vector<const double*> sets; ///< of a run in sum(): V for n = 0 and every row and oscillator function
@@ -2076,6 +2082,7 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
         };
         std::vector<std::vector<double>> bras, kets;
         std::array<std::vector<double>, 2> reduced; // [rank]
+        std::vector<double> several_rows; // work space of FourierSums::add_rows()
         std::vector<PairVectors::State> bra_states, ket_states;
         #pragma omp for schedule( dynamic, 1 ) nowait
         for( size_t task= 0; task < tasks.size(); task++ ) {
@@ -2170,7 +2177,12 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                 }
                 std::stable_sort( others.begin(), others.end(), [&]( const std::array<int, 2>& x, const std::array<int, 2>& y ) { return pairs.two_m[x[1]] < pairs.two_m[y[1]]; } );
                 const size_t number = others.size();
-                for( const int rank : used ) reduced[rank].assign( of_rank[rank].lanes*of_rank[rank].batch->sums.elements_size(), 0. );
+                for( const int rank : used ) {
+                    const size_t size = of_rank[rank].lanes*of_rank[rank].batch->sums.elements_size();
+                    // hundreds of MB for the largest tasks: not kept for the smaller ones, and not twice while it grows
+                    if( reduced[rank].capacity() < size || reduced[rank].capacity() > size+size/4 ) std::vector<double>().swap( reduced[rank] );
+                    reduced[rank].assign( size, 0. );
+                }
                 const int ta = several? only & 1 : 0, tb = several? only >> 1 & 1 : 0, tc = several? only >> 2 : 0;
                 struct Projection { // of the first nucleon: 2m of the ket, and the spin operator changes m to m-q
                     int two_mc;
@@ -2287,7 +2299,7 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                 for( const int rank : used ) {
                     const Part& part = of_rank[rank];
                     FourierSums& sums = part.batch->sums;
-                    if( several ) sums.add_rows( part.first_row+g, ngroups, part.nfactors, part.projected->data() );
+                    if( several ) sums.add_rows( part.first_row+g, ngroups, part.nfactors, part.projected->data(), several_rows );
                     for( size_t l= 0; l < part.nfactors && !several; l++ ) sums.add( part.first_row+l*ngroups+g, part.projected->data()+l, part.nfactors );
                 }
             }

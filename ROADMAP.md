@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #197 (#198 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #198 (#199 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -216,6 +216,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #196 | S and T of the measured pair with a Woods-Saxon mean field faster: both spin operators in one pass over the pair states, all multipoles of the spectator read the long lists once, only the needed elements of the products are stored, one table of radial integrals. Main loop of 120Sn (sample of the tasks, old and new at the same time) 13.7 -> 11.4 s, memory of the sample 595 -> 661 MB; output unchanged (6e-15 of the largest value of a column) |
 | #197 | pairs at zero distance: corrected to the norm of each pair type (np, pp), as the code divides, instead of the total norm (agreement 8% instead of 3% for pn); tested for VMC, Woods-Saxon and other ranges of momentum; with the range of the correlations (two-body part of `tbmd_rel` at k = p, nothing fitted) all protons with 1.9-3.5 fm^-1 within 4% of `obmd`, without a trend with A (manual, notebook `one_body.ipynb`) |
 | #198 | absorption in A(e,e'p) by pair of shells (simple Glauber estimate) and the CaFe ratios: the shares of the shells change, 54Fe/48Ca hardly (1.20 -> 1.21, measured 1.49), a preference for pairs in the same shell does not explain it either (manual section "Pairs at zero distance", notebook `one_body.ipynb`, section 8) |
+| #199 | less memory for S and T of the measured pair with a Woods-Saxon mean field, which #196 had increased: sums for an even number of multipoles at a time instead of a multiple of four, the largest buffers are given back between tasks, one work space per thread. 200Hg, sample of large tasks, 4 threads: 4.65 -> 4.22 GB (before #196: 3.45 GB), 120Sn 654 -> 598 MB and 10% faster; output unchanged |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
