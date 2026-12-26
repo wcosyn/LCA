@@ -1935,7 +1935,14 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     const int Emax = 2*highest+( several? ( accuracy.quanta < 0? default_quanta( nucleus.getA() ) : accuracy.quanta ) : 0 ); // of a pair state
     const double root = std::sqrt( nu ), edge = std::sqrt( 2.*Emax+3. ); // edge: classical limit of the largest momentum of a pair state / root
     const double range3 = spectator_range( nu, highest_quanta( filled, field ) );
-    for( SpectatorDensity& result : results ) result.range3= range3;
+    for( SpectatorDensity& result : results ) {
+        result.range3= range3;
+        if( s.cm && nucleus.getA() > 2 ) {
+            result.A= nucleus.getA();
+            result.recoil= 1./( nucleus.getA()-1 );
+        }
+    }
+    const double largest = results[0].largest_argument( pmax, std::min( pmax, range3 ) ); // [fm^-1] of the momentum p2
     if( nucleus.getA() < 3 || !( s.corr.central || s.corr.tensor || s.corr.spinisospin ) ) {
         return results;
     }
@@ -1951,9 +1958,9 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
     // rules for x and for the relative and c.m. momentum; the c.m. function limits x, the momentum p2 the relative one
     double xmax = accuracy.range*(16.+0.5*Emax)/root;
     if( accuracy.relative_only ) xmax*= RELATIVE_RANGE; // the spectator functions limit x too
-    const double kappamax = std::max( 22., std::sqrt( 2. )*pmax+root*(edge+6.) ), Kmax = root*(edge+7.);
+    const double kappamax = std::max( 22., std::sqrt( 2. )*largest+root*(edge+6.) ), Kmax = root*(edge+7.);
     const auto count = [&]( double phase, int more ) { return int( accuracy.nodes*(0.55*phase+more) ); }; // a Gauss-Legendre rule needs half the phase and some
-    Nodes x = gauss_legendre( count( xmax*(pmax+8.), 40 ), 0., xmax );
+    Nodes x = gauss_legendre( count( xmax*(largest+8.), 40 ), 0., xmax );
     x.x.push_back( 0. ); // the value at x = 0 is the integral over p2
     x.w.push_back( 0. );
     const size_t nx = x.x.size();
@@ -2547,6 +2554,86 @@ ShellPairDensity::ShellPairDensity( const NucleusIso& nucleus, const options::Se
     }
 }
 
+void SpectatorDensity::remove_motion( std::vector<Term>& all, std::vector<std::vector<double>>& F, const Nodes& x, int A ) const
+{
+    // In the Fourier transform of n(p2, p3), with x and y the variables of p2 and p3, the motion of the nucleus is the factor exp( -nu (x+y)^2/(4A) ). A term is
+    // P_lambda(cos) times F(x) times an oscillator function of y with nu/2. After the division by the factor the Gaussian in y has its centre at x/(A-1): with
+    // r = y - x/(A-1) it is a polynomial times exp(-nu (1-1/A) r^2/4), again a finite sum of terms, and the shift of y replaces p2 by p2 + p3/(A-1)
+    const size_t nx = x.x.size(), width = F.size()/all.size();
+    int quanta= 0, lambdas= 0;
+    for( const Term& t : all ) {
+        quanta= std::max( quanta, 2*t.n+t.lambda );
+        lambdas= std::max( lambdas, t.lambda );
+    }
+    std::vector<int> nmax( lambdas+1, -1 );
+    for( const Term& t : all ) nmax[t.lambda]= std::max( nmax[t.lambda], t.n );
+    std::vector<Term> result;
+    std::vector<size_t> first; // [mu]: index of n = 0 in result
+    for( int mu= 0; mu <= quanta; mu++ ) {
+        first.push_back( result.size() );
+        for( int n= 0; 2*n+mu <= quanta; n++ ) result.push_back( { mu, n } );
+    }
+    std::vector<size_t> columns; // the parts that do not vanish
+    for( size_t part= 0; part < width; part++ ) {
+        for( size_t t= 0; t < all.size(); t++ ) {
+            if( !F[t*width+part].empty() ) { columns.push_back( part ); break; }
+        }
+    }
+    std::vector<std::vector<double>> G( result.size()*width );
+    for( size_t t= 0; t < result.size(); t++ ) {
+        for( const size_t part : columns ) G[t*width+part].assign( nx, 0. );
+    }
+    const double nu3 = nu*( 1.-1./A );
+    const Nodes c = gauss_legendre( quanta+1, -1., 1. ), r = gauss_legendre( 60+4*quanta, 0., ( std::sqrt( 2.*quanta+3. )+8. )/std::sqrt( 0.5*nu3 ) ); // exact in the angle
+    std::vector<double> legendre( c.x.size()*( quanta+1 ) ), functions( r.x.size()*result.size() ); // [point][mu], [r][term], with weights and signs
+    for( size_t i= 0; i < c.x.size(); i++ ) {
+        gsl_sf_legendre_Pl_array( quanta, c.x[i], &legendre[i*( quanta+1 )] );
+        for( int mu= 0; mu <= quanta; mu++ ) legendre[i*( quanta+1 )+mu]*= ( mu+0.5 )*c.w[i];
+    }
+    std::vector<double> R( quanta/2+1 );
+    for( size_t i= 0; i < r.x.size(); i++ ) {
+        for( int mu= 0; mu <= quanta; mu++ ) {
+            const int last = ( quanta-mu )/2;
+            oscillator( last, mu, r.x[i], 0.5*nu3, R.data() );
+            for( int n= 0; n <= last; n++ ) functions[i*result.size()+first[mu]+n]= r.w[i]*r.x[i]*r.x[i]*sign( mu+n )*R[n];
+        }
+    }
+    #pragma omp parallel
+    {
+        std::vector<double> value( columns.size() ), radial( ( quanta+1 )*columns.size() ), P( lambdas+1 );
+        std::vector<std::vector<double>> O( lambdas+1 );
+        for( int lambda= 0; lambda <= lambdas; lambda++ ) O[lambda].resize( nmax[lambda]+1 );
+        #pragma omp for schedule( dynamic, 1 )
+        for( size_t ix= 0; ix < nx; ix++ ) {
+            const double shift = x.x[ix]*recoil;
+            for( size_t ir= 0; ir < r.x.size(); ir++ ) {
+                std::fill( radial.begin(), radial.end(), 0. );
+                for( size_t ic= 0; ic < c.x.size(); ic++ ) {
+                    const double along = r.x[ir]*c.x[ic]+shift, y = std::sqrt( r.x[ir]*r.x[ir]+2.*r.x[ir]*c.x[ic]*shift+shift*shift );
+                    const double factor = std::exp( 0.25*nu/A*( x.x[ix]*x.x[ix]+2.*x.x[ix]*along+y*y ) );
+                    gsl_sf_legendre_Pl_array( lambdas, y > 0.? std::max( -1., std::min( 1., along/y ) ) : 1., P.data() );
+                    for( int lambda= 0; lambda <= lambdas; lambda++ ) if( nmax[lambda] >= 0 ) oscillator( nmax[lambda], lambda, y, 0.5*nu, O[lambda].data() );
+                    std::fill( value.begin(), value.end(), 0. );
+                    for( size_t t= 0; t < all.size(); t++ ) {
+                        const double w = factor*sign( all[t].lambda+all[t].n )*P[all[t].lambda]*O[all[t].lambda][all[t].n];
+                        for( size_t i= 0; i < columns.size(); i++ ) {
+                            const std::vector<double>& f = F[t*width+columns[i]];
+                            if( !f.empty() ) value[i]+= w*f[ix];
+                        }
+                    }
+                    for( int mu= 0; mu <= quanta; mu++ ) RelativeProducts::axpy( value.size(), legendre[ic*( quanta+1 )+mu], value.data(), &radial[mu*value.size()] );
+                }
+                for( size_t t= 0; t < result.size(); t++ ) {
+                    const double w = functions[ir*result.size()+t];
+                    for( size_t i= 0; i < columns.size(); i++ ) G[t*width+columns[i]][ix]+= w*radial[result[t].lambda*columns.size()+i];
+                }
+            }
+        }
+    }
+    all.swap( result );
+    F.swap( G );
+}
+
 void SpectatorDensity::make_table( const std::vector<Term>& all, const std::vector<std::vector<double>>& F, const Nodes& x )
 {
     const size_t nx = x.x.size(), width = ( split? TERMS : 1 )*CHANNELS;
@@ -2595,8 +2682,18 @@ void SpectatorDensity::make_table( const std::vector<Term>& all, const std::vect
     }
     if( step <= 0. ) return;
 
+    // the functions for the table; n2(k) and the norms do not depend on the motion of the centre of mass
+    std::vector<std::vector<double>> functions; // [term*(number of parts)+part][x]
+    for( size_t t= 0; t < terms.size(); t++ ) {
+        for( const int part : parts ) functions.push_back( F[index[t]*width+part] );
+    }
+    if( recoil > 0. ) {
+        remove_motion( terms, functions, x, A );
+        lambda_max= terms.back().lambda;
+    }
+
     // F(p2) = 2/pi int x^2 dx j_lambda(p2 x) F(x)
-    const size_t points = size_t( std::ceil( pmax/step ) )+STENCIL, columns = terms.size()*parts.size();
+    const size_t points = size_t( std::ceil( largest_argument( pmax, std::min( pmax, range3 ) )/step ) )+STENCIL, columns = terms.size()*parts.size();
     table.assign( points*columns, 0. );
     #pragma omp parallel
     {
@@ -2609,8 +2706,8 @@ void SpectatorDensity::make_table( const std::vector<Term>& all, const std::vect
             }
             double* value = table.data()+ip*columns;
             for( size_t t= 0; t < terms.size(); t++ ) {
-                for( const int part : parts ) {
-                    const std::vector<double>& f = F[index[t]*width+part];
+                for( size_t part= 0; part < parts.size(); part++ ) {
+                    const std::vector<double>& f = functions[t*parts.size()+part];
                     if( !f.empty() ) *value= dot3( j[terms[t].lambda], f.data() );
                     value++;
                 }
@@ -2632,6 +2729,13 @@ SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, doub
     if( terms.empty() || p3 > range3 ) {
         return sum;
     }
+    double nu3 = nu; // of the spectator functions
+    if( recoil > 0. ) { // the first argument is |p2 + recoil p3|, the angle the one between this sum and p3
+        const double q = std::sqrt( std::max( 0., p2*p2+2.*recoil*p2*p3*cos23+recoil*recoil*p3*p3 ) );
+        cos23= q > 0.? ( p2*cos23+recoil*p3 )/q : 0.;
+        p2= q;
+        nu3= nu*( 1.-1./A );
+    }
     // the functions of p3 and of the angle
     std::vector<double> legendre( lambda_max+1 ), R( terms.back().n+terms.size()+1 ), factor( terms.size() );
     gsl_sf_legendre_Pl_array( lambda_max, std::max( -1., std::min( 1., cos23 ) ), legendre.data() );
@@ -2640,7 +2744,7 @@ SpectatorDensity::Channels SpectatorDensity::density( double p2, double p3, doub
         while( end < terms.size() && terms[end].lambda == terms[t].lambda ) end++;
         const int nmax = terms[end-1].n;
         if( (int)R.size() <= nmax ) R.resize( nmax+1 );
-        oscillator( nmax, terms[t].lambda, p3, 2./nu, R.data() );
+        oscillator( nmax, terms[t].lambda, p3, 2./nu3, R.data() );
         for( ; t < end; t++ ) factor[t]= legendre[terms[t].lambda]*R[terms[t].n];
     }
 

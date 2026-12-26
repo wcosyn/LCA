@@ -562,7 +562,6 @@ std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairR
 }
 
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative) {
-    if (run.settings.cm && !P.empty()) throw lca::Error("the motion of the centre of mass is not removed from n2(k, P) yet; n2(k) does not depend on it");
     std::vector<lca::SpectatorDensity> spectators;
     const double pmax = std::max(k.back() + 0.5 * P.back(), k_relative.empty() ? 0. : 2. * k_relative.back());
     if (run.three_body)

@@ -128,6 +128,22 @@ The factor $\braket{\alpha||C_\lambda||\gamma}G^\lambda$ in Eq.~\eqref{eq:exchan
 
 \paragraph{Number of pairs.} For a nucleus with isospin 0 the total number of $T=1$ pairs is $\frac38A(A-2)$, independent of the correlations. The LCA fulfills this within 0.8\% for \nuc4{He} and 0.4\% for \nuc{12}{C} and \nuc{16}{O}. The deviation can be attributed to the measured pairs that do not contain a correlated nucleon, which are not included in the expansion. For \nuc4{He} this term equals the two-body part, and with it the sum rule is satisfied exactly (Table~\ref{tab:he4T}). In \nuc4{He} the tensor correlations shift 0.24 pairs from $(S,T)=(0,1)$ to $(1,1)$ (hard core). Results: \nb{two\_body}{8}.
 
+\subsection{Pairs in a nucleus at rest}
+\label{ssec:tb_cm}
+The c.o.m.\ motion of the nucleus (Section~\ref{ssec:cm}) gives each pair the additional momentum $\frac2A\vec P_A$ and leaves its relative momentum unchanged. With Eq.~\eqref{eq:cmstate}, the distribution of the previous sections is therefore a convolution in $\vec P$,
+\begin{align}\label{eq:tb_cm}
+n_2(\vec k,\vec P)=\int\!\dd^3Q\;\Big(\frac{A}{4\pi\nu}\Big)^{3/2}e^{-AQ^2/4\nu}\;n_{2,\rm int}(\vec k,\vec P-\vec Q)\, .
+\end{align}
+The operators that measure the relative motion, spin and isospin of the pair, as well as the correlation operators, commute with $\vec P_A$. Equation~\eqref{eq:tb_cm} consequently holds for the IPM, two-body and three-body parts separately, for each type of pair, for open shells, and for any selection of the correlated or the measured pair. The norms and $n_2(k)$ do not change. The option \code{cm=yes} (in Python \code{cm=True}) yields $n_{2,\rm int}$, for which the convolution can be inverted exactly because all functions are polynomials times Gaussians (Appendix~\ref{app:tb_cm}).
+
+In the IPM and two-body parts the c.o.m.\ functions of the pair have the momentum distribution $e^{-P^2/2\nu}$ times a polynomial, and the width $2\nu$ is reduced to $2\nu(1-2/A)$. For $S$-wave nucleons this lowers $\braket{P^2}$ by a factor $1-2/A$ and enhances the number of pairs at rest by $(1-2/A)^{-3/2}$. In the three-body part, Eq.~\eqref{eq:n3b} retains its form with
+\begin{align}\label{eq:tb_cm3}
+\vec p_2\;\to\;\vec p_2+\frac{\vec p_3}{A-1}\,,\qquad\bar R_{n\lambda}(p_3;\tfrac\nu2)\;\to\;\bar R_{n\lambda}\big(p_3;\tfrac\nu2(1-\tfrac1A)\big)\, ,
+\end{align}
+and modified functions $F_{\lambda n}$. This has a simple interpretation: in a nucleus at rest the other $A-1$ nucleons recoil against the spectator with momentum $-\vec p_3$, and $\vec p_2+\vec p_3/(A-1)$ is the momentum of the correlated nucleon relative to their c.o.m. The spectator itself has the momentum distribution of a nucleon in a nucleus at rest. The correction requires no additional matrix elements, and the calculation for \nuc{208}{Pb} takes 10\% longer.
+
+For $A=2$ the pair momentum of the nucleus at rest vanishes, and $n_2(k,P)$ is not defined. Results: \nb{two\_body}{8}.
+
 \subsection{Connection to the one-body distribution}
 \label{ssec:marginal}
 The integral of $n_2(k,P,\theta)$ over one of the nucleons yields the distribution of the other one,

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #207 (#208 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #208 (#209 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -19,8 +19,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`, then `archive.py add`) (the other 31 nuclei are done, README section 8).
 - **Spectral function: smooth end of the one-hole part** (owner's request). The energy distribution of a hole is cut at an excitation energy of 100 MeV (`SpectralFunction::EXCITATION`), which shows as an edge at E = S + 100 MeV (116 MeV for the protons of 12C). The Breit-Wigner tail that is cut off is about 3% of a shell. Replace the edge by a smooth fall-off (for example between 60 and 100 MeV), normalised to 1 as now, so that n(p) does not change; the mean energies, the Koltun sum rule and the default spectral functions change slightly: compare them, update the numbers in the manual (`eq:sf_width`), `spectral.ipynb` and `test_spectral_function`, and note that `lca_reference.zip` has the sharp edge.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
-- **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
-  - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
+- **Centre-of-mass correction** (`cm=yes`, #180, #209: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
   - refit of `a`, `b` with the option on (the fitted values contain part of the effect; the scan in README section 8 says that hbar omega must be 0.6 to 12% lower for A >= 12).
@@ -224,6 +223,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #206 | `two_body.ipynb`: section 3 derives the combinatorial limit N/(A-2) of the ppn share and shows it in the figure, with the result for central correlations only; section 8 states that the comparison with VMC uses the HO mean field and adds the Woods-Saxon result (4He, 9Be, 12C: closer to VMC, 6 to 10% in the tail of 4He and 12C) |
 | #207 | notebooks as web pages (https://wcosyn.github.io/LCA/): `.github/workflows/pages.yml` converts the stored output at every change of `notebooks/` on `master`, start page `notebooks/index.html`; docs: all results are in `lca_reference.zip`, `regenerate.py` writes to `~/Git/LCA_runs/regen_tree` by default |
 | #208 | `regenerate.py` for other users: no personal directories in the script; all options also in a settings file (`~/.config/lca/regenerate.ini`, example `tools/regenerate/regenerate.ini.example`), new `--protect`, `--mosh-dir`, `--cache-dir`, `--config`, `--wigner none`; `--only` takes nuclei outside the default list |
+| #209 | n2(k, P, theta) without the motion of the centre of mass (`tbmd_td cm=yes`, `lca.Nucleus(..., cm=True).tbmd_td`), all parts, options and selections, exact for the oscillator, A >= 3; 208Pb 10% more time. `test_pair_cm` (folded numerically with the motion of the nucleus = result without the option, 1e-11, 3H to 18O; closed form of 4He; 3H vs `obmd`), manual ssec:tb_cm and app:tb_cm. `two_body.ipynb` section 8: pairs at rest of 4He vs VMC 0.4 -> 1.0 at P = 0; for 12C the np pairs at rest stay 2 to 4 times too few above 2 fm^-1 |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

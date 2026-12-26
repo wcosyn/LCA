@@ -144,8 +144,28 @@ class TestCore(unittest.TestCase):
         for species in ("all", "p", "n"):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
-        for wrong in (lambda: lca.Nucleus(7, 3, meanfield="ws", cm=True), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(), lambda: n.tbmd_td()):
+        for wrong in (lambda: lca.Nucleus(7, 3, meanfield="ws", cm=True), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
+                      lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
+
+    def test_pairs_at_rest(self):
+        """n2(k, P) with cm: another shape in P, the same integral over P and the same n2(k)."""
+        n, free = lca.Nucleus(7, 3, "Li7", cm=True), lca.Nucleus(7, 3, "Li7")
+        k, P = np.array([0.5, 1.5]), np.linspace(0., 12., 121)
+        a, b = n.tbmd_td(k=k, P=P), free.tbmd_td(k=k, P=P)
+        for pairs in ("pp", "nn", "np"):
+            x, y = a[pairs], b[pairs]
+            self.assertGreater(x["mf"][0, 0], 1.2 * y["mf"][0, 0])
+            for column in ("mf", "corr", "3b", "total"):
+                np.testing.assert_allclose((x[column] * P[:, None] ** 2).sum(axis=0), (y[column] * P[:, None] ** 2).sum(axis=0), rtol=1e-4)  # equal steps
+            np.testing.assert_allclose(n.tbmd_rel(k=k)[pairs]["total"], free.tbmd_rel(k=k)[pairs]["total"], rtol=1e-10)
+            self.assertEqual(x.pair_norm, y.pair_norm)
+        self.assertIn("centre of mass", a["np"].provenance)
+        with lca.Runner() as r:
+            f = r.tbmd_td(7, 3, "Li7", cm="yes", kmax=2, kstep=0.5, Pmax=2, Pstep=0.5)["np"]
+        m = n.tbmd_td(k=np.arange(5) * 0.5, P=np.arange(5) * 0.5)["np"]
+        np.testing.assert_allclose(f["total"], m["total"], atol=1e-5 * m["total"].max())
+        self.assertEqual(f.provenance["centre of mass"], m.provenance["centre of mass"])
 
     def test_density(self):
         """rho(r) against the driver files (4 digits), its moments against norms and radii, a selection, wrong values."""

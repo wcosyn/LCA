@@ -289,6 +289,8 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
+    if (run.settings.mean_field != options::MeanField::Oscillator) provenance::set("mean field", "Woods-Saxon");
+    if (run.settings.cm) provenance::set("centre of mass", "motion of the nucleus removed");
     provenance::set("normalised", run.normalised ? "yes" : "no");
     if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");
     if (!run.triplets) provenance::set("triplets", "no");
