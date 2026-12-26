@@ -480,6 +480,110 @@ def read_shell_columns(path):
     return data[:, 0], result
 
 
+class SpectralFunction:
+    """The spectral function P(p, E) of the protons or the neutrons in fm^3/MeV (``lca.Nucleus.spectral``, ``read_spectral``), averages over bins of E.
+
+    ``p`` (fm^-1), ``E`` (MeV, centres of the bins: separation energy plus excitation energy of the residual nucleus, without its recoil), ``step`` (MeV), ``species`` ("p" or "n");
+    ``columns``: arrays [index of p, index of E] by the names of the file: ``total``, ``1h``, ``2h`` (one hole, two holes and a nucleon in the continuum), ``1h[0s1/2]``, ... by shell of the
+    hole, ``2h[p]``, ``2h[n]`` by species of the second nucleon; ``f["2h"]`` is short for ``f.columns["2h"]``. ``energies``: the energies of the holes, a dict as in ``Nucleus.hole_energies``.
+    int p^2 dp dE P is the number of nucleons."""
+
+    def __init__(self, p, E, step, columns, species, energies, provenance=None, meta=None):
+        self.p, self.E, self.step, self.columns, self.species, self.energies = p, E, step, columns, species, energies
+        self.provenance, self.meta = provenance or {}, meta or {}
+
+    def __getitem__(self, name):
+        return self.columns[name]
+
+    def __repr__(self):
+        return "SpectralFunction(%s, %s, %d momenta, %d energies)" % (self.meta.get("name"), self.species, len(self.p), len(self.E))
+
+    def momentum(self, column="total"):
+        """n(p) in fm^3: the sum over the bins of E (for ``total`` the ``total`` of ``obmd``, less what is above the last bin)."""
+        return self.columns[column].sum(axis=1) * self.step
+
+    def mean_energy(self, column="total"):
+        """Mean of E in MeV at every p (nan where the column is zero)."""
+        P = self.columns[column]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return P @ self.E / P.sum(axis=1)
+
+
+def energies_text(energies):
+    """The lines of an energies file (``spectral ... energies=``) for a dict ``{"0s1/2 p": {"mean": 40.5, "width": 23.5, "shape": "gauss"}, "separation": {"p": 15.957}, "threshold":
+    {"np": 27.411}}`` (MeV, all entries optional; width = full width at half maximum), for the name of a file, or for None (no changes)."""
+    if energies is None:
+        return ""
+    if isinstance(energies, (str, os.PathLike)):
+        with open(energies) as f:
+            return f.read()
+    lines = []
+    for name, values in energies.items():
+        if name in ("separation", "threshold"):
+            lines += ["%s %s %r" % (name, which, float(value)) for which, value in values.items()]
+        else:
+            unknown = set(values) - {"mean", "width", "shape"}
+            if unknown or len(name.split()) != 2:
+                raise ValueError("energies: %r: give \"0s1/2 p\": {\"mean\", \"width\", \"shape\"}" % name)
+            lines.append(name + "".join(" %s=%s" % (key, value if key == "shape" else repr(float(value))) for key, value in values.items()))
+    return "\n".join(lines) + "\n"
+
+
+def parse_energies(text):
+    """The inverse of ``energies_text``: a dict from the lines of an energies file or of the header of ``spectral.*.dat``."""
+    result = {}
+    for line in text.splitlines():
+        words = line.split("#")[0].split()
+        if not words:
+            continue
+        if words[0] in ("separation", "threshold"):
+            result.setdefault(words[0], {})[words[1]] = float(words[2])
+        else:
+            items = dict(word.split("=") for word in words[2:])
+            result.setdefault(" ".join(words[:2]), {}).update({key: value if key == "shape" else float(value) for key, value in items.items()})
+    return result
+
+
+def read_spectral(path):
+    """Read ``spectral.p.dat`` or ``spectral.n.dat``: a ``SpectralFunction``."""
+    names, energies, inside = None, [], False
+    with open(path) as f:
+        for line in f:
+            if not line.startswith("#"):
+                break
+            if line.startswith("# p[fm^-1] E[MeV]"):
+                names, inside = line.split()[3:], False
+            elif line.startswith("# energies of the holes"):
+                inside = True
+            elif inside:
+                energies.append(line[1:].strip())
+    data = _data(path)
+    if names is None or data.shape[1] != 2 + len(names):
+        raise ValueError("%s: not a spectral function" % path)
+    p = np.unique(data[:, 0])
+    size = len(data) // len(p)
+    if len(data) != size * len(p) or np.any(data[:, 0].reshape(-1, size) != p[:, None]):
+        raise ValueError("%s: rows are missing" % path)
+    E = data[:size, 1]
+    header = read_header(path)
+    meta = {"name": header["provenance"].get("name"), "A": header["params"].get("A"), "Z": header["params"].get("Z")}
+    columns = {name: data[:, 2 + i].reshape(-1, size) for i, name in enumerate(names)}
+    return SpectralFunction(p, E, 2. * E[0], columns, os.path.basename(path).split(".")[-2], parse_energies("\n".join(energies)), header["provenance"], meta)
+
+
+def read_pke(path):
+    """Read a table for event generators (``spectral ... pke=yes``, or the ``pke*`` tables of GENIE and NuWro in this format): (p, E, P[index of p, index of E]) in MeV and MeV^-4,
+    centres of the bins, 4 pi int p^2 dp dE P = number of nucleons (some tables: 1)."""
+    with open(path) as f:
+        words = f.read().split()
+    nE, np_ = int(words[0]), int(words[1])
+    values = np.array(words[6:], dtype=float)
+    if len(values) != np_ * (1 + 2 * nE):
+        raise ValueError("%s: expected %d momenta and %d energies" % (path, np_, nE))
+    values = values.reshape(np_, 1 + 2 * nE)
+    return values[:, 0], values[0, 1::2], values[:, 2::2]
+
+
 class PairDistribution:
     """Two-body momentum distribution n2(k, P) of ``tbmd_td`` or n2(k) of ``tbmd_rel`` for one type of the measured pair.
 

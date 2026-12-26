@@ -57,6 +57,17 @@ struct HoleEnergies {
     static HoleEnergies standard(int A, int Z, double nu, const std::string& file = "", const WoodsSaxon& w = WoodsSaxon());
 
     /**
+     * @brief The same with the changes as text instead of a file.
+     * @param A mass number @param Z number of protons @param nu [fm^-2] oscillator parameter of the diagonalisation
+     * @param changes the lines, as in the file of standard()
+     * @param origin where they come from, for the messages of the errors
+     * @param w the potential
+     * @return the energies
+     * @throws lca::Error as standard()
+     */
+    static HoleEnergies from_text(int A, int Z, double nu, const std::string& changes, const std::string& origin = "the energies", const WoodsSaxon& w = WoodsSaxon());
+
+    /**
      * @brief Distribution of the excitation energy x of one hole, x = E - separation energy, in bins.
      * @param species 0 proton, 1 neutron
      * @param shell index in Shell::shells

@@ -79,6 +79,13 @@ Used for the approach of ROADMAP section 4 (steps 1 to 3: `lca::HoleStrength`,
 - Banerjee, McKean (2026), arXiv:2612.14266: mean-field part per shell with
   Gaussian widths plus a correlated part (convolution of Ciofi degli Atti and
   Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar.
+- Energies and widths of the shells in `data/energies`: Jiang et al., PRD 105,
+  112002 (2022), arXiv:2203.01748 (40Ar(e,e'p)); Ankowski, Sobczyk, PRC 77,
+  044311 (2008), arXiv:0711.2031 (40Ca, 16O); McKean et al., PRD 112, 032009
+  (2025), arXiv:2502.10629 (12C, 16O, 40Ar); Fissum et al., PRC 70, 034606
+  (2004), nucl-ex/0401021 (16O(e,e'p)).
+- Benhar, Fabrocini, Fantoni, Sick, Nucl. Phys. A 579, 493 (1994): spectral
+  functions of the `pke*` tables of GENIE and NuWro, compared in the manual.
 - Wang et al., Chinese Physics C 45, 030003 (2021), AME2020: measured masses,
   separation energies of one and two nucleons (table in `src/hole_energies.cpp`).
 

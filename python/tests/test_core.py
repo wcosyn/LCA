@@ -407,6 +407,72 @@ class TestCore(unittest.TestCase):
                     for c in ("mf", "corr"):
                         np.testing.assert_allclose(columns[name][c], part[c], rtol=6e-5, atol=1e-13)
 
+    def test_spectral(self):
+        """Spectral function against obmd (sum over E), the files of the driver, and the table for event generators."""
+        n = self.nucleus(7, 3, "Li7")
+        change = {"0s1/2 p": {"mean": 25., "width": 8., "shape": "gauss"}, "threshold": {"np": 12.}}
+        energies = n.hole_energies(change)
+        self.assertEqual(energies["0s1/2 p"], change["0s1/2 p"])
+        self.assertEqual(energies["threshold"], dict(n.hole_energies()["threshold"], np=12.))
+        self.assertEqual(n.hole_energies(energies), energies)   # the result can be used as input
+        for options in ({}, dict(central="vmc", energies=change)):
+            f, whole = n.spectral(Emax=3000., Estep=5., **options), n.obmd(central=options.get("central", "hardcore"))
+            for species in "pn":
+                np.testing.assert_allclose(f[species].momentum(), whole["all_" + species].total, rtol=1e-3)
+                np.testing.assert_allclose(f[species]["1h"] + f[species]["2h[p]"] + f[species]["2h[n]"], f[species]["total"], rtol=1e-12)
+        # above the Fermi momentum the energy is that of the recoil, at p = 0 that of the 0s shell
+        self.assertGreater(f["p"].mean_energy()[40], 200.)
+        self.assertAlmostEqual(f["p"].mean_energy("1h[0s1/2]")[0], 25., delta=0.3)
+
+        with lca.Runner(threads=2) as r, tempfile.TemporaryDirectory(prefix="lca_spectral_") as out:
+            old = r.spectral(7, 3, "Li7", central="vmc", kmax=2., kstep=0.5, Emax=300., Estep=2., energies=change, pke=True, outdir=out)
+            new = n.spectral(central="vmc", p=np.arange(5) * 0.5, Emax=300., Estep=2., energies=change)
+            for species in "pn":
+                x, y = new[species], old[species]
+                np.testing.assert_allclose(x.p, y.p, atol=1e-6)
+                np.testing.assert_allclose(x.E, y.E, atol=1e-6)
+                self.assertEqual((x.step, x.species, x.energies, list(x.columns)), (y.step, y.species, y.energies, list(y.columns)))
+                for name in x.columns:
+                    np.testing.assert_allclose(x[name], y[name], rtol=5.1e-4, atol=1e-15, err_msg=name)
+                # MeV: centres of the bins, 4 pi int p^2 dp dE P = number of nucleons
+                p, E, P = lca.read_pke(os.path.join(lca.find_run(out, "Li7"), "spectral_pke.%s.dat" % species))
+                self.assertEqual((len(p), p[0], p[1] - p[0], E[0], E[-1]), (40, 5., 10., 1., 299.))
+                same = n.spectral(central="vmc", p=p / 197.327, Emax=300., Estep=2., energies=change)[species]
+                np.testing.assert_allclose(4. * np.pi * 197.327 ** 3 * P, same["total"], rtol=1e-3, atol=1e-15)
+                total = 4. * np.pi * (p[:, None] ** 2 * P).sum() * 10. * 2.
+                number = {"p": 3., "n": 4.}[species]
+                self.assertTrue(0.88 * number < total < number, total)   # the rest is above 400 MeV/c and 300 MeV
+            with open(os.path.join(lca.find_run(out, "Li7"), "spectral_pke.p.dat")) as table:
+                self.assertEqual([table.readline().split() for _ in range(3)], [["150", "40"], ["0", "0"], ["300", "400"]])
+
+    def test_energies_files(self):
+        """The files in data/energies belong to their nucleus and change the energies."""
+        folder = os.path.join(REPO, "data", "energies")
+        numbers = {"C12": (12, 6), "O16": (16, 8), "Ar40": (40, 18), "Ca40": (40, 20)}
+        self.assertEqual(sorted(os.listdir(folder)), sorted(name + ".txt" for name in numbers))
+        for name, (A, Z) in numbers.items():
+            n, file = self.nucleus(A, Z, name), os.path.join(folder, name + ".txt")
+            new, old = n.hole_energies(file), n.hole_energies()
+            self.assertEqual(set(new), set(old))
+            for key, values in lca.parse_energies(lca.energies_text(file)).items():
+                self.assertNotEqual(new[key], old[key])
+                for item, value in values.items():
+                    self.assertEqual(new[key][item], value)
+            for s in "pn":   # the order of the energies is that of the shells
+                self.assertGreater(new["0s1/2 " + s]["mean"], new["0p3/2 " + s]["mean"])
+
+    def test_spectral_errors(self):
+        n = self.nucleus(4, 2)
+        for bad in (dict(Estep=0.), dict(Estep=7.), dict(Emax=-1.), dict(p=[-1.]), dict(p=[1., 0.5]), dict(energies={"0s1/2": {"mean": 30.}}), dict(energies={"0s1/2 p": {"position": 30.}})):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                n.spectral(**bad)
+        for bad in ({"0p1/2 p": {"mean": 30.}}, {"0s1/2 p": {"mean": 3.}}, {"0s1/2 p": {"width": 3., "shape": "auto"}}):   # not occupied, below the separation energy, no such setting
+            with self.assertRaises(nucleus._core.Error, msg=str(bad)):
+                n.hole_energies(bad)
+        for other in (lca.Nucleus(4, 2, cache=self.cache, cm=True), lca.Nucleus(4, 2, cache=self.cache, meanfield="ws"), self.nucleus(2, 1)):
+            with self.assertRaises((nucleus._core.Error, ValueError)):
+                other.spectral()
+
     def test_errors(self):
         for A, Z in ((4, 5), (4, -1), (1, 1), (0, 0)):
             with self.assertRaises(ValueError):

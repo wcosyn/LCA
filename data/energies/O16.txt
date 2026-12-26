@@ -1,0 +1,9 @@
+# Energies of the holes of 16O for `spectral ... energies=` [MeV], width = full width at half maximum
+# 0s1/2: J. McKean et al., Phys. Rev. D 112, 032009 (2025), arXiv:2502.10629, tables XIII and XIV: relativistic mean field (NLSH) and sigma = 15 MeV, adjusted there to the
+#        spectral function of Benhar et al. (e,e'p) at Jefferson Lab: broad peak near 40 MeV, K. G. Fissum et al., Phys. Rev. C 70, 034606 (2004), nucl-ex/0401021
+# 0p3/2: A. M. Ankowski, J. T. Sobczyk, Phys. Rev. C 77, 044311 (2008), arXiv:0711.2031, table IV; peak at 18.3 MeV for protons in Fissum et al. Width: default
+# 0p1/2: default, measured separation energy
+0s1/2 p mean=37.70 width=35.3 shape=gauss
+0p3/2 p mean=18.44
+0s1/2 n mean=42.24 width=35.3 shape=gauss
+0p3/2 n mean=21.80

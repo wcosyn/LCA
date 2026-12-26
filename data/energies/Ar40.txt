@@ -1,0 +1,17 @@
+# Energies of the holes of 40Ar for `spectral ... energies=` [MeV], width = full width at half maximum
+# protons:  measured, (e,e'p) at Jefferson Lab: L. Jiang et al., Phys. Rev. D 105, 112002 (2022), arXiv:2203.01748, table VIII (with priors). Their form is a Maxwell-Boltzmann
+#           distribution with full width at half maximum 1.1549 sigma; here a Gaussian with the same width
+# neutrons: not measured. J. McKean et al., Phys. Rev. D 112, 032009 (2025), arXiv:2502.10629, table XVI: relativistic mean field (NLSH), estimated widths
+# 0f7/2 neutrons: default, measured separation energy
+0s1/2 p mean=53.4 width=32.7 shape=gauss
+0p3/2 p mean=33.0 width=10.7 shape=gauss
+0p1/2 p mean=28.8 width=14.0 shape=gauss
+0d5/2 p mean=18.23 width=10.6 shape=gauss
+1s1/2 p mean=12.92 width=4.4 shape=gauss
+0d3/2 p mean=12.53 width=2.2 shape=gauss
+0s1/2 n mean=54.56 width=35.3 shape=gauss
+0p3/2 n mean=38.74 width=18.8 shape=gauss
+0p1/2 n mean=34.2 width=18.8 shape=gauss
+0d5/2 n mean=23.09 width=9.4 shape=gauss
+1s1/2 n mean=16.11 width=4.7 shape=gauss
+0d3/2 n mean=15.95 width=4.7 shape=gauss

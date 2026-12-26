@@ -16,6 +16,7 @@
 #include "paths.h"
 #include "provenance.h"
 #include "shell.h"
+#include "spectral_function.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <array>
@@ -250,6 +251,53 @@ public:
         return d;
     }
 
+    /// @return the energies of the holes as text (lca::HoleEnergies::table()) @param s the settings @param changes lines with changes
+    std::string hole_energies(const options::Settings& s, const std::string& changes) {
+        check(s);
+        return lca::HoleEnergies::from_text(nucleus->getA(), nucleus->getZ(), s.nu(nucleus->getA()), changes).table();
+    }
+
+    /**
+     * @brief The spectral function (lca::SpectralFunction).
+     * @param s the settings @param threads number of OpenMP threads @param changes lines with changes of the energies of the holes
+     * @param p [fm^-1] momenta @param step [MeV] width of the bins of E @param bins their number
+     * @return {"E", "energies", "species"}: centres of the bins, the energies as text, and for protons and neutrons ({} without them) {"n", "1h": {shell: [p][E]}, "2h": [same, other species] of [p][E]}
+     */
+    py::dict spectral(const options::Settings& s, int threads, const std::string& changes, const std::vector<double>& p, double step, int bins) {
+        check(s);
+        check_momenta(p, "p", options::Grid::K_LIMIT);
+        check_range(step, "Estep", 0.1, 3000.);
+        check_range(bins, "number of energies", 1, 30000);
+        if (p.size() * bins > 2000000) throw py::value_error("the grid (p, E) has more than 2000000 points");
+        const int A = nucleus->getA(), Z = nucleus->getZ();
+        std::string table;
+        const std::unique_ptr<lca::SpectralFunction> f = run(threads, [&] {
+            prepare(s);
+            const lca::HoleEnergies energies = lca::HoleEnergies::from_text(A, Z, s.nu(A), changes);
+            table = energies.table();
+            return std::make_unique<lca::SpectralFunction>(A, Z, s, driver::compute_norms(*nucleus, s).total, energies, p, step, bins);
+        });
+        const auto grid = [&](const std::vector<double>& x) { return py::array_t<double>({p.size(), (std::size_t)bins}, x.data()); };
+        py::list species;
+        for (int t = 0; t < 2; t++) {
+            py::dict d;
+            if ((t == 0 ? Z : A - Z) > 0) {
+                const lca::SpectralFunction::Species& x = f->species(t);
+                py::dict one;
+                for (std::size_t i = 0; i < x.one.size(); i++) one[py::str(Shell::shells[i].name())] = grid(x.one[i]);
+                d["1h"] = one;
+                d["2h"] = py::make_tuple(grid(x.two[0]), grid(x.two[1]));
+                d["n"] = py::array_t<double>(x.n.size(), x.n.data());
+            }
+            species.append(d);
+        }
+        py::dict d;
+        d["E"] = py::array_t<double>(f->E().size(), f->E().data());
+        d["energies"] = table;
+        d["species"] = species;
+        return d;
+    }
+
     /// @return the Wigner distribution, see to_dict()
     py::dict obwd(const options::Settings& s, int threads, const std::vector<int>& selection) {
         check(s);
@@ -478,6 +526,8 @@ PYBIND11_MODULE(_core, m) {
         .def("obdens", &PyNucleus::obdens, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("r"))
         .def("charge", &PyNucleus::charge, py::arg("settings"), py::arg("threads") = 0, py::arg("r"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
+        .def("hole_energies", &PyNucleus::hole_energies, py::arg("settings"), py::arg("changes"))
+        .def("spectral", &PyNucleus::spectral, py::arg("settings"), py::arg("threads") = 0, py::arg("changes"), py::arg("p"), py::arg("step"), py::arg("bins"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }
