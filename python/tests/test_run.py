@@ -119,7 +119,7 @@ class TestRun(unittest.TestCase):
             ch = r.obmd(4, 2, "He4", "vmc", qmax=6, correlations="central,tensor")
         a = ch["all"]
         self.assertFalse(a.meta["spinisospin"])
-        self.assertEqual(a.provenance["qmax"], "6")
+        self.assertNotIn("qmax", a.provenance)   # has no effect on this distribution
         self.assertTrue(np.all(a.spinisospin == 0))
 
     def test_all_options_and_several_settings(self):
@@ -208,7 +208,7 @@ class TestRun(unittest.TestCase):
             r.obwd(4, 2, "He4", "hardcore", qmax=6, correlations="central")
             out = os.path.join(r.workdir, "out")
             pj = lca.read_provenance_json(os.path.join(out, "obmd_He4_vmc", "He4", "vmc_ct_a45_b25", "obmd"))
-            self.assertEqual(pj["parameters"]["qmax"], "6")
+            self.assertNotIn("qmax", pj["parameters"])
             self.assertEqual(pj["parameters"]["correlations"], "central(vmc),tensor")
             self.assertIn("obmd", pj["command"])
             pw = lca.read_provenance_json(os.path.join(out, "obwd_He4_hardcore", "bin", "He4", "hardcore_c_a45_b25", "obwd"))

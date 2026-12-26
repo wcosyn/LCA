@@ -68,7 +68,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build image (tests are run by the job above)
-        run: docker build --build-arg RUN_TESTS=0 --build-arg GIT_DESCRIBE="$(git describe --always --dirty)" -t lca .
+        run: docker build --build-arg RUN_TESTS=0 --build-arg GIT_DESCRIBE="$(git describe --always --dirty --match 'v[0-9]*')" -t lca .
       - name: "Smoke test: argument checking in the image"
         run: |
           set +e

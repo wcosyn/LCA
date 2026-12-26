@@ -40,7 +40,8 @@ class TestCore(unittest.TestCase):
             for key in ("hard", "central", "tensor", "spinisospin", "a", "b", "qmax", "channel"):
                 self.assertEqual(new[ch].meta[key], old[ch].meta[key], key)
             self.assertAlmostEqual(new[ch].meta["nu"], old[ch].meta["nu"], places=12)
-            for key in ("A", "Z", "name", "central correlation function", "a", "b", "qmax"):
+            self.assertNotIn("qmax", new[ch].provenance)   # has no effect
+            for key in ("A", "Z", "name", "central correlation function", "a", "b"):
                 self.assertEqual(new[ch].provenance[key], old[ch].provenance[key], key)
 
     def test_distributions_match_the_drivers(self):

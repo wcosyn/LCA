@@ -72,7 +72,7 @@ class Nucleus:
         prov = {"command": "lca.Nucleus (Python)", "A": str(self.A), "Z": str(self.Z), "name": self.name,
                 "central correlation function": "hardcore" if s.hard else "vmc",
                 "correlations": ",".join(c for c in ("central", "tensor", "spinisospin") if getattr(s, c)) or "none",
-                "a": "%g" % s.a, "b": "%g" % s.b, "qmax": str(s.qmax), "code": _core.version()}
+                "a": "%g" % s.a, "b": "%g" % s.b, "code": _core.version()}
         if self.meanfield != "ho":
             prov["mean field"] = "Woods-Saxon"
         if self.cm:
@@ -222,7 +222,6 @@ class Nucleus:
         selections = self._measured(measured)
         results = self._nucleus.pairs(s, self.threads, self._selection(selection), selections, k, [] if P is None else P, Kmax, bool(odd), list(angles), parts, triplets, terms)
         provenance = dict(self._header(s)["provenance"], normalised="no")
-        del provenance["qmax"]
         if parts != "all":
             provenance["parts"] = parts
         chosen = " ".join("%s=%d" % (key, selection[key]) for key in lio.SELECTION_KEYS if (selection or {}).get(key, -1) >= 0)
