@@ -30,21 +30,27 @@ We use the Condon-Shortley phase convention, $\hat\jmath=\sqrt{2j+1}$, and
 \end{align}
 Single-particle states are coupled in the order $[l\,s]_j$, and pair states as $[\,[l\,S]_j\,L]_J$. The isospin projection is $+\frac12$ for the proton. The Moshinsky brackets \cite{Moshinsky:1959} are calculated by recursion in the order of Eq.~\eqref{eq:RJ}.
 
-\subsection{Notation in the thesis and the earlier manual}
-The present notation follows the articles. Table~\ref{tab:notation} lists the symbols that differ from those in Ref.~\cite{VanhalstThesis}, the earlier manual and the code; a complete list is given in \code{docs/NOTATION.md}.
+\subsection{Notation in the code and in the thesis}
+The symbols of this manual follow the names in the code. Table~\ref{tab:notation} gives the names in the code and those in Ref.~\cite{VanhalstThesis} and the first manual, which are different. A complete list, which includes the second manual, is given in \code{docs/NOTATION.md}.
 \begin{table}[htb]
-\centering
-\begin{tabular}{lll}
+\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.31\textwidth}lll}
 \toprule
-this manual & thesis, earlier manual & code\\ \midrule
-$\vec p$, one-body momentum & $\vec k$ & \code{p}, \code{k} in the files\\
-$a$, $b$: relative states in bra and ket & $1$, $2$ or $A$, $B$ & \code{A}, \code{B}\\
-$l'$: after the correlation operator & $l_p$, $l'$ & \code{lp}\\
-$a$, $b$ in $\hbar\omega$ & numerical values 45, 25 & \code{a}, \code{b}\\
-IPM & mean field & \code{mf}\\
+& this manual & code & thesis, \code{manual.tex}\\ \midrule
+pair states in bra and ket & $A$, $B$ & \code{A}, \code{B} & $1$, $2$ or $A$, $A'$\\
+their quantum numbers & $n_A$, $l_A$, $N_A$, $L_A$, \ldots & \code{nA}, \code{lA}, \code{NA}, \code{LA}, \ldots & $n$, $l$, $N$, $L$; $n'$, $l'$, \ldots\\
+the same states without magnetic quantum numbers & $a$, $b$ & \code{a}, \code{b} & \\
+orbital momentum after the correlation operator & $l'_A$, $l'_B$ & \code{lpA}, \code{lpB} & $l_p$, $l_q'$\\
+\quad if it is the same in bra and ket & $l'$ & \code{lp} & \\
+multipoles of the previous method (Appendix~\ref{app:previous}) & $l_a$, $l_b$, $k$, $q$ & \code{la}, \code{lb}, \code{k}, \code{q} & $k$, $k'$, $l_1$, $q$\\
+one-body momentum & $p$ & \code{p}; \code{k} in the output files & $k$\\
+constants in $\hbar\omega$, Eq.~\eqref{eq:hbaromega} & $a$, $b$ & \code{a}, \code{b} & values 45, 25\\
+independent-particle model & IPM & \code{mf} & mean field\\
 \bottomrule
 \end{tabular}
-\caption{Notation.}
+\caption{Notation in this manual, in the code, and in the thesis and the first manual.}
 \label{tab:notation}
 \end{table}
+The letters $a$ and $b$ have two meanings, in the manual and in the code. As indices of the strengths $s_J^{ab}$ and of matrix elements they are pair states. With values in MeV they are the constants in $\hbar\omega$.
+
 The earlier manuals (\code{manual.tex}, \code{manual\_reorg.tex}) remain in the repository. They contain the derivations of the original multipole expansion in all intermediate steps, and more details of the history of the corrections.
