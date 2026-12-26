@@ -3,33 +3,33 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #186 (#187 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #187 (#188 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- none
+- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors (Maarten Vanhalst wrote the original code). The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
 
 **B. Correctness checks (small, could change results)**
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator.
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, documentation of the series for all nuclei (`regenerate.py --steps spectral`, started 2026-12-26).
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
   - refit of `a`, `b` with the option on (the fitted values contain part of the effect; the scan in README section 8 says that hbar omega must be 0.6 to 12% lower for A >= 12).
-- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
+- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: spectral function of the neutrons and of heavy nuclei, Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
-- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB).
+- 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The longest of all is the two together, `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200. First profile with `perf` (48Ca, first 75 s): no single hot spot; the largest are `FourierSums::add` 14%, `SpectatorDensity::calculate` 12%, the matrix products (`multiply_block`) 17%, `sum_products` 10%, `RelativeIntegrals::integrate` 9%, `CompleteProducts` 8%, clearing and copying memory 7%. 1.6 instructions per cycle and many misses of the L2 cache (16O): blocks that fit into the cache are the first thing to try, measured for a heavy nucleus.
 
 **E. Infrastructure**
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
@@ -207,6 +207,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #185 | README section 8: tail of n(k) by n and l of the correlated pair with the Woods-Saxon mean field (`selection_l0_ws_2026-12-26`): the part of all l = 0 pairs differs from that of the oscillator by at most 0.017 (8Be), below 0.01 above 12C |
 | #186 | third step of the spectral function: driver `spectral`, `lca::SpectralFunction` (P(p, E) of protons and neutrons, one hole by shell, two holes) and `lca::HoleEnergies` (Woods-Saxon eigenvalues shifted to the measured separation energies, width growing with the energy; every value can be changed in a file). The integral over E is `obmd`. Mean removal energy of 12C 44 MeV (one hole 28, two holes 210), 10% of the nucleons above 80 MeV |
 | #187 | fourth step of the spectral function: `lca.Nucleus.spectral` / `hole_energies`, `read_spectral`, `Runner.spectral`; energies of the deep shells from the literature in `data/energies` (12C, 16O, 40Ar, 40Ca); `spectral ... pke=yes`, tables in the format of GENIE and NuWro. Comparison with the 12C and 16O tables of GENIE in the manual: mean energy 39 and 41 MeV for 12C, strength above 200 MeV and above 400 MeV/c within 20%, more strength between 80 and 200 MeV in the 16O table |
+| #188 | notebook `spectral.ipynb` (parts, energies, comparison with the tables of GENIE, which are downloaded and not part of the repository); new sections in the others: relative states of the tail, Woods-Saxon, motion of the centre of mass, densities and charge radii (one-body), odd multipoles and Woods-Saxon (two-body), Woods-Saxon (Wigner). `spectral` about twice as fast (56Fe 10.4 -> 5.7 s, 4 threads, output unchanged): amplitudes summed in blocks that fit into the cache, work space reused, weights of the recoil integral once, one folding per first hole. `regenerate.py --steps spectral` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

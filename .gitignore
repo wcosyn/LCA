@@ -31,3 +31,6 @@ python/lca/_core*.so
 
 
 .vscode/ipch
+
+# tables of GENIE, downloaded by notebooks/spectral.ipynb
+notebooks/genie_tables/

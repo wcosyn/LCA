@@ -285,52 +285,123 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                     r.push_back(momentum_function(oscillator_state(c.getN()), c.getL(), nu, h));
             }
 
+        // work space, used again for every pair and projection: allocating it there takes a third of the time and the threads wait for each other
+        typedef std::array<std::array<std::array<Values, 4>, 2>, 2> States; // [free][T][spin state]
+        std::vector<States> states;                                         // [M]
+        std::array<std::array<std::array<std::array<Values, 2>, 2>, 2>, 2> psi; // [free][T][spin of the measured nucleon][spin of the second one]
+        for (int free = 0; free < 2; free++)
+            for (int T = 0; T < 2; T++)
+                for (int i = 0; i < 4; i++)
+                    psi[free][T][i / 2][i % 2].resize(np);
+        std::array<Values, 2> total = {Values(np), Values(np)}, uncorrelated = {Values(np), Values(np)};
+        std::array<std::array<Values, 2>, 2> bound;
+        for (auto& one : bound)
+            for (Values& v : one)
+                v.resize(np);
+        const size_t BLOCK = 256; // points at a time: the sums over the radial quantum numbers for them stay in the cache for all M
+        Values pool;              // these sums, BLOCK numbers for each
+        struct Term { // of an amplitude
+            std::array<int, 6> key; // free, T, spin state, lp, m, L
+            double c;
+            size_t sum; // number of the sum over the radial quantum numbers
+        };
+        std::vector<std::vector<Term>> lists; // [M]
+
         for (size_t ipair = 0; ipair < pairs.size(); ipair++) {
             const ShellPair& pair = pairs[ipair];
             const Shell &a = Shell::shells[pair.i1], &b = Shell::shells[pair.i2];
             const int Jlow = std::abs(a.getTwo_j() - b.getTwo_j()) / 2, Jhigh = (a.getTwo_j() + b.getTwo_j()) / 2;
             for (int J = Jlow; J <= Jhigh; J++) {
                 // sums over the radial quantum numbers: [S, lp, L, j, T, free]; without the correlation operator only the points of the integral over the shells are needed
-                std::map<std::array<int, 6>, Values> sums;
-                for (const PairTerm& t : terms[ipair]) {
-                    if (J < t.Jmin || J >= t.Jmin + int(t.R.size()) || t.R[J - t.Jmin] == 0.)
-                        continue;
-                    Values& sum = sums[{{t.S, t.lp, t.L, t.j, t.T, t.free}}];
-                    sum.resize(np, 0.);
-                    const double R = t.R[J - t.Jmin];
-                    const double *fw = f[t.wave].data(), *gc = g[t.centre].data();
-                    for (size_t i = t.free ? x.wanted : 0; i < np; i++)
-                        sum[i] += R * fw[i] * gc[i];
+                std::map<std::array<int, 6>, size_t> sums;
+                std::vector<std::pair<const PairTerm*, size_t>> used; // the terms with the number of their sum
+                for (const PairTerm& t : terms[ipair])
+                    if (J >= t.Jmin && J < t.Jmin + int(t.R.size()) && t.R[J - t.Jmin] != 0.)
+                        used.push_back({&t, sums.insert({{{t.S, t.lp, t.L, t.j, t.T, t.free}}, sums.size()}).first->second});
+                pool.resize(std::max(pool.size(), sums.size() * BLOCK));
+
+                // the terms of the amplitudes, sorted by free, T, spin state (S = 1 with MS = -1, 0, 1, then S = 0), lp, m, L and then j. They are summed from the inside:
+                // over j, over L with the function of the c.m. motion, over lp and m with that of the relative motion
+                if (lists.size() < size_t(J) + 1)
+                    lists.resize(J + 1);
+                while (states.size() < size_t(J) + 1) {
+                    states.emplace_back();
+                    for (auto& kind : states.back())
+                        for (auto& one : kind)
+                            for (Values& v : one)
+                                v.resize(np);
                 }
                 for (int M = 0; M <= J; M++) {
-                    // amplitudes [free][T][spin of the measured nucleon][spin of the second one]
-                    std::array<std::array<std::array<std::array<Values, 2>, 2>, 2>, 2> psi;
-                    for (auto& kind : psi)
-                        for (auto& t : kind)
-                            for (auto& one : t)
-                                for (Values& two : one)
-                                    two.assign(np, 0.);
+                    lists[M].clear();
                     for (const auto& entry : sums) {
                         const int S = entry.first[0], lp = entry.first[1], L = entry.first[2], j = entry.first[3], T = entry.first[4], free = entry.first[5];
-                        for (int s1 = 0; s1 < 2; s1++)
-                            for (int s2 = 0; s2 < 2; s2++) {
-                                const int MS = s1 + s2 - 1;
-                                if (std::abs(MS) > S)
-                                    continue;
-                                const double spin = coupling(1, 2 * s1 - 1, 1, 2 * s2 - 1, 2 * S, 2 * MS);
-                                double* out = psi[free][T][s1][s2].data();
-                                for (int m = std::max(-lp, M - MS - L); m <= std::min(lp, M - MS + L); m++) {
-                                    const int mL = M - MS - m;
-                                    const double c = spin * coupling(2 * lp, 2 * m, 2 * S, 2 * MS, 2 * j, 2 * (m + MS)) * coupling(2 * j, 2 * (m + MS), 2 * L, 2 * mL, 2 * J, 2 * M)
-                                        * Harmonics::sign(m) * Harmonics::sign(mL);
-                                    if (c == 0.)
-                                        continue;
-                                    const double *y1 = Yk.get(lp, m).data(), *y2 = YP.get(L, mL).data(), *r = entry.second.data();
-                                    for (size_t i = free ? x.wanted : 0; i < np; i++)
-                                        out[i] += c * r[i] * y1[i] * y2[i];
-                                }
+                        for (int MS = -S; MS <= S; MS++)
+                            for (int m = std::max(-lp, M - MS - L); m <= std::min(lp, M - MS + L); m++) {
+                                const int mL = M - MS - m;
+                                const double c = coupling(2 * lp, 2 * m, 2 * S, 2 * MS, 2 * j, 2 * (m + MS)) * coupling(2 * j, 2 * (m + MS), 2 * L, 2 * mL, 2 * J, 2 * M) * Harmonics::sign(m) * Harmonics::sign(mL);
+                                if (c != 0.)
+                                    lists[M].push_back({{{free, T, S == 1 ? MS + 1 : 3, lp, m, L}}, c, entry.second});
                             }
                     }
+                    std::sort(lists[M].begin(), lists[M].end(), [](const Term& a, const Term& b) { return a.key < b.key; });
+                    for (int free = 0; free < 2; free++)
+                        for (auto& one : states[M][free])
+                            for (Values& v : one)
+                                std::fill(v.begin() + (free ? x.wanted : 0), v.end(), 0.);
+                }
+                for (size_t start = 0; start < np; start += BLOCK) {
+                    const size_t end = std::min(np, start + BLOCK);
+                    std::fill(pool.begin(), pool.begin() + sums.size() * BLOCK, 0.);
+                    for (const auto& u : used) {
+                        const PairTerm& t = *u.first;
+                        const double R = t.R[J - t.Jmin];
+                        const double *fw = f[t.wave].data() + start, *gc = g[t.centre].data() + start;
+                        double* sum = &pool[u.second * BLOCK];
+                        for (size_t i = 0; i < end - start; i++)
+                            sum[i] += R * fw[i] * gc[i];
+                    }
+                    double over_j[BLOCK], over_L[BLOCK];
+                    for (int M = 0; M <= J; M++) {
+                        const std::vector<Term>& list = lists[M];
+                        for (size_t i = 0; i < list.size();) {
+                            const std::array<int, 6> key = list[i].key;
+                            const int lp = key[3], m = key[4], MS = key[2] == 3 ? 0 : key[2] - 1;
+                            const size_t low = std::max(start, key[0] ? x.wanted : 0), size = end > low ? end - low : 0;
+                            if (size == 0) // only for the terms without the correlation operator, they are the last ones
+                                break;
+                            const auto same = [&](size_t k) { return k < list.size() && std::equal(key.begin(), key.begin() + 5, list[k].key.begin()); };
+                            std::fill(over_L, over_L + size, 0.);
+                            while (same(i)) {
+                                const int L = list[i].key[5];
+                                std::fill(over_j, over_j + size, 0.);
+                                for (; same(i) && list[i].key[5] == L; i++) {
+                                    const double c = list[i].c, *r = &pool[list[i].sum * BLOCK] + (low - start);
+                                    for (size_t k = 0; k < size; k++)
+                                        over_j[k] += c * r[k];
+                                }
+                                const double* y = YP.get(L, M - MS - m).data() + low;
+                                for (size_t k = 0; k < size; k++)
+                                    over_L[k] += over_j[k] * y[k];
+                            }
+                            const double* y = Yk.get(lp, m).data() + low;
+                            double* out = states[M][key[0]][key[1]][key[2]].data() + low;
+                            for (size_t k = 0; k < size; k++)
+                                out[k] += over_L[k] * y[k];
+                        }
+                    }
+                }
+                for (int M = 0; M <= J; M++) {
+                    for (int free = 0; free < 2; free++)
+                        for (int T = 0; T < 2; T++)
+                            for (int s1 = 0; s1 < 2; s1++)
+                                for (int s2 = 0; s2 < 2; s2++) {
+                                    const int MS = s1 + s2 - 1;
+                                    const double triplet = coupling(1, 2 * s1 - 1, 1, 2 * s2 - 1, 2, 2 * MS), singlet = MS == 0 ? coupling(1, 2 * s1 - 1, 1, 2 * s2 - 1, 0, 0) : 0.;
+                                    const Values &one = states[M][free][T][MS + 1], &zero = states[M][free][T][3];
+                                    Values& out = psi[free][T][s1][s2];
+                                    for (size_t i = free ? x.wanted : 0; i < np; i++)
+                                        out[i] = triplet * one[i] + singlet * zero[i];
+                                }
                     // the wave function of the first nucleon of the pair at p and the second at h; the other way round only T = 1 changes sign
                     for (int channel = 0; channel < 4; channel++) {
                         TwoHolePart& result = results[ipair][channel];
@@ -341,18 +412,15 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                         // 8 pi^2: directions of p and azimuth; M and -M; like nucleons: 2 of them; np: 1/2 from the normalisation of the overlaps
                         const double factor = 8. * M_PI * M_PI * (M == 0 ? 1. : 2.) * (channel == 0 ? 2. * pair.pp : channel == 1 ? 2. * pair.nn : 0.5 * pair.np);
                         const size_t shells = result.one.size();
-                        Values total[2], uncorrelated[2];
                         for (int s1 = 0; s1 < 2; s1++) {
                             for (int s2 = 0; s2 < 2; s2++) {
-                                total[s2].resize(np);
-                                uncorrelated[s2].resize(np);
                                 for (size_t i = 0; i < np; i++)
                                     total[s2][i] = t0 * psi[0][0][s1][s2][i] + t1 * psi[0][1][s1][s2][i];
                                 for (size_t i = x.wanted; i < np; i++)
                                     uncorrelated[s2][i] = t0 * psi[1][0][s1][s2][i] + t1 * psi[1][1][s1][s2][i];
                             }
                             const int two_m = 2 * M - (2 * s1 - 1); // of the second nucleon in a shell: p has no orbital projection
-                            std::vector<std::array<Values, 2>> bound(shells);
+                            std::array<std::array<bool, 2>, 2> has = {}; // which ones of `bound` are filled
                             for (size_t ic = 0; ic < shells; ic++) {
                                 OneHole& hole = result.one[ic];
                                 const Shell& c = Shell::shells[hole.partner];
@@ -366,7 +434,7 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                                         continue;
                                     const double cg = coupling(2 * c.getL(), 2 * m, 1, 2 * s2 - 1, c.getTwo_j(), two_m) * Harmonics::sign(m);
                                     const Values& y = Yh.get(c.getL(), m);
-                                    bound[ic][s2].resize(np);
+                                    has[ic][s2] = true;
                                     for (size_t i = 0; i < np; i++)
                                         bound[ic][s2][i] = cg * r[i] * y[i];
                                     for (size_t i = x.wanted; i < np; i++) {
@@ -374,20 +442,28 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                                         overlap_mf += 2. * M_PI * x.weight[i] * bound[ic][s2][i] * uncorrelated[s2][i];
                                     }
                                 }
-                                for (Values& v : bound[ic])
-                                    for (double& value : v)
-                                        value *= overlap;
+                                for (int s2 = 0; s2 < 2; s2++)
+                                    if (has[ic][s2])
+                                        for (size_t i = 0; i < x.wanted; i++)
+                                            bound[ic][s2][i] *= overlap;
                                 hole.mf[ip] += factor / (2. * M_PI) * overlap_mf * overlap_mf;
                                 hole.linear[ip] += factor / M_PI * overlap_mf * overlap;
                                 hole.bound[ip] += factor / (2. * M_PI) * overlap * overlap;
                             }
                             for (int s2 = 0; s2 < 2; s2++) {
-                                for (const auto& v : bound)
-                                    if (!v[s2].empty())
+                                for (size_t ic = 0; ic < shells; ic++)
+                                    if (has[ic][s2])
                                         for (size_t i = 0; i < x.wanted; i++)
-                                            total[s2][i] -= v[s2][i];
-                                for (size_t i = 0; i < x.wanted; i++)
-                                    result.n[ip * q.size() + i / angle.x.size()] += factor * x.weight[i] * total[s2][i] * total[s2][i];
+                                            total[s2][i] -= bound[ic][s2][i];
+                                const size_t na = angle.x.size();
+                                for (size_t iq = 0; iq < q.size(); iq++) {
+                                    const double *w = &x.weight[iq * na], *v = &total[s2][iq * na];
+                                    double sum = 0.;
+#pragma omp simd reduction(+ : sum)
+                                    for (size_t i = 0; i < na; i++)
+                                        sum += w[i] * v[i] * v[i];
+                                    result.n[ip * q.size() + iq] += factor * sum;
+                                }
                             }
                         }
                     }

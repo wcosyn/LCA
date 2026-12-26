@@ -6,9 +6,10 @@ distribution; for all nuclei, the ones of --wigner C12,Ca40, or none with --no-w
 Moshinsky brackets) is built and the norm computed once, then the steps run on them (the single drivers would repeat that setup). Then the two-body
 momentum distributions, in one process: `tbmd_td relative=yes`, the files of `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
 divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. The step `tbmd_angles` is not part of the default:
-n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). All with the central correlation of
+n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). Neither is `spectral`: the spectral function P(p, E) of protons and
+neutrons with the default energies, also as tables for event generators (`spectral ... pke=yes`; not with --meanfield ws). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
-    <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*}
+    <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*, spectral.*, spectral_pke.*}
 
 Output (never inside the repository, never in ~/Calculations/Momdistr/results; the default --out holds the reference results, so give another directory
 for a new series, best one without cloud synchronisation, whose client makes stray copies of files while they are written):
@@ -41,9 +42,11 @@ ONE_BODY = ["radius", "kinenergy", "obmd", "obwd"]   # the steps of lca_all
 TWO_BODY = ["tbmd_td", "tbmd_rel"]                   # tbmd_td relative=yes calculates both, for one of them the driver of this name
 ANGLES = "tbmd_angles"                               # optional step: tbmd_td at fixed angles between k and P, on a coarser grid
 ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pstep=0.1"]
+SPECTRAL = "spectral"                                # optional step: the spectral function, oscillator functions only
+OPTIONAL = [ANGLES, SPECTRAL]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results
-PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_ws_2026-12-24", "regen_tree_extra_2026-12-24", "regen_tree_q18", "regen_tree", "results")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-25") for d in ("scan_hbaromega", "angles", "selection_s00", "ws_spin_isospin")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-26") for d in ("selection_l0", "selection_l0_ws", "ws_heavy")]   # --force refuses these (Woods-Saxon and further quantities, older results)
+PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_ws_2026-12-24", "regen_tree_extra_2026-12-24", "regen_tree_q18", "regen_tree", "results")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-25") for d in ("scan_hbaromega", "angles", "selection_s00", "ws_spin_isospin")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-26") for d in ("selection_l0", "selection_l0_ws", "ws_heavy", "spectral")]   # --force refuses these (Woods-Saxon and further quantities, older results)
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
@@ -101,7 +104,7 @@ class Runner:
 
     def steps_for(self, name):
         wigner = not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(","))
-        return [st for st in ONE_BODY + TWO_BODY + [ANGLES] if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
+        return [st for st in ONE_BODY + TWO_BODY + OPTIONAL if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
 
     def commands(self, name, A, Z, steps):
         """The processes for these steps: (steps, arguments, working directory)."""
@@ -117,6 +120,8 @@ class Runner:
                 jobs.append(([st], [st, str(A), str(Z), name, "central=" + self.a.central, "terms=yes"] + field, rundir))
             elif st == ANGLES:
                 jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field, rundir))
+            elif st == SPECTRAL:
+                jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=yes"], self.out))
         return jobs
 
     def run_nucleus(self, name, A, Z):
@@ -218,8 +223,10 @@ class Runner:
             sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
         if self.a.wigner != "all" and not set(self.a.wigner.split(",")) <= known:
             sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(self.a.wigner.split(",")) - known)))
-        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY + [ANGLES]):
-            sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + [ANGLES]))
+        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
+            sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
+        if self.a.meanfield != "ho" and SPECTRAL in self.a.steps.split(","):
+            sys.exit("the step spectral is only there for --meanfield ho")
         nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
         return nuclei
 
@@ -271,7 +278,7 @@ def main():
     ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
     ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
-    ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles)")
+    ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles, spectral)")
     ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")
