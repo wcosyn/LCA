@@ -466,6 +466,23 @@ class TestCore(unittest.TestCase):
             with open(os.path.join(lca.find_run(out, "Li7"), "spectral_pke.p.dat")) as table:
                 self.assertEqual([table.readline().split() for _ in range(3)], [["150", "40"], ["0", "0"], ["300", "400"]])
 
+    def test_spectral_at_rest(self):
+        """Without the motion of the centre of mass: obmd with cm, the numbers of nucleons in the shells of the mean field, and the driver."""
+        n = lca.Nucleus(12, 6, "C12", cache=self.cache, cm=True)
+        f, whole = n.spectral(Emax=3000., Estep=5.), n.obmd()
+        for species in "pn":
+            np.testing.assert_allclose(f[species].momentum(), whole["all_" + species].total, rtol=1e-3)
+        p = np.arange(61) * 0.1
+        mf = n.spectral(correlations="none", p=p, Emax=200., Estep=1.)["p"]
+        number = [(p ** 2 * mf[name].sum(axis=1)).sum() * 0.1 for name in ("1h[0s1/2]", "1h[0p3/2]")]
+        np.testing.assert_allclose(number, [2. - 4. / 11., 4. * 12. / 11.], rtol=1e-4)
+        with lca.Runner(threads=2) as r:
+            old = r.spectral(12, 6, "C12", kmax=2., kstep=0.5, Emax=300., Estep=2., cm=True)["p"]
+        new = n.spectral(p=np.arange(5) * 0.5, Emax=300., Estep=2.)["p"]
+        self.assertEqual(old.provenance["centre of mass"], new.provenance["centre of mass"])
+        for name in new.columns:
+            np.testing.assert_allclose(new[name], old[name], rtol=5.1e-4, atol=1e-15, err_msg=name)
+
     def test_energies_files(self):
         """The files in data/energies belong to their nucleus and change the energies."""
         folder = os.path.join(REPO, "data", "energies")
@@ -490,7 +507,7 @@ class TestCore(unittest.TestCase):
         for bad in ({"0p1/2 p": {"mean": 30.}}, {"0s1/2 p": {"mean": 3.}}, {"0s1/2 p": {"width": 3., "shape": "auto"}}):   # not occupied, below the separation energy, no such setting
             with self.assertRaises(nucleus._core.Error, msg=str(bad)):
                 n.hole_energies(bad)
-        for other in (lca.Nucleus(4, 2, cache=self.cache, cm=True), lca.Nucleus(4, 2, cache=self.cache, meanfield="ws"), self.nucleus(2, 1)):
+        for other in (lca.Nucleus(4, 2, cache=self.cache, meanfield="ws"), self.nucleus(2, 1)):
             with self.assertRaises((nucleus._core.Error, ValueError)):
                 other.spectral()
 

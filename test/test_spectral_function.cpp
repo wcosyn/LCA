@@ -1,9 +1,10 @@
 // Test: lca::HoleEnergies and lca::SpectralFunction
 // (1) energies: measured thresholds, the shift of the Woods-Saxon eigenvalues, the file with changes and its errors, the distributions of the excitation energy against direct integrals;
-// (2) the integral over E is the momentum distribution, for every momentum of protons and neutrons;
+// (2) the integral over E is the momentum distribution, for every momentum of protons and neutrons, also without the motion of the centre of mass (obmd with cm);
 // (3) the mean energy of the two-hole part: threshold, mean energies of the two holes and recoil, the latter from the integral of q^2 with TwoHoleDensity;
 // (4) with lines for the holes the two-hole part is n(p, q) q/(2 c) at c q^2 = E - threshold (4He), and Gaussians give the one-hole part as error functions.
 #include "check.h"
+#include "density_iso_ob3.h"
 #include "driver.h"
 #include "driver_steps.h"
 #include "hole_energies.h"
@@ -127,9 +128,11 @@ void sums(const char* name, int A, int Z, const options::Settings& s) {
     const double c = RECOIL * (A - 1.) / (A - 2.);
     const auto excitation = [&](int t, int shell) { return mean(energies.excitation(t, shell, 0.2, 500), 0.2); };
     const size_t nE = f.E().size();
+    const lca::ObDistribution obmd = density_iso_ob3(nucleus.get(), norms, s).compute(p);
     for (int t = 0; t < 2; t++)
         for (size_t ip = 0; ip < p.size(); ip++) {
             CHECK_NEAR(f.integral(t, ip), f.species(t).n[ip], 1e-4 * f.species(t).n[ip]);
+            CHECK_NEAR(f.species(t).n[ip], obmd.values[4 + t][lca::ObDistribution::TOTAL][ip], 1e-7 * f.species(t).n[ip]);
             double number[2] = {0., 0.}, energy[2] = {0., 0.}, reference[2] = {0., 0.};
             for (int which = 0; which < 2; which++)
                 for (size_t i = 0; i < nE; i++) {
@@ -192,11 +195,11 @@ int main() {
     energies();
     sums("7Li", 7, 3, hard);
     sums("16O", 16, 8, soft);
-    shapes(soft);
-    CHECK(throws([&] { lca::SpectralFunction(2, 1, hard, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies(), {1.}, 1., 10); }));
     options::Settings cm = hard;
     cm.cm = true;
-    CHECK(throws([&] { lca::SpectralFunction(4, 2, cm, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies(), {1.}, 1., 10); }));
+    sums("7Li without c.m. motion", 7, 3, cm);
+    shapes(soft);
+    CHECK(throws([&] { lca::SpectralFunction(2, 1, hard, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies(), {1.}, 1., 10); }));
     std::remove(FILE_NAME);
     return test_report();
 }

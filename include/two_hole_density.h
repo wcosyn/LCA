@@ -17,7 +17,7 @@ namespace lca {
 /// The nucleons at momentum p whose partner stays in its shell: one hole. The same numbers as HolePart, without the expansion in oscillator functions
 struct OneHole {
     int hole;                   ///< index in Shell::shells of the empty shell, of the species of the measured nucleon
-    int partner;                ///< index in Shell::shells of the shell of the other nucleon
+    int partner;                ///< index in Shell::shells of the shell of the other nucleon; -1: another shell than those of the pair (only without the motion of the centre of mass)
     std::vector<double> mf;     ///< [fm^3] [ip] mean field, still to be divided by A-1
     std::vector<double> linear; ///< [fm^3] [ip] terms with one correlation operator
     std::vector<double> bound;  ///< [fm^3] [ip] terms with two correlation operators
@@ -46,6 +46,11 @@ struct TwoHolePart {
  *
  * The integral over q^2 dq is the two-hole part of ShellPairDensity and HoleStrength (correlated minus linear minus bound). Together with the parts OneHole it is the complete
  * momentum distribution.
+ *
+ * With Settings::cm the motion of the centre of mass of the nucleus is taken out, and the sum of all parts is OneBodyDensity with the same correction. The pair states are those of
+ * PairsAtRest, with p and q as the independent variables, and the second nucleon is projected on functions of q with nu (A-2)/(A-1). Such a pair also contains products in which the first nucleon
+ * has fewer quanta than in its shell and the second one more: these are holes in a deeper shell. The mean field and the linear terms are therefore sorted by the function of the first nucleon,
+ * R_h(p) with nu (1-1/A), and have entries for shells that are not in the pair. `bound` and the two-hole part belong to the shells of the pair (manual, app:sf_cm).
  */
 class TwoHoleDensity {
 public:
@@ -58,14 +63,14 @@ public:
      * @brief Does the whole calculation, for the oscillator mean field.
      * @param pairs shell_pairs() of the nucleus
      * @param mosh_path directory of the Moshinsky brackets
-     * @param s central type and correlation switches
+     * @param s central type, correlation switches, and cm: without the motion of the centre of mass of the nucleus (needs A > 2)
      * @param nu [fm^-2] oscillator parameter
      * @param A mass number in q = h + p/(A-1); 0: q = h, the momentum of the second nucleon itself
      * @param p [fm^-1] momenta of the measured nucleon
      * @param q [fm^-1] momenta of the second nucleon
      * @param state which pair state
      * @param angles number of nodes for the angle between p and q
-     * @throws lca::Error for A = 1, or A = 2 (there is no A-2 system)
+     * @throws lca::Error for A = 1, or A = 2 (there is no A-2 system), and for A = 0 with s.cm
      */
     TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, int A, const std::vector<double>& p, const std::vector<double>& q,
                    State state = TWO_HOLES, int angles = 48);

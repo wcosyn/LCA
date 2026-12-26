@@ -63,11 +63,42 @@ The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to 
 
 \paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum.
 
-\paragraph{Limitations.} The spectral function is available for the HO mean field, without the correction for the c.o.m.\ motion of the nucleus. The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
+\paragraph{Limitations.} The spectral function is available for the HO mean field. The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
 
 \paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-6.6$ and $-8.5$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
 
 \noindent Results: \nb{spectral}{1--7}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~8 and Appendix~\ref{app:genie}.
+
+\subsection{Motion of the center of mass}
+\label{ssec:sf_cm}
+With the HO mean field the c.o.m.\ of the nucleus moves in the state $0s$ (Section~\ref{ssec:cm}). For $n(p)$ this motion is removed by a factor in the Fourier integral. The spectral function requires more, because a part of the strength also changes its energy. The removal of a nucleon from a deep shell leaves the $A-1$ others in a state where their c.o.m.\ can be excited. Such an excitation is not an excitation of the residual nucleus, and the corresponding strength belongs to a hole in a higher shell.
+
+The correction can be carried out exactly for the pairs that determine the LCA distributions, since the correlation operators do not act on the c.o.m.\ of a pair. Appendix~\ref{app:sf_cm} gives the derivation. The strength of the pairs of shells is redistributed, and the c.o.m.\ functions of the pairs are replaced by HO functions with $\nu(1-2/A)$. The one-hole and two-hole parts are then separated as before, with $\vec p$ and $\vec q$ of Eq.~\eqref{eq:sf_recoil} as the independent variables. In the IPM the result is
+\begin{align}\label{eq:sf_cmmf}
+n^{\rm IPM}_{\rm int}(p)=\sum_h c_h\,\big|\Pi_h\big(p;\,\nu(1-\tfrac1A)\big)\big|^2\, ,
+\end{align}
+where $c_h$ is the number of nucleons in the shell $h$. For a filled $p$ shell $c_{0s}=4-\frac{12}{A-1}$ and $c_{0p}=\frac{12A}{A-1}$, which gives 3.2 and 12.8 nucleons for \nuc{16}{O}. The increase of the $0p$ strength by 7\% is known from studies of the reaction $(e,e'p)$ \cite{Dieperink:1974,VanNeck:1998}. The sum of all parts, IPM and correlated, is the momentum distribution that is obtained with \code{cm=yes} in every isospin channel.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|cccc|c|cc|c}
+\toprule
+&&\multicolumn{4}{c|}{one hole}&two holes&\multicolumn{2}{c|}{$\braket E$, two holes [MeV]}&$\braket E$\\
+&c.o.m.\ removed&$0s$&$0p$&$0d$&$1s$&&$p=0$&$p=2\fmi$&[MeV]\\ \midrule
+\nuc4{He}&no&1.85&&&&7.3\%&109&121&31.6\\
+&yes&1.86&&&&7.0\%&76&107&31.1\\
+\nuc{12}{C}&no&1.97&3.51&&&8.4\%&90&148&38.1\\
+&yes&1.65&3.83&&&8.4\%&80&143&37.0\\
+\nuc{16}{O}&no&1.95&5.30&&&9.0\%&83&147&36.9\\
+&yes&1.60&5.66&&&9.0\%&77&143&36.0\\
+\nuc{40}{Ca}&no&2.05&5.60&8.56&1.75&9.9\%&88&150&36.0\\
+&yes&1.91&5.20&9.01&1.84&9.9\%&85&148&35.5\\
+\bottomrule
+\end{tabular}
+\caption{Effect of the c.o.m.\ correction on the proton spectral function (hard core, default energies, $p\le4.9\fmi$, $E\le600$~MeV): number of protons in the one-hole part by shell, fraction of the two-hole part, its mean energy at two momenta, and the mean removal energy for $p<800$~MeV/$c$ and $E<400$~MeV.}
+\label{tab:sfcm}
+\end{table}
+Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreases by 16\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and is found in the higher shells. The fraction of the two-hole part changes by at most 0.3 percentage points, as the norms are unaffected. Its mean energy is lower, in particular at small $p$, because the kinetic energy of the second nucleon relative to the residual system no longer contains the motion of the nucleus. The mean removal energy decreases by 0.5 to 1.1~MeV. For $A\ge40$ the correction of the high-energy part is smaller than the difference between the two central correlation functions. The one-hole part is positive for all nuclei and momenta in the table. The correction is switched on with \code{cm=yes}. The other tables of this section and of Appendix~\ref{app:spectral} do not include it.
 
 \subsection{Comparison with a convolution model}
 \label{ssec:sf_convolution}

@@ -119,12 +119,12 @@ class Runner:
         self._run("obdens", [A, Z, name, central, outdir] + self._options(a, b, None, correlations, "tree", meanfield, quanta, cm, rmax=rmax, rstep=rstep) + self._selection(selection, "tree") + (["charge=yes"] if charge else []))
         return lio.load_channels(lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, None, None, rmax, rstep, meanfield=meanfield, quanta=quanta, cm=cm)), "obdens", name, selection)
 
-    def spectral(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, kmax=None, kstep=None, Emax=None, Estep=None, energies=None, pke=False, outdir=None):
+    def spectral(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, kmax=None, kstep=None, Emax=None, Estep=None, energies=None, pke=False, outdir=None, cm=False):
         """Run ``spectral A Z name <central> <outdir> [options]`` and return {"p", "n"}: ``SpectralFunction``. ``energies``: a dict or a file, see ``Nucleus.hole_energies``.
-        ``pke``: also write the tables for event generators, ``spectral_pke.p.dat`` and ``spectral_pke.n.dat``, into the run directory below ``outdir`` (``read_pke``)."""
+        ``pke``: also write the tables for event generators, ``spectral_pke.p.dat`` and ``spectral_pke.n.dat``, into the run directory below ``outdir`` (``read_pke``). ``cm``: remove the motion of the centre of mass."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "spectral_%s_%s" % (name, central)))
         os.makedirs(outdir, exist_ok=True)
-        options = self._options(a, b, None, correlations, kmax=kmax, kstep=kstep, Emax=Emax, Estep=Estep) + (["pke=yes"] if pke else [])
+        options = self._options(a, b, None, correlations, cm=cm, kmax=kmax, kstep=kstep, Emax=Emax, Estep=Estep) + (["pke=yes"] if pke else [])
         if energies is not None:
             file = os.path.join(outdir, "energies_%s.txt" % name)
             text = lio.energies_text(energies)
@@ -132,7 +132,7 @@ class Runner:
                 f.write(text)
             options.append("energies=" + file)
         self._run("spectral", [A, Z, name, central, outdir] + options)
-        rundir = lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, kmax, kstep))
+        rundir = lio.find_run(outdir, name, lio.make_tag(central, a, b, correlations, kmax, kstep, cm=cm))
         files = {species: os.path.join(rundir, "spectral.%s.dat" % species) for species, number in (("p", Z), ("n", A - Z)) if number > 0}
         return {species: lio.read_spectral(file) for species, file in files.items()}
 
