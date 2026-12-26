@@ -11,27 +11,33 @@ neutrons with the default energies, also as tables for event generators (`spectr
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
     <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*, spectral.*, spectral_pke.*}
 
-Output (never inside the repository, never in ~/Calculations/Momdistr/results; best a directory without cloud
-synchronisation, whose client makes stray copies of files while they are written; add a finished series to the archive of the reference results with archive.py):
+Settings: every option can also be in a file, by default ~/.config/lca/regenerate.ini ($XDG_CONFIG_HOME/lca/regenerate.ini), or the one of --config.
+An option on the command line goes before the one in the file. tools/regenerate/regenerate.ini.example has all of them with an explanation.
+
+Nuclei: the list NUCLEI below, or the ones of --only, which need not be in the list (symbol and mass number, for example Ne22).
+
+Output (default: LCA_runs/regen_tree next to the repository. Best a directory without cloud synchronisation, whose client makes stray
+copies of files while they are written; archive.py collects finished series in one file):
     <out>/timing.tsv     per nucleus one line per phase of lca_all (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time); one line with all columns per two-body step
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
     <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log of the two-body distributions (<name>.tbmd_rel.log if only this step is left)
-    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the folders with older results)
-    <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
+    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the directories of --protect)
+    <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it; another place with --cache-dir)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
 Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a45_b25_ws/.
 
 Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
 `interrupted`. A watchdog kills the driver (`lowmem`) if the available memory falls below --min-free-mb (an out-of-memory kill
-would take the desktop with it). `--dry-run` only prints the plan.
+would take the desktop with it; only where /proc/meminfo exists, on Linux). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
 """
 import argparse
+import configparser
 import os
-import resource
+import re
 import signal
 import subprocess
 import sys
@@ -45,10 +51,11 @@ ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pste
 SPECTRAL = "spectral"                                # optional step: the spectral function, oscillator functions only
 OPTIONAL = [ANGLES, SPECTRAL]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT = os.path.expanduser("~/Git/LCA_runs/regen_tree")   # new results; the reference results are in lca_reference.zip (archive.py)
-PROTECTED = [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_q18", "regen_tree", "results")]   # --force refuses these (older results)
+OUT = os.path.join(os.path.dirname(REPO), "LCA_runs", "regen_tree")
+PATHS = ("out", "bindir", "mosh-dir", "cache-dir", "protect")   # options that are directories
+NOT_IN_FILE = ("config", "force", "dry-run", "help", "no-wigner")   # only on the command line
 
-# (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
+# (name, A, Z): the default list
 NUCLEI = [
     ("He4", 4, 2), ("Be8", 8, 4), ("Be9", 9, 4), ("Be10", 10, 4), ("Be11", 11, 4), ("B10", 10, 5), ("B11", 11, 5),
     ("C12", 12, 6), ("O16", 16, 8), ("O18", 18, 8), ("Ne20", 20, 10), ("Al27", 27, 13), ("Ar40", 40, 18), ("Ca40", 40, 20),
@@ -58,12 +65,33 @@ NUCLEI = [
     ("Hg200", 200, 80), ("Hg202", 202, 80), ("Pb208", 208, 82),
 ]
 
+SYMBOLS = """H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd
+In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U""".split()
+
+
+def nucleus(name):
+    """(name, A, Z) of a nucleus such as Ne22."""
+    m = re.fullmatch(r"([A-Z][a-z]?)([1-9]\d*)", name)
+    if not m or m.group(1) not in SYMBOLS:
+        sys.exit("unknown nucleus: %r (symbol and mass number, for example Ne22)" % name)
+    A, Z = int(m.group(2)), SYMBOLS.index(m.group(1)) + 1
+    if not max(2, Z) <= A <= Z + 126:   # 126: the last closed shell of the code
+        sys.exit("no such nucleus: %s" % name)
+    return name, A, Z
+
+
+def names(text):
+    return [n.strip() for n in text.split(",") if n.strip()]
+
 
 def mem_available_mb():
-    with open("/proc/meminfo") as f:
-        for line in f:
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) / 1024.0
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) / 1024.0
+    except OSError:   # not Linux: no watchdog
+        pass
     return float("inf")
 
 
@@ -72,6 +100,8 @@ class Runner:
         self.a = args
         self.out = os.path.abspath(args.out)
         self.bindir = os.path.abspath(args.bindir)
+        self.mosh = os.path.abspath(args.mosh_dir)
+        self.cache = os.path.abspath(args.cache_dir) if args.cache_dir else os.path.join(self.out, "mosh_cache")
         self.suffix = ("" if args.central == "hardcore" else "_" + args.central) + ("" if args.meanfield == "ho" else "_" + args.meanfield)   # the names without suffix are those of the hard-core runs with oscillator functions
         self.logdir = os.path.join(self.out, "logs" + self.suffix)
         self.child = None
@@ -88,8 +118,8 @@ class Runner:
     def env(self):
         e = dict(os.environ)
         e["OMP_NUM_THREADS"] = str(self.a.threads)
-        e["LCA_MOSH_DIR"] = os.path.join(REPO, "data", "mosh")
-        e["LCA_CACHE_DIR"] = os.path.join(self.out, "mosh_cache")
+        e["LCA_MOSH_DIR"] = self.mosh
+        e["LCA_CACHE_DIR"] = self.cache
         e["LCA_RESULTS_DIR"] = os.path.join(self.out, "scratch_results")
         return e
 
@@ -103,8 +133,8 @@ class Runner:
                 pass
 
     def steps_for(self, name):
-        wigner = not self.a.no_wigner and (self.a.wigner == "all" or name in self.a.wigner.split(","))
-        return [st for st in ONE_BODY + TWO_BODY + OPTIONAL if st in self.a.steps.split(",") and (st != "obwd" or wigner)]
+        wigner = self.a.wigner == "all" or name in names(self.a.wigner)
+        return [st for st in ONE_BODY + TWO_BODY + OPTIONAL if st in names(self.a.steps) and (st != "obwd" or wigner)]
 
     def commands(self, name, A, Z, steps):
         """The processes for these steps: (steps, arguments, working directory)."""
@@ -203,7 +233,7 @@ class Runner:
             status = "failed(%d)" % rc
         elif not two_body and any(st not in seen for st in todo):
             status = "incomplete"
-        maxrss = ru.ru_maxrss / 1024.0  # Linux: kB
+        maxrss = ru.ru_maxrss / (1024.0**2 if sys.platform == "darwin" else 1024.0)   # macOS: bytes, Linux: kB
         if two_body and status == "ok":
             for st in todo:
                 with open(os.path.join(self.logdir, "%s.%s.done" % (name, st)), "w") as f:
@@ -217,18 +247,15 @@ class Runner:
         return status
 
     def plan(self):
-        sel = None if not self.a.only else set(self.a.only.split(","))
-        known = {n for n, _, _ in NUCLEI}
-        if sel and not sel <= known:
-            sys.exit("unknown nucleus: %s" % ", ".join(sorted(sel - known)))
-        if self.a.wigner != "all" and not set(self.a.wigner.split(",")) <= known:
-            sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(self.a.wigner.split(",")) - known)))
-        if not set(self.a.steps.split(",")) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
+        nuclei = [nucleus(n) for n in dict.fromkeys(names(self.a.only))] or NUCLEI
+        known = {n for n, _, _ in nuclei + NUCLEI}
+        if self.a.wigner not in ("all", "none") and not set(names(self.a.wigner)) <= known:
+            sys.exit("unknown nucleus in --wigner: %s" % ", ".join(sorted(set(names(self.a.wigner)) - known)))
+        if not set(names(self.a.steps)) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
-        if self.a.meanfield != "ho" and SPECTRAL in self.a.steps.split(","):
+        if self.a.meanfield != "ho" and SPECTRAL in names(self.a.steps):
             sys.exit("the step spectral is only there for --meanfield ho")
-        nuclei = [(n, A, Z) for n, A, Z in sorted(NUCLEI, key=lambda t: (t[1], t[2])) if sel is None or n in sel]
-        return nuclei
+        return sorted(nuclei, key=lambda t: (t[1], t[2]))
 
     def main(self):
         steps = self.plan()
@@ -238,7 +265,7 @@ class Runner:
                 print("%-6s %s" % (n, " ".join(argv)))
             print("%d processes, output %s" % (len(jobs), self.out))
             return 0
-        for d in (self.out, self.logdir, os.path.join(self.out, "mosh_cache"), os.path.join(self.out, "scratch_results")):
+        for d in (self.out, self.logdir, self.cache, os.path.join(self.out, "scratch_results")):
             os.makedirs(d, exist_ok=True)
         timing = os.path.join(self.out, "timing%s.tsv" % self.suffix)
         new = not os.path.exists(timing)
@@ -270,23 +297,66 @@ def fmt(sec):
     return ("%dd " % d if d else "") + "%02d:%02d:%02d" % (h, m, s)
 
 
+def default_config():
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "lca", "regenerate.ini")
+
+
+def config_arguments(path, known):
+    """The settings of a file (section [regenerate]) as arguments, to be put in front of those of the command line. In directories ~ and
+    $VARIABLES are replaced; a relative one starts at the directory of the file."""
+    config = configparser.ConfigParser(interpolation=None)
+    try:
+        with open(path) as f:
+            config.read_file(f)
+        items = list(config["regenerate"].items())
+    except (OSError, UnicodeDecodeError, configparser.Error) as e:
+        sys.exit("cannot read the settings in %s: %s" % (path, e))
+    except KeyError:
+        sys.exit("%s: the section [regenerate] is missing" % path)
+    out = []
+    for key, value in items:
+        key = key.replace("_", "-")
+        if key not in known or key in NOT_IN_FILE:
+            sys.exit("%s: unknown setting %r; known: %s" % (path, key, ", ".join(sorted(set(known) - set(NOT_IN_FILE)))))
+        for v in value.splitlines() if key == "protect" else [value]:   # protect: one directory per line
+            if key in PATHS and v.strip():
+                v = os.path.join(os.path.dirname(os.path.abspath(path)), os.path.expanduser(os.path.expandvars(v.strip())))
+            if v.strip():
+                out.append("--%s=%s" % (key, v))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    ap.add_argument("--config", help="file with settings (default: %s, if it exists)" % default_config().replace("%", "%%"))
     ap.add_argument("--out", default=OUT, help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
     ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
-    ap.add_argument("--no-wigner", action="store_true", help="skip the Wigner distributions")
-    ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default) or a comma-separated list")
+    ap.add_argument("--no-wigner", action="store_true", help="the same as --wigner none")
+    ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default), none or a comma-separated list")
     ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles, spectral)")
-    ap.add_argument("--only", default="", help="comma-separated nuclei (names as in the list, e.g. He4,Ca40)")
+    ap.add_argument("--only", default="", help="comma-separated nuclei, also ones that are not in the default list, e.g. He4,Ne22 (default: the list in the script)")
     ap.add_argument("--bindir", default=os.path.join(REPO, "bin"), help="directory of the drivers (default %(default)s)")
+    ap.add_argument("--mosh-dir", default=os.path.join(REPO, "data", "mosh"), help="directory of the Moshinsky brackets of the repository, only read (default %(default)s)")
+    ap.add_argument("--cache-dir", help="directory for new Moshinsky brackets (default: mosh_cache in the output directory)")
+    ap.add_argument("--protect", action="append", default=[], metavar="DIR", help="directory with results to keep: --force refuses it (repeat for more)")
     ap.add_argument("--min-free-mb", type=int, default=1500, help="kill a calculation if MemAvailable falls below this (default %(default)s)")
     ap.add_argument("--force", action="store_true", help="redo calculations that are marked done")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
-    args = ap.parse_args()
-    if args.force and os.path.realpath(args.out) in [os.path.realpath(d) for d in PROTECTED]:
-        sys.exit("%s holds older results that are kept: use --force only with another --out" % args.out)
+    config = ap.parse_known_args()[0].config
+    if not config and os.path.exists(default_config()):
+        config = default_config()
+    known = [s[2:] for a in ap._actions for s in a.option_strings if s.startswith("--")]
+    args = ap.parse_args((config_arguments(config, known) if config else []) + sys.argv[1:])
+    if args.no_wigner:
+        args.wigner = "none"
+    if config:
+        print("settings from %s" % config, flush=True)
+    if args.force and os.path.realpath(args.out) in [os.path.realpath(d) for d in args.protect]:
+        sys.exit("%s is protected (--protect): use --force only with another --out" % args.out)
+    if not os.path.isdir(args.mosh_dir):
+        sys.exit("no directory %s with Moshinsky brackets: give --mosh-dir" % args.mosh_dir)
     if not os.path.isfile(os.path.join(args.bindir, "lca_all")):
         sys.exit("no drivers in %s: run `make install` or give --bindir" % args.bindir)
     sys.exit(Runner(args).main())

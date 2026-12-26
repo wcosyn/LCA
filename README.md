@@ -234,7 +234,29 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 
 ### Batch runs: `tools/regenerate/regenerate.py`
 
-`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel,tbmd_angles,spectral] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, in the tree layout. Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers; the files are in the same directory of the nucleus). `--steps` selects the steps, e.g. `--steps tbmd_td,tbmd_rel`. The step `tbmd_angles` is not in the default: n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). The default `--out` is `~/Git/LCA_runs/regen_tree`; the reference results are in an archive (section 8), to which `tools/regenerate/archive.py add` adds a finished series. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. Output never goes into the repository. Needs `make install`.
+```
+python3 tools/regenerate/regenerate.py --out ~/lca_results --only He4,C12,Ne22 --dry-run     # the plan; without --dry-run it starts
+```
+
+It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; `--only` takes any nucleus, symbol and mass number) with all correlations and the default `a`, `b`, in the tree layout. Needs `make install` and Python 3.9 or later, no packages.
+
+**Directories and other settings.** All options are in `--help`; they can also be written in a file, so that they need not be repeated: copy `tools/regenerate/regenerate.ini.example` to `~/.config/lca/regenerate.ini` (or use `--config FILE`) and change what is different on your computer. An option on the command line goes before the file.
+
+| option | meaning | default |
+|---|---|---|
+| `--out` | directory of the results | `LCA_runs/regen_tree` next to the repository |
+| `--protect` | directories with results to keep, `--force` refuses them | none |
+| `--bindir`, `--mosh-dir` | drivers, Moshinsky brackets | `bin/`, `data/mosh/` of the repository |
+| `--cache-dir` | new Moshinsky brackets | `mosh_cache` in the output directory |
+| `--threads`, `--min-free-mb` | threads per calculation; a calculation is stopped if less memory is available (Linux only) | 4, 1500 |
+| `--only`, `--steps` | nuclei; `radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel`, also `tbmd_angles,spectral` | 35 nuclei, the first six steps |
+| `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
+| `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
+| `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
+
+**What runs.** Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers). The optional step `tbmd_angles` is n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1; `spectral` is the spectral function.
+
+**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc` and `--meanfield ws` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in one zip file (section 8).
 
 ## 3. Layout
 
@@ -445,7 +467,7 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 with all correlations, for both central correlation functions, on 2026-12-23 with commit `0ae67ed` (#152). For 4He, 12C, 40Ca, 48Ca and 208Pb there is also n2(k, P, theta) at 0, 30, 60 and 90 degrees (step `tbmd_angles`; k and P up to 4.9 fm^-1 in steps of 0.1).
 All 70 runs finished. The output is in the archive described next (series `regen_tree_2026-12-23`).
 
-**The archive of all results:** `~/Calculations/Momdistr/lca_reference.zip` (outside the repository, 1.7 GB, 37690 results) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
+**The archive of all results:** `lca_reference.zip` (1.7 GB, 37690 results; not part of the repository. The paths `~/Calculations/...` and `~/Git/LCA_runs/...` in this section are those on the computer of the maintainer, where the archive is in `~/Calculations/Momdistr/`) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
 in one tree `<nucleus>/<settings>/<file>`, with a `README.txt`, the files and code version per series (`_index/`), logs and run scripts. Nearly everything can be calculated again quickly; the archive is there to look up or plot values without doing so.
 The folders of the series (`regen_tree_2026-12-23`, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24` and those of `~/Git/LCA_runs/`) were deleted on 2026-12-26, after a comparison of every file with the archive; their names are used below for the series, and `_index/<series>.csv` in the archive lists the files of each one. The checksum is in `lca_reference.zip.sha256`.
 `tools/regenerate/archive.py` works on it (any zip program opens it too):
@@ -454,12 +476,12 @@ The folders of the series (`regen_tree_2026-12-23`, `regen_tree_ws_2026-12-24`, 
 archive.py list lca_reference.zip                                   # overview: quantities, settings, number of nuclei
 archive.py list lca_reference.zip "Ca48/*ws/obmd.*"                 # files that match
 archive.py get  lca_reference.zip out "C12/hardcore_all_a45_b25/*"  # extract; python/lca/io.py reads the files
-archive.py add  lca_reference.zip ~/Git/LCA_runs/<series>           # add results; what is there already is left out
+archive.py add  lca_reference.zip <directory of a series>           # add results; what is there already is left out
 ```
 
 `add` stops without a change if a file that is there already has other numbers (tolerance 1e-9 of the column maximum): results of a changed code need a new archive.
 
-**The files in `lca_reference.zip` are the reference results.** Older sets are not in it (their numbers differ) and are kept as folders (`regenerate.py --force` refuses to overwrite them): `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
+**The files in `lca_reference.zip` are the reference results.** Older sets are not in it (their numbers differ) and are kept as folders (`--protect` of `regenerate.py`): `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
 `~/Calculations/Momdistr/regen_tree` (commit `abb9179`, before #126 and with `qmax` = 10) and the files in `~/Calculations/Momdistr/results`. Do not use the last two for comparisons or plots without checking the table above.
 
 Checks of the new files, all 35 nuclei and both central correlations:
