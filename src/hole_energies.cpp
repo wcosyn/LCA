@@ -90,6 +90,19 @@ double spreading_width(double x) {
 }
 
 HoleEnergies HoleEnergies::standard(int A, int Z, double nu, const std::string& file, const WoodsSaxon& w) {
+    std::ostringstream text;
+    if (!file.empty()) {
+        std::ifstream in(file);
+        std::string line;
+        if (!in)
+            throw Error("energies: cannot read the file " + file);
+        while (std::getline(in, line))
+            text << line << "\n";
+    }
+    return from_text(A, Z, nu, text.str(), file, w);
+}
+
+HoleEnergies HoleEnergies::from_text(int A, int Z, double nu, const std::string& text, const std::string& origin, const WoodsSaxon& w) {
     if (A < 3 || Z < 0 || Z > A)
         throw Error("HoleEnergies: needs at least three nucleons");
     const double none = std::numeric_limits<double>::quiet_NaN();
@@ -105,44 +118,40 @@ HoleEnergies HoleEnergies::standard(int A, int Z, double nu, const std::string& 
     };
     std::vector<Change> changes;
     const int occupied_shells[2] = {occupied(Z), occupied(A - Z)};
-    if (!file.empty()) {
-        std::ifstream in(file);
-        if (!in)
-            throw Error("energies: cannot read the file " + file);
-        std::string line;
-        while (std::getline(in, line)) {
-            std::istringstream words(line.substr(0, line.find('#')));
-            std::vector<std::string> word;
-            for (std::string one; words >> one;)
-                word.push_back(one);
-            if (word.empty())
-                continue;
-            const auto wrong = [&]() { return Error("energies: cannot read the line '" + line + "' of " + file); };
-            if (word.size() < 3)
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        std::istringstream words(line.substr(0, line.find('#')));
+        std::vector<std::string> word;
+        for (std::string one; words >> one;)
+            word.push_back(one);
+        if (word.empty())
+            continue;
+        const auto wrong = [&]() { return Error("energies: cannot read the line '" + line + "' of " + origin); };
+        if (word.size() < 3)
+            throw wrong();
+        const std::string species = word[1];
+        if (word[0] == "separation" || word[0] == "threshold") {
+            if (word.size() != 3)
                 throw wrong();
-            const std::string species = word[1];
-            if (word[0] == "separation" || word[0] == "threshold") {
-                if (word.size() != 3)
-                    throw wrong();
-                const double value = number(word[2], line);
-                if (word[0] == "separation" && (species == "p" || species == "n"))
-                    result.separation[species == "n"] = value;
-                else if (word[0] == "threshold" && (species == "pp" || species == "nn" || species == "np"))
-                    result.threshold[species == "pp" ? 0 : species == "nn" ? 1 : 2] = value;
-                else
-                    throw wrong();
-                continue;
-            }
-            if (species != "p" && species != "n")
+            const double value = number(word[2], line);
+            if (word[0] == "separation" && (species == "p" || species == "n"))
+                result.separation[species == "n"] = value;
+            else if (word[0] == "threshold" && (species == "pp" || species == "nn" || species == "np"))
+                result.threshold[species == "pp" ? 0 : species == "nn" ? 1 : 2] = value;
+            else
                 throw wrong();
-            Change change{species == "n", -1, {word.begin() + 2, word.end()}, line};
-            for (int i = 0; i < occupied_shells[change.species]; i++)
-                if (Shell::shells[i].name() == word[0])
-                    change.shell = i;
-            if (change.shell < 0)
-                throw Error("energies: no occupied shell " + word[0] + " in the line '" + line + "' of " + file);
-            changes.push_back(change);
+            continue;
         }
+        if (species != "p" && species != "n")
+            throw wrong();
+        Change change{species == "n", -1, {word.begin() + 2, word.end()}, line};
+        for (int i = 0; i < occupied_shells[change.species]; i++)
+            if (Shell::shells[i].name() == word[0])
+                change.shell = i;
+        if (change.shell < 0)
+            throw Error("energies: no occupied shell " + word[0] + " in the line '" + line + "' of " + origin);
+        changes.push_back(change);
     }
     const int N = A - Z;
     for (int t = 0; t < 2; t++)

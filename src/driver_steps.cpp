@@ -319,6 +319,28 @@ void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Set
         lca::close_out(out, file);
         lca::logger::info() << "[spectral] written to " << file << std::endl;
     }
+    provenance::write_json(layout::run_dir(outputdir, spec.name, s) + "/spectral");
+    if (!options.pke) return;
+    const double hbarc = 197.327, dp = 10.; // [MeV fm], [MeV]
+    std::vector<double> centres;
+    for (int i = 0; i == 0 || i * dp < p.back() * hbarc - 1e-9; i++) centres.push_back((i + 0.5) * dp / hbarc);
+    const lca::SpectralFunction table(spec.A, spec.Z, s, norms.total, energies, centres, options.Estep, int(nE));
+    for (int t = 0; t < 2; t++) {
+        if ((t == 0 ? spec.Z : spec.A - spec.Z) == 0) continue;
+        const std::string file = layout::run_dir(outputdir, spec.name, s) + (t == 0 ? "/spectral_pke.p.dat" : "/spectral_pke.n.dat");
+        std::ofstream out;
+        lca::open_out(out, file);
+        out << nE << " " << centres.size() << "\n0 0\n" << options.Emax << " " << centres.size() * dp << "\n";
+        for (size_t ip = 0; ip < centres.size(); ip++) {
+            out << std::defaultfloat << std::setprecision(8) << (ip + 0.5) * dp << "\n";
+            for (size_t i = 0; i < nE; i++) {
+                const double P = table.species(t).one_hole(ip, i, nE) + table.species(t).two_holes(ip, i, nE);
+                out << std::defaultfloat << std::setprecision(8) << table.E()[i] << " " << std::scientific << std::setprecision(4) << P / (4. * M_PI * hbarc * hbarc * hbarc) << (i % 4 == 3 || i + 1 == nE ? "\n" : "  ");
+            }
+        }
+        lca::close_out(out, file);
+        lca::logger::info() << "[spectral] written to " << file << std::endl;
+    }
 }
 
 void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection) {

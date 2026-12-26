@@ -179,6 +179,33 @@ class Nucleus:
         header = self._header(s, self._norms(s)["total"])
         return lio.ShellSplit(result["k"], cut, pairs, numbers, shells, header, dict(self._meta(s), selection=lio.selection_tag(selection)))
 
+    def hole_energies(self, energies=None, a=45., b=25.):
+        """The energies of the holes of ``spectral`` in MeV: {"separation": {"p", "n"}, "threshold": {"pp", "nn", "np"}, "0s1/2 p": {"mean", "shape"[, "width"]}, ...}, the defaults with the
+        changes ``energies`` (a dict of the same form with the values to change, or a file, see ``data/energies``). Shapes: "auto" (Breit-Wigner, the width grows with the energy), "gauss", "bw"
+        (both with ``width``, full width at half maximum)."""
+        return lio.parse_energies(self._nucleus.hole_energies(self._settings(a=a, b=b), lio.energies_text(energies)))
+
+    def spectral(self, central="hardcore", correlations="all", a=45., b=25., p=None, Emax=600., Estep=1., energies=None):
+        """The spectral functions P(p, E), {"p", "n"}: ``SpectralFunction``. ``p``: momenta in fm^-1 (ascending, <= 20; default 0 to 4.9 in steps of 0.1), bins of E of ``Estep`` MeV from 0 to
+        ``Emax``; ``energies``: changes of the energies of the holes as in ``hole_energies``, e.g. ``{"0s1/2 p": {"mean": 40.5, "width": 23.5}}``. The sum over E is n(p) for any energies.
+        A >= 3, oscillator mean field only, not with ``cm=True``."""
+        s = self._settings(central, correlations, a, b)
+        p = np.arange(50) * 0.1 if p is None else np.atleast_1d(np.asarray(p, dtype=float))
+        bins = int(round(Emax / Estep)) if Estep > 0 else 0
+        if bins < 1 or abs(bins * Estep - Emax) > 1e-6 * Emax:
+            raise ValueError("Emax must be a multiple of Estep")
+        result = self._nucleus.spectral(s, self.threads, lio.energies_text(energies), list(p), Estep, bins)
+        used, header, functions = lio.parse_energies(result["energies"]), self._header(s, self._norms(s)["total"]), {}
+        for species, other, d in zip("pn", "np", result["species"]):
+            if not d:
+                continue
+            one, two = sum(d["1h"].values()), d["2h"][0] + d["2h"][1]
+            columns = {"total": one + two, "1h": one, "2h": two}
+            columns.update({"1h[%s]" % shell: values for shell, values in d["1h"].items()})
+            columns.update({"2h[%s]" % species: d["2h"][0], "2h[%s]" % other: d["2h"][1]})
+            functions[species] = lio.SpectralFunction(p, result["E"], Estep, columns, species, used, header["provenance"], self._meta(s))
+        return functions
+
     def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None, selection=None):
         """Wigner distributions, {channel: Wigner}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20) and r from 0 to ``rmax`` in
         steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50). ``selection`` as in ``obmd``, ``qmax`` has no effect."""

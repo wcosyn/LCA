@@ -1,0 +1,6 @@
+# Energies of the holes of 12C for `spectral ... energies=` [MeV], width = full width at half maximum
+# 0s1/2: J. McKean et al., Phys. Rev. D 112, 032009 (2025), arXiv:2502.10629, tables XI and XII: relativistic mean field (NLSH) and sigma = 10 MeV,
+#        adjusted there to the spectral function of Benhar et al., which has the Saclay (e,e'p) data in it
+# 0p3/2: default, measured separation energy
+0s1/2 p mean=40.5 width=23.5 shape=gauss
+0s1/2 n mean=44.37 width=23.5 shape=gauss

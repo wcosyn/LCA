@@ -13,12 +13,13 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "spectral A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file]\n"
+    const std::string usage = "spectral A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file] [pke=no|yes]\n"
                               "        spectral function P(p,E) of the protons and neutrons: one hole (by shell) and two holes with a nucleon in the continuum; the integral over E is the\n"
                               "        momentum distribution of obmd; oscillator mean field, A >= 3;\n"
                               "        energies=file: changes of the energies of the holes, one per line: '0s1/2 p mean=38 width=8 shape=auto|bw|gauss' [MeV, full width at half maximum],\n"
                               "        'separation p|n 15.9', 'threshold pp|nn|np 27.4'. Defaults: measured masses, Woods-Saxon eigenvalues, shape=auto (the header of the output has the table);\n"
                               "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
+                              "        pke=yes: also spectral_pke.p.dat, spectral_pke.n.dat, tables for event generators (GENIE, NuWro) in MeV;\n"
                               "        writes <outputdir>/<name>/<settings>/spectral.p.dat and spectral.n.dat)";
     cli::RunOptions run;
     driver::NucleusSpec spec;
@@ -29,6 +30,7 @@ int main(int argc, char* argv[]) {
         if (cli::take_value(argc, argv, "Emax", value)) options.Emax = cli::parse_double(value, "Emax", 0.1, 3000.);
         if (cli::take_value(argc, argv, "Estep", value)) options.Estep = cli::parse_double(value, "Estep", 0.1, 3000.);
         cli::take_value(argc, argv, "energies", options.energies);
+        options.pke = cli::take_switch(argc, argv, "pke");
         if (options.Emax < options.Estep) throw cli::Error("Emax must not be smaller than Estep");
         if (std::fabs(options.Emax / options.Estep - std::round(options.Emax / options.Estep)) > 1e-6) throw cli::Error("Emax must be a multiple of Estep");
         cli::take_central_key(argc, argv, 4);

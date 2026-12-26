@@ -6,17 +6,18 @@ Reading (``lca.io``): momentum distributions, Wigner distributions and norm tabl
 Calculating in the Python process (``lca.nucleus``): ``Nucleus`` with norms, radii, kinetic energy, momentum and Wigner distributions;
 needs the compiled module ``lca._core`` (``cmake -DNMD_PYTHON=ON``).
 
-Running (``lca.run``): call the ``obmd``/``obdens``/``obwd``/``normob_iso``/``rms_calc``/``kinenergy``/``pairs`` executables in a scratch sandbox and
+Running (``lca.run``): call the ``obmd``/``obdens``/``obwd``/``normob_iso``/``rms_calc``/``kinenergy``/``spectral``/``pairs`` executables in a scratch sandbox and
 return the parsed results.
 """
 from .io import (Distribution, Wigner, Density, read_distribution, read_wigner, read_density, read_norms, read_rms, RMS_COLUMNS, RMS_COLUMNS_LCA3, read_header, read_provenance_json,
                  parse_filename, parse_tag, find_run, load_channels, CHANNELS,
                  KinEnergy, read_kinenergy, KIN_COLUMNS, KIN_CHANNELS, Pairs, read_pairs, PairDistribution, read_pair_distribution, add_pairs,
-                 ShellPart, ShellSplit, read_shell_table, read_shell_columns)
+                 ShellPart, ShellSplit, read_shell_table, read_shell_columns,
+                 SpectralFunction, read_spectral, read_pke, energies_text, parse_energies)
 from .nucleus import Nucleus
 from .run import Runner, run_obmd, run_obwd, find_root
 
 __all__ = ["Distribution", "Wigner", "Density", "read_distribution", "read_wigner", "read_density", "read_norms", "read_rms", "RMS_COLUMNS", "RMS_COLUMNS_LCA3", "read_header", "read_provenance_json",
            "parse_filename", "parse_tag", "find_run", "load_channels", "CHANNELS",
            "KinEnergy", "read_kinenergy", "KIN_COLUMNS", "KIN_CHANNELS", "Pairs", "read_pairs", "PairDistribution", "read_pair_distribution", "add_pairs",
-           "ShellPart", "ShellSplit", "read_shell_table", "read_shell_columns", "Nucleus", "Runner", "run_obmd", "run_obwd", "find_root"]
+           "ShellPart", "ShellSplit", "read_shell_table", "read_shell_columns", "SpectralFunction", "read_spectral", "read_pke", "energies_text", "parse_energies", "Nucleus", "Runner", "run_obmd", "run_obwd", "find_root"]
