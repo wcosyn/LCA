@@ -31,7 +31,7 @@
 # Oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV. Other values have their own directories and logs.
 ;a = 45
 ;b = 25
-# yes: without the motion of the centre of mass (own directories and logs; oscillator functions only, no obwd and spectral).
+# yes: without the motion of the centre of mass (own directories and logs; oscillator functions only, no obwd).
 ;cm = no
 # Nuclei with a Wigner distribution: all, none or a list
 ;wigner = all

@@ -79,6 +79,51 @@ The first term is the recoil of the residual nucleus as a whole, which by defini
 \end{align}
 with $\braket x$ the mean excitation energy of each hole. This relation is used in \code{test\_spectral\_function}.
 
+\subsection{Removal of the c.o.m.\ motion}
+\label{app:sf_cm}
+\paragraph{One mode.} Consider $m$ nucleons of the nucleus and the operator $\vec b$ that lowers the HO state of their c.o.m. The c.o.m.\ of the nucleus is a second mode with the operator $\vec C$, and
+\begin{align}
+\vec b=\sqrt t\;\vec b_{\rm int}+\sqrt{1-t}\;\vec C\,,\qquad t=1-\frac mA\, ,
+\end{align}
+where $\vec b_{\rm int}$ belongs to the motion of the $m$ nucleons relative to the $A-m$ others. As $\vec C$ annihilates the nucleus, every expectation value with $k$ operators $b^\dagger$ to the left of $k$ operators $b$ contains a factor $t^k$ with respect to that of $b_{\rm int}$. The density matrix with this property is
+\begin{align}\label{eq:app_channel}
+\rho_{\rm int}=t^{-\hat N/2}\,W\,t^{-\hat N/2}\,,\qquad W=\sum_{k\ge0}\frac{(-\lambda)^k}{k!}\,\sum_{q_1\ldots q_k}b_{q_1}\!\cdots b_{q_k}\,\rho\,b^\dagger_{q_k}\!\cdots b^\dagger_{q_1}\,,\qquad\lambda=\frac{1-t}t=\frac m{A-m}\, ,
+\end{align}
+with $\hat N$ the number of quanta of the mode and $\rho$ the density matrix of the IPM. In one dimension the check is a binomial sum: a state with $N$ quanta contributes
+\begin{align}
+\sum_n\binom Nn\Big(\frac1t\Big)^n(-\lambda)^{N-n}\,\frac{n!}{(n-k)!}=\frac{N!}{(N-k)!}\,t^{-k}\Big(\frac1t-\lambda\Big)^{N-k}=\frac{N!}{(N-k)!}\,t^{-k}
+\end{align}
+to $\braket{b_{\rm int}^{\dagger k}b_{\rm int}^k}$, and for $k=0$ the normalization is conserved. In the coordinates relative to the c.o.m.\ of the nucleus the functions of the mode are HO functions with $\nu t$ instead of $\nu$. This is the same correction as the factor in Eq.~\eqref{eq:cmF}, written as an operation on states.
+
+\paragraph{One nucleon.} For $m=1$ and filled shells, $\rho$ is diagonal in the shells and so is $\rho_{\rm int}$. A nucleon in the $0p$ shell can only be lowered to $0s$, with $\sum_qb_q\rho\,b_q^\dagger$ equal to the number of $0p$ nucleons, and
+\begin{align}\label{eq:app_occupation}
+c_{0p}=\frac{A}{A-1}\,N_{0p}\,,\qquad c_{0s}=N_{0s}-\frac{N_{0p}}{A-1}\, ,
+\end{align}
+which are the numbers in Eq.~\eqref{eq:sf_cmmf}.
+
+\paragraph{Pairs.} For $m=2$ the operator $\vec b$ acts on $NL$ in the expansion of $\ket{hc;J}$ in relative and c.o.m.\ states, with $\lambda=2/(A-2)$. The reduced matrix elements are
+\begin{align}
+|\braket{N\,L\!-\!1||b||NL}|=\sqrt{L(2N+2L+1)}\,,\qquad|\braket{N\!-\!1\,L\!+\!1||b||NL}|=\sqrt{2(L+1)N}\, ,
+\end{align}
+with the same sign for both. The recoupling of $\big[(lS)jL\big]J$ to $\big[(lS)jL'\big]J'$ gives a $6j$ symbol. The lowered pairs are again in occupied shells, because all shells below the last one are filled. $W$ is therefore a finite matrix $W^J_{hc,h'c'}$ in the pairs of shells with the same number of quanta. It commutes with the correlation operators, which act on the relative motion only. The matrix is positive, being the density matrix of a physical state, and we define for every pair of shells
+\begin{align}\label{eq:app_restpair}
+\ket{\widetilde{hc};J}&=\sum_{h'c'}\big(W^J\big)^{1/2}_{hc,h'c'}\sum_a\Big(\frac A{A-2}\Big)^{(2N+L)/2}R^a_J(h'c')\,\ket{a}_{\nu(1-2/A)}\, ,\nonumber\\
+\rho_{\rm int}&=\sum_{hc\,JM}\ket{\widetilde{hc};JM}\bra{\widetilde{hc};JM}\, ,
+\end{align}
+which includes the number of pairs. The choice of the square root is relevant for the terms quadratic in $\hat l$ only, for their labels and for the projection on the shells of the pair, and it is the one closest to the original shells. The total does not depend on it. The non-diagonal elements are of order $\lambda$ and lead to changes of order $\lambda^2$ in the strengths.
+
+\paragraph{Shell of the removed nucleon.} The operators that belong to $\vec p$ and to $\vec q=\vec h+\vec p/(A-1)$ are independent, with the parameters $\nu(1-\frac1A)$ and $\nu\frac{A-2}{A-1}$. If the shells are written as polynomials in raising operators, the pair with the scaled c.o.m.\ part follows from the replacements
+\begin{align}\label{eq:app_modes}
+\vec a_1^\dagger\to\sqrt{\frac A{A-1}}\;\vec x^\dagger+\frac1{\sqrt{(A-1)(A-2)}}\;\vec y^\dagger\,,\qquad\vec a_2^\dagger\to\sqrt{\frac{A-1}{A-2}}\;\vec y^\dagger\, ,
+\end{align}
+with $\vec x^\dagger$ for $\vec p$ and $\vec y^\dagger$ for $\vec q$. The function of the second nucleon only contains $\vec q$. That of the first one contains terms in which a part of its quanta is transferred to $\vec q$. The total number of quanta is conserved, so that the number in $\vec p$ determines the hole. We therefore expand the uncorrelated pair as
+\begin{align}
+\ket{\widetilde{hc};J}=\sum_{h's}B_{h's}\,\ket{h'(\vec p)\,s(\vec q);J}\, ,
+\end{align}
+where $s$ runs over all HO states with the remaining quanta, occupied or not. The IPM part $\sum_sB_{h's}^2\,\Pi_{h'}^2$ and the terms linear in $\hat l$, $2\sum_sB_{h's}\Pi_{h'}(p)\braket{p,s|\hat l|\widetilde{hc}}$, are assigned to the hole $h'$. The quadratic term is divided as in Eq.~\eqref{eq:sf_projection}, with projections on the shells of the pair as functions of $\vec q$, and both of its parts keep the labels $h$ and $c$. For $A\to\infty$ all expressions reduce to those of Section~\ref{ssec:sf_holes}.
+
+\paragraph{Checks.} The sum of all parts reproduces $n(p)$ from Eq.~\eqref{eq:cmF} with a relative accuracy of $10^{-9}$ or better, for nuclei from \nuc3{He} to \nuc{108}{Ag} and in every channel. The square of the complete pair state $(1+\hat l)\ket{\widetilde{hc}}$ agrees with $n_2(k,P,\theta)$ from Section~\ref{ssec:tb_cm}. The linear term of the $1s$ hole in \nuc{40}{Ca} vanishes at the node of its radial function (\code{test\_two\_hole\_density}). Equations~\eqref{eq:app_channel} to \eqref{eq:app_modes} are verified in one dimension by \code{appendix\_checks.py}.
+
 \subsection{Energy sum rule}
 \label{app:koltun}
 For a Hamiltonian $H=T+V$ with two-body interactions the binding energy is determined by the spectral function \cite{Koltun:1972}. We give the derivation, as it shows which assumptions enter. For annihilation operators $a_\alpha$ in an arbitrary basis,
@@ -109,7 +154,7 @@ measured & $-7.1$ & $-7.7$ & $-8.0$ & $-8.6$ & $-8.6$\\
 \bottomrule
 \end{tabular}
 \end{center}
-The values are of the correct size, but the comparison does not constitute a test of the LCA. The binding energy is a small difference of two large numbers, each of which is sensitive to the limits on $p$ and $E$. For a back-to-back pair the contributions of a nucleon with large $p$ nearly cancel, as $E\approx\frac{A-2}{A-1}\frac{p^2}{2M}$. In addition, the separation energies are taken from experiment, the IPM functions are not eigenfunctions of a Hamiltonian that contains the correlations, the c.o.m.\ motion is not removed, and three-body forces are missing.
+The values are of the correct size, but the comparison does not constitute a test of the LCA. The binding energy is a small difference of two large numbers, each of which is sensitive to the limits on $p$ and $E$. For a back-to-back pair the contributions of a nucleon with large $p$ nearly cancel, as $E\approx\frac{A-2}{A-1}\frac{p^2}{2M}$. In addition, the separation energies are taken from experiment, the IPM functions are not eigenfunctions of a Hamiltonian that contains the correlations, and three-body forces are missing. The c.o.m.\ motion is not removed in the table. With the correction of Section~\ref{ssec:sf_cm} the values are $-9.2$, $-7.8$, $-7.0$, $-7.4$ and $-6.4$~MeV.
 
 \subsection{Comparison with the tables in GENIE}
 \label{app:genie}

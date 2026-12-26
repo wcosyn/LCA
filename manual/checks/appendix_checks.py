@@ -9,6 +9,7 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
    the direct integral over the directions.
 4. eq:app_vector, eq:app_C1, eq:app_horadial, eq:app_gradient: vector operators.
 5. eq:app_koltun: energy sum rule with the recoil term for two particles bound by an oscillator force.
+6. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 """
 import itertools
 import math
@@ -346,6 +347,77 @@ def test_koltun():
     check("energy sum rule, two particles", 0.5 * ((A - 2) / (A - 1) * T - A * removal), E0, 1e-14)
 
 
+def test_spectral_cm():
+    """eq:app_channel, eq:app_occupation and eq:app_modes in one dimension, where the c.o.m. of A fermions in the levels 0 ... A-1 is in the state 0 as well."""
+    nu, A = 0.7, 5
+    fact = math.factorial
+
+    def phi(n, nu, p):   # normalised oscillator function in momentum space, real
+        y = np.asarray(p) / np.sqrt(nu)
+        return np.polynomial.hermite.hermval(y, [0] * n + [1]) * np.exp(-y * y / 2) / np.sqrt(np.sqrt(np.pi * nu) * 2. ** n * fact(n))
+
+    x, w = np.polynomial.hermite.hermgauss(40)
+    motion, wm = x * np.sqrt(A * nu) / A, w / np.sqrt(np.pi)   # P_A/A
+
+    # one nucleon: numbers in the levels, and folding with the motion of the nucleus
+    t, lam = (A - 1) / A, 1 / (A - 1)
+    number = [t ** -n * sum((-lam) ** k / fact(k) * fact(n + k) / fact(n) for k in range(A - n)) for n in range(A)]
+    p = np.array([0., 0.4, 1.1, 2.3])
+    folded = sum(c * (wm * phi(n, nu * t, p[:, None] - motion) ** 2).sum(axis=1) for n, c in enumerate(number))
+    check("c.o.m. motion: nucleons in the levels", folded, sum(phi(n, nu, p) ** 2 for n in range(A)), 1e-12)
+    check("c.o.m. motion: number of nucleons", sum(number), A, 1e-12)
+    check("c.o.m. motion: 16O, 0s and 0p", [4 - 12 / 15 + 12 * 16 / 15], [16], 1e-14)
+
+    # pairs: density matrix in the products |a b> of the levels
+    t, lam = (A - 2) / A, 2 / (A - 2)
+    size = A * A
+    rho = np.zeros((size, size))
+    for a in range(A):
+        for b in range(A):
+            rho[a * A + b, a * A + b] += 1.
+            rho[a * A + b, b * A + a] -= 1.
+    lower = np.diag(np.sqrt(np.arange(1., A)), 1)
+    b = (np.kron(lower, np.eye(A)) + np.kron(np.eye(A), lower)) / np.sqrt(2)
+    W, power = np.zeros_like(rho), rho
+    for k in range(2 * A):
+        W += (-lam) ** k / fact(k) * power
+        power = b @ power @ b.T
+    check("c.o.m. motion: density matrix of the pairs is positive", 1 + min(0., np.linalg.eigvalsh(W)[0]), 1., 1e-12)
+
+    y = np.linspace(-9., 9., 181) * np.sqrt(nu)
+    p1, p2 = np.meshgrid(y, y, indexing="ij")
+
+    def brackets(a, b):   # <n N|a b>, n relative, N centre of mass
+        f = phi(a, nu, p1) * phi(b, nu, p2) * (y[1] - y[0]) ** 2
+        return [(f * phi(a + b - N, nu, (p1 - p2) / np.sqrt(2)) * phi(N, nu, (p1 + p2) / np.sqrt(2))).sum() for N in range(a + b + 1)]
+    table = {(a, b): brackets(a, b) for a in range(A) for b in range(A)}
+
+    def at_rest(a, b, p1, p2):   # |a b> with t^(-N/2) and nu t for the c.o.m.
+        return sum(c * t ** (-N / 2) * phi(a + b - N, nu, (p1 - p2) / np.sqrt(2)) * phi(N, nu * t, (p1 + p2) / np.sqrt(2)) for N, c in enumerate(table[a, b]))
+
+    def density(p1, p2):
+        f = np.array([at_rest(a, b, p1, p2) for a in range(A) for b in range(A)])
+        return np.einsum("i...,ij,j...->...", f, W, f)
+    q1, q2 = np.array([0.1, 0.5, -1.2, 1.6]), np.array([-0.4, 0.5, 0.3, 2.])
+    before = sum(phi(a, nu, q1) ** 2 * phi(b, nu, q2) ** 2 - phi(a, nu, q1) * phi(b, nu, q1) * phi(a, nu, q2) * phi(b, nu, q2) for a in range(A) for b in range(A))
+    check("c.o.m. motion: pairs", (wm * density(q1[:, None] - motion, q2[:, None] - motion)).sum(axis=1), before, 1e-10)
+
+    # integral over the second nucleon at fixed p: A-1 times the density of one nucleon
+    q = np.linspace(-9., 9., 361) * np.sqrt(nu)
+    marginal = density(p[:, None], q - p[:, None] / (A - 1)).sum(axis=1) * (q[1] - q[0])
+    check("c.o.m. motion: pairs and nucleons", marginal, (A - 1) * sum(c * phi(n, nu * (A - 1) / A, p) ** 2 for n, c in enumerate(number)), 1e-10)
+
+    # |a b> as a sum of products of functions of p and q: a^+ = alpha x^+ + beta y^+ for the first nucleon, b^+ = delta y^+ for the second one
+    alpha, beta, delta = np.sqrt(A / (A - 1)), 1 / np.sqrt((A - 1) * (A - 2)), np.sqrt((A - 1) / (A - 2))
+    val, ref = [], []
+    for a, c in ((1, 0), (2, 1), (3, 3)):
+        for u, v in ((0.3, 0.8), (1.4, -0.6)):
+            val.append(at_rest(a, c, u, v - u / (A - 1)))
+            ref.append(sum(fact(a) / (fact(m) * fact(a - m)) * alpha ** m * beta ** (a - m) * delta ** c * np.sqrt(fact(m) * fact(a - m + c) / (fact(a) * fact(c)))
+                           * phi(m, nu * (A - 1) / A, u) * phi(a - m + c, nu * (A - 2) / (A - 1), v) for m in range(a + 1)))
+    check("c.o.m. motion: pair as products of functions of p and q", val, ref, 1e-10)
+
+
 if __name__ == "__main__":
     test_shift()
     test_angular()
@@ -354,5 +426,6 @@ if __name__ == "__main__":
     test_twobody()
     test_centre_of_mass()
     test_koltun()
+    test_spectral_cm()
     print("all checks passed" if not fails else f"{fails} checks FAILED")
     sys.exit(bool(fails))

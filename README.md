@@ -171,10 +171,11 @@ oscillator functions, up to `quanta=` oscillator quanta (default: those of the l
 that is not bound gives an error. Compared with the oscillator (A >= 12): radii change by up to 2.3% (neutron skin of 48Ca 0.22 -> 0.29 fm, 208Pb 0.32 -> 0.22 fm), n(k) by up to 7% at 0.5-1 fm^-1, up to 29% around
 1.5 fm^-1 and 1-12% above 2.5 fm^-1, the kinetic energy by 1-6%; more for 4He and the neutron-rich Be isotopes (table in section 8). It takes longer: `obmd` 2 s for 48Ca, 7 s for 108Ag, 27 s and 0.7 GB for 208Pb, `obdens` about the same (4 threads); `obwd` 4 s for 16O, 18 s and 0.6 GB for 48Ca, 2.7 minutes and 3.7 GB for 208Pb (4 threads). The mean-field values (`mf` of `obmd` and `obdens`, IPM norm, radii and kinetic energy) are exact; small terms are left out of the correlated part (relative error 1e-4 for 48Ca) and of the Wigner and two-body mean field. In the three-body part of `tbmd_td` / `tbmd_rel` and in the split by shells pair states of high energy are left out: relative error about 1e-3 up to A = 60, up to 1e-2 for heavier nuclei. Times with 4 threads: `tbmd_td` with all S, T of the measured pair 8 s for 16O, `obmd shells=pairs` 9 s for 48Ca, `tbmd_td relative=yes` 14 s and 1.3 GB for 48Ca, 22 s and 1.1 GB for 108Ag, 5 minutes and 2.9 GB for 208Pb. Manual, section "Woods-Saxon mean field".
 
-**Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd`, `obdens` and `tbmd_td` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:
+**Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd`, `obdens`, `tbmd_td` and `spectral` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:
 <r^2> decreases by 3/(2 A nu), the kinetic energy of the whole nucleus by 3/4 hbar omega (standard `a`, `b`: rms radius 4He -0.25, 12C -0.07, 208Pb -0.004 fm; kinetic energy per nucleon 4He -3.5, 12C -0.9 MeV). The norms and `tbmd_rel` do not depend on it. In `tbmd_td` the pair momentum P is then the one in a nucleus at rest
-(A >= 3, all options, 10% more time): <P^2> of s-wave nucleons decreases by the factor 1-2/A, and there are more pairs with P = 0 (4He 2.8 times, 12C 1.3 times). Not available with `meanfield=ws`, for `obmd` and `obdens` with a selection
-of pair states, for `shells=` and `obwd`. Section 8 has fitted `a`, `b` for calculations with and without it. Manual, sections "Center-of-mass motion", "Pairs in a nucleus at rest" and "Charge density".
+(A >= 3, all options, 10% more time): <P^2> of s-wave nucleons decreases by the factor 1-2/A, and there are more pairs with P = 0 (4He 2.8 times, 12C 1.3 times).
+In `spectral` strength also moves from the deep shells to the higher ones (0s protons of 12C 1.97 -> 1.65, 16O 1.95 -> 1.60, 40Ca 2.05 -> 1.91), and the mean removal energy decreases by 0.5 to 1.1 MeV; up to 30% more time. Not available with `meanfield=ws`, for `obmd` and `obdens` with a selection
+of pair states, for `shells=` and `obwd`. Section 8 has fitted `a`, `b` for calculations with and without it. Manual, sections "Center-of-mass motion", "Pairs in a nucleus at rest", "Motion of the center of mass" (spectral function) and "Charge density".
 
 **Charge density.** `obdens charge=yes` folds the densities of protons and neutrons with the charge distributions of the nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term; no spin-orbit term, no meson-exchange currents). Use it with `cm=yes` to compare with electron scattering.
 
@@ -196,7 +197,7 @@ threshold np 27.411                      # two nucleons: pp, nn, np (needed for 
 **Tables for event generators:** `pke=yes` also writes `spectral_pke.p.dat` and `spectral_pke.n.dat` in the format of the `pke*` tables that GENIE (`SpectralFunc`) and NuWro read: a line with the numbers of bins of E and p, the lower limits, the upper limits, then for every p its value and pairs `E P`. Units MeV and MeV^-4, E and p are centres of
 the bins (10 MeV/c in p, `Estep` in E, up to `kmax` and `Emax`), 4 pi int p^2 dp dE P = Z or N minus what is outside of the grid. The format has no comments: the energies and settings are in `spectral.p.dat` and `spectral.provenance.json` of the same run. The tables were checked against the format and the reader code of GENIE, not run in a generator.
 
-The directory name does not contain the energies: use another `outputdir` for another file. Oscillator mean field only, no `cm=yes`. Theory, checks and limits: manual, section "Spectral function".
+The directory name does not contain the energies: use another `outputdir` for another file. Oscillator mean field only; `cm=yes` removes the motion of the centre of mass (see above). Theory, checks and limits: manual, section "Spectral function".
 
 **Grids of the one-body distributions.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
@@ -267,7 +268,7 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 | `--only`, `--steps` | nuclei; `radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel`, also `tbmd_angles,spectral` | 35 nuclei, the first six steps |
 | `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
 | `--a`, `--b` | hbar omega = a A^(-1/3) - b A^(-2/3) MeV | 45, 25 |
-| `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; oscillator functions only; `obwd` is left out, `spectral` is refused, `tbmd_rel` does not depend on it) | `no` |
+| `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; oscillator functions only; `obwd` is left out, `tbmd_rel` does not depend on it) | `no` |
 | `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
 | `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
 

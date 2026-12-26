@@ -57,8 +57,6 @@ SpectralFunction::SpectralFunction(int A, int Z, const options::Settings& s, con
     : momenta(p), width(step) {
     if (s.mean_field != options::MeanField::Oscillator)
         throw Error("the spectral function is only there for the oscillator mean field");
-    if (s.cm)
-        throw Error("the motion of the centre of mass cannot be removed from the spectral function");
     if (A < 3)
         throw Error("the spectral function needs at least three nucleons");
     if (p.empty() || !(step > 0.) || bins < 1)
@@ -154,6 +152,17 @@ SpectralFunction::SpectralFunction(int A, int Z, const options::Settings& s, con
                 if (!sums.empty())
                     deposit(smooth, energies.threshold[channel < 2 ? channel : 2], 1. / norm / step, &result[t].two[channel < 2 ? 0 : 1][ip * bins]);
             }
+    }
+    if (s.cm) {
+        const OneBodyDensity complete(ProjectedLinks(pairs, paths::cache_dir()), s, nu, p, StateSelection(), 1., Space::Momentum, A);
+        for (size_t ip = 0; ip < p.size(); ip++)
+            for (int channel = 0; channel < 4; channel++) {
+                double sum = complete.mean_field(ip).getValue(channel) / (A - 1);
+                for (const IsoMatrixElement& term : complete.terms(ip))
+                    sum += term.getValue(channel);
+                result[channel & 1].n[ip] += sum / norms.getValue(channel);
+            }
+        return;
     }
     const ShellPairDensity complete(pairs, paths::cache_dir(), s, nu, p, 2.);
     for (const ShellPart& part : complete.parts())

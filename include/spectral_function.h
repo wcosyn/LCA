@@ -22,7 +22,7 @@ namespace lca {
  *
  * n_h, n_hh': TwoHoleDensity; S_h: HoleEnergies::excitation(); S_hh' is the folding of S_h and S_h'; S and E2: separation energies of one and of two nucleons. The energy distributions are
  * normalised to 1, so the integral over E is the momentum distribution of `obmd`, every channel divided by its own norm: int p^2 dp dE P = Z or N.
- * Oscillator mean field only.
+ * Oscillator mean field only. With Settings::cm the motion of the centre of mass of the nucleus is taken out (TwoHoleDensity), and the integral over E is `obmd` with cm=yes.
  */
 class SpectralFunction {
 public:
@@ -49,7 +49,7 @@ public:
      * @param p [fm^-1] momenta
      * @param step [MeV] width of the bins of E
      * @param bins number of bins, from E = 0
-     * @throws lca::Error for a mean field that is not the oscillator, cm=yes, or fewer than three nucleons
+     * @throws lca::Error for a mean field that is not the oscillator, or fewer than three nucleons
      */
     SpectralFunction(int A, int Z, const options::Settings& s, const IsoMatrixElement& norms, const HoleEnergies& energies, const std::vector<double>& p, double step, int bins);
 
