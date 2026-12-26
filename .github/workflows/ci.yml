@@ -99,7 +99,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/work" && cd "$RUNNER_TEMP/work"
           LCA_REQUIRE_CORE=1 OMP_NUM_THREADS=4 "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/python/tests" -v
-          "$RUNNER_TEMP/venv/bin/lca" radius 4 2 He4 hardcore . && grep "code = v" He4/*/radius.dat
+          "$RUNNER_TEMP/venv/bin/lca" radius 4 2 He4 hardcore . && grep "code = [0-9]" He4/*/radius.dat
 
   apptainer:
     runs-on: ubuntu-24.04

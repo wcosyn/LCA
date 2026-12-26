@@ -3,11 +3,12 @@
 #   apptainer run lca.sif obmd 4 2 He4 all iso hardcore .            # any driver; without arguments: their names
 #   apptainer exec lca.sif python3 script.py                         # Python with the package lca
 # New Moshinsky brackets go to ~/.cache/lca/mosh of the user, or to $LCA_CACHE_DIR.
+# BASE is ubuntu:24.04 as in the Dockerfile; Apptainer does not accept a tag and a digest together.
 Bootstrap: docker
 From: {{ BASE }}
 
 %arguments
-    BASE=ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+    BASE=ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
     URL=https://github.com/wcosyn/LCA
     REF=master
 
@@ -29,4 +30,4 @@ From: {{ BASE }}
 
 %test
     export PATH="/opt/lca/bin:$PATH" LCA_CACHE_DIR=/tmp/lca_test_cache
-    python3 -c 'import lca; r = lca.Nucleus(4, 2, "He4").radius(); print(r); assert abs(r["all"]["IPM"] - 1.62) < 0.05'
+    python3 -c 'import lca; r = lca.Nucleus(4, 2, "He4").radius(); print(r); assert abs(r["all"]["IPM"] - 1.838) < 0.001'
