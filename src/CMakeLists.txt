@@ -99,6 +99,10 @@ set_target_properties(nmd
 install(TARGETS mainwswf nmd
 RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin
 LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/lib)
+if(SKBUILD)
+  install(TARGETS nmd LIBRARY DESTINATION lca/lib COMPONENT wheel NAMELINK_SKIP)
+  install(DIRECTORY ${CMAKE_SOURCE_DIR}/data/mosh ${CMAKE_SOURCE_DIR}/data/energies ${CMAKE_SOURCE_DIR}/data/radii DESTINATION lca/data COMPONENT wheel)
+endif()
 
 
 

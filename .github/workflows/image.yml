@@ -1,0 +1,30 @@
+name: Publish the Docker image
+
+# Only by hand (Actions > "Publish the Docker image" > Run workflow, choose the version, for example the tag v2.0): ghcr.io/<owner>/lca:<version>.
+# The package is private at first, its owner makes it public in its settings on GitHub.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: A licence is needed to distribute the program (it contains the GSL, GPL)
+        run: test -f LICENSE || { echo "::error::no LICENSE file, nothing is published"; exit 1; }
+      - name: Build with all tests, publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(git describe --always --match 'v[0-9]*')
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lca:$version
+          docker build --build-arg GIT_DESCRIBE="$version" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$version" -t "$image" .
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$image"

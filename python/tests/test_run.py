@@ -1,5 +1,8 @@
 """Runs the real drivers (needs `make install`); skipped otherwise. He4 takes a few seconds."""
 import os
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -7,11 +10,45 @@ import numpy as np
 import lca
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-HAVE_BIN = os.path.isfile(os.path.join(REPO, "bin", "obmd")) and os.path.isfile(os.path.join(REPO, "bin", "obwd"))
+try:
+    ROOT = lca.find_root()   # the repository or the installed package
+except FileNotFoundError:
+    ROOT = None
 
 
-@unittest.skipUnless(HAVE_BIN, "drivers not installed")
+@unittest.skipUnless(ROOT, "drivers not installed")
 class TestRun(unittest.TestCase):
+    def test_command(self):
+        """``python -m lca <driver>``: arguments, working directory, data and exit status."""
+        def run(*args, **env):
+            environment = {k: v for k, v in os.environ.items() if k not in ("LCA_MOSH_DIR", "LCA_RESULTS_DIR")}
+            environment.update(env, LCA_ROOT=ROOT, PYTHONPATH=os.path.dirname(lca.run.PACKAGE), LCA_CACHE_DIR=os.path.join(work, "cache"))
+            p = subprocess.run([sys.executable, "-m", "lca"] + list(args), cwd=work, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            return p.returncode, p.stdout
+        with tempfile.TemporaryDirectory() as work:
+            code, text = run()
+            self.assertEqual(code, 0)
+            self.assertIn(" obmd obwd ", text)
+            code, text = run("radius", "4", "2", "He4", "hardcore", ".", "layout=tree")
+            self.assertEqual(code, 0, text)
+            provenance = lca.read_provenance_json(os.path.join(lca.find_run(work, "He4"), "radius.provenance.json"))
+            self.assertEqual(provenance["parameters"]["Moshinsky data directory"], os.path.join(ROOT, "data", "mosh"))
+            self.assertEqual(run("radius", "4", "5", "He4", "hardcore", ".")[0], 2)
+            code, text = run("nothing")
+            self.assertEqual(code, 2)
+            self.assertIn("[Error] unknown driver", text)
+            code, text = run("pairs", "4", "2")
+            self.assertEqual(code, 0, text)
+            self.assertTrue(os.path.exists(os.path.join(work, "Pairs.4.2.0.0")))
+            os.mkdir(os.path.join(work, "tables"))
+            self.assertEqual(run("pairs", "4", "2", LCA_RESULTS_DIR="tables")[0], 0)
+            self.assertTrue(os.path.exists(os.path.join(work, "tables", "Pairs.4.2.0.0")))
+
+    def test_data_path(self):
+        self.assertTrue(os.path.isfile(lca.data_path("energies", "C12.txt")))
+        self.assertTrue(os.path.isfile(lca.data_path("radii", "charge_radii.txt")))
+        self.assertRaises(FileNotFoundError, lca.data_path, "energies", "C99.txt")
+
     def test_bad_arguments_raise(self):
         with lca.Runner(threads=2) as r:
             with self.assertRaises(lca.run.DriverError) as cm:
@@ -199,7 +236,7 @@ class TestRun(unittest.TestCase):
         self.assertIn("normob_iso", pj["command"])
         self.assertEqual(pj["parameters"]["number of nuclei"], "2")
         self.assertIn(pj["code"]["state"], ("clean", "dirty", "unknown"))
-        self.assertEqual(pj["parameters"]["Moshinsky data directory"], os.path.join(REPO, "data", "mosh"))
+        self.assertEqual(pj["parameters"]["Moshinsky data directory"], os.path.join(ROOT, "data", "mosh"))
         self.assertTrue(pj["run"]["omp_max_threads"] >= 1)
 
     def test_json_provenance_per_run(self):

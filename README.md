@@ -15,7 +15,18 @@ classes are the current version: all isospin combinations come out of a single p
 
 ## 1. Build
 
-Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
+**Only using the code** (Linux): one command compiles it and installs the Python package, the drivers and the data; the repository is not needed for it. It takes a few minutes and needs a C++ compiler, GSL and Python 3.8 or later with its headers (Debian/Ubuntu: `sudo apt install g++ libgsl-dev git python3-dev python3-venv`):
+
+```
+python3 -m venv lca-env
+lca-env/bin/pip install git+https://github.com/wcosyn/LCA          # a certain version: .../LCA@<tag or commit>, not older than December 2026
+lca-env/bin/lca obmd 4 2 He4 all iso hardcore .                    # any driver of section 2; `lca` alone: their names
+lca-env/bin/python -c 'import lca; print(lca.Nucleus(12, 6, "C12").radius())'    # section 4
+```
+
+From a copy of the repository: `pip install .`. The code is compiled for x86 processors with AVX2 (since about 2013), so that it also runs on the other computers of a cluster. For this computer only: `pip install . -C cmake.define.NMD_NATIVE=ON` (two-body distributions 1.4 times faster); for older processors: `pip install . -C cmake.define.NMD_ARCH=` (Wigner distributions 4 to 5 times slower, two-body distributions 2 times slower than with `NMD_NATIVE=ON`). Images for Docker and Apptainer are in section 5.
+
+**Working on the code**, or the tests, notebooks and batch scripts: build it in the repository. Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
 
 ```
 mkdir -p build results && cd build
@@ -26,7 +37,7 @@ ctest               # test suite, see section 5 (needs `make install` first)
 ```
 
 `make doc` builds the Doxygen documentation. New source files must be added to `src/CMakeLists.txt` by hand.
-By default the code is compiled with `-march=native`; use `-DNMD_NATIVE=OFF` for binaries that must run on other machines.
+By default the code is compiled with `-march=native`; use `-DNMD_NATIVE=OFF` for binaries that must run on other machines, best with `-DNMD_ARCH=x86-64-v3` (AVX2) because code for any x86 processor is up to 5 times slower.
 
 ## 2. Running
 
@@ -275,6 +286,8 @@ manual/         LaTeX manual (`lca_manual.tex` + `chapters/`; `checks/`: scripts
 python/         `lca/`: Python package (calculations in Python, runner for the drivers, readers); `src/core.cpp`: its compiled part
 tools/profile/  self-sampling profiler
 docs/           `LITERATURE.md`: papers behind the code, mapped to manual and code
+pyproject.toml  `pip install .`: package with library, drivers and data
+Dockerfile, lca.def   images for Docker and Apptainer
 cmake/          build helpers (git version at build time, find modules)
 ```
 
@@ -293,14 +306,14 @@ The package `python/lca` has two ways to get results, both as numpy arrays in th
 
 ### Calculating in Python
 
-The module is built with the option `NMD_PYTHON`; it needs the Python headers and pybind11 (Debian/Ubuntu: `python3-dev pybind11-dev`, or `pip install pybind11`):
+`pip install` (section 1) builds the module. In the repository it is built with the option `NMD_PYTHON`; it needs the Python headers and pybind11 (Debian/Ubuntu: `python3-dev pybind11-dev`, or `pip install pybind11`):
 
 ```
 cd build && cmake -DNMD_PYTHON=ON .. && make -j && make install     # another Python: -DPython3_EXECUTABLE=/path/to/python3
 ```
 
 ```python
-import sys; sys.path.insert(0, "python")          # or: pip install ./python (after make install; keep the repository, the library and data stay there)
+import sys; sys.path.insert(0, "python")          # in the repository; not needed after pip install
 import lca
 
 c12 = lca.Nucleus(12, 6, "C12", threads=4)          # the pair data are kept: further calculations with this nucleus are faster
@@ -310,7 +323,7 @@ c12.norms()["total"]["total"]                       # 1.4349
 mom = c12.obmd()                                    # {channel: Distribution}, on the default k grid
 long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; for obwd also rmax, rstep
 rho = c12.obdens(central="vmc")["all_p"]            # density rho(r): rho.r, rho.total, rho.tensor, rho.rms()
-P = c12.spectral(energies="data/energies/C12.txt")["p"]  # spectral function: P.p, P.E, P["total"], P["2h"], P.momentum(), P.mean_energy()
+P = c12.spectral(energies=lca.data_path("energies", "C12.txt"))["p"]  # spectral function: P.p, P.E, P["total"], P["2h"], P.momentum(), P.mean_energy()
 c12.hole_energies()                                 # energies of the holes, a dict that can be changed and given to spectral(energies=...)
 lca.Nucleus(12, 6, cm=True).charge()                # charge density without the motion of the centre of mass; .meta["charge_radius"]
 lca.Nucleus(4, 2, cm=True).tbmd_td(P=[0.])["np"]    # np pairs with total momentum 0 in a nucleus at rest
@@ -368,10 +381,10 @@ the event generator GENIE, and with the correlated part of the convolution model
 
 ### Running the drivers
 
-Use it from the repository after `make install`:
+Use it in the repository after `make install`, or with the installed package:
 
 ```python
-import sys; sys.path.insert(0, "python")          # or: pip install ./python
+import sys; sys.path.insert(0, "python")          # in the repository; not needed after pip install
 import lca
 
 with lca.Runner(threads=8) as r:                    # sandbox in a temp dir, reads data/mosh of the repo, new brackets go to the sandbox cache
@@ -390,13 +403,13 @@ wig["pp"].momentum_distribution()                   # int d^3r W(k, r)
 
 Existing output (also the reference files in `test/reference/`) is read with `lca.read_distribution(path)`,
 `lca.read_wigner(path)`, `lca.read_norms(path)`, `lca.read_rms(path)` (`Runner.rms_calc(n)` runs `rms_calc`), `lca.read_kinenergy(path)` (`Runner.kinenergy`), `lca.read_pairs(path)` (`Runner.pairs`; the `PairsPerShell.*` tables are not parsed), `lca.load_channels(directory, "dens"|"wigner", name)`; `lca.parse_filename`
-decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The root of the installation is taken from
-`LCA_ROOT` or from the location of the package. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
+decodes the channel, correlation flags and (new-style names) hard/nu from a file name. The drivers and data are those of the repository
+in `LCA_ROOT` if this variable is set, else those of the installed package or of the repository with this file. Driver errors (bad arguments) raise `lca.run.DriverError` with the `[Error]` line.
 `python3 -m unittest discover -s python/tests` runs the tests (also part of `ctest` as `python_wrapper`). The tests of the compiled module are skipped if it is not built.
 
-## 5. Docker, CI
+## 5. Docker, Apptainer, CI
 
-`Dockerfile` builds the code in an Ubuntu image (portable build, `-DNMD_NATIVE=OFF`) and optionally runs the tests:
+`Dockerfile` builds the code in an Ubuntu image (for x86 processors with AVX2; `--build-arg ARCH=` for any) and optionally runs the tests:
 
 ```
 docker build -t lca .                          # --build-arg RUN_TESTS=0 to skip ctest, --build-arg GIT_DESCRIBE=$(git describe --always --dirty --match 'v[0-9]*')
@@ -404,8 +417,20 @@ docker run --rm -v lca-mosh:/opt/lca/data/mosh -v "$PWD/out:/out" lca obmd 4 2 H
 ```
 
 The working directory in the image is `/opt/lca/bin` (so `../data/mosh` resolves); the volume keeps the Moshinsky cache between runs (`LCA_CACHE_DIR` is set to it in the image).
+The header of every output file has a line `container` with the version of the code and the digest of the base image. To record the digest of the image itself: `-e LCA_CONTAINER=<name@digest>`.
+
+`lca.def` is the recipe for Apptainer (Singularity), for clusters where Docker is not allowed. Only this file is needed:
+
+```
+apptainer build lca.sif lca.def                                    # --build-arg REF=<branch, tag or commit>, default master
+apptainer run lca.sif obmd 4 2 He4 all iso hardcore .              # any driver; output on the host
+apptainer exec lca.sif python3 script.py                           # Python with the package lca
+```
+
+No finished images are published yet: `.github/workflows/image.yml` puts the Docker image on ghcr.io when it is started by hand on GitHub, and refuses while the repository has no `LICENSE` file.
+
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
-files unchanged, and builds the Docker image. The image contains the Python package with the compiled module (`docker run --rm -it lca python3`, then `import lca`).
+files unchanged, builds the Docker and the Apptainer image, and runs the Python tests with the package installed by `pip`. The image contains the Python package with the compiled module (`docker run --rm -it lca python3`, then `import lca`).
 
 ## 6. Tests
 

@@ -78,3 +78,41 @@ jobs:
         run: |
           docker run --rm lca python3 -c 'import lca; print(lca.Nucleus(4, 2, "He4").radius())' | tee radius.txt
           grep -q "LCA3" radius.txt
+
+  package:   # pip install without the repository: library, drivers and data come from the package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev python3 python3-dev python3-venv
+      - name: Install from the source package   # built first, so that a file missing there is noticed
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install build
+          "$RUNNER_TEMP/venv/bin/python" -m build --sdist -o "$RUNNER_TEMP/dist" .
+          CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" "$RUNNER_TEMP/venv/bin/pip" install "$RUNNER_TEMP"/dist/lca-*.tar.gz
+          git status --porcelain --untracked-files=no | tee /dev/stderr | (! grep .)
+      - name: Python tests with the installed package
+        run: |
+          mkdir "$RUNNER_TEMP/work" && cd "$RUNNER_TEMP/work"
+          LCA_REQUIRE_CORE=1 OMP_NUM_THREADS=4 "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s "$GITHUB_WORKSPACE/python/tests" -v
+          "$RUNNER_TEMP/venv/bin/lca" radius 4 2 He4 hardcore . && grep "code = [0-9]" He4/*/radius.dat
+
+  apptainer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Apptainer
+        run: sudo add-apt-repository -y ppa:apptainer/ppa && sudo apt-get update && sudo apt-get install -y apptainer && apptainer --version
+      - name: Build image (%test runs a calculation)
+        env:
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: sudo apptainer build --build-arg REF="$REF" lca.sif lca.def
+      - name: Run a driver as an ordinary user, output on the host
+        run: |
+          apptainer run lca.sif radius 4 2 He4 hardcore .
+          grep "container = apptainer image of LCA, base ubuntu" He4/*/radius.dat

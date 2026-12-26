@@ -75,6 +75,14 @@ int main() {
     std::remove((f + ".provenance").c_str());
     std::remove((f + ".provenance.json").c_str());
 
+    // the container image, only inside a container
+    unsetenv("LCA_CONTAINER");
+    CHECK(!contains(provenance::header(), "container") && !contains(provenance::json(), "container"));
+    setenv("LCA_CONTAINER", "lca v1\nsha256:12", 1);
+    CHECK(contains(provenance::header(), "\n# provenance: container = lca v1 sha256:12\n"));
+    CHECK(contains(provenance::json(), ", \"container\": \"lca v1\\nsha256:12\"}\n}\n"));
+    unsetenv("LCA_CONTAINER");
+
     provenance::reset();
     CHECK(contains(provenance::header(), "(not recorded)"));
     return test_report();

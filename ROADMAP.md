@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #214 (#215 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #215 (#216 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -26,14 +26,14 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
-- Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
+- Python: pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
 - Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
 
 **E. Infrastructure**
-- Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
+- Publish the Docker image (ghcr.io) and perhaps finished Python packages (PyPI): after the licence question (A), because both contain the GSL. The workflow `image.yml` is ready: Actions > "Publish the Docker image", by hand; it refuses without a `LICENSE` file. The package on GitHub is private until its owner makes it public.
 
 **F. Stretch goals (owner: not planned for the near future)**
 - **Woods-Saxon two-body distributions with S, T of the measured pair, faster**: the longest calculation of all is `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196. #196 and #199 gain little there: a whole run of 200Hg takes 25.9 min and 4.5 GB, before 26.9 min and 4.1 GB (the 16% of #196 are for a sample of 120Sn). Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
@@ -238,6 +238,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #213 | `fitcode` with a table of 908 measured radii (`data/radii/`): fits to all, light, heavy nuclei or one isotope per element, without the motion of the c.m. (`cm=yes`), optional term c (N-Z)/A (`nz=`); the radius of a nucleus is calculated at a few values of hbar omega only, the 11-nuclei fits take seconds instead of minutes. Error found: radii and kinetic energies of d, 3H, 3He contained the placeholder of the missing pp or nn channel |
 | #214 | notebook `two_body.ipynb`, section 8: why there are too few np pairs at rest in 12C. Not hbar omega, the mean field or the correlation function; about half of it can be the coupling in the 0p shell (filled 0p3/2 shell in the LCA, the VMC pair numbers are close to LS coupling; estimate) |
 | #215 | `regenerate.py --cm yes`: batch runs without the motion of the centre of mass, with their own directories, logs and markers (no `obwd` and `spectral`, which do not have it); to-do list: section "Stretch goals" |
+| #216 | easier installation: `pip install git+https://github.com/wcosyn/LCA` gives the Python package with library, drivers (command `lca`) and data, the repository is not needed; `lca.def` for Apptainer; name of the container in the provenance; workflow to publish the Docker image (by hand, not used yet); portable builds use AVX2 (`NMD_ARCH=x86-64-v3`, `obwd` 4-5 times faster); CI jobs `package`, `apptainer` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

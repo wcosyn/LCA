@@ -7,12 +7,15 @@ import os
 import numpy as np
 
 from . import io as lio
+from .run import PACKAGE
 
 try:
     from . import _core
 except ImportError as e:   # not built, or built for another Python version
     _core = None
     _import_error = e
+
+_MOSH = os.path.join(PACKAGE, "data", "mosh")   # brackets of the installed package; in the repository they are in _core.MOSH_DIR
 
 
 def available():
@@ -44,7 +47,7 @@ class Nucleus:
     def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None, cm=False):
         if _core is None:
             raise ImportError("the compiled module lca._core is missing or was built for another Python version: build with "
-                              "`cmake -DNMD_PYTHON=ON ..`, `make install` (%s)" % _import_error)
+                              "`cmake -DNMD_PYTHON=ON ..`, `make install`, or install the package with `pip install .` (%s)" % _import_error)
         self.A, self.Z = int(A), int(Z)
         self.name = name or "A%d_Z%d" % (self.A, self.Z)
         self.threads = int(threads or 0)
@@ -52,7 +55,7 @@ class Nucleus:
         if self.cm and meanfield != "ho":
             raise ValueError("cm: the motion of the centre of mass can be removed for the oscillator only")
         self._settings()  # checks the mean field
-        self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or _core.MOSH_DIR,
+        self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or (_MOSH if os.path.isdir(_MOSH) else _core.MOSH_DIR),
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
 
     def _settings(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None):
