@@ -636,6 +636,13 @@ The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take ov
 
 **Woods-Saxon, 197Au, 200Hg, 202Hg** (`~/Git/LCA_runs/ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
 
+**Spectral functions** (`~/Git/LCA_runs/spectral_2026-12-26`, 644 MB, commit `aaa3ec1`): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for 31 nuclei from 4He to 208Pb, hard-core and VMC, with the oscillator mean field, a = 45, b = 25 and the default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV). 184W, 196Pt, 200Hg and 202Hg are left out; `regenerate.py --steps spectral --only ...` adds them. The energies of the shells are the defaults (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2). Check: the integral over E equals the `obmd` files of `regen_tree_2026-12-23` to 0.1% or better for p <= 3 fm^-1, no value is negative. All nuclei take 85 minutes with the hard core and 75 minutes with VMC (4 threads, partly next to other jobs), 340 MB of memory at most:
+
+| wall time (s) | 12C | 40Ca | 56Fe | 108Ag | 197Au | 208Pb |
+|---|---|---|---|---|---|---|
+| hard core | 1.5 | 9.4 | 49 | 256 | 1330 | 1288 |
+| VMC | 2.8 | 15 | 45 | 169 | 1066 | 1248 |
+
 ### Kinetic energies: comparison with the Wigner paper
 
 Table 2 of Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, lists kinetic energies per nucleon and point radii of 12C, 40Ca and 48Ca. The paper integrates
