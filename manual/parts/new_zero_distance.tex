@@ -1,0 +1,68 @@
+\section{Pairs at zero distance: a simple estimate of the tail}
+\label{sec:zero_distance}
+Counting pairs with $n=l=0$ gives the right trend for the number of high-momentum nucleons, but grows too fast with $A$ (a factor 2 for $^{197}$Au relative to $^{12}$C). This section repairs the counting. It uses the mean field only, so it is an estimate; the LCA result is \texttt{obmd}.
+
+The estimate: the correlation functions act at short distances, so the tail is proportional to the number of pairs with both nucleons at the same point. This number is a property of the \emph{uncorrelated} state. It is not the nuclear contact of the generalised contact formalism, which is the strength of the correlated pairs; the assumption is that the two are proportional.
+
+\subsection{Weight of a pair}
+Only $l=0$ does not vanish at $r=0$. For the oscillator, in $\vec r=(\vec r_1-\vec r_2)/\sqrt2$,
+\begin{align}\label{eq:zd_weight}
+|R_{n0}(0)|^2=\frac{4}{\sqrt\pi}\,\nu^{3/2}\,w_n\,,\qquad w_n=\frac{(2n+1)!!}{2^n\,n!}=1,\;\tfrac32,\;\tfrac{15}8,\;\tfrac{35}{16},\dots
+\end{align}
+Plain counting misses two things: pairs with nodes count \emph{more} than pairs without, and $\nu^{3/2}$ decreases with $A$ because the oscillator gets wider.
+
+\subsection{Sum over the pairs}
+Two states with different $n$ and the same energy have different $N$. The c.m.\ functions are orthogonal, so there is no interference after the integral over $\vec R$. With $N_n$ pn pairs with quantum numbers $n$, $l=0$,
+\begin{align}\label{eq:zd_pn}
+\frac1{4\pi}\sum_nN_n\,|R_{n0}(0)|^2=2^{3/2}\int\mathrm d^3r\,\rho_p(r)\,\rho_n(r)
+\end{align}
+($2^{3/2}$ from $\delta^{(3)}(\vec r_1-\vec r_2)=2^{-3/2}\delta^{(3)}(\vec r)$). The right side needs no pair states and holds for any mean field. For like nucleons the exchange term removes the pairs with $S=1$, which is half of the direct term; the number of protons in pp pairs at zero distance is therefore
+\begin{align}\label{eq:zd_pp}
+2\cdot\tfrac12\cdot\tfrac12\int\mathrm d^3r\,\rho_p(r)^2=\tfrac12\int\mathrm d^3r\,\rho_p(r)^2\, .
+\end{align}
+Of the pn pairs at zero distance $\tfrac34$ have $S=1$, $T=0$. The tensor operator acts on them, so pn and pp need different strengths. The correlated distribution is also divided by the norm $\mathcal N$ of the nucleus:
+\begin{align}\label{eq:zd_estimate}
+\text{protons in the tail}\;\approx\;\frac1{\mathcal N}\Big[c_{pn}\int\mathrm d^3r\,\rho_p\rho_n+\frac{c_{pp}}2\int\mathrm d^3r\,\rho_p^2\Big]\,,
+\end{align}
+with $c_{pn}$ and $c_{pp}$ the same for all nuclei; $c_{pn}/c_{pp}\approx2.5$.
+
+\subsection{Comparison}
+Protons with $1.9\le p\le3.5$\,fm$^{-1}$ relative to $^{12}$C (oscillator, hard core, all correlations):
+\begin{center}
+\begin{tabular}{l|cccc|cccc}
+ & \multicolumn{4}{c|}{from pn pairs} & \multicolumn{4}{c}{from pp pairs}\\
+ & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pn} & with $1/\mathcal N$ & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pp} & with $1/\mathcal N$\\\hline
+$^{9}$Be & 0.70 & 0.63 & 0.68 & 0.70 & 0.54 & 0.53 & 0.57 & 0.59\\
+$^{40}$Ca & 3.64 & 5.34 & 4.15 & 3.64 & 3.84 & 5.55 & 4.15 & 3.64\\
+$^{48}$Ca & 4.26 & 6.40 & 4.79 & 4.22 & 3.39 & 5.55 & 3.85 & 3.39\\
+$^{54}$Fe & 4.93 & 7.46 & 5.52 & 4.85 & 4.91 & 7.32 & 5.22 & 4.59\\
+$^{197}$Au & 18.27 & 35.84 & 21.66 & 17.81 & 14.17 & 29.48 & 16.09 & 13.23
+\end{tabular}
+\end{center}
+The rest is the range of the correlation functions, about 1\,fm; the tensor function even vanishes at $r=0$. Over this range
+\begin{align}
+\frac{R_{n0}(r)}{R_{n0}(0)}\approx1-\nu r^2\Big(\frac12+\frac{2n}3\Big)\,,
+\end{align}
+so states with nodes count somewhat less than $w_n$, more so for light nuclei, and $l=1$ gives a small part. This was only tested for the oscillator.
+
+\subsection{Like and unlike shells}
+\label{ssec:zd_shells}
+Two nucleons in the same shell form a relative $s$ wave easily, so one could expect the pairs of like shells to dominate. This holds for some couplings only. Couple $l_\alpha$ and $l_\beta$ (around the centre of the nucleus) to the total orbital momentum $\Lambda$. The probability to be at the same point, relative to independent directions, is
+\begin{align}\label{eq:zd_lambda}
+P_\Lambda=\frac{(2l_\alpha+1)(2l_\beta+1)}{2\Lambda+1}\,\braket{l_\alpha0\,l_\beta0|\Lambda0}^2\, ,\qquad\frac{\sum_\Lambda(2\Lambda+1)P_\Lambda}{(2l_\alpha+1)(2l_\beta+1)}=1\, .
+\end{align}
+\begin{center}
+\begin{tabular}{l|cccccc}
+$\Lambda$ & 0 & 1 & 2 & 3 & 4 & 5\\\hline
+$d$--$d$ & 5 & 0 & 1.43 & 0 & 1.43 & \\
+$d$--$f$ & & 3 & 0 & 1.33 & 0 & 1.52
+\end{tabular}
+\end{center}
+$\Lambda=0$ needs $l_\alpha=l_\beta=l$; its wave function is $\propto P_l(\cos\theta_{12})$, largest in the same direction, and $P_0=2l+1$. But filled shells contain every $\Lambda$, and the average is 1 for any two shells. (For a relative $s$ wave $\Lambda$ is the c.m.\ orbital momentum $L$.) What is left is the overlap of the densities of the shells,
+\begin{align}\label{eq:zd_shells}
+\text{share of }(\alpha,\beta)\;\propto\;\int\mathrm d^3r\,\rho_\alpha(r)\,\rho_\beta(r)\, ,
+\end{align}
+with $\rho_\alpha$ the density of all nucleons in $\alpha$. For the np pairs of $^{48}$Ca this agrees with \texttt{obmd shells=pairs} ($k>2$\,fm$^{-1}$) within 10\% for most pairs of shells and 20\% for all. Shells with the same $n$, $l$ have 25.7\% of the pairs and 30.5\% of the tail. Per pair the inner shells contribute most: relative to the average np pair 3.6 for $0s$--$0s$, 1.9 for $1s$--$1s$, 1.5 for $0p$--$0p$, 1.0 for $0d_{5/2}$--$0d_{5/2}$, and 0.5 to 0.8 for a neutron in $0f_{7/2}$ with any proton. The preference should be larger where only low $\Lambda$ occur, e.g.\ for two valence nucleons coupled to $J=0$; this was not calculated.
+
+\subsection{Checks}
+\texttt{manual/checks/zero\_distance\_checks.py}: Eqs.~\eqref{eq:zd_weight} and \eqref{eq:zd_lambda}, and Eq.~\eqref{eq:zd_pn} for $^{16}$O. The numbers of the comparisons are calculated in \texttt{notebooks/one\_body.ipynb}, sections 2 and 8.

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #193 (#194 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #194 (#195 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -212,6 +212,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #192 | CI: the sanitizer job split into three parallel ones (25 -> about 14 min), without tests in a pull request that only changes documentation |
 | #193 | formulas in the texts of the notebooks for VS Code: no letter or digit directly outside a `$` (`$\mathrm{fm}^{-1}$`, `$^{12}\mathrm{C}$`); checked by `python/tests/test_notebooks.py` |
 | #194 | manual: section "Isospin channels" (derivation of the iso version: strengths per pair type, terms T = 0 with 1, norms per channel), factors of the central, spin-isospin and tensor operators; code notes moved out of the theory of the one-body momentum distribution (`parts/onebody_momdistr_code.tex`), section on normalisation moved to the code guide; four wrong formulas corrected; `manual/checks/isospin_checks.py` |
+| #195 | simple estimate of the high-momentum tail from the mean field: pairs at zero distance (all n, l = 0) instead of pairs with n = l = 0, per pair type, within 3% (pn) and 10% (pp) of the LCA from 9Be to 197Au; the same per pair of shells, why like shells are hardly favoured, shares per pair of nucleons (manual section "Pairs at zero distance", `manual/checks/zero_distance_checks.py`, notebook `one_body.ipynb`) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
