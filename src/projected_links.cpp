@@ -840,4 +840,62 @@ void project_strengths( const ProjectedLinks& projected, const MultipoleRange& r
     }
 }
 
+std::vector<std::vector<double>> pair_overlaps( const std::vector<EnergyShell>& energies, const Shell& s1, const MeanField::Expansion& c, const Shell& s2, const MeanField::Expansion& d,
+                                                const std::string& path, double cut )
+{
+    std::vector<std::vector<double>> R( c.size()+d.size()-1 );
+#pragma omp parallel for schedule(dynamic, 1)
+    for( int k = 0; k < int( R.size() ); k++ ) {
+        const EnergyShell& energy = energies.at( 2*k+s1.getL()+s2.getL() );
+        R[k].assign( energy.size, 0. );
+        for( int n = std::max( 0, k+1-int( d.size() ) ); n <= std::min( k, int( c.size() )-1 ); n++ ) {
+            const double product = c[n]*d[k-n];
+            if( std::fabs( product ) < cut || product == 0. ) continue;
+            const std::vector<double> one = pair_overlaps( energy, Shell( n, s1.getL(), s1.getTwo_j() ), Shell( k-n, s2.getL(), s2.getTwo_j() ), path );
+            for( size_t x = 0; x < one.size(); x++ ) R[k][x] += product*one[x];
+        }
+    }
+    return R;
+}
+
+std::vector<PairStateNumber> pair_state_numbers( const NucleusIso& nucleus )
+{
+    const MeanField& field = nucleus.mean_field();
+    const auto expansion = [&]( Species t, int i ) {
+        if( !field.oscillator() ) return field.expansion( t, i );
+        MeanField::Expansion c( Shell::shells[i].getN()+1, 0. );
+        c.back() = 1.;
+        return c;
+    };
+    std::vector<EnergyShell> energies;
+    std::map<std::array<int, 8>, double> sums;
+    for( const ShellPair& pair : shell_pairs( nucleus.getA(), nucleus.getZ() ) ) {
+        const double weight[3] = {pair.pp, pair.nn, pair.np};
+        const Shell &a = Shell::shells[pair.i1], &b = Shell::shells[pair.i2];
+        for( int type = 0; type < 3; type++ ) {
+            if( !( weight[type] > 0. ) ) continue;
+            const MeanField::Expansion c = expansion( type == 0? Species::Proton : Species::Neutron, pair.i1 ), d = expansion( type == 1? Species::Neutron : Species::Proton, pair.i2 );
+            const int highest = 2*int( c.size()+d.size()-2 )+a.getL()+b.getL();
+            while( int( energies.size() ) <= highest ) energies.emplace_back( int( energies.size() ) );
+            const std::vector<std::vector<double>> R = pair_overlaps( energies, a, c, b, d, nucleus.getInputdir(), 1e-6 );
+            for( size_t k = 0; k < R.size(); k++ ) {
+                const EnergyShell& energy = energies[2*k+a.getL()+b.getL()];
+                for( size_t i = 0; i < energy.states.size(); i++ ) {
+                    const ProjectedLinks::State& s = energy.states[i];
+                    if( type < 2 && s.T == 0 ) continue;
+                    const size_t end = i+1 < energy.offset.size()? energy.offset[i+1] : energy.size;
+                    double sum = 0.;
+                    for( size_t x = energy.offset[i]; x < end; x++ ) sum += ( 2*( std::abs( s.j-s.L )+int( x-energy.offset[i] ) )+1 )*R[k][x]*R[k][x];
+                    // np: half of the pair is in T = 0 and half in T = 1, each of them normalised like a pair of like nucleons
+                    if( sum > 0. ) sums[{type, pair.i1, pair.i2, s.n, s.l, s.S, s.j, s.T}] += weight[type]*( type == 2? 0.5 : 1. )*sum;
+                }
+            }
+        }
+    }
+    std::vector<PairStateNumber> numbers;
+    for( const auto& x : sums )
+        if( x.second > 1e-14 ) numbers.push_back( {x.first[0], x.first[1], x.first[2], x.first[3], x.first[4], x.first[5], x.first[6], x.first[7], x.second} );
+    return numbers;
+}
+
 } // namespace lca

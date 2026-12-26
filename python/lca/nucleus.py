@@ -276,5 +276,23 @@ class Nucleus:
         result = self.tbmd_rel(correlations="none", k=[0.], parts="2b", terms=False, triplets=False, selection=selection)
         return {pairs: d.integrals["mf"] for pairs, d in result.items()}
 
+    def pair_states(self):
+        """Pair counting by shells: which pairs of the mean field are in which state of relative motion. A list of dicts with ``type`` (pp, nn, np), ``shell1``, ``shell2`` (for np those of the
+        neutron and of the proton), the relative quantum numbers ``n``, ``l``, ``S``, ``j`` (l + S), ``T``, and ``pairs``, the number of pairs summed over the c.m. motion. All numbers add up to
+        A(A-1)/2. With ``meanfield="ws"`` ``n`` belongs to the oscillator functions of the expansion."""
+        names = ("type", "shell1", "shell2", "n", "l", "S", "j", "T", "pairs")
+        return [dict(zip(names, row)) for row in self._nucleus.pair_states(self._settings(), self.threads)]
+
+    def shell_pair_numbers(self, **state):
+        """Numbers of pairs of every two shells, {(type, shell1, shell2): number}, all of them or those with the given relative quantum numbers ``n``, ``l``, ``S``, ``j``, ``T``:
+        ``shell_pair_numbers(n=0, l=0)`` divides ``pair_numbers({"nA": 0, "lA": 0, "nB": 0, "lB": 0})`` over the shells."""
+        if not set(state) <= {"n", "l", "S", "j", "T"}:
+            raise ValueError("the quantum numbers are n, l, S, j, T")
+        numbers = {}
+        for row in self.pair_states():
+            key = (row["type"], row["shell1"], row["shell2"])
+            numbers[key] = numbers.get(key, 0.) + (row["pairs"] if all(row[name] == value for name, value in state.items()) else 0.)
+        return numbers
+
     def __repr__(self):
         return "Nucleus(A=%d, Z=%d, name=%r)" % (self.A, self.Z, self.name)
