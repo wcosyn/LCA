@@ -1,0 +1,32 @@
+# Settings of tools/regenerate/regenerate.py. Copy this file to ~/.config/lca/regenerate.ini, or give it with --config FILE.
+# Every setting is an option of the same name (regenerate.py --help); the command line goes before this file.
+# Directories: ~ and $VARIABLES are replaced, a relative one starts at the directory of this file.
+# The values below are the defaults unless stated otherwise: remove the ; of the lines to change.
+
+[regenerate]
+
+# Where the results go: preferably on a disk with a few GB free, not in a directory that is synchronised with a cloud service.
+# Default: LCA_runs/regen_tree next to the repository.
+;out = ~/LCA_runs/regen_tree
+
+# Directories with results to keep, one per line (indented): --force refuses to calculate again there. Default: none.
+;protect =
+;    ~/LCA_runs/reference
+;    ~/LCA_runs/older
+
+# Drivers and Moshinsky brackets. Default: bin/ and data/mosh/ of the repository; new brackets: mosh_cache in the output directory.
+;bindir = ~/LCA/bin
+;mosh-dir = ~/LCA/data/mosh
+;cache-dir = ~/.cache/lca/mosh
+
+# The computer: threads of a calculation, and the available memory [MB] below which it is stopped (Linux).
+;threads = 4
+;min-free-mb = 1500
+
+# What is calculated. only: any nuclei, symbol and mass number (default: the 35 nuclei in the script).
+;only = He4,C12,Ne22
+;steps = radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel
+;central = hardcore
+;meanfield = ho
+# Nuclei with a Wigner distribution: all, none or a list
+;wigner = all

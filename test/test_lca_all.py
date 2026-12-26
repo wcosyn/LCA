@@ -105,6 +105,7 @@ p = run([lca_all, "4", "2", "He4", "hardcore", d, "steps=radius,foo"])
 check(p.returncode == 2 and "[Error]" in p.stdout, "bad step rejected with status 2")
 
 # the batch script: plan consistency
+os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")   # not the settings of the user
 sys.path.insert(0, os.path.dirname(regen))
 import importlib.util
 spec = importlib.util.spec_from_file_location("regenerate", regen)
@@ -135,6 +136,40 @@ As = [int(l.split()[2]) for l in lines]
 check(As == sorted(As), "ascending A")
 check(all(" hardcore " in l for l in lines), "hard core is the default")
 
+# settings from a file: used, checked like options, overridden by the command line, directories relative to the file
+def plan(*extra):
+    p = subprocess.run([sys.executable, regen, "--dry-run", "--bindir", os.path.dirname(lca_all)] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    return p.returncode, p.stdout
+def settings(text, file):
+    os.makedirs(os.path.dirname(file), exist_ok=True)
+    with open(file, "w") as f:
+        f.write(text)
+    return file
+own = settings("[regenerate]\nout = runs\nonly = Ne22, He4\nsteps = radius\nprotect =\n    runs\n    $LCA_TEST_KEEP/old\n", os.path.join(tmp, "own", "own.ini"))
+os.environ["LCA_TEST_KEEP"] = tmp
+code, text = plan("--config", own)
+check(code == 0 and "output " + os.path.join(tmp, "own", "runs") + "\n" in text and "Ne22   lca_all 22 10 Ne22 " in text and "2 processes" in text, "settings file: " + text)
+code, text = plan("--config", own, "--only", "C12", "--out", os.path.join(tmp, "plan"))
+check(code == 0 and "output " + os.path.join(tmp, "plan") + "\n" in text and "Ne22" not in text and "C12 " in text and "steps=radius" in text, "command line before the settings file: " + text)
+check(plan("--config", own, "--force")[0] != 0 and plan("--config", own, "--force", "--out", os.path.join(tmp, "old"))[0] != 0
+      and plan("--config", own, "--force", "--out", os.path.join(tmp, "plan"))[0] == 0, "protected directories")
+check("settings from" not in plan()[1], "no settings file")
+settings("[regenerate]\nwigner = none\nonly = He4\n", os.path.join(tmp, "config", "lca", "regenerate.ini"))
+code, text = plan()
+check(code == 0 and "settings from" in text and "obwd" not in text and "obmd" in text, "default settings file: " + text)
+check("obwd" in plan("--wigner", "all")[1], "--wigner before the settings file")
+os.remove(os.path.join(tmp, "config", "lca", "regenerate.ini"))
+for bad in ("[regenerate]\nthread = 2\n", "[regenerate]\nthreads = two\n", "[regenerate]\nforce = yes\n", "[regenerate]\nwigner = perhaps\n", "threads = 2\n", "[other]\n"):
+    code, text = plan("--config", settings(bad, os.path.join(tmp, "own", "bad.ini")))
+    check(code != 0 and "Traceback" not in text, "settings file rejected: %r: %s" % (bad, text))
+check(plan("--config", os.path.join(tmp, "nothing.ini"))[0] != 0, "missing settings file")
+for bad in ("Xx12", "C5", "C200", "12C"):
+    check(plan("--only", bad)[0] != 0, "not a nucleus: " + bad)
+with open(regen) as f, open(os.path.join(os.path.dirname(regen), "regenerate.ini.example")) as g:
+    script, example = f.read(), g.read()
+check("Calculations" not in script and "~/Git" not in script, "no personal directories in the script")
+check(plan("--config", settings(re.sub(r"(?m)^;(?!bindir|mosh)", "", example), os.path.join(tmp, "own", "example.ini")))[0] == 0, "the example is a valid settings file")
+
 # --central vmc after a hard-core run in the same directory: nothing is taken as done, results and logs are separate; a rerun skips
 batch = os.path.join(tmp, "batch")
 def regenerate(*extra):
@@ -153,6 +188,8 @@ check("ok 1" in regenerate("--steps", "tbmd_td,tbmd_rel").stdout, "--steps: only
 check("ok 1" in regenerate("--steps", "tbmd_angles").stdout and len(glob.glob(os.path.join(batch, "He4", "hardcore_all_a45_b25", "dens_td.*angles0-30-60-90"))) == 3, "optional step tbmd_angles")
 check("ok 2" in regenerate("--meanfield", "ws", "--steps", "radius,tbmd_rel").stdout and len(os.listdir(os.path.join(batch, "He4", "hardcore_all_a45_b25_ws"))) > 2
       and os.path.exists(os.path.join(batch, "logs_ws", "He4.radius.done")), "Woods-Saxon mean field: own directory and logs")
+cache = os.path.join(tmp, "cache")
+check("ok 1" in regenerate("--steps", "radius", "--only", "Li6", "--cache-dir", cache).stdout and os.path.isdir(cache) and os.path.isfile(os.path.join(batch, "Li6", "hardcore_all_a45_b25", "radius.dat")), "--cache-dir, a nucleus outside the list")
 check(regenerate("--steps", "tbmd").returncode != 0, "unknown step rejected")
 check(regenerate("--central", "soft").returncode == 2, "unknown central correlation rejected")
 
