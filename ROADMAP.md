@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #196 (#197 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #197 (#198 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -215,6 +215,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #195 | simple estimate of the high-momentum tail from the mean field: pairs at zero distance (all n, l = 0) instead of pairs with n = l = 0, per pair type (norms corrected in #197); the same per pair of shells, why like shells are hardly favoured, shares per pair of nucleons (manual section "Pairs at zero distance", `manual/checks/zero_distance_checks.py`, notebook `one_body.ipynb`) |
 | #196 | S and T of the measured pair with a Woods-Saxon mean field faster: both spin operators in one pass over the pair states, all multipoles of the spectator read the long lists once, only the needed elements of the products are stored, one table of radial integrals. Main loop of 120Sn (sample of the tasks, old and new at the same time) 13.7 -> 11.4 s, memory of the sample 595 -> 661 MB; output unchanged (6e-15 of the largest value of a column) |
 | #197 | pairs at zero distance: corrected to the norm of each pair type (np, pp), as the code divides, instead of the total norm (agreement 8% instead of 3% for pn); tested for VMC, Woods-Saxon and other ranges of momentum; with the range of the correlations (two-body part of `tbmd_rel` at k = p, nothing fitted) all protons with 1.9-3.5 fm^-1 within 4% of `obmd`, without a trend with A (manual, notebook `one_body.ipynb`) |
+| #198 | absorption in A(e,e'p) by pair of shells (simple Glauber estimate) and the CaFe ratios: the shares of the shells change, 54Fe/48Ca hardly (1.20 -> 1.21, measured 1.49), a preference for pairs in the same shell does not explain it either (manual section "Pairs at zero distance", notebook `one_body.ipynb`, section 8) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
