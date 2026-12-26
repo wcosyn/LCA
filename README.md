@@ -474,7 +474,7 @@ Two more series, outside the repository, with the same nuclei, correlations, `a`
 
 - `~/Calculations/Momdistr/regen_tree_ws_2026-12-24` (471 MB): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
 - `~/Calculations/Momdistr/regen_tree_extra_2026-12-24` (2.0 GB): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
-  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179); S and T of the measured pair for these four nuclei are in the series of 2026-12-25 below.
+  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179); these are in the series of 2026-12-25 and 2026-12-26 below.
 
 Commit `adfffac` (#176), except the hard-core Woods-Saxon results of 4He to 84Kr and the one-body ones of 86Kr (commit `196fdd4`, #169). Checks, all files that exist:
 
@@ -576,7 +576,7 @@ For 10% in hbar omega T/A changes by 9 to 10% and the tail by 9 to 13%. The para
 
 So these pairs alone give most of the tail of light nuclei, but only half of it for 208Pb. With VMC the parts in `obmd` are 0.03 to 0.04 smaller (A >= 12), those in n2(k) 0.01 to 0.02. Selecting only one of bra and ket gives nearly the same.
 
-**The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei; `~/Git/LCA_runs/selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
+**The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei, oscillator mean field; `~/Git/LCA_runs/selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
 
 | nucleus | l = 0 | l = 1 | l = 2 | 0 0 | 1 0 | 2 0 | 3 0 | 4 0 | l = 0, VMC | 0 0, VMC |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -594,6 +594,8 @@ So these pairs alone give most of the tail of light nuclei, but only half of it 
 | 208Pb | 0.879 | 0.091 | 0.029 | 0.473 | 0.258 | 0.110 | 0.034 | 0.006 | 0.820 | 0.446 |
 
 The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take over: all l = 0 pairs together give 0.88 to 0.94 of the tail for every nucleus above 4He (VMC 0.82 to 0.91). Interference between different n is at most 0.004; l >= 3 and the interference between different l together at most 0.003. This agrees with Fig. 7 of arXiv:1405.3814 (4He, 9Be, 16O, 27Al, 48Ca, 108Ag: n = 0, l = 0 dominates above 2 fm^-1, l = 0 with n > 0 gains with A), which gives no numbers. Checks: the runs without selection equal the reference results and those with n = 0, l = 0 the series above, in all printed digits.
+
+**Woods-Saxon, 197Au, 200Hg, 202Hg** (`~/Git/LCA_runs/ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
 
 ### Kinetic energies: comparison with the Wigner paper
 
