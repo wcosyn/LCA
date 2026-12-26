@@ -49,7 +49,8 @@ void set_settings(const options::Settings& s);
 
 /**
  * @brief Header block for an output file.
- * @return "# ..." lines, each terminated by a newline: command line, parameters, version, host, date, threads
+ * @return "# ..." lines, each terminated by a newline: command line, parameters, version, host, date, threads;
+ * in a container also its name, from the environment variable `LCA_CONTAINER`
  */
 std::string header();
 

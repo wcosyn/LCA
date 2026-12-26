@@ -5,8 +5,8 @@ data locations are given to the drivers through the environment (``LCA_MOSH_DIR`
 read only; ``LCA_CACHE_DIR`` = ``<workdir>/cache`` or the ``cache`` argument, where new Moshinsky brackets are written;
 ``LCA_RESULTS_DIR`` = ``<workdir>/results``). Nothing is written into the repository tree.
 
-The repository is found through the ``LCA_ROOT`` environment variable or relative to this file
-(``python/lca/run.py`` -> repository root). The code must be built and installed (``make install``).
+The drivers and the data are found through the ``LCA_ROOT`` environment variable (a repository), in the package itself (installed with
+``pip install .``) or relative to this file (``python/lca/run.py`` -> repository root, after ``make install``).
 """
 import os
 import subprocess
@@ -15,13 +15,25 @@ import tempfile
 from . import io as lio
 
 
+PACKAGE = os.path.dirname(os.path.abspath(__file__))
+
+
+def data_path(*names):
+    """A file or directory of ``data/``, in the installed package or in the repository, for example ``data_path("energies", "C12.txt")``."""
+    for data in (os.path.join(PACKAGE, "data"), os.path.join(PACKAGE, "..", "..", "data")):
+        path = os.path.abspath(os.path.join(data, *names))
+        if os.path.exists(path):
+            return path
+    raise FileNotFoundError("no %s in the data of the LCA installation" % os.path.join(*names))
+
+
 def find_root(root=None):
-    """Repository root containing ``bin/obmd`` and ``data/mosh``."""
-    candidates = [root, os.environ.get("LCA_ROOT"), os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))]
+    """The directory with ``bin/obmd`` and ``data/mosh``: the repository or the installed package."""
+    candidates = [root, os.environ.get("LCA_ROOT"), PACKAGE, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))]
     for c in candidates:
         if c and os.path.isfile(os.path.join(c, "bin", "obmd")) and os.path.isdir(os.path.join(c, "data", "mosh")):
             return os.path.abspath(c)
-    raise FileNotFoundError("cannot find the LCA installation (bin/obmd, data/mosh): build with `make install` or set LCA_ROOT")
+    raise FileNotFoundError("cannot find the LCA installation (bin/obmd, data/mosh): build with `make install`, set LCA_ROOT or install the package with `pip install .`")
 
 
 class DriverError(RuntimeError):

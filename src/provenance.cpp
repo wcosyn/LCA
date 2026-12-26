@@ -1,5 +1,6 @@
 #include "lca_error.h"
 #include "provenance.h"
+#include <algorithm>
 #include <map>
 #include <vector>
 #include <sstream>
@@ -50,6 +51,14 @@ void set_settings(const options::Settings& s) {
 
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }
 
+namespace {
+/// name of the container image, from the environment variable LCA_CONTAINER (set in Dockerfile and lca.def); empty outside a container
+std::string container() {
+    const char* name = std::getenv("LCA_CONTAINER");
+    return name ? name : "";
+}
+}
+
 std::string header() {
     std::ostringstream s;
     char host[256] = "unknown";
@@ -69,6 +78,11 @@ std::string header() {
         s << "# provenance: uncommitted changes = diff sha1 " << build::git_diff_sha << ", files " << build::git_changed << "\n";
     s << "# provenance: build = " << build::build_type << ", " << build::flags << "\n";
     s << "# provenance: run = " << buf << " on " << host << ", omp_max_threads " << omp_get_max_threads() << "\n";
+    if (!container().empty()) {
+        std::string name = container();
+        std::replace(name.begin(), name.end(), '\n', ' '); // the header has one line per item
+        s << "# provenance: container = " << name << "\n";
+    }
     return s.str();
 }
 
@@ -105,7 +119,9 @@ std::string json() {
       << ", \"commit\": " << quote(build::git_hash) << ", \"branch\": " << quote(build::git_branch)
       << ", \"diff_sha1\": " << quote(build::git_diff_sha) << ", \"changed_files\": " << quote(build::git_changed) << "},\n"
       << "  \"build\": {\"type\": " << quote(build::build_type) << ", \"compiler\": " << quote(build::flags) << "},\n"
-      << "  \"run\": {\"time\": " << quote(buf) << ", \"host\": " << quote(host) << ", \"omp_max_threads\": " << omp_get_max_threads() << "}\n}\n";
+      << "  \"run\": {\"time\": " << quote(buf) << ", \"host\": " << quote(host) << ", \"omp_max_threads\": " << omp_get_max_threads();
+    if (!container().empty()) s << ", \"container\": " << quote(container());
+    s << "}\n}\n";
     return s.str();
 }
 

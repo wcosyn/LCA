@@ -45,11 +45,15 @@ target_link_libraries(radius ${LIBS} nmd)
 add_executable(lca_all lca_all.cpp)
 target_link_libraries(lca_all ${LIBS} nmd)
 
-install(TARGETS obwd rms_iso rms_calc normob_iso obmd obdens spectral normtb tbmd_rel tbmd_rel_triplets tbmd_td fitcode pairs kinenergy radius lca_all)
+set(DRIVERS obwd rms_iso rms_calc normob_iso obmd obdens spectral normtb tbmd_rel tbmd_rel_triplets tbmd_td fitcode pairs kinenergy radius lca_all)
+install(TARGETS ${DRIVERS})
+if(SKBUILD)
+  install(TARGETS ${DRIVERS} RUNTIME DESTINATION lca/bin COMPONENT wheel)
+endif()
 
 
 
-install(TARGETS obwd rms_iso rms_calc normob_iso obmd obdens spectral normtb tbmd_rel tbmd_rel_triplets tbmd_td fitcode pairs kinenergy radius lca_all
+install(TARGETS ${DRIVERS}
 	RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin)
 
 	if(STATIC_BUILD)

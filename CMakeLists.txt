@@ -18,6 +18,7 @@ set(CMAKE_BUILD_TYPE Release)
 endif()
 
 option(NMD_NATIVE "compile with -march=native (not portable to other CPUs)" ON)
+set(NMD_ARCH "" CACHE STRING "with NMD_NATIVE=OFF: processor for -march=, e.g. x86-64-v3 (AVX2, x86 processors since about 2013); empty = any; ignored if the compiler does not know it (other architectures)")
 # e.g. -DNMD_SANITIZE=address,undefined (use -DNMD_SANITIZE=thread alone); also gives the code symbols for the reports
 option(NMD_WERROR "treat compiler warnings as errors (GNU compilers; used by CI)" OFF)
 option(NMD_PYTHON "build the Python module lca._core (needs pybind11 and the Python headers)" OFF)
@@ -52,6 +53,12 @@ MESSAGE("--- Found GNU compiler collection")
   # -march=native makes the binaries machine specific; switch it off (-DNMD_NATIVE=OFF) for images/CI/clusters
   if(NMD_NATIVE)
     set(RELEASE_FLAGS ${RELEASE_FLAGS} -march=native -mtune=native)
+  elseif(NMD_ARCH)
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-march=${NMD_ARCH} NMD_ARCH_KNOWN)
+    if(NMD_ARCH_KNOWN)
+      set(RELEASE_FLAGS ${RELEASE_FLAGS} -march=${NMD_ARCH})
+    endif()
   endif()
   set(RELEASE_FLAGS ${RELEASE_FLAGS} -pipe -fopenmp)
   if(NMD_WERROR)
@@ -72,8 +79,13 @@ endif (CMAKE_COMPILER_IS_GNUCXX)
 set(LIBS "${LIBS}${GSL_LIBRARIES}")
 
 # make sure our executables will find dynamical library:
+if(SKBUILD)   # a Python package (pyproject.toml): only the component `wheel` is installed, below lca/, and finds its library from there
+  set(CMAKE_INSTALL_RPATH "$ORIGIN/lib" "$ORIGIN/../lib")   # of the module lca/_core and of the drivers lca/bin
+  set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)   # a GSL that is not in a system directory
+else()
 set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR})
 set(CMAKE_INSTALL_RPATH "${CMAKE_SOURCE_DIR}/lib")
+endif()
 set(CMAKE_INSTALL_NAME_DIR "${CMAKE_SOURCE_DIR}/lib")
 set(CMAKE_BUILD_WITH_INSTALL_RPATH 1)
 
@@ -86,6 +98,9 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 include_directories("${CMAKE_SOURCE_DIR}/include")
 message("-- [info] CXX FLAGS ARE ${CMAKE_CXX_FLAGS}")
 enable_testing()
+if(SKBUILD AND NOT NMD_GIT_FALLBACK)   # the version in the headers of the output if there is no git
+  set(NMD_GIT_FALLBACK "${SKBUILD_PROJECT_VERSION_FULL}")
+endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/src)
 if(NMD_PYTHON)
   add_subdirectory(${CMAKE_SOURCE_DIR}/python)
@@ -95,7 +110,9 @@ else()
     message(WARNING "NMD_PYTHON is OFF, but there is a module from an earlier build that will not match the new library: ${NMD_OLD_MODULE}. Delete it or configure with -DNMD_PYTHON=ON")
   endif()
 endif()
-add_subdirectory(${CMAKE_SOURCE_DIR}/test)
+if(NOT SKBUILD)
+  add_subdirectory(${CMAKE_SOURCE_DIR}/test)
+endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/main)
 
 
