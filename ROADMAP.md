@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #183 (#184 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #184 (#185 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -204,6 +204,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #182 | README section 8: tail of n(k) by n and l of the correlated pair, 35 nuclei (`selection_l0_2026-12-26`): all l = 0 pairs give 0.88 to 0.94 of it above 4He with the hard core, 0.82 to 0.91 with VMC. Woods-Saxon density, split by shells and angles of 197Au, 200Hg, 202Hg (`ws_heavy_2026-12-26`) |
 | #183 | first step of the spectral function: `lca::HoleStrength` splits n(p) per shell in a one-hole part (second nucleon of the pair still in its shell) and a two-hole part; their sum is the `obmd` result. Two holes: 7.6% (4He) to 10.9% (40Ca) of the nucleons with the hard core, more than 99% of n(p) of 12C above 2.8 fm^-1. The part with the second nucleon in a shell of the spectators (removed by exchange terms with a third nucleon that the LCA leaves out) is given separately: 0.2% (12C) to 0.7% (40Ca) of the nucleons, 3 to 9% of n(p) at 2 fm^-1. Manual section, `test_hole_strength` |
 | #184 | second step of the spectral function: `lca::TwoHoleDensity`, the two-hole part per pair of shells as a function of p and the momentum of the second nucleon relative to the A-2 others, from the pair wave function with the shells projected out (positive by construction; 40Ca 2 s). Mean recoil energy in the (A-1) system of 12C 45 MeV at p = 0, 97 at 2 and 274 at 4 fm^-1. Checks: `PairDensity` at every pair of momenta to 5e-10, step 1, 4He written out |
+| #185 | README section 8: tail of n(k) by n and l of the correlated pair with the Woods-Saxon mean field (`selection_l0_ws_2026-12-26`): the part of all l = 0 pairs differs from that of the oscillator by at most 0.017 (8Be), below 0.01 above 12C |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
