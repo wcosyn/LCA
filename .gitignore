@@ -34,3 +34,6 @@ python/lca/_core*.so
 
 # tables of GENIE, downloaded by notebooks/spectral.ipynb
 notebooks/genie_tables/
+
+# virtual environment of the notebooks (README, "Notebooks")
+.venv/

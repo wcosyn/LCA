@@ -1,0 +1,4 @@
+# Python packages of the notebooks (README, "Notebooks"): .venv/bin/pip install -r notebooks/requirements.txt
+numpy
+matplotlib
+ipykernel     # the kernel for VS Code and Jupyter
