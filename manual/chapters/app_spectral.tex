@@ -1,0 +1,132 @@
+\section{Spectral function}
+\label{app:spectral}
+
+\subsection{One-hole matrix elements}
+\label{app:sfme}
+The amplitude $X_{hc}(p)$ of Eq.~\eqref{eq:sf_amplitude} can be expanded in HO functions for the nucleon with momentum $p$. For the pair coupled to $J$
+\begin{align}\label{eq:app_sfme}
+\braket{x\,c;J|\hat l|h\,c;J}&=\mathcal I\sum_{a'a}\delta_{NN'}\delta_{LL'}\delta_{SS'}\delta_{jj'}\delta_{TT'}\,R_J^{a'}(xc)\,\braket{n'l'|\hat l_{SjT}|nl}\,R_J^a(hc)\, ,\nonumber\\
+X_{hc}(p)&=\sum_{n_x}\braket{(n_xl_hj_h)\,c;J|\hat l|h\,c;J}\,\Pi_{n_xl_h}(p)\, ,
+\end{align}
+with a weight $2J+1$ for each $J$. The operator is a scalar and the second nucleon remains in $c$, so that $x$ has the same $l$ and $j$ as $h$. The factor $\mathcal I$ in the resulting strength accounts for the normalization of the pair states: 1 for pp and nn ($\frac12$ from the overlap with a product state, and two nucleons), and $\frac14$ for np, where each overlap contains $\sqrt2$. Pairs of like nucleons have $T=1$, and np pairs both $T=0$ and $T=1$.
+
+This expansion was used for the first version of the separation, and is kept as a reference (\code{lca::HoleStrength}). The norms converge with 12 quanta above the pair, but the two-hole part at $p=0$ requires 32 quanta for an accuracy of 0.3\%. The calculation of $n_{hc}(p,q)$ with Eq.~\eqref{eq:sf_projection} contains no expansion of the fast nucleon, and is used in the code (\code{lca::TwoHoleDensity}).
+
+\subsection{Size of the parts}
+\label{app:sfsize}
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccccc|c}
+\toprule
+& linear & quadratic, one hole & two holes & norm & two holes/norm & VMC\\ \midrule
+\nuc4{He} & 0.220 & 0.006 & 0.101 & 1.327 & 7.6\% & 7.2\%\\
+\nuc{12}{C} & 0.299 & 0.005 & 0.131 & 1.435 & 9.1\% & 8.8\%\\
+\nuc{16}{O} & 0.370 & 0.006 & 0.150 & 1.527 & 9.8\% & 9.5\%\\
+\nuc{40}{Ca} & 0.454 & 0.005 & 0.178 & 1.637 & 10.9\% & \\
+\nuc{48}{Ca} & 0.450 & 0.004 & 0.175 & 1.629 & 10.7\% & 10.2\%\\
+\bottomrule
+\end{tabular}
+\caption{Contributions to the norm per nucleon (IPM part equal to 1, hard core). The last column is the fraction of the two-hole part for the VMC correlation function.}
+\label{tab:sfparts}
+\end{table}
+Table~\ref{tab:sfparts} lists the contributions to the norm. The largest correction is the linear term, which belongs to the one-hole part. In the LCA the quadratic one-hole part is the sum of the squares $X_{hc}^2$, as the cross terms between different $c$ involve three nucleons. The one-hole part is consequently not a square and not positive by construction. With central correlations only it becomes negative for \nuc4{He} above $2\fmi$ (2\% of $n(p)$, VMC). With all correlation operators no negative values were found.
+
+\paragraph{Occupied shells.} Table~\ref{tab:blocked} gives the contribution of the terms in which the second nucleon ends up in a shell that is occupied by the other nucleons (Section~\ref{ssec:sf_holes}). It is calculated with Eq.~\eqref{eq:app_sfme} for a final state $c'\ne c$.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cc|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{\% of all nucleons} & \multicolumn{2}{c|}{\% of two holes} & \multicolumn{2}{c}{\% of $n(p)$ at $2\fmi$}\\
+& hard & VMC & hard & VMC & hard & VMC\\ \midrule
+\nuc4{He} & 0 & 0 & 0 & 0 & 0 & 0\\
+\nuc{12}{C} & 0.21 & 0.17 & 2.4 & 1.9 & 3.2 & 2.7\\
+\nuc{16}{O} & 0.43 & 0.33 & 4.4 & 3.5 & 5.1 & 4.1\\
+\nuc{40}{Ca} & 0.72 & 0.57 & 6.6 & 5.5 & 8.6 & 6.9\\
+\nuc{48}{Ca} & 0.69 & 0.53 & 6.4 & 5.2 & 8.7 & 6.9\\
+\bottomrule
+\end{tabular}
+\caption{Two-hole contributions with the second nucleon in a shell that is occupied by the spectators.}
+\label{tab:blocked}
+\end{table}
+
+\paragraph{Kinetic energy of the residual system.} Table~\ref{tab:recoil} compares $T_{A-1}$ in the two-hole part with the value $\frac{A-2}{A-1}\frac{p^2}{2M}$ for a pair at rest.
+\begin{table}[htb]
+\centering
+\begin{tabular}{c|ccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\nuc{12}{C}} & \multicolumn{3}{c}{\nuc{40}{Ca}}\\
+$p$ [$\mathrm{fm}^{-1}$] & mean & width & pair at rest & mean & width & pair at rest\\ \midrule
+0 & 45 & 31 & 0 & 40 & 29 & 0\\
+1 & 64 & 41 & 19 & 60 & 41 & 20\\
+2 & 97 & 59 & 75 & 99 & 61 & 81\\
+3 & 174 & 86 & 170 & 182 & 90 & 182\\
+4 & 274 & 107 & 302 & 290 & 111 & 323\\
+\bottomrule
+\end{tabular}
+\caption{Mean and rms width of $T_{A-1}$ in the two-hole part, in MeV (hard core).}
+\label{tab:recoil}
+\end{table}
+
+\subsection{Derivation of the recoil energy}
+\label{app:recoil}
+After the removal of a nucleon with momentum $\vec p$ from a nucleus at rest, the residual system consists of the second nucleon with momentum $\vec h$ and $A-2$ nucleons with total momentum $-\vec p-\vec h$. Its total kinetic energy is
+\begin{align}
+\frac{h^2}{2M}+\frac{(\vec p+\vec h)^2}{2(A-2)M}=\frac{p^2}{2(A-1)M}+\frac{q^2}{2\mu}\,,\qquad\vec q=\vec h+\frac{\vec p}{A-1}\,,\quad\mu=M\,\frac{A-2}{A-1}\, .
+\end{align}
+The first term is the recoil of the residual nucleus as a whole, which by definition is not included in $E$. The second one is its internal energy, Eq.~\eqref{eq:sf_recoil}. The mean energy of the two-hole part at given $p$ is
+\begin{align}
+\braket E_{hc}=S_2+\braket x_h+\braket x_c+\frac{\braket{q^2}}{2\mu}\, ,
+\end{align}
+with $\braket x$ the mean excitation energy of each hole. This relation is used in \code{test\_spectral\_function}.
+
+\subsection{Energy sum rule}
+\label{app:koltun}
+For a Hamiltonian $H=T+V$ with two-body interactions the binding energy is determined by the spectral function \cite{Koltun:1972}. We give the derivation, as it shows which assumptions enter. For annihilation operators $a_\alpha$ in an arbitrary basis,
+\begin{align}
+\sum_\alpha a^\dagger_\alpha[a_\alpha,T]=T\,,\qquad\sum_\alpha a^\dagger_\alpha[a_\alpha,V]=2V\, ,
+\end{align}
+since a two-body operator contains two annihilation operators. The expectation value of the sum in the ground state with energy $E_0$ is
+\begin{align}
+\braket T+2\braket V=\sum_\alpha\braket{a_\alpha^\dagger(a_\alpha H-Ha_\alpha)}=-\sum_\alpha\sum_f\big|\braket{f|a_\alpha|0}\big|^2\big(E_f-E_0\big)\, ,
+\end{align}
+with $f$ the states of the $A-1$ system and $E_f$ their total energy. For a nucleus at rest, $E_f-E_0=E+p^2/2(A-1)M$, with the removal energy $E$ and the recoil of the residual nucleus. The sum over all removed nucleons gives
+\begin{align}
+\braket T+2\braket V=-\braket E-\frac{\braket T}{A-1}\, ,
+\end{align}
+where $\braket T$ and $\braket E$ are integrals over the spectral functions of all protons and neutrons. With $E_0=\braket T+\braket V$ we obtain
+\begin{align}\label{eq:app_koltun}
+\boxed{\;\frac{E_0}A=\frac1{2A}\Big(\frac{A-2}{A-1}\,\braket T-\braket E\Big)\;}\,,\qquad\braket T=\sum_{t=p,n}\int\!\dd E\int\!\dd p\,p^2\,\frac{p^2}{2M}\,P_t(p,E)\, .
+\end{align}
+A three-body interaction $W$ contributes $3\braket W$ to the commutator, and adds $-\frac12\braket W$ to the right-hand side of the expression for $E_0$.
+
+For the spectral functions of the LCA (hard core, default energies, $p\le4.9\fmi$, $E\le600$~MeV) this gives
+\begin{center}
+\begin{tabular}{l|ccccc}
+\toprule
+$E_0/A$ [MeV] & \nuc4{He} & \nuc{12}{C} & \nuc{16}{O} & \nuc{40}{Ar} & \nuc{40}{Ca}\\ \midrule
+Eq.~\eqref{eq:app_koltun} & $-8.8$ & $-8.3$ & $-7.6$ & $-8.0$ & $-7.0$\\
+measured & $-7.1$ & $-7.7$ & $-8.0$ & $-8.6$ & $-8.6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The values are of the correct size, but the comparison does not constitute a test of the LCA. The binding energy is a small difference of two large numbers, each of which is sensitive to the limits on $p$ and $E$. For a back-to-back pair the contributions of a nucleon with large $p$ nearly cancel, as $E\approx\frac{A-2}{A-1}\frac{p^2}{2M}$. In addition, the separation energies are taken from experiment, the IPM functions are not eigenfunctions of a Hamiltonian that contains the correlations, the c.o.m.\ motion is not removed, and three-body forces are missing.
+
+\subsection{Comparison with the tables in GENIE}
+\label{app:genie}
+Table~\ref{tab:genie} compares the proton spectral functions with those of Ref.~\cite{Benhar:1994hw} that are distributed with GENIE. They combine data from $(e,e'p)$ for the shells with a correlated part from nuclear matter in the local density approximation. No parameter of the LCA was adjusted. The strength above 200~MeV and that above 400~MeV/$c$ agree within 20\%. Between 80 and 200~MeV the table for \nuc{16}{O} contains about twice the strength of the LCA, mainly at momenta between 200 and 400~MeV/$c$. The choice of the energies of the shells changes $\braket E$ by 1~MeV and does not affect the high-energy part.
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|cccc}
+\toprule
+& & $\braket E$ [MeV] & $E>80$~MeV & $E>200$~MeV & $p>400$~MeV/$c$\\ \midrule
+\nuc{12}{C} & table & 40.9 & 10.0\% & 2.5\% & 5.8\%\\
+& LCA, hard core & 38.6 / 39.6 & 8.6 / 7.7\% & 2.8 / 2.9\% & 5.1\%\\
+& LCA, VMC & 38.4 / 39.4 & 9.1 / 8.2\% & 2.5 / 2.5\% & 5.4\%\\ \midrule
+\nuc{16}{O} & table & 42.2 & 13.3\% & 2.5\% & 6.4\%\\
+& LCA, hard core & 37.6 / 38.7 & 8.7 / 8.1\% & 3.0 / 3.0\% & 5.4\%\\
+& LCA, VMC & 37.5 / 38.6 & 9.3 / 8.8\% & 2.6 / 2.7\% & 5.7\%\\
+\bottomrule
+\end{tabular}
+\caption{Proton spectral functions for $p<800$~MeV/$c$ and $E<400$~MeV, relative to the strength in this range. Two values correspond to the default energies and to those from the literature in \code{data/energies}.}
+\label{tab:genie}
+\end{table}

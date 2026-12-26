@@ -1,0 +1,148 @@
+\section{Closed expressions for filled shells}
+\label{app:closed}
+In \nuc4{He}, \nuc{16}{O} and \nuc{40}{Ca} spin and orbital motion separate, and the distributions can be derived without coupled states. The expressions of this appendix are independent of the formalism of Sections~\ref{sec:pairs}--\ref{sec:twobody}, and are used as tests (\code{test\_obmd\_shape}, \code{test\_tbmd\_shape}, \code{test\_tbmd\_threebody}, \code{test\_tbmd\_closed\_shells}). They are verified by \code{onebody\_checks.py} and \code{twobody\_checks.py}.
+
+\subsection{Independent-particle model}
+\label{app:closedipm}
+\paragraph{Density matrix.} For a filled shell $l$ and one spin-isospin state the sum over $m$ is the addition theorem, $\sum_mY_{lm}(\hat p_1)Y^*_{lm}(\hat p_2)=\frac{2l+1}{4\pi}P_l(\cos\theta_{12})$. The shells contribute to the polynomial $f$ of Eq.~\eqref{eq:densmat}, with $y_i=p_i^2/\nu$ and $c=\vec p_1\cdot\vec p_2/\nu$:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+$0s$ & $1$\\
+$0p$ & $2c$\\
+$0d$ & $2c^2-\frac23y_1y_2$\\
+$1s$ & $\frac32-(y_1+y_2)+\frac23y_1y_2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The contribution of all shells with $Q$ quanta is the coefficient of $t^Q$ in Mehler's formula, applied once for each Cartesian direction \cite{DLMF},
+\begin{align}\label{eq:app_mehler}
+\frac1{(1-t^2)^{3/2}}\exp\Big[\frac{2tc-t^2(y_1+y_2)}{1-t^2}\Big]=1+2c\,t+\Big[\tfrac32-(y_1+y_2)+2c^2\Big]t^2+\dots
+\end{align}
+
+\paragraph{One-body distribution.} From Eq.~\eqref{eq:slater}, with $y=p^2/\nu$,
+\begin{align}
+n^{\rm IPM}(p)=\frac{16}{\sqrt\pi\,\nu^{3/2}}\,e^{-y}\times\begin{cases}1&\text{\nuc4{He}}\\1+2y&\text{\nuc{16}{O}}\\\frac52+2y^2&\text{\nuc{40}{Ca}}\, .\end{cases}
+\end{align}
+
+\paragraph{Pairs.} All densities of a Slater determinant follow from its density matrix \cite{Lowdin:1955}. With $x=(\vec p,\sigma,\tau)$ the number of pairs is $\frac12\big[\rho(x_1,x_1)\rho(x_2,x_2)-|\rho(x_1,x_2)|^2\big]$. The sum over spin and isospin gives a factor 16 for the direct term and 4 for the exchange term, for which both nucleons are in the same spin-isospin state. Separated by the type of pair, $n_2^{\np}=4\rho\rho$ and $n_2^{\pp}=n_2^{\nn}=2\rho\rho-|\rho|^2$. In the variables $y=2k^2/\nu$ and $Y=P^2/2\nu$
+\begin{align}
+y_{1,2}=\frac{y+Y}2\pm\sqrt{yY}\cos\theta\,,\qquad c=\frac{Y-y}2\, ,
+\end{align}
+and only the direct term depends on $\theta$. With $(4\pi)^2(\pi\nu)^{-3}=16/\pi\nu^3$,
+\begin{align}
+n_2^{\rm IPM}(k,P)=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[8\big\langle f(\vec p_1,\vec p_1)f(\vec p_2,\vec p_2)\big\rangle_\theta-2f(\vec p_1,\vec p_2)^2\Big]\, .
+\end{align}
+For \nuc{16}{O}, with $\langle y_1y_2\rangle=\frac14(y+Y)^2-\frac13yY$, the two terms are
+\begin{align}
+8\big\langle(1+2y_1)(1+2y_2)\big\rangle&=8+16(y+Y)+8(y+Y)^2-\tfrac{32}3yY\, ,\nonumber\\
+2(1+Y-y)^2&=2+4(Y-y)+2(Y-y)^2\, ,
+\end{align}
+which yields the expression in Section~\ref{ssec:closed}. For \nuc{40}{Ca} the bracket is
+\begin{align}
+8\Big(\tfrac{25}4+10s^2+\tfrac{10}3d+4s^4-\tfrac83s^2d+\tfrac45d^2\Big)-2\Big(\tfrac52-2y+\tfrac12(Y-y)^2\Big)^2\,,\qquad s=\tfrac12(y+Y)\,,\ d=yY\, .
+\end{align}
+The angular dependence of \nuc{16}{O} is contained in the multipole $n_{\mathcal K=2}(k,P)=-\frac{16}{\pi\nu^3}e^{-y-Y}\,\frac{64}3\,yY$. It is negative, as the product $y_1y_2$ is largest for equal momenta, with $\vec k$ perpendicular to $\vec P$. Integrated over $P$
+\begin{align}
+n_2^{\rm IPM}(k)=\frac{8\sqrt2}{\sqrt\pi\,\nu^{3/2}}\,e^{-y}\times\begin{cases}6&\text{\nuc4{He}}\\\frac{93}2+34y+6y^2&\text{\nuc{16}{O}}\, .\end{cases}
+\end{align}
+
+\subsection{Correlated two-body part}
+\label{app:closed2b}
+As the correlation operators act on the relative motion, the IPM pairs have to be sorted by relative and c.o.m.\ state. With creation operators $\vec a_{1,2}=(\vec A\pm\vec a)/\sqrt2$ of nucleons 1 and 2 in terms of those of the c.o.m.\ ($\vec A$) and relative ($\vec a$) motion, the spatial states, summed over magnetic quantum numbers, occur with the weights
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+shells & relative; c.o.m. & weight & nucleus\\ \midrule
+$0s0s$ & $0s;0s$ & 1 & \nuc4{He}, \nuc{16}{O}\\
+$0s0p$ & $0s;0p$ and $0p;0s$ & 3 each & \nuc{16}{O}\\
+$0p0p$ & $0p;0p$ & 3 & \nuc{16}{O}\\
+$0p0p$ & $0s;0d$ and $0d;0s$ & $\frac52$ each & \nuc{16}{O}\\
+$0p0p$ & $\frac1{\sqrt2}\big[(0s;1s)-(1s;0s)\big]$ & 1 & \nuc{16}{O}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each of them is combined with the $(2S+1)(2T+1)$ spin-isospin states with $l+S+T$ odd, 6 for even and 10 for odd $l$. In the distribution the square of the relative function is replaced according to
+\begin{align}\label{eq:app_replace}
+\Pi_{nl}^2\;\to\;\Big[\Pi_{nl}-\chi^c_{nl,l}+(4S-3)(4T-3)\chi^{\sigma\tau}_{nl,l}\Big]^2+\delta_{S1}(4T-3)^2\sum_{l'}s_{ll'}\big[\chi^{t\tau}_{nl,l'}\big]^2\, ,
+\end{align}
+with $\chi^c$ calculated with $g_c$. For the state with two components the amplitudes are added before squaring. The tensor operator does not interfere with the others because the spin trace of $\widehat S_{12}$ vanishes. Its weights are
+\begin{align}
+s_{ll'}=\sum_j\frac{2j+1}{3(2l+1)}\big|\braket{(l'1)j|\widehat S_{12}|(l1)j}\big|^2=8(2l'+1)\threej{l,2,l',0,0,0}^2\, ,
+\end{align}
+i.e.\ $s_{02}=8$; $s_{11}=\frac{16}5$, $s_{13}=\frac{24}5$; $s_{20}=\frac85$, $s_{22}=\frac{16}7$, $s_{24}=\frac{144}{35}$. For \nuc4{He} only $l=0$ occurs, $(4S-3)(4T-3)=-3$ for all six states, and the tensor term has the weight $3\cdot9\cdot8=216$. This is Eq.~\eqref{eq:he4}.
+
+\subsection{One-body distribution of \nuc{16}{O}}
+\label{app:o16}
+Let $W(\vec\kappa,\vec K)$ be the distribution of all pairs. Since $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$ and both nucleons contribute equally,
+\begin{align}\label{eq:app_fold}
+n(p)=4\pi\cdot2\cdot2^{3/2}\int\dd^3\kappa\;W\big(\vec\kappa,\,\vec K=\sqrt2\,\vec p-\vec\kappa\big)\, .
+\end{align}
+For \nuc4{He} $W$ is a Gaussian in $\vec K$ times a function of $\kappa$, the angular integral is elementary, and Eq.~\eqref{eq:he4conv} results. For \nuc{16}{O} pair states with different $(nl;NL)$ interfere. We avoid the coupling of angular momenta with Cartesian states. The pairs of $0s$ and $0p$ orbitals are, sorted by the parity of the relative motion,
+\begin{align}
+\text{even }l:\quad\ket0\,,\ \ A_i\ket0\,,\ \ \tfrac12(A_iA_j-a_ia_j)\ket0\,;\qquad\text{odd }l:\quad a_i\ket0\,,\ \ \tfrac12(a_iA_j-A_ia_j)\ket0\, ,
+\end{align}
+with $i,j=x,y,z$. These states are neither normalized nor orthogonal, but the sum of their projectors, over all values of $i$ and $j$, is correct. In coordinate space $a_i\ket0=\sqrt{2\nu}\,r_i\ket0$ and $a_ia_j\ket0=(2\nu r_ir_j-\delta_{ij})\ket0$, and in momentum space $A_i\ket0=-i\sqrt{2/\nu}\,K_i\ket0$ and $A_iA_j\ket0=-(2K_iK_j/\nu-\delta_{ij})\ket0$. The correlation functions multiply the relative functions before the Fourier transform. After squaring and summation over $i,j$ and the spin projections one obtains for all operators
+\begin{align}\label{eq:app_W}
+W=(\pi\nu)^{-3/2}\,e^{-K^2/\nu}\big[w_0+w_1t+w_2t^2+w_3\,t\cos^2\gamma\big]\,,\qquad t=\frac{2K^2}\nu\, ,
+\end{align}
+with $\gamma$ the angle between $\vec\kappa$ and $\vec K$, and coefficients $w_i(\kappa)$ that are products of the transforms
+\begin{align}
+\mathcal H_l[g](\kappa)=\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^2g(r)\,j_l(\kappa r)\,,\qquad\phi(r)=\Big(\frac\nu\pi\Big)^{3/4}e^{-\nu r^2/2}\,,\qquad\zeta=2\nu r^2\, .
+\end{align}
+
+\paragraph{Central and spin-isospin operators.} These act as a function $f=1-g_c+(4S-3)(4T-3)f_{\sigma\tau}$. With $S_0=\mathcal H_0[f\phi]$, $J_0=\mathcal H_0[(\frac\zeta3-1)f\phi]$, $J_2=\mathcal H_2[\zeta f\phi]$ and $S_1=\mathcal H_1[\sqrt\zeta f\phi]$
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+& $w_0$ & $w_1$ & $w_2$ & $w_3$\\ \midrule
+$W_f^+$, even $l$ & $S_0^2+\frac34(S_0-J_0)^2+\frac16J_2^2$ & $S_0(\frac12S_0+\frac12J_0+\frac16J_2)$ & $\frac14S_0^2$ & $-\frac12S_0J_2$\\
+$W_f^-$, odd $l$ & $S_1^2$ & $\frac12S_1^2$ & 0 & $-\frac12S_1^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Tensor operator.} For $S=1$ the operator can be written as $\widehat S_{12}=6\sum_{ab}S_aS_b\,Q_{ab}(\hat r)$ with $Q_{ab}=\hat r_a\hat r_b-\frac13\delta_{ab}$. The trace of a single $\widehat S_{12}$ is zero, and
+\begin{align}
+\mathrm{Tr}\,\widehat S_{12}(\hat r)\widehat S_{12}(\hat r')=36\sum_{ab}Q_{ab}(\hat r)Q_{ab}(\hat r')=24\,P_2(\hat r\cdot\hat r')\, .
+\end{align}
+The operator thus acts like the function $6f_{t\tau}Q_{ab}$, squared and summed over $a,b$. The products of $Q_{ab}$ with $\hat r_i$ and $\hat r_i\hat r_j$ are expanded in Legendre polynomials, with $P_2P_1=\frac25P_1+\frac35P_3$ and $P_2^2=\frac15+\frac27P_2+\frac{18}{35}P_4$. With $g=f_{t\tau}\phi$ the result is, for even $l$ ($W_t^+$),
+\begin{align}
+&U=\mathcal H_2[g]\,,\quad V=\mathcal H_2[(\tfrac\zeta3-1)g]\,,\quad G_l=\mathcal H_l[\zeta g]\,,\quad B=\tfrac15G_0-\tfrac27G_2+\tfrac{18}{35}G_4\, ,\nonumber\\
+&w_0=36\Big[\tfrac23U^2+\tfrac12(U-V)^2+\tfrac19\big(\tfrac15G_0^2+\tfrac27G_2^2+\tfrac{18}{35}G_4^2\big)\Big]\, ,\nonumber\\
+&w_1=36\,U\big(\tfrac13U+\tfrac13V+\tfrac19B\big)\,,\quad w_2=6U^2\,,\quad w_3=-12\,UB\, ,
+\end{align}
+and for odd $l$ ($W_t^-$)
+\begin{align}
+&H_l=\mathcal H_l[\sqrt\zeta g]\,,\quad Y_1=\tfrac23\big(\tfrac25H_1^2+\tfrac35H_3^2\big)\,,\quad Y_2=\tfrac23\big(\tfrac25H_1-\tfrac35H_3\big)^2\, ,\nonumber\\
+&w_0=36\,Y_1\,,\quad w_1=9(Y_1+Y_2)\,,\quad w_2=0\,,\quad w_3=9(Y_1-3Y_2)\, .
+\end{align}
+
+\paragraph{Sum over spin and isospin.} The factor $(4S-3)(4T-3)$ equals $-3$ for even $l$, and 1 ($S=T=1$) or 9 ($S=T=0$) for odd $l$. The $T=1$ states are shared equally by pp, nn and np pairs. With $f_s=1-g_c+s\,f_{\sigma\tau}$
+\begin{align}
+W^{\pp}=W^{\nn}&=W^+_{f_{-3}}+3\,W^-_{f_1}+W^-_t\, ,\nonumber\\
+W^{\np}&=4\,W^+_{f_{-3}}+3\,W^-_{f_1}+W^-_{f_9}+9\,W^+_t+W^-_t\, .
+\end{align}
+The correlated part is this expression minus the one with $f=1$ and without tensor terms. The averages of $t$, $t^2$ and $t\cos^2\gamma$ over the Gaussian in Eq.~\eqref{eq:app_W} are 3, 15 and 1, and the norm follows from $2\int\dd\kappa\,4\pi\kappa^2(w_0+3w_1+15w_2+w_3)$.
+
+\subsection{Three-body part}
+\label{app:closed3b}
+\paragraph{\nuc4{He}.} Let 12 be the measured and 23 the correlated pair. The relative momentum of the measured pair is
+\begin{align}
+\sqrt2\,\vec k=\frac{\vec p_1}{\sqrt2}-\frac{\vec K_{23}}2-\frac{\vec\kappa_{23}}2\, .
+\end{align}
+The correlation operators do not act on $\vec p_1$ and $\vec K_{23}$, which are Gaussian with variance $\nu/2$ per component. The sum of the first two terms is Gaussian with variance $\frac\nu4+\frac\nu8=\frac{3\nu}8$, and the distribution of the measured pair is that of $\vec\kappa_{23}/2$ folded with this Gaussian. For each correlated pair there are four measured pairs that share one nucleon with it. This gives the second row of the table below Eq.~\eqref{eq:he4conv}.
+
+\paragraph{Filled $j$ shells.} For other nuclei the wave function is evaluated at a point in momentum space. We take 12 as the correlated and 23 as the measured pair. The orbitals are written as Cartesian polynomials times a Gaussian for each spin projection, for example $0p_i=\sqrt{2\nu}\,r_i\,0s$. For higher shells, the states with $j=l+\frac12$ follow from the action of $J_-$ on $(x+iy)^l\ket\uparrow$, and those with $j=l-\frac12$ from $\vec\sigma\cdot\vec r$ acting on the shell with orbital momentum $l-1$ and the same $j$. The product of two orbitals is a polynomial in $\vec r_{12}$ and $\vec R_{12}$, for instance
+\begin{align}
+0p_i(1)\,0p_j(2)=\nu\big(R_iR_j-r_ir_j+r_iR_j-R_ir_j\big)\,0s(1)\,0s(2)\, .
+\end{align}
+The correlation operators multiply the relative part, and in momentum space each factor $r_i$ is a derivative $i\,\partial/\partial\kappa_i$. For a radial function $g(r)$ the derivatives are
+\begin{align}
+G^{(m)}(\kappa)=\Big(\frac1\kappa\frac{\dd}{\dd\kappa}\Big)^mG=(-)^m\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^{2+2m}\,g(r)\,\frac{j_m(\kappa r)}{(\kappa r)^m}\, ,
+\end{align}
+with $\partial_iG=\kappa_iG^{(1)}$ and $\partial_i\partial_jG=\delta_{ij}G^{(1)}+\kappa_i\kappa_jG^{(2)}$. The function $g$ is $f(r)\,e^{-\nu r^2/2}$, or $f_{t\tau}(r)\,e^{-\nu r^2/2}/r^2$ for the tensor operator $\widehat S_{12}=\sum_{kl}\hat r_k\hat r_l\,(3\sigma_{1k}\sigma_{2l}-\delta_{kl}\,\vec\sigma_1\cdot\vec\sigma_2)$. The distribution is the sum over all orbitals and permutations,
+\begin{align}
+n^{\rm 3b}=\sum_{abc}\sum_\pi(-)^\pi\Big[2\,\mathrm{Re}\,\Psi^*_{abc}\,(\hat l\Psi)_{\pi(abc)}+(\hat l\Psi)^*_{abc}\,(\hat l\Psi)_{\pi(abc)}\Big]\, ,
+\end{align}
+integrated over the momentum of nucleon 1. The momenta and the charges of nucleons 2 and 3 can be kept fixed, and the projectors of Eq.~\eqref{eq:projectors} can be applied to the wave function. This provides a test of each combination of $k$, $P$, $\theta$, charges, $S$ and $T$.
