@@ -147,7 +147,7 @@ $n_h$ is the one-hole part (mean field, linear and bound), $n_{hc}$ the two-hole
 normalised, the integral over $E$ is the momentum distribution of \texttt{obmd} at every $p$, whatever the energies are. The same $S_h$ are in both parts. The two holes are independent: no interaction between them, and no dependence on their $J$ and $T$.
 
 \emph{Position of a hole.} The eigenvalues of the Woods--Saxon potential, all shifted by the same amount for a species, so that the least bound occupied shell is at the measured separation energy; the thresholds are differences of measured masses (AME2020). For the
-protons, in MeV: $^{12}$C $0s_{1/2}$ 31.1, $0p_{3/2}$ 16.0. Knock-out experiments find the deep shells at larger energies, so these defaults are to be replaced where data exist. Every value can be changed (option \texttt{energies=}, README). The radial functions stay those of the oscillator, also if the energies are changed.
+protons, in MeV: $^{12}$C $0s_{1/2}$ 31.1, $0p_{3/2}$ 16.0. This is the default for every nucleus, so that all nuclei are treated in the same way. Knock-out experiments find the deep shells at larger energies ($^{12}$C $0s_{1/2}$ near 40~MeV); energies from the literature are an option (below), and every value can be changed (option \texttt{energies=}, README). The radial functions stay those of the oscillator, also if the energies are changed.
 
 \emph{Form.} A Breit--Wigner with a half width that grows with the excitation energy $x$ (Jeukenne and Mahaux, used for the spectral function in PRC 49, 2704),
 \begin{equation}
@@ -176,7 +176,7 @@ $^{40}$Ca & 45 & 27 & 211 & 9.8\% & 10.7\% & 4.5\% \\
 With the VMC function the mean of the two-hole part is 23 to 26~MeV lower, its size almost the same. The part with two holes is smaller than in section~\ref{sec:spectral} (9.1\% for $^{12}$C), because of the limits on $p$ and $E$. Position of the maximum of the two-hole part for the protons of $^{12}$C at $p=2$, 3, 4~fm$^{-1}$: 120, 192 and 298~MeV, against 103, 197 and 329~MeV for a pair at rest that leaves both holes at the threshold
 (eq.~\ref{eq:sf_recoil}). At $p=0$ the two-hole part has its maximum at 76~MeV and is 0.3\% of $P$.
 
-\emph{Measured energies.} The files in \texttt{data/energies} have the energies of the deep shells from the literature: $^{40}$Ar protons from (e,e$'$p) (PRD 105, 112002), $^{40}$Ca from optical-model analyses (PRC 77, 044311), the $0s$ shells of $^{12}$C and $^{16}$O from a relativistic mean field with the
+\emph{Energies from the literature (option).} They are only used when asked for, \texttt{energies=data/energies/C12.txt} for the driver or the argument \texttt{energies} of \texttt{lca.Nucleus.spectral} in Python. The files in \texttt{data/energies} have the energies of the deep shells from the literature: $^{40}$Ar protons from (e,e$'$p) (PRD 105, 112002), $^{40}$Ca from optical-model analyses (PRC 77, 044311), the $0s$ shells of $^{12}$C and $^{16}$O from a relativistic mean field with the
 widths of the spectral function of Benhar et al.\ (PRD 112, 032009). The widths in these papers have different definitions; in the files they are the full width at half maximum: $2.355\,\sigma$ for a Gaussian, $1.155\,\sigma$ for the Maxwell--Boltzmann form of the argon analysis, $0.589\,D$ for the $D=4\sigma$ of
 PRC 77, 044311. A distribution is cut at the separation energy and normalised again.
 

@@ -16,7 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, choice of the default energies, a test in an event generator.
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
@@ -349,7 +349,8 @@ P(p, E) = sum_h n_h(p) S_h(E) + sum_hh' int d^3q rho_hh'(p, q) S_hh'(E - E_thr -
 - [x] **Step 2 (#184):** the two-hole part per pair of shells as a function of p and of the momentum q of the second nucleon relative to the A-2 system, T_(A-1) = q^2/(2 mu): `lca::TwoHoleDensity`. Independent of the energies. For step 3: take the one-hole part as `obmd` minus the integral over q (`HoleStrength` converges slowly at p = 0).
 - [x] **Step 3 (#186):** energies per shell (`lca::HoleEnergies`: mean, width, shape; defaults and file), P(p, E) (`lca::SpectralFunction`), driver `spectral`. Tests in `test_spectral_function`: integral over E = `obmd`, mean energy of the two-hole part, lines and Gaussians against closed forms, thresholds of arXiv:2612.14266.
 - [x] **Step 4 (#187):** Python interface, energies of the deep shells from the literature (`data/energies`, not the default), tables for event generators (`pke=yes`), comparison with the tables of GENIE.
-- [ ] Open: should the literature energies become the default for the four nuclei (owner)? Run the tables in GENIE or NuWro. Comparison with the correlated part of arXiv:2612.14266. A section in the one-body notebook.
+- [x] Default energies: Woods-Saxon for every nucleus, the literature files are an option (owner's decision, 2026-12-26).
+- [ ] Open: run the tables in GENIE or NuWro. Comparison with the correlated part of arXiv:2612.14266. A section in the one-body notebook.
 - [ ] Woods-Saxon mean field in `HoleStrength`, `TwoHoleDensity` and `SpectralFunction` (only oscillator functions now).
 
 Older notes:
