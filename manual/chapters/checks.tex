@@ -5,9 +5,9 @@ The calculations are validated in three ways: closed expressions for nuclei with
 
 \subsection{Closed expressions for filled shells}
 \label{ssec:closed}
-For nuclei in which both $j=l\pm\frac12$ are filled for protons and neutrons (\nuc4{He}, \nuc{16}{O}, \nuc{40}{Ca}) spin and orbital motion separate. The momentum distributions can then be derived without pair coupling, Moshinsky brackets or $3j$ symbols. The derivations, including those for \nuc{16}{O}, are given in Appendix~\ref{app:closed}.
+For nuclei in which both $j=l\pm\frac12$ are filled for protons and neutrons (\nuc4{He}, \nuc{16}{O}, \nuc{40}{Ca}) spin and orbital motion separate. The momentum distributions can then be derived without pair coupling, Moshinsky brackets or $3j$ symbols. The derivations are given in Appendix~\ref{app:closed}.
 
-\paragraph{IPM.} The density matrix of the filled shells follows from the addition theorem. With $y_i=p_i^2/\nu$ and $c=\vec p_1\cdot\vec p_2/\nu$,
+\paragraph{IPM} (Appendix~\ref{app:closedipm}). The density matrix of the filled shells follows from the addition theorem. With $y_i=p_i^2/\nu$ and $c=\vec p_1\cdot\vec p_2/\nu$,
 \begin{align}\label{eq:densmat}
 \rho(\vec p_1,\vec p_2)=(\pi\nu)^{-3/2}e^{-(y_1+y_2)/2}\,f(\vec p_1,\vec p_2)\,,\qquad f=\begin{cases}1&\text{\nuc4{He}}\\1+2c&\text{\nuc{16}{O}}\\\frac52+2c-(y_1+y_2)+2c^2&\text{\nuc{40}{Ca}}\, .\end{cases}
 \end{align}
@@ -21,7 +21,7 @@ where the second term of $n_2$ is the exchange term. It only occurs for nucleons
 \text{\nuc{16}{O}:}\quad n_2(k,P)&=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[6+20y+12Y+6y^2+6Y^2+\tfrac{28}3yY\Big]\, .
 \end{align}
 
-\paragraph{Correlated pairs.} For the two-body part the relative wave functions are replaced by the correlated ones. As the spin projections are summed over complete shells, the tensor operator does not interfere with the others, and contributes with the weights $\sum_{l'}s_{ll'}=8$, $s_{ll'}=8(2l'+1)\threej{l,2,l',0,0,0}^2$. For \nuc4{He}
+\paragraph{Correlated pairs.} For the two-body part the relative wave functions are replaced by the correlated ones (Appendix~\ref{app:closed2b}). As the spin projections are summed over complete shells, the tensor operator does not interfere with the others, and contributes with the weights $\sum_{l'}s_{ll'}=8$, $s_{ll'}=8(2l'+1)\threej{l,2,l',0,0,0}^2$. For \nuc4{He}
 \begin{align}\label{eq:he4}
 n_2^{\rm IPM+2b}(k,P)=\Pi_{00}^2(\tfrac P{\sqrt2})\Big\{6\big[\Pi_{00}-\chi^{c}_{00,0}-3\chi^{\sigma\tau}_{00,0}\big]^2+216\,\big[\chi^{t\tau}_{00,2}\big]^2\Big\}_{\kappa=\sqrt2k}\, ,
 \end{align}
@@ -44,7 +44,7 @@ three-body part $n_2^{\rm 3b}(k)$ & $\sqrt2k$ & $\kappa/2$ & $3\nu/8$ & $8\sqrt2
 \bottomrule
 \end{tabular}
 \end{center}
-For \nuc{16}{O} the pair states are written with Cartesian creation operators, and the one-body distribution becomes a two-dimensional integral. For the three-body part the wave function of three nucleons in Cartesian orbitals is evaluated at a point in momentum space. This has been extended to all filled $j$ shells up to $0f_{7/2}$, with different numbers of protons and neutrons.
+For \nuc{16}{O} the pair states are written with Cartesian creation operators, and the one-body distribution becomes a two-dimensional integral (Appendix~\ref{app:o16}). For the three-body part the wave function of three nucleons in Cartesian orbitals is evaluated at a point in momentum space (Appendix~\ref{app:closed3b}). This has been extended to all filled $j$ shells up to $0f_{7/2}$, with different numbers of protons and neutrons.
 
 \subsection{Accuracy}
 Table~\ref{tab:checks} summarizes the main tests. The deviations are relative to the maximum of the distribution unless stated otherwise.

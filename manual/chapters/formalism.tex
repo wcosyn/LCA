@@ -17,7 +17,7 @@ f_x(r)=\sum_\lambda a^x_\lambda\,r^\lambda\,e^{-b_xr^2}\,,\qquad x=c,\,\sigma\ta
 \end{align}
 In the code these functions depend on the coordinate $r=r_{12}$ of Eq.~\eqref{eq:coordinates}, which is the distance between the nucleons divided by $\sqrt2$.
 
-The IPM wave function is a product of HO orbitals with
+The IPM wave function is a product of HO orbitals (Appendix~\ref{app:ho}) with
 \begin{align}\label{eq:hbaromega}
 \hbar\omega=a\,A^{-1/3}-b\,A^{-2/3}\ \text{MeV}\,,\qquad \nu=\frac{m_N\omega}{\hbar}\, ,
 \end{align}
@@ -63,11 +63,11 @@ The norms for one- and two-body operators differ, as the expansions contain a di
 
 \subsection{Isospin channels}
 \label{ssec:isospin}
-The effective operators act on pairs, and the results are separated into four channels: pp pairs, nn pairs, and np pairs with the one-body operator acting on the proton ($\npp$) or on the neutron ($\npn$). The proton results are the sum of pp and $\npp$, those for the neutron the sum of nn and $\npn$. \emph{Each channel has its own norm.} Since the tensor correlations mainly act on np pairs, the norms of the channels are different. The final result is The matrix elements are derived in Appendix~\ref{app:isospin}.
+The effective operators act on pairs, and the results are separated into four channels: pp pairs, nn pairs, and np pairs with the one-body operator acting on the proton ($\npp$) or on the neutron ($\npn$). The proton results are the sum of pp and $\npp$, those for the neutron the sum of nn and $\npn$. \emph{Each channel has its own norm.} Since the tensor correlations mainly act on np pairs, the norms of the channels are different. The final result is
 \begin{align}\label{eq:channelnorm}
 \braket{\widehat\Omega}=\sum_x\frac{\braket{\widehat\Omega}_x^{\rm IPM}+\braket{\widehat\Omega}_x^{\rm corr}}{\mathcal N_x}\,,\qquad x=\pp,\,\nn,\,\npp,\,\npn\, .
 \end{align}
-This ensures the correct normalization of each of the separate contributions. In the IPM a nucleon is part of $A-1$ pairs, and the number of nucleons in the four channels is
+This ensures the correct normalization of each of the separate contributions. In the IPM a nucleon is part of $A-1$ pairs (Appendix~\ref{app:slater}), and the number of nucleons in the four channels is
 \begin{align}\label{eq:channelnumbers}
 \frac{Z(Z-1)}{A-1}\,,\qquad\frac{N(N-1)}{A-1}\,,\qquad\frac{NZ}{A-1}\,,\qquad\frac{NZ}{A-1}\, .
 \end{align}
@@ -80,7 +80,7 @@ The charge of a single nucleon is not a scalar in isospin space, and for np pair
 t\,\braket{A|\widehat\Omega_1-\widehat\Omega_2|B} & T_A\neq T_B\, ,
 \end{cases}
 \end{align}
-with only the spatial and spin parts on the right-hand side. For pp and nn pairs only the first line occurs, without the factor $\frac12$. The $T_A\neq T_B$ terms have opposite signs for the proton and the neutron and cancel in their sum. They generate the difference between $\npp$ and $\npn$ and vanish when protons and neutrons occupy the same orbitals. As $\widehat\Omega_1-\widehat\Omega_2$ is odd under the exchange of the nucleons, these terms connect relative states of opposite parity: $\vec R_{12}\cdot\vec r_{12}$ for the radius, $\vec K\cdot\vec\kappa$ for the kinetic energy and the odd multipoles for the momentum distributions.
+with only the spatial and spin parts on the right-hand side. The derivation is given in Appendix~\ref{app:isospin}. For pp and nn pairs only the first line occurs, without the factor $\frac12$. The $T_A\neq T_B$ terms have opposite signs for the proton and the neutron and cancel in their sum. They generate the difference between $\npp$ and $\npn$ and vanish when protons and neutrons occupy the same orbitals. As $\widehat\Omega_1-\widehat\Omega_2$ is odd under the exchange of the nucleons, these terms connect relative states of opposite parity: $\vec R_{12}\cdot\vec r_{12}$ for the radius, $\vec K\cdot\vec\kappa$ for the kinetic energy and the odd multipoles for the momentum distributions.
 
 \paragraph{Comparison with the previous method.} In the original version the isospin of the pairs was selected before the calculation, with one run for each combination and one global norm. All channels are now obtained in a single pass, since one spatial matrix element is multiplied with the strengths of the four channels (Table~\ref{tab:isofactors}), and each channel is divided by its own norm.
 

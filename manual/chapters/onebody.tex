@@ -18,7 +18,7 @@ The momentum distribution is integrated over the direction of $\vec p$ and norma
 \int_0^\infty\dd p\,p^2\,n_p(p)=Z\,,\qquad\int_0^\infty\dd p\,p^2\,n_n(p)=N\, .
 \end{align}
 
-\paragraph{Factorization.} The operator $\delta^{(3)}(\hat{\vec p}_1-\vec p)$ involves both the relative and the c.o.m.\ momentum of the pair, as $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$. We separate the two by writing the $\delta$ function as a Fourier integral,
+\paragraph{Factorization} (Appendix~\ref{app:fourier}). The operator $\delta^{(3)}(\hat{\vec p}_1-\vec p)$ involves both the relative and the c.o.m.\ momentum of the pair, as $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$. We separate the two by writing the $\delta$ function as a Fourier integral,
 \begin{align}\label{eq:delta}
 \delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd^3x\;e^{-i\vec x\cdot\vec p}\;e^{i\vec x\cdot\hat{\vec K}/\sqrt2}\;e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}\, .
 \end{align}
@@ -30,7 +30,7 @@ The multipole operators act between states with definite orbital angular momentu
 \begin{align}\label{eq:urange}
 \max(|l'_A-l'_B|,|L_A-L_B|)\le u\le\min(l'_A+l'_B,\,L_A+L_B,\,j_A+j_B)
 \end{align}
-limit the sum to a few terms: $u=0$ for \nuc4{He}, $u\le2$ for \nuc{12}{C}, $u\le6$ for \nuc{48}{Ca} and $u\le12$ for \nuc{208}{Pb}.
+(Appendix~\ref{app:obme}) limit the sum to a few terms: $u=0$ for \nuc4{He}, $u\le2$ for \nuc{12}{C}, $u\le6$ for \nuc{48}{Ca} and $u\le12$ for \nuc{208}{Pb}.
 
 \paragraph{Result.} With the one-dimensional integrals
 \begin{align}\label{eq:DE}
@@ -47,9 +47,9 @@ with the angular factor ($S_A=S_B$)
 \mathcal A^{uJ}={}&(2u+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\nonumber\\
 &\times\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\, .
 \end{align}
-Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion, and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. For nucleon 2 the factor $(-)^u$ in Eq.~\eqref{eq:average} is absent. Even $u$ belong to $T_A=T_B$, odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
+Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion (Appendix~\ref{app:angular}), and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. For nucleon 2 the factor $(-)^u$ in Eq.~\eqref{eq:average} is absent. The matrix elements are derived in Appendix~\ref{app:obme}. Even $u$ belong to $T_A=T_B$, odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
 
-\paragraph{IPM part.} For the IPM the function $F(x)$ is a polynomial in $x^2$ times $e^{-\nu x^2/4}$. The code expands it in HO functions with parameter $\nu/2$, whose Fourier transforms are known, which gives the correct Gaussian fall-off at large $p$ without numerical noise.
+\paragraph{IPM part.} For the IPM the function $F(x)$ is a polynomial in $x^2$ times $e^{-\nu x^2/4}$. The code expands it in HO functions with parameter $\nu/2$, whose Fourier transforms are known, which gives the correct Gaussian fall-off at large $p$ without numerical noise (Appendix~\ref{app:obipm}).
 
 \paragraph{Evaluation with sums of oscillator functions.} Equation~\eqref{eq:DE} requires an integral for each pair of relative functions. In a Woods-Saxon well all pairs of energies are linked, and their number becomes prohibitively large. We therefore perform the sum over the pair states before the integration. In coordinate space the operator $e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}$ shifts the arguments of bra and ket to $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$, with $\vec\xi=\vec x/\sqrt2$ along the $z$ axis. Apart from the correlation functions, the product of the two wave functions is a polynomial times $e^{-\nu\rho^2-\nu\xi^2/4}$, and thus a finite sum of HO functions $\chi_{tq}$ with parameter $2\nu$ and $q+2t\le\mathcal N$, the total number of quanta,
 \begin{align}\label{eq:shifted}
@@ -59,7 +59,7 @@ For the tensor operator the function $f_{t\tau}$ is divided by $\rho^2$, and $\r
 \begin{align}\label{eq:Fproducts}
 F(x)=\sum_{ij}\sum_{tq}Q^{ij}(tq;x)\int\dd^3\rho\;\big[f_i(\rho_-)f_j(\rho_+)\big]_{\rm corr}\,\chi_{tq}(\rho)\,Y_{q0}(\hat\rho)\, .
 \end{align}
-For each $x$ this is one two-dimensional integral with a few hundred coefficients, regardless of the number of pair states. As a function of $x$ the coefficients are polynomials times $e^{-\nu x^2/4}$, and are only calculated at the $\mathcal N/2+1$ values of $x$ that determine the polynomial. This is the method of the code.
+For each $x$ this is one two-dimensional integral with a few hundred coefficients, regardless of the number of pair states. As a function of $x$ the coefficients are polynomials times $e^{-\nu x^2/4}$, and are only calculated at the $\mathcal N/2+1$ values of $x$ that determine the polynomial. This is the method of the code. The coefficients $e_{tq}$ and $Q^{ij}$ are derived in Appendix~\ref{app:shifted}.
 
 \paragraph{Comparison with the previous method.} The previous calculation \cite{VanhalstThesis} fixes $\vec p$ and integrates over the c.o.m.\ momentum. The relative wave functions then depend on $\vec\kappa=\sqrt2\,\vec p-\vec K$, and hence on the angle between $\vec p$ and $\vec K$, and are expanded in partial waves,
 \begin{align}\label{eq:oldchi}
@@ -70,7 +70,7 @@ The matrix elements have the form
 \braket{A|\hat n(p)|B}\propto{}&\sum_{l'_Al'_B}\sum_{kl_al_bq}\big(\text{products of $3j$ symbols}\big)\nonumber\\
 &\times\int_0^\infty\!\dd K\,K^2\,\Pi_{N_AL_A}(K)\,\Pi_{N_BL_B}(K)\,\chi^{kl_a}_{x,n_Al_A}(p,K)\,\chi^{kl_b}_{y,n_Bl_B}(p,K)\, ,
 \end{align}
-where $q$ results from the coupling of $(L_A,l_b)$ and of $(L_B,l_a)$. No selection rule limits $q$, and the sum was truncated at a value \code{qmax}. The main differences are listed in Table~\ref{tab:oldnew}. In addition, the functions $\chi$ were interpolated linearly in $K$, which limited the accuracy to about 1\% of the maximum of a column. The value $\code{qmax}=10$ was sufficient for \nuc{48}{Ca}, but led to deviations of 2.5\% for \nuc{208}{Pb}. The option \code{qmax} is still accepted for existing scripts and has no effect. The previous method (without the interpolation) is kept as \code{density\_iso\_ob3::compute\_multipoles}.
+where $q$ results from the coupling of $(L_A,l_b)$ and of $(L_B,l_a)$. The complete expression is given in Appendix~\ref{app:previous}. No selection rule limits $q$, and the sum was truncated at a value \code{qmax}. The main differences are listed in Table~\ref{tab:oldnew}. In addition, the functions $\chi$ were interpolated linearly in $K$, which limited the accuracy to about 1\% of the maximum of a column. The value $\code{qmax}=10$ was sufficient for \nuc{48}{Ca}, but led to deviations of 2.5\% for \nuc{208}{Pb}. The option \code{qmax} is still accepted for existing scripts and has no effect. The previous method (without the interpolation) is kept as \code{density\_iso\_ob3::compute\_multipoles}.
 
 \begin{table}[htb]
 \centering
@@ -97,7 +97,7 @@ The derivation can be repeated with the position $\hat{\vec r}_1=(\hat{\vec R}_{
 \begin{align}\label{eq:rho}
 \rho^{\rm corr}(r)=2\cdot\frac2\pi\int_0^\infty\!\dd y\,y^2\,j_0(ry)\,\tilde F(y)\,,\qquad\int_0^\infty\dd r\,r^2\rho_p(r)=Z\, ,
 \end{align}
-where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. Results: \nb{one\_body}{13}.
+where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. The derivation is given in Appendix~\ref{app:density}. Results: \nb{one\_body}{13}.
 
 \subsection{Wigner distribution}
 \label{ssec:wigner}
@@ -125,9 +125,9 @@ with $T^K$ and $U^K$ tensor operators with unit reduced matrix elements between 
 \bar F(x,y)=\;&4\pi\sum_{m\ge0}(2-\delta_{m0})\sum_{ij}\sum_{kb}(-)^b\,\tilde\chi_{kb}(\eta)\sum_{tq}Q^{ij}_m(tq;kb;x)\nonumber\\
 &\times\int\!\dd^3\rho\;f_i(\rho_-)f_j(\rho_+)\,\chi_{tq}(\rho)\,\Theta_{qm}(\hat\rho)\,\Theta_{bm}(\hat\rho)\,j_b(\eta\rho)\, ,
 \end{align}
-contain the correlation functions but no quantum numbers of the nucleus. Here $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ is the Hankel transform of $\chi$. The interchange of bra and ket is a coordinate inversion and gives a sign $(-)^{q+b}$, which halves the number of pairs.
+contain the correlation functions but no quantum numbers of the nucleus. All steps from Eq.~\eqref{eq:weyl} to Eq.~\eqref{eq:wfinal}, including the proof that the sums are finite, are given in Appendix~\ref{app:wigner}. Here $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ is the Hankel transform of $\chi$. The interchange of bra and ket is a coordinate inversion and gives a sign $(-)^{q+b}$, which halves the number of pairs.
 
-\paragraph{Comparison with the previous method.} The previous expression is the analogue of Eq.~\eqref{eq:oldmaster} with two separate integrals over the c.o.m.\ momenta of bra and ket, each with a Bessel function $j_q(\sqrt2Kr)$, at every point $(p,r)$, and with the infinite sum over $q$. The time for \nuc{208}{Pb} (50 values of $p$ and $r$, 4 threads) is reduced from 10~min to 5~s and the IPM part is exact. The previous method is kept as \code{wigner\_iso\_ob3::compute\_multipoles}. In the output files of \code{obwd} the IPM column is not divided by the norm. Results: notebook \code{wigner.ipynb}.
+\paragraph{Comparison with the previous method.} The previous expression (Appendix~\ref{app:previous}) is the analogue of Eq.~\eqref{eq:oldmaster} with two separate integrals over the c.o.m.\ momenta of bra and ket, each with a Bessel function $j_q(\sqrt2Kr)$, at every point $(p,r)$, and with the infinite sum over $q$. The time for \nuc{208}{Pb} (50 values of $p$ and $r$, 4 threads) is reduced from 10~min to 5~s and the IPM part is exact. The previous method is kept as \code{wigner\_iso\_ob3::compute\_multipoles}. In the output files of \code{obwd} the IPM column is not divided by the norm. Results: notebook \code{wigner.ipynb}.
 
 \subsection{Radii}
 \label{ssec:radii}
@@ -135,9 +135,9 @@ With $r_1^2=\frac12(R_{12}^2+r_{12}^2)+\vec R_{12}\cdot\vec r_{12}$ the mean squ
 \begin{align}\label{eq:rcross}
 \braket{a;J|\vec R_{12}\cdot\vec r_{12}|b;J}=(-)^{j_B+L_A+J}\sixj{J,L_A,j_A,1,j_B,L_B}\braket{L_A||\vec R_{12}||L_B}\,\braket{j_A||\vec r_{12}||j_B}\, .
 \end{align}
-As all correlation functions are powers of $r$ times Gaussians, all integrals are Gamma functions. The IPM radii are those of the HO shells, $\nu\braket{r^2}=2n+l+\frac32$.
+The reduced matrix elements are given in Appendix~\ref{app:moments}. As all correlation functions are powers of $r$ times Gaussians, all integrals are Gamma functions. The IPM radii are those of the HO shells, $\nu\braket{r^2}=2n+l+\frac32$.
 
-The radius of the nucleus is obtained with Eq.~\eqref{eq:channelnorm}, where each channel is divided by its own norm. The original code used one norm for all channels, which changes the radius of the nucleus by up to $4\times10^{-3}$~fm but the separate proton and neutron radii of \nuc{48}{Ca} by up to 0.06~fm.
+The radius of the nucleus is obtained with Eq.~\eqref{eq:channelnorm}, where each channel is divided by its own norm. The original code used one norm for all channels, which changes the radius of the nucleus by up to $4\times10^{-3}$~fm but the separate proton and neutron radii of \nuc{48}{Ca} by up to 0.06~fm (Appendix~\ref{app:moments}).
 
 \subsection{Kinetic energy}
 \label{ssec:kinetic}
@@ -145,7 +145,7 @@ In pair coordinates
 \begin{align}
 T_1+T_2=-\frac{\hbar^2}{2m}\big(\nabla_R^2+\nabla_r^2\big)\,,\qquad T_1-T_2=-\frac{\hbar^2}{2m}\,2\,\vec\nabla_R\cdot\vec\nabla_r\, ,
 \end{align}
-with $\hbar^2/2m=20.7498$~MeV\,fm$^2$, and the structure is the same as for the radius. The IPM matrix elements between HO functions are, in units of $\nu$,
+with $\hbar^2/2m=20.7498$~MeV\,fm$^2$, and the structure is the same as for the radius. The matrix elements of the gradients in $T_1-T_2$ and the derivation of the integrals are given in Appendix~\ref{app:moments}. The IPM matrix elements between HO functions are, in units of $\nu$,
 \begin{align}
 \braket{n_Al|-\nabla^2|n_Bl}=\begin{cases}2n_A+l+\frac32&n_B=n_A\\\sqrt{(n_A+1)(n_A+l+\frac32)}&n_B=n_A+1\, .\end{cases}
 \end{align}
