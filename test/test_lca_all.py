@@ -188,6 +188,26 @@ check("ok 1" in regenerate("--steps", "tbmd_td,tbmd_rel").stdout, "--steps: only
 check("ok 1" in regenerate("--steps", "tbmd_angles").stdout and len(glob.glob(os.path.join(batch, "He4", "hardcore_all_a45_b25", "dens_td.*angles0-30-60-90"))) == 3, "optional step tbmd_angles")
 check("ok 2" in regenerate("--meanfield", "ws", "--steps", "radius,tbmd_rel").stdout and len(os.listdir(os.path.join(batch, "He4", "hardcore_all_a45_b25_ws"))) > 2
       and os.path.exists(os.path.join(batch, "logs_ws", "He4.radius.done")), "Woods-Saxon mean field: own directory and logs")
+# other oscillator parameters in the same directory: own results and logs, which really have these parameters; the default ones stay
+other = ("--a", "48", "--b", "20.5")
+default_radius = open(os.path.join(batch, "He4", "hardcore_all_a45_b25", "radius.dat")).read()
+p = regenerate(*other, "--steps", "radius,tbmd_td,tbmd_rel,tbmd_angles,spectral")
+d = os.path.join(batch, "He4", "hardcore_all_a48_b20.5")
+check("ok 4" in p.stdout and "a = 48, b = 20.5" in p.stdout, "--a, --b: " + p.stdout[-600:])
+files = sorted(f for f in glob.glob(os.path.join(d, "*")) if not f.endswith(".json"))
+check(len(files) == 1 + 3 + 3 + 3 + 4, "--a, --b: files %s" % [os.path.basename(f) for f in files])
+for f in files:
+    if "spectral_pke" not in f:   # no comments in this format
+        head = open(f).read()
+        check("# provenance: a = 48\n" in head and "# provenance: b = 20.5\n" in head, "--a, --b: parameters in the header of " + os.path.basename(f))
+check(open(os.path.join(batch, "He4", "hardcore_all_a45_b25", "radius.dat")).read() == default_radius and table(os.path.join(d, "radius.dat")) != table(os.path.join(batch, "He4", "hardcore_all_a45_b25", "radius.dat")), "--a, --b: the default results stay")
+check(os.path.exists(os.path.join(batch, "logs_a48_b20.5", "He4.spectral.done")) and os.path.exists(os.path.join(batch, "timing_a48_b20.5.tsv")), "--a, --b: own logs")
+check("skipped 1" in regenerate(*other, "--steps", "radius").stdout and "a=" not in plan("--a", "45", "--only", "He4")[1].replace("a = ", ""), "--a, --b: rerun, default values")
+code, text = plan("--config", settings("[regenerate]\na = 48\nb = -0.36\nonly = He4\nmeanfield = ws\n", os.path.join(tmp, "own", "ab.ini")))
+check(code == 0 and all("a=48 b=-0.36 meanfield=ws" in l for l in text.splitlines() if l.startswith("He4")), "a, b in the settings file: " + text)
+for bad in (("--a", "x"), ("--a", "nan"), ("--a", "45.00001"), ("--a", "10"), ("--b", "80", "--only", "He4")):
+    code, text = plan(*bad)
+    check(code != 0 and "Traceback" not in text, "rejected: %s: %s" % (bad, text[-200:]))
 cache = os.path.join(tmp, "cache")
 check("ok 1" in regenerate("--steps", "radius", "--only", "Li6", "--cache-dir", cache).stdout and os.path.isdir(cache) and os.path.isfile(os.path.join(batch, "Li6", "hardcore_all_a45_b25", "radius.dat")), "--cache-dir, a nucleus outside the list")
 check(regenerate("--steps", "tbmd").returncode != 0, "unknown step rejected")
