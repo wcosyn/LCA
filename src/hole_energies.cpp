@@ -89,6 +89,16 @@ double spreading_width(double x) {
     return 9. * x4 / (x4 + c4);
 }
 
+double tail_factor(double x) {
+    const double start = 60., end = 100.;
+    if (x <= start)
+        return 1.;
+    if (x >= end)
+        return 0.;
+    const double c = std::cos(0.5 * M_PI * (x - start) / (end - start));
+    return c * c;
+}
+
 HoleEnergies HoleEnergies::standard(int A, int Z, double nu, const std::string& file, const WoodsSaxon& w) {
     std::ostringstream text;
     if (!file.empty()) {
@@ -224,14 +234,14 @@ std::vector<double> HoleEnergies::excitation(int species, int shell, double step
         return std::atan((x - x0) / half) / M_PI;
     };
     double sum = 0.;
-    const int parts = e.shape == HoleEnergy::AUTO ? 20 : 1; // the width changes with x
+    const int parts = e.shape == HoleEnergy::GAUSS ? 1 : 20; // the width and the factor of the tail change with x
     for (int i = 0; i < bins; i++) {
         for (int k = 0; k < parts; k++) {
             const double a = (i + double(k) / parts) * step, b = (i + (k + 1.) / parts) * step;
             if (line && x0 >= a && x0 <= b) // the line itself is there already
                 continue;
             const double half = e.shape == HoleEnergy::AUTO ? spreading_width(0.5 * (a + b)) : 0.5 * e.width;
-            f[i] += cumulative(b, half) - cumulative(a, half);
+            f[i] += (cumulative(b, half) - cumulative(a, half)) * (e.shape == HoleEnergy::GAUSS ? 1. : tail_factor(0.5 * (a + b)));
         }
         sum += f[i];
     }

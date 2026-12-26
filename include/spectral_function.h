@@ -26,7 +26,7 @@ namespace lca {
  */
 class SpectralFunction {
 public:
-    static constexpr double EXCITATION = 100.; ///< [MeV] largest excitation energy of one hole, S_h is normalised in this range
+    static constexpr double EXCITATION = 100.; ///< [MeV] largest excitation energy of one hole, S_h is normalised in this range; Breit-Wigner shapes go to zero there (tail_factor())
 
     /// The nucleons of one species. All values are averages over the bin of E, [fm^3/MeV], position ip*(number of energies)+iE
     struct Species {
