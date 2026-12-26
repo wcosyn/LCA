@@ -372,7 +372,7 @@ public:
     {
         const Basis::Layout& layout = this->layout( s );
         v.assign( layout.size, 0. );
-        add( s, layout, 0, layout.blocks.size(), v.data() );
+        add( s, layout, 0, layout.blocks.size(), 0, v.data() );
         return &layout;
     }
     /**
@@ -385,7 +385,7 @@ public:
     {
         const Basis::Layout& layout = this->layout( s );
         v.assign( layout.offset[group+1]-layout.offset[group], 0. );
-        add( s, layout, layout.first[group], layout.first[group+1], v.data()-layout.offset[group] );
+        add( s, layout, layout.first[group], layout.first[group+1], layout.offset[group], v.data() );
     }
 
 private:
@@ -393,8 +393,8 @@ private:
         std::uint32_t overlaps, coefficients; ///< positions of the values for J = low
         std::int16_t low, high; ///< range of J of the state
     };
-    /// The components of some blocks
-    void add( const State& s, const Basis::Layout& layout, size_t begin, size_t end, double* v ) const
+    /// The components of some blocks; v starts with the component number `start` of the layout
+    void add( const State& s, const Basis::Layout& layout, size_t begin, size_t end, size_t start, double* v ) const
     {
         if( begin == end ) return;
         const int M = layout.M, ja = Shell::shells[s.al].getTwo_j(), jb = Shell::shells[s.be].getTwo_j(), Jlow = std::max( std::abs( ja-jb )/2, std::abs( M ) ), Jhigh = (ja+jb)/2;
@@ -411,7 +411,7 @@ private:
                     const double *f = coefficients.data()+c.coefficients-c.low, *r = R.data()+c.overlaps-c.low;
                     double sum= 0.;
                     for( int J= std::max<int>( Jlow, c.low ); J <= std::min<int>( Jhigh, c.high ); J++ ) sum+= coupled[J]*f[J]*r[J];
-                    v[B.offset+size_t( t )*B.stride+i]= sum;
+                    v[B.offset-start+size_t( t )*B.stride+i]= sum;
                 }
             }
         }
