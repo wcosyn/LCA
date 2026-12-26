@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #212 (#213 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #213 (#214 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -24,6 +24,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
   - decide whether the fitted `a`, `b` of #213 (README section 8: hard core 39.1, 18.8; VMC 38.9, 14.8) are used for a new series; the default stays 45, 25.
 - **Add the new series to the archive** (`lca_reference.zip`), in one go near the end, when all series that are needed are finished (owner's decision: every change of the file uploads 1.7 GB again). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: none yet.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
+- **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
@@ -228,6 +229,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #211 | spectral function: smooth end of the one-hole part. The Breit-Wigner shapes are multiplied by 1 up to an excitation energy of 60 MeV and cos^2 from 60 to 100 MeV (`lca::tail_factor`), before they had an edge at 100 MeV. n(p) does not change; mean removal energies 0.5 to 0.8 MeV lower, energy sum rule 0.3 to 0.4 MeV per nucleon; Gaussian shapes are not affected (with a file of `data/energies` only the shells that are not in it change). The series `spectral_2026-12-26` in the archive has the edge |
 | #212 | `regenerate.py --a --b` (also in the settings file): oscillator parameters of a series, with own result directories, logs and markers, so that several sets can share one output directory |
 | #213 | `fitcode` with a table of 908 measured radii (`data/radii/`): fits to all, light, heavy nuclei or one isotope per element, without the motion of the c.m. (`cm=yes`), optional term c (N-Z)/A (`nz=`); the radius of a nucleus is calculated at a few values of hbar omega only, the 11-nuclei fits take seconds instead of minutes. Error found: radii and kinetic energies of d, 3H, 3He contained the placeholder of the missing pp or nn channel |
+| #214 | notebook `two_body.ipynb`, section 8: why there are too few np pairs at rest in 12C. Not hbar omega, the mean field or the correlation function; about half of it can be the coupling in the 0p shell (filled 0p3/2 shell in the LCA, the VMC pair numbers are close to LS coupling; estimate) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
