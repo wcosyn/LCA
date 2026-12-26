@@ -234,7 +234,29 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 
 ### Batch runs: `tools/regenerate/regenerate.py`
 
-`python3 tools/regenerate/regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel,tbmd_angles,spectral] [--dry-run]` regenerates the results of a list of nuclei (the ones in `~/Calculations/Momdistr/results` plus a requested list, 35 nuclei from 4He to 208Pb) with the hard-core central correlation (`--central vmc`: the softer one, with its own `timing_vmc.tsv`, `run_vmc.log` and `logs_vmc/` in the same directory), all correlations and the default `a`, `b`, in the tree layout. Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`; `--wigner` limits the Wigner distributions to some nuclei), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers; the files are in the same directory of the nucleus). `--steps` selects the steps, e.g. `--steps tbmd_td,tbmd_rel`. The step `tbmd_angles` is not in the default: n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1. It writes `timing.tsv` (wall time of the setup and of every step, plus user/system time and peak memory of every process), `run.log` (flushed after each line, `tail -f` it) and per-run logs, can be stopped with SIGINT/SIGTERM and resumed (finished steps are skipped), and kills a calculation if the available memory falls below `--min-free-mb` (default 1500). The default `--out` holds the reference results (section 8), so give another directory for a new series, best one that is not synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. Copy the finished series afterwards. Output never goes into the repository. Needs `make install`.
+```
+python3 tools/regenerate/regenerate.py --out ~/lca_results --only He4,C12,Ne22 --dry-run     # the plan; without --dry-run it starts
+```
+
+It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; `--only` takes any nucleus, symbol and mass number) with all correlations and the default `a`, `b`, in the tree layout. Needs `make install` and Python 3.9 or later, no packages.
+
+**Directories and other settings.** All options are in `--help`; they can also be written in a file, so that they need not be repeated: copy `tools/regenerate/regenerate.ini.example` to `~/.config/lca/regenerate.ini` (or use `--config FILE`) and change what is different on your computer. An option on the command line goes before the file.
+
+| option | meaning | default |
+|---|---|---|
+| `--out` | directory of the results | `LCA_runs/regen_tree` next to the repository |
+| `--protect` | directories with results to keep, `--force` refuses them | none |
+| `--bindir`, `--mosh-dir` | drivers, Moshinsky brackets | `bin/`, `data/mosh/` of the repository |
+| `--cache-dir` | new Moshinsky brackets | `mosh_cache` in the output directory |
+| `--threads`, `--min-free-mb` | threads per calculation; a calculation is stopped if less memory is available (Linux only) | 4, 1500 |
+| `--only`, `--steps` | nuclei; `radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel`, also `tbmd_angles,spectral` | 35 nuclei, the first six steps |
+| `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
+| `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
+| `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
+
+**What runs.** Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers). The optional step `tbmd_angles` is n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1; `spectral` is the spectral function.
+
+**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc` and `--meanfield ws` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in one zip file (section 8).
 
 ## 3. Layout
 
@@ -315,7 +337,7 @@ Large nuclei need as much memory as the drivers (section 8).
 
 ### Notebooks
 
-They need the compiled module (above) and numpy, matplotlib and ipykernel. The simplest way that works everywhere is a virtual environment in the repository (ignored by git), made with the Python the module was built for:
+To read them with their output: https://wcosyn.github.io/LCA/ (made from the notebooks on `master`). To run them: they need the compiled module (above) and numpy, matplotlib and ipykernel. The simplest way that works everywhere is a virtual environment in the repository (ignored by git), made with the Python the module was built for:
 
 ```
 python3 -m venv .venv                                        # Debian/Ubuntu: package python3-venv
@@ -443,22 +465,23 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 
 `tools/regenerate/regenerate.py` computed norms, radii, kinetic energy, `obmd`, `obwd` and the two-body distributions `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function, of 35 nuclei (4He to 208Pb)
 with all correlations, for both central correlation functions, on 2026-12-23 with commit `0ae67ed` (#152). For 4He, 12C, 40Ca, 48Ca and 208Pb there is also n2(k, P, theta) at 0, 30, 60 and 90 degrees (step `tbmd_angles`; k and P up to 4.9 fm^-1 in steps of 0.1).
-All 70 runs finished. The output (tree layout, 493 MB) lives outside the repository, in `~/Calculations/Momdistr/regen_tree_2026-12-23`.
+All 70 runs finished. The output is in the archive described next (series `regen_tree_2026-12-23`).
 
-**Everything in one file:** `~/Calculations/Momdistr/lca_reference.zip` (1.7 GB, 37690 results) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
+**The archive of all results:** `lca_reference.zip` (1.7 GB, 37690 results; not part of the repository. The paths `~/Calculations/...` and `~/Git/LCA_runs/...` in this section are those on the computer of the maintainer, where the archive is in `~/Calculations/Momdistr/`) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
 in one tree `<nucleus>/<settings>/<file>`, with a `README.txt`, the files and code version per series (`_index/`), logs and run scripts. Nearly everything can be calculated again quickly; the archive is there to look up or plot values without doing so.
+The folders of the series (`regen_tree_2026-12-23`, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24` and those of `~/Git/LCA_runs/`) were deleted on 2026-12-26, after a comparison of every file with the archive; their names are used below for the series, and `_index/<series>.csv` in the archive lists the files of each one. The checksum is in `lca_reference.zip.sha256`.
 `tools/regenerate/archive.py` works on it (any zip program opens it too):
 
 ```
 archive.py list lca_reference.zip                                   # overview: quantities, settings, number of nuclei
 archive.py list lca_reference.zip "Ca48/*ws/obmd.*"                 # files that match
 archive.py get  lca_reference.zip out "C12/hardcore_all_a45_b25/*"  # extract; python/lca/io.py reads the files
-archive.py add  lca_reference.zip ~/Git/LCA_runs/<series>           # add results; what is there already is left out
+archive.py add  lca_reference.zip <directory of a series>           # add results; what is there already is left out
 ```
 
 `add` stops without a change if a file that is there already has other numbers (tolerance 1e-9 of the column maximum): results of a changed code need a new archive.
 
-**These files are the reference results** (`regenerate.py --force` refuses to overwrite them). Older sets are kept as archives only: `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
+**The files in `lca_reference.zip` are the reference results.** Older sets are not in it (their numbers differ) and are kept as folders (`--protect` of `regenerate.py`): `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
 `~/Calculations/Momdistr/regen_tree` (commit `abb9179`, before #126 and with `qmax` = 10) and the files in `~/Calculations/Momdistr/results`. Do not use the last two for comparisons or plots without checking the table above.
 
 Checks of the new files, all 35 nuclei and both central correlations:
@@ -520,10 +543,10 @@ The step `tbmd_angles` takes a second at most up to 48Ca and 44 s for 208Pb (0.4
 
 ### Woods-Saxon mean field and further quantities (2026-12-24)
 
-Two more series, outside the repository, with the same nuclei, correlations, `a` and `b` as the reference results (`regenerate.py --force` refuses to overwrite them):
+Two more series in `lca_reference.zip`, with the same nuclei, correlations, `a` and `b` as the reference results:
 
-- `~/Calculations/Momdistr/regen_tree_ws_2026-12-24` (471 MB): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
-- `~/Calculations/Momdistr/regen_tree_extra_2026-12-24` (2.0 GB): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
+- `regen_tree_ws_2026-12-24` (471 MB unpacked): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
+- `regen_tree_extra_2026-12-24` (2.0 GB unpacked): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
   Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179); these are in the series of 2026-12-25 and 2026-12-26 below.
 
 Commit `adfffac` (#176), except the hard-core Woods-Saxon results of 4He to 84Kr and the one-body ones of 86Kr (commit `196fdd4`, #169). Checks, all files that exist:
@@ -626,7 +649,7 @@ For 10% in hbar omega T/A changes by 9 to 10% and the tail by 9 to 13%. The para
 
 So these pairs alone give most of the tail of light nuclei, but only half of it for 208Pb. With VMC the parts in `obmd` are 0.03 to 0.04 smaller (A >= 12), those in n2(k) 0.01 to 0.02. Selecting only one of bra and ket gives nearly the same.
 
-**The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei, oscillator mean field; `~/Git/LCA_runs/selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
+**The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei, oscillator mean field; series `selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
 
 | nucleus | l = 0 | l = 1 | l = 2 | 0 0 | 1 0 | 2 0 | 3 0 | 4 0 | l = 0, VMC | 0 0, VMC | l = 0, WS | 0 0, WS | l = 0, WS, VMC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -645,11 +668,11 @@ So these pairs alone give most of the tail of light nuclei, but only half of it 
 
 The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take over: all l = 0 pairs together give 0.88 to 0.94 of the tail for every nucleus above 4He (VMC 0.82 to 0.91). Interference between different n is at most 0.004; l >= 3 and the interference between different l together at most 0.003. This agrees with Fig. 7 of arXiv:1405.3814 (4He, 9Be, 16O, 27Al, 48Ca, 108Ag: n = 0, l = 0 dominates above 2 fm^-1, l = 0 with n > 0 gains with A), which gives no numbers. Checks: the runs without selection equal the reference results and those with n = 0, l = 0 the series above, in all printed digits.
 
-**With the Woods-Saxon mean field** (the last three columns; `~/Git/LCA_runs/selection_l0_ws_2026-12-26`, l = 0, 1, 2 and n = 0 to 4 with l = 0, 560 runs in 34 minutes, commit `b8a0309`, the totals are those of `regen_tree_ws_2026-12-24`) the pairs with l = 0 give the same part of the tail: 0.88 to 0.93 above 4He (VMC 0.83 to 0.89). The difference from the oscillator is at most 0.017 (8Be) and below 0.01 for all nuclei above 12C. The part of n = 0, l = 0 changes more: it is smaller than with the oscillator (except for 11Be, 0.01 larger), by up to 0.08 for light nuclei above 4He and 0.01 to 0.02 for A > 180. n has less meaning here: n and l are those of oscillator states, a Woods-Saxon pair is a mixture of several n, and the interference between them (l = 0 minus the sum over n) is up to 0.07 of the tail above 4He, against at most 0.004 with the oscillator. So the statement on l = 0 does not depend on the mean field, the one on n does. The tail itself changes by -3% (11Be) to +9%.
+**With the Woods-Saxon mean field** (the last three columns; series `selection_l0_ws_2026-12-26`, l = 0, 1, 2 and n = 0 to 4 with l = 0, 560 runs in 34 minutes, commit `b8a0309`, the totals are those of `regen_tree_ws_2026-12-24`) the pairs with l = 0 give the same part of the tail: 0.88 to 0.93 above 4He (VMC 0.83 to 0.89). The difference from the oscillator is at most 0.017 (8Be) and below 0.01 for all nuclei above 12C. The part of n = 0, l = 0 changes more: it is smaller than with the oscillator (except for 11Be, 0.01 larger), by up to 0.08 for light nuclei above 4He and 0.01 to 0.02 for A > 180. n has less meaning here: n and l are those of oscillator states, a Woods-Saxon pair is a mixture of several n, and the interference between them (l = 0 minus the sum over n) is up to 0.07 of the tail above 4He, against at most 0.004 with the oscillator. So the statement on l = 0 does not depend on the mean field, the one on n does. The tail itself changes by -3% (11Be) to +9%.
 
-**Woods-Saxon, 197Au, 200Hg, 202Hg** (`~/Git/LCA_runs/ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
+**Woods-Saxon, 197Au, 200Hg, 202Hg** (series `ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
 
-**Spectral functions** (`~/Git/LCA_runs/spectral_2026-12-26`, 644 MB, commit `aaa3ec1`): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for 31 nuclei from 4He to 208Pb, hard-core and VMC, with the oscillator mean field, a = 45, b = 25 and the default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV). 184W, 196Pt, 200Hg and 202Hg are left out; `regenerate.py --steps spectral --only ...` adds them. The energies of the shells are the defaults (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2). Check: the integral over E equals the `obmd` files of `regen_tree_2026-12-23` to 0.1% or better for p <= 3 fm^-1, no value is negative. All nuclei take 85 minutes with the hard core and 75 minutes with VMC (4 threads, partly next to other jobs), 340 MB of memory at most:
+**Spectral functions** (series `spectral_2026-12-26`, 644 MB, commit `aaa3ec1`): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for 31 nuclei from 4He to 208Pb, hard-core and VMC, with the oscillator mean field, a = 45, b = 25 and the default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV). 184W, 196Pt, 200Hg and 202Hg are left out; `regenerate.py --steps spectral --only ...` adds them. The energies of the shells are the defaults (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2). Check: the integral over E equals the `obmd` files of `regen_tree_2026-12-23` to 0.1% or better for p <= 3 fm^-1, no value is negative. All nuclei take 85 minutes with the hard core and 75 minutes with VMC (4 threads, partly next to other jobs), 340 MB of memory at most:
 
 | wall time (s) | 12C | 40Ca | 56Fe | 108Ag | 197Au | 208Pb |
 |---|---|---|---|---|---|---|
