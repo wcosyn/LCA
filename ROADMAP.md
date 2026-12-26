@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #218 (#219 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #219 (#220 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,7 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187, `cm=yes` in #218). Left: Woods-Saxon mean field, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set, with and without `cm=yes` (`regenerate.py --steps spectral`, `--cm yes`) (in `lca_reference`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187, `cm=yes` in #218, `meanfield=ws` in #220). Left: 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set, with and without `cm=yes` and with Woods-Saxon functions (`regenerate.py --steps spectral`, `--cm yes`, `--meanfield ws`) (in `lca_reference`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation (in 16O the occupations are practically those of the oscillator, nucl-th/9804067);
@@ -241,6 +241,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #217 | archive of the results: a folder with one zip file per series (at most 250 MB) in place of one file of 1.7 GB, whose upload never finished; `archive.py add` only makes new zip files, `SHA256SUMS`; all 42933 files compared with the single file |
 | #218 | `spectral cm=yes`: spectral function without the motion of the centre of mass, exact for the oscillator, with the strength that moves to other shells (`lca::PairsAtRest`, `TwoHoleDensity`); also in Python and `regenerate.py --cm yes`; derivation and sizes in the manual (ssec:sf_cm, app:sf_cm) |
 | #219 | c.m. correction of the spectral function compared with Dieperink and de Forest (1974): occupations of the shells of 40Ca in the test, both references in the manual and in `docs/LITERATURE.md` |
+| #220 | `spectral meanfield=ws`: spectral function with Woods-Saxon functions (`TwoHoleDensity` for any `MeanField`, `SpectralFunction` takes the nucleus), also in Python and `regenerate.py --meanfield ws`. The integral over E is `obmd meanfield=ws` to 6e-4 (12C) to 4e-3 (108Ag, tail); two-hole part 2 to 5% larger than with the oscillator (manual ssec:sf_ws, app:sf_ws) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
@@ -387,7 +388,7 @@ P(p, E) = sum_h n_h(p) S_h(E) + sum_hh' int d^3q rho_hh'(p, q) S_hh'(E - E_thr -
 - [x] Default energies: Woods-Saxon for every nucleus, the literature files are an option (owner's decision, 2026-12-26).
 - [x] Notebook `spectral.ipynb` (#188). Comparison with the correlated part of arXiv:2612.14266 (#189, manual "Comparison with a convolution model").
 - [ ] Open: run the tables in GENIE or NuWro.
-- [ ] Woods-Saxon mean field in `HoleStrength`, `TwoHoleDensity` and `SpectralFunction` (only oscillator functions now).
+- [x] Woods-Saxon mean field in `TwoHoleDensity` and `SpectralFunction` (#220; `HoleStrength`, only a reference now, stays with the oscillator).
 
 Older notes:
 - [ ] Planned structure: single-particle strength per shell with widths; correlated strength built from mean-field shell combinations, which requires "unfolding" the current momentum distribution into per-shell-pair contributions (currently summed in `density_*_ob3`; need to keep the (nA,lA,nB,lB) resolution, which `write(..., nA,lA,nB,lB,...)` partly supports); Lorentzian (or similar) energy smearing; sum rules (norm, energy-weighted) as tests.

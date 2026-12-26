@@ -483,6 +483,19 @@ class TestCore(unittest.TestCase):
         for name in new.columns:
             np.testing.assert_allclose(new[name], old[name], rtol=5.1e-4, atol=1e-15, err_msg=name)
 
+    def test_spectral_woods_saxon(self):
+        """Woods-Saxon functions: obmd with the same mean field, and the driver."""
+        n = lca.Nucleus(13, 6, "C13", cache=self.cache, meanfield="ws")
+        change = {"separation": {"p": 17.5, "n": 4.9}, "threshold": {"pp": 32., "nn": 24., "np": 25.}}
+        f, whole = n.spectral(Emax=3000., Estep=5., energies=change), n.obmd()
+        for species in "pn":
+            np.testing.assert_allclose(f[species].momentum(), whole["all_" + species].total, rtol=2e-3)
+        with lca.Runner(threads=2) as r:
+            old = r.spectral(13, 6, "C13", kmax=2., kstep=0.5, Emax=300., Estep=2., energies=change, meanfield="ws")["n"]
+        new = n.spectral(p=np.arange(5) * 0.5, Emax=300., Estep=2., energies=change)["n"]
+        for name in new.columns:
+            np.testing.assert_allclose(new[name], old[name], rtol=5.1e-4, atol=1e-15, err_msg=name)
+
     def test_energies_files(self):
         """The files in data/energies belong to their nucleus and change the energies."""
         folder = os.path.join(REPO, "data", "energies")
@@ -507,9 +520,8 @@ class TestCore(unittest.TestCase):
         for bad in ({"0p1/2 p": {"mean": 30.}}, {"0s1/2 p": {"mean": 3.}}, {"0s1/2 p": {"width": 3., "shape": "auto"}}):   # not occupied, below the separation energy, no such setting
             with self.assertRaises(nucleus._core.Error, msg=str(bad)):
                 n.hole_energies(bad)
-        for other in (lca.Nucleus(4, 2, cache=self.cache, meanfield="ws"), self.nucleus(2, 1)):
-            with self.assertRaises((nucleus._core.Error, ValueError)):
-                other.spectral()
+        with self.assertRaises((nucleus._core.Error, ValueError)):
+            self.nucleus(2, 1).spectral()
 
     def test_errors(self):
         for A, Z in ((4, 5), (4, -1), (1, 1), (0, 0)):

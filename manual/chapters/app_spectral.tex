@@ -124,6 +124,18 @@ where $s$ runs over all HO states with the remaining quanta, occupied or not. Th
 
 \paragraph{Checks.} The sum of all parts reproduces $n(p)$ from Eq.~\eqref{eq:cmF} with a relative accuracy of $10^{-9}$ or better, for nuclei from \nuc3{He} to \nuc{108}{Ag} and in every channel. The square of the complete pair state $(1+\hat l)\ket{\widetilde{hc}}$ agrees with $n_2(k,P,\theta)$ from Section~\ref{ssec:tb_cm}. The linear term of the $1s$ hole in \nuc{40}{Ca} vanishes at the node of its radial function (\code{test\_two\_hole\_density}). Equations~\eqref{eq:app_channel} to \eqref{eq:app_modes} are verified in one dimension by \code{appendix\_checks.py}.
 
+\subsection{Calculation with Woods-Saxon functions}
+\label{app:sf_ws}
+The pair state of two shells with the expansions of Eq.~\eqref{eq:wsexp} is a sum over HO pairs of all energies with the same parity, with the coefficients of Eq.~\eqref{eq:wsR}. The functions depend on the species, and pp, nn and np pairs are three different states. In an np pair the first nucleon is the neutron, and the same state gives both channels: with the proton measured the part with $T=1$ changes sign.
+
+Most components of these states are very small. A component with the coefficient $R$ and the relative function $\ket{nl}$ is omitted if $|R|\,\|\hat l_{SjT}\ket{nl}\|<\epsilon$, where the norm is that of the function after the correlation operator. The error of the two-hole part is proportional to $\epsilon$: with HO functions of another $\nu$, for which the result is known, it is $1.4\times10^{-5}$ of the maximum for $\epsilon=10^{-6}$ and $1.3\times10^{-7}$ for $\epsilon=10^{-8}$ (\nuc7{Li}). The default is $\epsilon=10^{-4}$. The sum of all parts then agrees with the momentum distribution of Section~\ref{sec:onebody} within $6\times10^{-4}$ for \nuc{12}{C}, $2\times10^{-3}$ for \nuc{40}{Ar} and $4\times10^{-3}$ for \nuc{108}{Ag} and \nuc{208}{Pb} up to $5\fmi$, with the largest deviations in the tail.
+
+The uncorrelated amplitude requires no expansion. For a pair state of like nucleons, $\ket{hc;J}=\frac1{\sqrt2}\big(\ket h\ket c-(-1)^{j_h+j_c-J}\ket c\ket h\big)$ for $h\ne c$, the projection of the second nucleon on $c$ is
+\begin{align}\label{eq:app_free}
+\braket{\vec p\,\sigma,c\,m_c|hc;JM}=\frac1{\sqrt2}\,\phi_h(p)\sum_{m_l}\braket{l_hm_l\tfrac12\sigma|j_hm_h}\,Y_{l_hm_l}(\hat p)\,\braket{j_hm_hj_cm_c|JM}\, ,
+\end{align}
+up to the phases of the momentum-space functions, and with the factor $-(-1)^{j_h+j_c-J}$ when $h$ is the second shell of the pair. For $h=c$ the state is $\ket{hh;J}$ with even $J$ and there is no factor $1/\sqrt2$, and for np pairs there is no antisymmetrization. The mean-field part $\phi_h^2$ and the factor $\phi_h$ of the linear terms are therefore exact for every mean field, and $\epsilon$ enters $X_{hc}$ and the two-hole part only.
+
 \subsection{Energy sum rule}
 \label{app:koltun}
 For a Hamiltonian $H=T+V$ with two-body interactions the binding energy is determined by the spectral function \cite{Koltun:1972}. We give the derivation, as it shows which assumptions enter. For annihilation operators $a_\alpha$ in an arbitrary basis,

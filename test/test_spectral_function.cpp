@@ -1,6 +1,6 @@
 // Test: lca::HoleEnergies and lca::SpectralFunction
 // (1) energies: measured thresholds, the shift of the Woods-Saxon eigenvalues, the file with changes and its errors, the distributions of the excitation energy against direct integrals;
-// (2) the integral over E is the momentum distribution, for every momentum of protons and neutrons, also without the motion of the centre of mass (obmd with cm);
+// (2) the integral over E is the momentum distribution, for every momentum of protons and neutrons, also without the motion of the centre of mass (obmd with cm) and with Woods-Saxon functions;
 // (3) the mean energy of the two-hole part: threshold, mean energies of the two holes and recoil, the latter from the integral of q^2 with TwoHoleDensity;
 // (4) with lines for the holes the two-hole part is n(p, q) q/(2 c) at c q^2 = E - threshold (4He), and Gaussians give the one-hole part as error functions.
 #include "check.h"
@@ -115,23 +115,23 @@ void energies() {
     CHECK_NEAR(near[1] + near[2], last[0], 0.03);
 }
 
-void sums(const char* name, int A, int Z, const options::Settings& s) {
+void sums(const char* name, int A, int Z, const options::Settings& s, double tolerance = 1e-4) {
     driver::NucleusSpec spec;
     spec.A = A, spec.Z = Z, spec.name = name;
     const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus(spec, s);
     const IsoMatrixElement norms = driver::compute_norms(*nucleus, s).total;
     const lca::HoleEnergies energies = lca::HoleEnergies::standard(A, Z, s.nu(A));
     const std::vector<double> p = {0., 0.8, 1.7, 2.6};
-    const lca::SpectralFunction f(A, Z, s, norms, energies, p, 2., 1000);
+    const lca::SpectralFunction f(*nucleus, s, norms, energies, p, 2., 1000);
     const lca::Nodes q = lca::gauss_legendre(56, 0., 9.);
-    const lca::TwoHoleDensity two(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), A, p, q.x);
+    const lca::TwoHoleDensity two(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), A, p, q.x, lca::TwoHoleDensity::TWO_HOLES, 48, nucleus->mean_field());
     const double c = RECOIL * (A - 1.) / (A - 2.);
     const auto excitation = [&](int t, int shell) { return mean(energies.excitation(t, shell, 0.2, 500), 0.2); };
     const size_t nE = f.E().size();
     const lca::ObDistribution obmd = density_iso_ob3(nucleus.get(), norms, s).compute(p);
     for (int t = 0; t < 2; t++)
         for (size_t ip = 0; ip < p.size(); ip++) {
-            CHECK_NEAR(f.integral(t, ip), f.species(t).n[ip], 1e-4 * f.species(t).n[ip]);
+            CHECK_NEAR(f.integral(t, ip), f.species(t).n[ip], tolerance * f.species(t).n[ip]);
             CHECK_NEAR(f.species(t).n[ip], obmd.values[4 + t][lca::ObDistribution::TOTAL][ip], 1e-7 * f.species(t).n[ip]);
             double number[2] = {0., 0.}, energy[2] = {0., 0.}, reference[2] = {0., 0.};
             for (int which = 0; which < 2; which++)
@@ -161,7 +161,7 @@ void shapes(const options::Settings& s) {
     const std::vector<double> p = {0.4, 1.9};
     // lines at the threshold
     const lca::HoleEnergies lines = changed(4, 2, s.nu(4), "0s1/2 p width=0\n0s1/2 n width=0\n");
-    const lca::SpectralFunction f(4, 2, s, norms, lines, p, 1., 300);
+    const lca::SpectralFunction f(*nucleus, s, norms, lines, p, 1., 300);
     const double c = RECOIL * 1.5;
     for (int i : {60, 101, 205}) {
         for (int which = 0; which < 2; which++) {
@@ -178,7 +178,7 @@ void shapes(const options::Settings& s) {
     }
     // Gaussian
     const lca::HoleEnergies gauss = changed(4, 2, s.nu(4), "0s1/2 p mean=60 width=10\n");
-    const lca::SpectralFunction g(4, 2, s, norms, gauss, p, 1., 300);
+    const lca::SpectralFunction g(*nucleus, s, norms, gauss, p, 1., 300);
     double all = 0.;
     for (int i = 0; i < 300; i++) all += g.species(0).one[0][i];
     for (int i : {50, 59, 66}) {
@@ -198,8 +198,16 @@ int main() {
     options::Settings cm = hard;
     cm.cm = true;
     sums("7Li without c.m. motion", 7, 3, cm);
+    options::Settings ws = hard;
+    ws.mean_field = options::MeanField::WoodsSaxon;
+    sums("7Li, Woods-Saxon", 7, 3, ws, 1e-3); // links and components of the pair states are left out in both
+    CHECK(throws([&] { // the nucleus belongs to other settings
+        const NucleusIso oscillator(paths::cache_dir(), paths::cache_dir(), 7, 3);
+        lca::SpectralFunction(oscillator, ws, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies::standard(7, 3, ws.nu(7)), {1.}, 1., 10);
+    }));
     shapes(soft);
-    CHECK(throws([&] { lca::SpectralFunction(2, 1, hard, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies(), {1.}, 1., 10); }));
+    const NucleusIso deuteron(paths::cache_dir(), paths::cache_dir(), 2, 1);
+    CHECK(throws([&] { lca::SpectralFunction(deuteron, hard, IsoMatrixElement(1., 1., 1., 1.), lca::HoleEnergies(), {1.}, 1., 10); }));
     std::remove(FILE_NAME);
     return test_report();
 }

@@ -1,6 +1,7 @@
 #ifndef TWO_HOLE_DENSITY_H
 #define TWO_HOLE_DENSITY_H
 
+#include "mean_field.h"
 #include "options.h"
 #include "projected_links.h"
 
@@ -60,7 +61,7 @@ public:
         COMPLETE_PAIR ///< (1+l)|h1 h2>, nothing is taken out: the pair density n2, a reference for the tests
     };
     /**
-     * @brief Does the whole calculation, for the oscillator mean field.
+     * @brief Does the whole calculation.
      * @param pairs shell_pairs() of the nucleus
      * @param mosh_path directory of the Moshinsky brackets
      * @param s central type, correlation switches, and cm: without the motion of the centre of mass of the nucleus (needs A > 2)
@@ -70,10 +71,12 @@ public:
      * @param q [fm^-1] momenta of the second nucleon
      * @param state which pair state
      * @param angles number of nodes for the angle between p and q
-     * @throws lca::Error for A = 1, or A = 2 (there is no A-2 system), and for A = 0 with s.cm
+     * @param field functions of the shells, expanded in oscillator functions with nu; they may depend on the species
+     * @param cut with a field: components of a pair state whose size after the correlation operator is smaller are left out
+     * @throws lca::Error for A = 1, or A = 2 (there is no A-2 system), and for s.cm with A = 0 or a field
      */
     TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, int A, const std::vector<double>& p, const std::vector<double>& q,
-                   State state = TWO_HOLES, int angles = 48);
+                   State state = TWO_HOLES, int angles = 48, const MeanField& field = MeanField(), double cut = 1e-4);
 
     /// @return the parts, one per channel and pair of shells with a non-zero number of pairs
     const std::vector<TwoHolePart>& parts() const { return list; }

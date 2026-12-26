@@ -6,6 +6,8 @@
 // The same without the motion of the centre of mass (Settings::cm): the sum of all parts against lca::OneBodyDensity, (2) and (3) in the coordinates p and q, and
 // (4) the holes: 12C and 16O have 2 - n/(A-1) nucleons in 0s1/2 and n A/(A-1) in the p shell with n nucleons, with the radial functions for nu (1-1/A); 40Ca: the numbers of Dieperink and de Forest, Phys. Rev. C 10, 543 (1974); 40Ca and 18O: positive numbers that add
 //     up, and the linear terms of a shell vanish at the nodes of its radial function; for a very large A nothing changes.
+// (5) other radial functions than those of the oscillator with nu (lca::MeanField): the oscillator functions of another nu, expanded, give the ordinary result for every part; with different
+//     functions for protons and neutrons, interchanging the species interchanges the channels.
 #include "check.h"
 #include "correlation_functions.h"
 #include "hole_strength.h"
@@ -258,6 +260,73 @@ void large_mass(options::Settings s) {
         }
 }
 
+typedef std::vector<lca::MeanField::Expansion> Functions;
+
+/// Compares all parts; `mirror`: the second calculation has protons and neutrons interchanged
+void compare_parts(const char* name, const lca::TwoHoleDensity& x, const lca::TwoHoleDensity& y, bool mirror, double tolerance) {
+    std::map<Key, const lca::TwoHolePart*> list;
+    for (const lca::TwoHolePart& part : y.parts()) list[Key(part.channel, part.hole1, part.hole2)] = &part;
+    CHECK(x.parts().size() == list.size());
+    double two = 0., mf = 0., one = 0.;
+    double largest_two = 0., largest_mf = 0., largest_one = 0.;
+    for (const lca::TwoHolePart& part : x.parts()) {
+        const bool np = part.channel > 1;
+        const Key key = !mirror ? Key(part.channel, part.hole1, part.hole2) : np ? Key(5 - part.channel, part.hole2, part.hole1)
+                                                                                : Key(1 - part.channel, part.hole1, part.hole2);
+        CHECK(list.count(key) == 1);
+        if (!list.count(key)) continue;
+        const lca::TwoHolePart& other = *list[key];
+        for (size_t i = 0; i < part.n.size(); i++) two = std::max(two, std::fabs(part.n[i] - other.n[i])), largest_two = std::max(largest_two, std::fabs(other.n[i]));
+        CHECK(part.one.size() == other.one.size());
+        for (const lca::OneHole& hole : part.one)
+            for (const lca::OneHole& same : other.one) {
+                if (hole.hole != same.hole || hole.partner != same.partner) continue;
+                for (size_t i = 0; i < hole.mf.size(); i++) {
+                    mf = std::max(mf, std::fabs(hole.mf[i] - same.mf[i])), largest_mf = std::max(largest_mf, std::fabs(same.mf[i]));
+                    one = std::max({one, std::fabs(hole.linear[i] - same.linear[i]), std::fabs(hole.bound[i] - same.bound[i])});
+                    largest_one = std::max({largest_one, std::fabs(same.linear[i]), std::fabs(same.bound[i])});
+                }
+            }
+    }
+    std::printf("%s: two holes %.1e, mean field %.1e, terms of one hole %.1e of the largest value\n", name, two / largest_two, mf / largest_mf, one / largest_one);
+    CHECK(largest_two > 0. && largest_mf > 0. && largest_one > 0.);
+    CHECK(two < tolerance * largest_two);
+    CHECK(mf < 1e-7 * largest_mf);
+    CHECK(one < tolerance * largest_one);
+}
+
+/// (5)
+void other_functions(int A, int Z, const options::Settings& s) {
+    const double nu2 = s.nu(A), nu = 1.15 * nu2; // the shells have nu2, the expansion nu
+    const lca::Nodes rule = lca::gauss_legendre(200, 0., 14. / std::sqrt(nu2));
+    Functions scaled, mixed;
+    for (int i = 0; i < 3; i++) {
+        const int l = Shell::shells[i].getL();
+        lca::MeanField::Expansion c;
+        double sum = 0.;
+        for (int n = 0; n < 9; n++) {
+            double overlap = 0.;
+            lca::MeanField::Expansion one(n + 1, 0.);
+            one[n] = 1.;
+            for (size_t k = 0; k < rule.x.size(); k++) overlap += rule.w[k] * rule.x[k] * rule.x[k] * lca::radial_function(one, l, nu, rule.x[k]) * lca::radial_function({1.}, l, nu2, rule.x[k]);
+            c.push_back(overlap);
+            sum += overlap * overlap;
+        }
+        CHECK_NEAR(sum, 1., 1e-12);
+        for (double& x : c) x /= std::sqrt(sum);
+        scaled.push_back(c);
+        const double angle = 0.2 + 0.1 * i;
+        mixed.push_back({std::cos(angle), std::sin(angle)});
+    }
+    const std::vector<double> p = {0., 0.6, 1.5, 3.}, q = {0., 0.4, 1.1, 2.4, 4.};
+    const auto calculate = [&](int protons, double nu_, const lca::MeanField& field, double cut) {
+        return lca::TwoHoleDensity(lca::shell_pairs(A, protons), paths::cache_dir(), s, nu_, A, p, q, lca::TwoHoleDensity::TWO_HOLES, 48, field, cut);
+    };
+    compare_parts("oscillator functions of another nu", calculate(Z, nu, lca::MeanField(std::array<Functions, 2>{{scaled, scaled}}, nu, "scaled"), 1e-7), calculate(Z, nu2, lca::MeanField(), 0.), false, 1e-5);
+    compare_parts("protons and neutrons interchanged", calculate(Z, nu, lca::MeanField(std::array<Functions, 2>{{scaled, mixed}}, nu, "a"), 1e-5),
+                  calculate(A - Z, nu, lca::MeanField(std::array<Functions, 2>{{mixed, scaled}}, nu, "b"), 1e-5), true, 1e-10);
+}
+
 } // namespace
 
 int main() {
@@ -284,6 +353,8 @@ int main() {
     holes(18, 8, hard);
     holes(40, 20, soft);
     large_mass(hard);
+    other_functions(7, 3, hard);
+    other_functions(13, 6, soft);
     bool threw = false;
     try {
         lca::TwoHoleDensity(lca::shell_pairs(2, 1), paths::cache_dir(), hard, hard.nu(2), 2, {1.}, {1.});
