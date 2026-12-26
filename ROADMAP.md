@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #190 (#191 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #191 (#192 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -210,6 +210,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #189 | Manual and `manual/checks` with the names of the code (`docs/NOTATION.md`, step 3: A, B for bra and ket, l_a, l_b, k, q for the multipoles, l'_A, l'_B after the correlation operator); a few slips in the derivations corrected, the check scripts print the same as before. Spectral function compared with the correlated part of arXiv:2612.14266: strength above 300 MeV/c within 30%, below it the definition differs, mean energies 25-45 MeV larger here above 2 fm^-1; with the residual nucleus in its ground state in both, the energies at 3 and 4 fm^-1 agree to 6 MeV; the difference at 1 fm^-1 taken apart (narrow Gaussian of the model, D wave of the tensor operator, pair states, projection on the shells) |
 | #190 | `notebooks/requirements.txt` and the README on how to run the notebooks (virtual environment `.venv`, kernel in VS Code) |
 | #191 | notebook `spectral.ipynb`: section 7, comparison with the correlated part of arXiv:2612.14266, with the residual nucleus in its ground state in both; the size of the tail there follows from the spectroscopic factors (manual, notebook) |
+| #192 | CI: the sanitizer job split into three parallel ones (25 -> about 14 min), without tests in a pull request that only changes documentation |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

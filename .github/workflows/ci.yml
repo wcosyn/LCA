@@ -26,21 +26,39 @@ jobs:
       - name: Tracked files must be unchanged by the tests
         run: git status --porcelain --untracked-files=no | tee /dev/stderr | (! grep .)
 
-  sanitizers:   # AddressSanitizer + UndefinedBehaviorSanitizer (and LeakSanitizer) on the quick suite
+  sanitizers:   # AddressSanitizer + UndefinedBehaviorSanitizer (and LeakSanitizer) on the quick suite, a third of the tests in each job
+    name: sanitizers (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Does the change touch more than documentation?   # pull requests only; HEAD is the merge with the base branch, HEAD^1 the base. In doubt: yes
+        id: changes
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && files=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$files" ]; then
+            echo "$files"
+            grep -qvE '^(manual|docs|notebooks)/|\.md$' <<< "$files" || code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
       - name: Install dependencies
+        if: steps.changes.outputs.code != 'false'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake libgsl-dev python3 python3-numpy
       - name: Configure
+        if: steps.changes.outputs.code != 'false'
         run: mkdir -p build results && cd build && cmake -DCMAKE_BUILD_TYPE=Release -DNMD_NATIVE=OFF -DNMD_SANITIZE=address,undefined ..
       - name: Build and install
+        if: steps.changes.outputs.code != 'false'
         run: cd build && make -j"$(nproc)" && make install
-      - name: Test   # test_cf_quadrature needs ~2 minutes under the sanitizers and is covered by the plain job
-        run: cd build && OMP_NUM_THREADS=4 OMP_WAIT_POLICY=passive UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=1 ctest -LE slow -E test_cf_quadrature -j2 --output-on-failure --timeout 1800
+      - name: Test   # every third test, starting with number `part`. test_cf_quadrature needs ~2 minutes under the sanitizers and is covered by the plain job
+        if: steps.changes.outputs.code != 'false'
+        run: cd build && OMP_NUM_THREADS=4 OMP_WAIT_POLICY=passive UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ASAN_OPTIONS=detect_leaks=1 ctest -I ${{ matrix.part }},,3 -LE slow -E test_cf_quadrature -j2 --output-on-failure --timeout 1800
 
   docker:
     runs-on: ubuntu-24.04
