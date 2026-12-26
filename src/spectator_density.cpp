@@ -650,6 +650,31 @@ private:
 
 typedef double Vector __attribute__( ( vector_size( 32 ), aligned( 8 ), may_alias ) ); ///< four numbers, only used by pointer or as a local variable
 
+/**
+ * Several sums with different factors that are made at the same time are stored next to each other, in "lanes": one, or a multiple of four for complete vectors.
+ * @param number number of sums @return number of lanes
+ */
+int number_of_lanes( size_t number ) { return number == 1? 1 : ( number+3 )/4*4; }
+
+/// y[i*lanes + l] += a[i] x[l] for n numbers i. @param n numbers @param lanes see number_of_lanes() @param a, x the factors @param[in,out] y the sums
+inline void add_lanes( int n, int lanes, const double* a, const double* x, double* y )
+{
+    if( lanes == 1 ) {
+        #pragma omp simd
+        for( int i= 0; i < n; i++ ) y[i]+= a[i]*x[0];
+        return;
+    }
+    if( lanes == 4 ) {
+        const Vector v = *reinterpret_cast<const Vector*>( x );
+        for( int i= 0; i < n; i++ ) reinterpret_cast<Vector*>( y )[i]+= a[i]*v;
+        return;
+    }
+    const int vectors = lanes/4;
+    for( int i= 0; i < n; i++ ) {
+        for( int l= 0; l < vectors; l++ ) reinterpret_cast<Vector*>( y )[i*vectors+l]+= a[i]*reinterpret_cast<const Vector*>( x )[l];
+    }
+}
+
 /// y[i][c] += sum_k a[i*row + k*step] x[k*stride + c] for R rows i and 4 C columns c; the sums stay in registers
 template <int R, int C> void multiply_block( int depth, const double* a, size_t row, size_t step, const double* x, size_t stride, double* y, size_t ystride )
 {
@@ -831,6 +856,7 @@ public:
     void start( const std::vector<std::array<int, 2>>& states, int Sp, int mjk, int nodes, const std::function<int( int )>& limit, size_t number, const Isospins& isospins )
     {
         needed= isospins;
+        lanes= number_of_lanes( number );
         all.resize( states.size() );
         for( size_t t= 0; t < states.size(); t++ ) {
             const std::vector<Basis::Relative>& bras = basis.relative[states[t][0]][states[t][1]+basis.jmax];
@@ -851,21 +877,23 @@ public:
                 }
             }
             total.size= position;
-            total.sums.assign( number, std::vector<double>( position, 0. ) );
+            total.sums.assign( position*lanes, 0. );
         }
     }
     /// After calculate(): adds the matrices of one of its targets. @param target its number @param factors for every sum
     void add( size_t target, const std::vector<double>& factors )
     {
         Total& to = all[of_target[target]];
-        for( size_t l= 0; l < factors.size(); l++ ) RelativeProducts::axpy( to.size, factors[l], sums.data()+offsets[target], to.sums[l].data() );
+        padded.assign( lanes, 0. );
+        std::copy( factors.begin(), factors.end(), padded.begin() );
+        add_lanes( to.size, lanes, sums.data()+offsets[target], padded.data(), to.sums.data() );
     }
-    /// @param total number in the call of start() @param l number of the sum @param node number of the node @return the sum of the matrices of the relative states
-    const RelativeMatrix& matrix( size_t total, size_t l, int node )
+    /// @param total number in the call of start() @param node number of the node @return the sums of the matrices of the relative states, in number_of_lanes() lanes
+    const RelativeMatrix& matrix( size_t total, int node )
     {
         const Total& from = all[total];
         one_matrix.resize( from.rows );
-        for( size_t i= 0; i < from.rows; i++ ) one_matrix[i]= from.sums[l].data()+from.positions[node*from.rows+i];
+        for( size_t i= 0; i < from.rows; i++ ) one_matrix[i]= from.sums.data()+from.positions[node*from.rows+i]*lanes;
         return one_matrix;
     }
 
@@ -1010,9 +1038,11 @@ private:
     struct Total {
         size_t rows = 0, size = 0; ///< two rows for every bra, one for each parity of the kets; number of elements
         std::vector<std::ptrdiff_t> positions; ///< [node*rows + row] of the element with column 0 (which may be outside)
-        std::vector<std::vector<double>> sums;
+        std::vector<double> sums; ///< [element][lane]
     };
     std::vector<Total> all;
+    int lanes = 1;
+    std::vector<double> padded; ///< factors for all lanes
     Isospins needed;
 
     const Basis& basis;
@@ -1249,6 +1279,33 @@ public:
             }
         }
     }
+    /**
+     * The same for a matrix of CompleteProducts, all sums at the same time.
+     * @param lanes of the matrix and of the elements, number_of_lanes()
+     * @param[in,out] out [position of the element][lane] the elements (a, b, u, k) are added
+     */
+    void project( int S, int Sp, int mj, int q, const RelativeProducts::RelativeMatrix& m, int lanes, int limit, const Shift& shift, double* out, const Isospins& isospins ) const
+    {
+        if( lanes == 1 ) {
+            const double one = 1.;
+            project( S, Sp, mj, q, m, limit, shift, { 1, &one, out, 1 }, isospins );
+            return;
+        }
+        std::array<double, 64> sum;
+        if( lanes > (int)sum.size() ) throw Error( "SpectatorDensity: too many multipoles of the spectator" );
+        for( const Place& p : places[q+1][group( S, Sp, mj )] ) {
+            if( p.energy > limit ) break;
+            if( !isospins.has( p.kind ) ) continue;
+            const double* value = m[p.row]+size_t( p.column )*lanes;
+            if( p.row_t != p.row || p.column_t != p.column ) {
+                const double *other = m[p.row_t]+size_t( p.column_t )*lanes, c = p.negative? -1. : 1.;
+                #pragma omp simd
+                for( int l= 0; l < lanes; l++ ) sum[l]= value[l]+c*other[l];
+                value= sum.data();
+            }
+            add_lanes( p.count, lanes, threej.data()+p.threej, value, out+( std::ptrdiff_t( p.reduced )-shift[p.kind] )*lanes );
+        }
+    }
     /// Where the coefficients of the reduced elements of one class and energy are: the element number i has count numbers from (i-first)*count+offset on
     struct Elements {
         size_t first, end, offset;
@@ -1271,6 +1328,31 @@ public:
                 const double w = weight_factor[k], *in = reduced+e.offset+( weight_element[k]-e.first )*e.count;
                 #pragma omp simd
                 for( int n= 0; n < e.count; n++ ) out[n]+= w*in[n];
+            }
+        }
+    }
+
+    /**
+     * The same for several sums at the same time: the list of the weights, which does not fit into the cache, is read once.
+     * @param lanes number_of_lanes() of reduced: [number][lane]
+     * @param out [sum] as above
+     */
+    void add_integrals( size_t begin, size_t end, int N, const std::vector<Elements>& elements, const double* reduced, int lanes, const std::vector<double*>& out ) const
+    {
+        const int vectors = lanes/4;
+        std::array<Vector, 512> sum;
+        if( size_t( N*vectors ) > sum.size() ) throw Error( "SpectatorDensity: too many oscillator functions" );
+        for( size_t i= begin; i < end; i++ ) {
+            std::fill_n( sum.begin(), N*vectors, Vector{} );
+            for( size_t k= first_weight[i]; k < first_weight[i+1]; k++ ) {
+                const Elements& e = elements[weight_energy[k]];
+                const double w = weight_factor[k];
+                const Vector* in = reinterpret_cast<const Vector*>( reduced+( e.offset+( weight_element[k]-e.first )*e.count )*lanes );
+                for( int n= 0; n < e.count*vectors; n++ ) sum[n]+= w*in[n];
+            }
+            for( size_t l= 0; l < out.size(); l++ ) {
+                double* y = out[l]+( i-begin )*N;
+                for( int n= 0; n < N; n++ ) y[n]+= sum[n*vectors+l/4][l%4];
             }
         }
     }
@@ -1624,6 +1706,44 @@ public:
             }
         }
     }
+    /**
+     * Adds to several rows.
+     * @param row the first row
+     * @param step distance between the rows
+     * @param number number of rows
+     * @param reduced the reduced elements [position][lane], number_of_lanes( number ) lanes
+     */
+    void add_rows( size_t row, size_t step, size_t number, const double* reduced )
+    {
+        const int lanes = number_of_lanes( number );
+        if( lanes == 1 ) {
+            add( row, reduced );
+            return;
+        }
+        std::vector<double*> out( number );
+        size_t level= 0;
+        for( int c= 0; c < RelativeIntegrals::CLASSES; c++ ) {
+            if( !needed_isospins.has( c ) ) continue;
+            size_t numbers= 0;
+            for( const RelativeIntegrals::Elements& part : elements[c] ) numbers+= ( part.end-part.first )*part.count;
+            several.assign( numbers*lanes, 0. );
+            for( const RelativeIntegrals::Elements& part : elements[c] ) {
+                const int N = part.count;
+                if( N == 0 || part.end == part.first ) continue;
+                const double* matrix = ex.from_nodes[odd( c )][N-1].data();
+                for( int i= 0; i < N; i++ ) {
+                    const double* in = reduced+( std::ptrdiff_t( part.first )-needed[i][c] )*lanes;
+                    double* y = several.data()+part.offset*lanes;
+                    for( size_t e= 0; e < part.end-part.first; e++, in+= lanes, y+= size_t( N )*lanes ) add_lanes( N, lanes, matrix+i*N, in, y );
+                }
+            }
+            for( ; level < levels.size() && levels[level].kind == c; level++ ) {
+                const Level& l = levels[level];
+                for( size_t k= 0; k < number; k++ ) out[k]= V.data()+( row+k*step )*size+l.offset;
+                integrals.add_integrals( l.begin, l.end, l.N, elements[c], several.data(), lanes, out );
+            }
+        }
+    }
     /// Does the sums over the integrals, in runs of integrals and groups of x that stay in the cache
     void sum()
     {
@@ -1683,6 +1803,7 @@ private:
     std::array<std::vector<RelativeIntegrals::Elements>, RelativeIntegrals::CLASSES> elements; ///< [class][energy]: positions in expanded, for every class from 0 on
     std::vector<RelativeIntegrals::Shift> needed; ///< [node]
     size_t nneeded = 0; ///< elements_size()
+    std::vector<double> several; ///< as expanded, in lanes
     std::vector<double> V, expanded; ///< V: [row], then for every run [column][oscillator function]; expanded: coefficients of the reduced elements of one class
     std::vector<Classes> result;
     std::vector<const double*> sets; ///< of a run in sum(): V for n = 0 and every row and oscillator function
@@ -1996,7 +2117,8 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                     }
                     std::stable_sort( others.begin(), others.end(), [&]( const std::array<int, 2>& x, const std::array<int, 2>& y ) { return pairs.two_m[x[1]] < pairs.two_m[y[1]]; } );
                     const size_t number = others.size();
-                    projected.assign( nfactors*n, 0. ); // [as in FourierSums::nodes()][factor], with all energies up to Emax [factor][as in nodes()]
+                    const int lanes = several? number_of_lanes( nfactors ) : nfactors;
+                    projected.assign( lanes*n, 0. ); // [as in FourierSums::nodes()][factor]
                     const int ta = several? only & 1 : 0, tb = several? only >> 1 & 1 : 0, tc = several? only >> 2 : 0;
                     const int nodes = sums.nodes().size();
                     const auto limit = [&]( int node ) { return Expansion::limit( Etot, node ); };
@@ -2068,20 +2190,14 @@ std::vector<SpectatorDensity> SpectatorDensity::calculate( const NucleusIso& nuc
                                     complete.calculate( Sp, mjk, number, ket_states.data()+m*number, targets, centre, nodes, limit );
                                     for( size_t t= 0; t < targets.size(); t++ ) complete.add( t, projections[m].factors[of[t]] );
                                 }
-                                const double unit = 1.;
                                 for( size_t t= 0; t < totals.size(); t++ ) {
-                                    for( size_t l= 0; l < nfactors; l++ ) {
-                                        const RelativeIntegrals::Output out = { 1, &unit, projected.data()+l*n, 1 };
-                                        for( int i= 0; i < nodes; i++ ) integrals.project( totals[t][0], Sp, totals[t][1], totals[t][1]-mjk, complete.matrix( t, l, i ), limit( i ), sums.nodes()[i], out, isospins );
-                                    }
+                                    for( int i= 0; i < nodes; i++ ) integrals.project( totals[t][0], Sp, totals[t][1], totals[t][1]-mjk, complete.matrix( t, i ), lanes, limit( i ), sums.nodes()[i], projected.data(), isospins );
                                 }
                             }
                         }
                     }
-                    for( size_t l= 0; l < nfactors; l++ ) {
-                        if( several ) sums.add( first_row+l*ngroups+g, projected.data()+l*n );
-                        else sums.add( first_row+l*ngroups+g, projected.data()+l, nfactors );
-                    }
+                    if( several ) sums.add_rows( first_row+g, ngroups, nfactors, projected.data() );
+                    for( size_t l= 0; l < nfactors && !several; l++ ) sums.add( first_row+l*ngroups+g, projected.data()+l, nfactors );
                 }
 
                 const auto add = [&]( bool exchanged, size_t row, const Product& product, const SpectatorChannel& channel, const std::array<double, 4>& isospin, double w ) {
@@ -2315,7 +2431,7 @@ ShellPairDensity::ShellPairDensity( const NucleusIso& nucleus, const options::Se
                     complete.start( { {{ S, mj }} }, S, mj, nodes, limit, 1, isospins );
                     complete.calculate( S, mj, all.size(), all.data(), { { 0, S, mj, all.data() } }, centre, nodes, limit );
                     complete.add( 0, { factor } );
-                    for( int i= 0; i < nodes; i++ ) integrals.project( S, S, mj, 0, complete.matrix( 0, 0, i ), Expansion::limit( Etot, i ), sums.nodes()[i], out, isospins );
+                    for( int i= 0; i < nodes; i++ ) integrals.project( S, S, mj, 0, complete.matrix( 0, i ), 1, Expansion::limit( Etot, i ), sums.nodes()[i], projected.data(), isospins );
                 }
             }
             sums.add( sums.append( 1 ), projected.data() );
