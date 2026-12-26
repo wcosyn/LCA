@@ -1,0 +1,111 @@
+\section{Isospin channels: all pair types in one calculation}
+\label{sec:isospin}
+The first version of the code did a separate calculation for every isospin selection (all, p, n, pp, nn, np). The classes with \texttt{iso} in the name do one calculation and give four
+numbers: the contributions of the pp pairs, of the nn pairs, and of the np pairs with the operator acting on the proton (np$_p$) or on the neutron (np$_n$).
+This section derives how.
+
+\subsection{Strengths per pair type}
+The antisymmetric state of two nucleons in the orbits $\alpha_1$, $\alpha_2$ with charges $t_1$, $t_2$ ($+\frac12$ for a proton) is expanded in the coupled states
+$\ket{A}=\ket{n(lS)jm_j,NLM_L}\ket{TM_T}$ with $l+S+T$ odd,
+\begin{align}
+\ket{\alpha_1t_1,\alpha_2t_2}_{\text{nas}}=\sum_A C^{A}_{\alpha_1\alpha_2}(t_1,t_2)\ket{A}\,,\qquad M_T=t_1+t_2\, .
+\end{align}
+The charges enter in $C^A$ only through $\braket{\frac12t_1\frac12t_2|TM_T}$, and through the radial functions if those of protons and neutrons differ. So
+\begin{itemize}
+\item pp and nn pairs have $T=1$ only, with $M_T=1$ and $-1$;
+\item np pairs have $M_T=0$ and both $T=1$ and $T=0$, each with the factor $\frac1{\sqrt2}$; for $T=0$ the sign changes if the proton and the neutron are interchanged.
+\end{itemize}
+A one-body operator needs only the strengths
+\begin{align}
+V^{x}_{AB}=\sum_{\alpha_1\alpha_2\in x}w_{\alpha_1\alpha_2}\,C^{A}_{\alpha_1\alpha_2}C^{B}_{\alpha_1\alpha_2}\,,\qquad x=pp,\,nn,\,np\, ,
+\end{align}
+with $w$ the probability that both states are occupied (1 for closed shells). $M_T$ follows from $x$ and is not a quantum number of the states any more: the same
+state $A$ (now without $M_T$) has three strengths with every other one. Without selection $\sum_AV^{pp}_{AA}=\frac12Z(Z-1)$, $\sum_AV^{nn}_{AA}=\frac12N(N-1)$ and $\sum_AV^{np}_{AA}=NZ$.
+
+\subsection{Operator on one nucleon}
+The operator that counts nucleons with charge $t$ is, for a pair,
+\begin{align}
+\hat O_t=\hat O(1)\,\hat\delta^{[1]}_t+\hat O(2)\,\hat\delta^{[2]}_t
+=\tfrac12\big[\hat O(1)+\hat O(2)\big]\big(\hat\delta^{[1]}_t+\hat\delta^{[2]}_t\big)+\tfrac12\big[\hat O(1)-\hat O(2)\big]\big(\hat\delta^{[1]}_t-\hat\delta^{[2]}_t\big)\,,
+\end{align}
+where $\hat O(i)$ acts in space (and spin) and $\hat\delta^{[i]}_t=\frac12(1+2t\,\hat\tau_{i,0})$ projects on the charge. With the matrix elements at the end of Sec.~\ref{sec:me_bis},
+\begin{align}
+\braket{A|\hat O_t|B}=\begin{cases}
+\braket{A|\hat O(1)+\hat O(2)|B} & \text{pp with }t=\tfrac12\,,\ \text{nn with }t=-\tfrac12\,,\\[1mm]
+\tfrac12\braket{A|\hat O(1)+\hat O(2)|B} & \text{np, } T_A=T_B\,,\\[1mm]
+t\,\braket{A|\hat O(1)-\hat O(2)|B} & \text{np, } T_A\neq T_B\, .
+\end{cases}
+\label{eq:iso_channels}
+\end{align}
+On the right the matrix elements are those in space and spin only.
+
+The correlation operators are scalars in isospin space, Eq.~\eqref{eq:corr_factors}, so Eq.~\eqref{eq:iso_channels} also holds with $\hat O(i)$ replaced by $\hat l^\dagger\hat O(i)$, $\hat O(i)\,\hat l$ and
+$\hat l^\dagger\hat O(i)\,\hat l$; only the factors $4T-3$ of bra and ket have to be taken for $T_A$ and $T_B$ separately. The terms with $T_A\neq T_B$ are thus not made by the correlations. They are
+there in the mean field too, because the charge of one nucleon is not a scalar in isospin space.
+
+Three consequences:
+\begin{itemize}
+\item \emph{Which orbital momenta.} $\hat O(1)-\hat O(2)$ is odd under the exchange of the two nucleons. For an operator without spin $S_A=S_B$, and with $l+S+T$ odd, the terms with $T_A\neq T_B$ connect even and odd $l$,
+those with $T_A=T_B$ do not. For the momentum distribution this is the factor $1+(-1)^{T_A+T_B+l_a-l_b}$ in Sec.~\ref{sec:onebody}; for $r^2$ it is the term $\vec R\cdot\vec r$ (Sec.~\ref{sec:rms}), for the kinetic energy
+$\vec P\cdot\vec p$ (Sec.~\ref{sec:kinetic}).
+\item \emph{Protons and neutrons together.} The terms with $T_A\neq T_B$ have opposite signs for np$_p$ and np$_n$ and cancel in the sum.
+\item \emph{$N=Z$.} If protons and neutrons occupy the same states with the same radial functions, every pair (proton in $\alpha_1$, neutron in $\alpha_2$) comes with the one where they are interchanged. The product
+$C^{A}C^{B}$ for $T_A\neq T_B$ has the opposite sign there, so these strengths vanish and np$_p$ = np$_n$. A difference between np$_p$ and np$_n$ needs orbits that are occupied by one species only (or more by one).
+\end{itemize}
+
+\subsection{In the code}
+\label{ssec:iso_code}
+\texttt{Isolinkstrength} has the three strengths $V^{x}_{AB}$ and \texttt{IsoMatrixElement} the four results. One matrix element in space and spin, that of $\hat O(1)+\hat O(2)$ for $T_A=T_B$ and of $\hat O(1)-\hat O(2)$ for $T_A\neq T_B$, is multiplied with
+\begin{center}
+\begin{tabular}{c|cccc}
+& pp & nn & np$_p$ & np$_n$ \\ \hline
+$T_A=T_B$ & $V^{pp}$ & $V^{nn}$ & $\frac12V^{np}$ & $\frac12V^{np}$ \\
+$T_A\neq T_B$ & 0 & 0 & $\frac12V^{np}$ & $-\frac12V^{np}$
+\end{tabular}
+\end{center}
+The zeros need no test, because $V^{pp}$ and $V^{nn}$ have no states with $T=0$. In \texttt{ProjectedLinks} (Sec.~\ref{sec:msum}) the last two columns are stored, with the factor $\frac12$ and the sign.
+The four channels cost hardly more than one, since nearly all the work is in the matrix elements.
+
+If protons and neutrons have different radial functions (Sec.~\ref{sec:meanfield}) nothing changes in this table: the difference is in $V^{x}$, and then $T_A\neq T_B$ strengths are also there for $N=Z$.
+
+\subsection{Normalisation of a channel}
+Every nucleon is in $A-1$ pairs, so the mean-field sums get a factor $1/(A-1)$ (Sec.~\ref{sec:normalisation}). For the unit operator $\hat O(1)+\hat O(2)=2$, and the numbers of nucleons in the channels are
+\begin{align}
+\frac{Z(Z-1)}{A-1}\ (pp)\,,\qquad \frac{N(N-1)}{A-1}\ (nn)\,,\qquad \frac{NZ}{A-1}\ (np_p\text{ and }np_n)\, .
+\label{eq:iso_numbers}
+\end{align}
+pp + np$_p$ gives $Z$ and nn + np$_n$ gives $N$. With correlations the norm of channel $x$ is $\mathcal N_x=1+\mathcal N^{\text{corr}}_x$ in units of these numbers, and it is not the same for all channels:
+the tensor correlation acts on np pairs mostly. Every channel is divided by its own norm,
+\begin{align}
+\braket{\hat O}=\sum_{x}\frac{1}{\mathcal N_x}\Big(\braket{\hat O}^{\text{mf}}_x+\braket{\hat O}^{\text{corr}}_x\Big)\,,\qquad x=pp,\,nn,\,np_p,\,np_n\, ,
+\end{align}
+which keeps the numbers \eqref{eq:iso_numbers}, so there are exactly $Z$ protons and $N$ neutrons for any $N$ and $Z$. Dividing by one common norm conserves only $A$. For the radii the variants are compared in Sec.~\ref{sec:rms} (this one is LCA3).
+
+\subsection{Example}
+Norms (\texttt{radius}) and kinetic energies per nucleon of the nucleus, in MeV (\texttt{kinenergy}), with the hard-core central function and the default oscillator:
+\begin{center}
+\begin{tabular}{ll|cccc}
+& & pp & nn & np$_p$ & np$_n$ \\ \hline
+$^{12}$C & norm $\mathcal N_x$ & 1.306 & 1.306 & 1.543 & 1.543 \\
+& mean field & 3.66 & 3.66 & 4.40 & 4.40 \\
+& LCA & 5.67 & 5.67 & 10.08 & 10.08 \\ \hline
+$^{48}$Ca & norm $\mathcal N_x$ & 1.505 & 1.406 & 1.821 & 1.821 \\
+& mean field & 2.65 & 6.02 & 3.90 & 4.46 \\
+& LCA & 4.47 & 9.13 & 9.94 & 10.41
+\end{tabular}
+\end{center}
+The norms of np$_p$ and np$_n$ are always equal: the unit operator has no part $\hat O(1)-\hat O(2)$. The kinetic energies of the two are equal for $^{12}$C. In $^{48}$Ca the neutron of an np pair has more than the proton, because the
+$0f_{7/2}$ shell has neutrons only. This difference comes from the terms with $T_A\neq T_B$ alone.
+
+\subsection{Measured pairs}
+For the two-body distributions both charges of the measured pair are fixed. In the two-body part the operator then does not separate the nucleons, and the pp, nn and np distributions are the sums with $V^{pp}$, $V^{nn}$ and $V^{np}$,
+diagonal in $T$. The $T_A\neq T_B$ terms return if one asks for the momentum of the neutron relative to the proton (odd multipoles, Sec.~\ref{sec:twobody_angle}), and in the three-body part, where only one nucleon of the correlated pair is
+measured (Sec.~\ref{sec:twobody_spectator}).
+
+\subsection{What is checked}
+\begin{itemize}
+\item The tables of this section and of Sec.~\ref{sec:me_bis}, with explicit $4\times4$ matrices: \texttt{manual/checks/isospin\_checks.py}.
+\item The four channels of norm, $r^2$ and kinetic energy against stored values of the former calculation per pair type: \texttt{test\_legacy\_reference}.
+\item The species radii of the mean field for $N\neq Z$ against the closed form, which needs the terms with $T_A\neq T_B$: \texttt{test\_rms}, \texttt{test\_shell\_pair\_setup}.
+\item The interchange of protons and neutrons: \texttt{test\_mean\_field}.
+\end{itemize}
