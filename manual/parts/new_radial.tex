@@ -3,39 +3,39 @@
 This section collects what the code does with the radial integrals of the momentum distribution (and, with the same objects, of the Wigner distribution): the Hankel-type integral $\chi$ of the relative wave function with a correlation function, its expansion in powers, the composite quadrature rule, and the integral over the c.m.\ momentum on the interpolated grid. The angular and isospin parts are in the sections above. It is derived from the code (\texttt{density\_ob\_integrand\_cf}, \texttt{density\_iso\_ob\_integrand3}, \texttt{norm\_laguerre.h}) and checked with \texttt{checks/radial\_checks.py} (numpy/scipy).
 
 \subsection{Functions in the integrals}
-The relative wave functions are $R_{nl}(r)=\nu^{3/4}\,\mathcal{N}_{nl}\,x^{l}e^{-x^2/2}L_n^{l+1/2}(x^2)$ with $x=\sqrt{\nu}\,r$ and (\texttt{ho\_norm})
+The relative wave functions are $R_{nl}(r)=\nu^{3/4}\,N_{nl}\,x^{l}e^{-x^2/2}L_n^{l+1/2}(x^2)$ with $x=\sqrt{\nu}\,r$ and (\texttt{ho\_norm})
 \begin{align}
-\mathcal{N}_{nl}=\sqrt{\frac{2\,n!}{\Gamma(n+l+\frac32)}}\, ,\qquad \int r^2R_{nl}^2\mathrm{d}r=1\, .
+N_{nl}=\sqrt{\frac{2\,n!}{\Gamma(n+l+\frac32)}}\, ,\qquad \int r^2R_{nl}^2\mathrm{d}r=1\, .
 \end{align}
 The Laguerre polynomial is expanded in powers (\texttt{laguerre\_coeff}), $L_n^{l+1/2}(y)=\sum_{i=0}^n a_{nl,i}\,y^i$ with
 \begin{align}
 a_{nl,i}=\frac{(-1)^i}{i!}\binom{n+l+\frac12}{n-i}\, .
 \end{align}
-The correlation-function objects (\texttt{density\_ob\_integrand\_cf}, one per function and per one-body momentum $q$) hold a function $f(r)$ of the relative coordinate $r=|\vec{r}_1-\vec{r}_2|/\sqrt{2}$ in fm (the fits already contain the $\sqrt{2}$, they are not functions of the distance between the nucleons): $f=1$ for the mean field (\texttt{nothing}, the object \texttt{cf0}), $h_c(r)=g_c(r)-1=-\sum_{i=0}^{10}c_ir^i e^{-a r^2}$ for the central correlation (\texttt{min\_central\_fit\_Hard/VMC}; $c_0=1$ for the hard core, so $g_c(0)=0$), and the fitted tensor and spin-isospin functions $f_t$, $f_s$. The linear terms of the matrix element combine one correlated and one plain function (\texttt{get(cfc, cf0)}), the quadratic ones two correlated functions (\texttt{get(cfc, cfc)}, \texttt{get(cfc, cft)}, \dots), the mean field two plain ones.
+The correlation-function objects (\texttt{density\_ob\_integrand\_cf}, one per function and per one-body momentum $p$) hold a function $f(r)$ of the relative coordinate $r=|\vec{r}_1-\vec{r}_2|/\sqrt{2}$ in fm (the fits already contain the $\sqrt{2}$, they are not functions of the distance between the nucleons): $f=1$ for the mean field (\texttt{nothing}, the object \texttt{cf0}), $-g_c(r)=-\sum_{\lambda=0}^{10}a_\lambda r^\lambda e^{-b_c r^2}$ for the central correlation (\texttt{min\_central\_fit\_Hard/VMC}; $a_0=1$ for the hard core, so $1-g_c(0)=0$), and the fitted tensor and spin-isospin functions $f_{t\tau}$, $f_{\sigma\tau}$. The linear terms of the matrix element combine one correlated and one plain function (\texttt{get(cfc, cf0)}), the quadratic ones two correlated functions (\texttt{get(cfc, cfc)}, \texttt{get(cfc, cft)}, \dots), the mean field two plain ones.
 
 \subsection{The integral $\chi$}
-For one wave function $nl$, one correlation function $f$, the order $k$ of the Bessel function with the one-body momentum $q$ and the order $K$ of the one with the c.m.\ momentum $P$ (the manual's Eq.~\eqref{eq:chi} with $p_1\to q$),
+For one wave function $nl$, one correlation function $f$, the order $k$ of the Bessel function with the one-body momentum $p$ and the order $l_a$ of the one with the c.m.\ momentum $P$ (Eq.~\eqref{eq:chi} with $p_1\to p$; $l_b$ on the side of $B$),
 \begin{align}
-\chi_{f,nl}^{kK}(q,P)=\int_0^\infty\mathrm{d}r\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2\,qr)\,j_K(Pr)\, .
+\chi_{f,nl}^{kl_a}(p,P)=\int_0^\infty\mathrm{d}r\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2\,pr)\,j_{l_a}(Pr)\, .
 \end{align}
 With $r=x/\sqrt\nu$ and the expansion of $L_n^{l+1/2}$, $\chi$ becomes a sum of dimensionless integrals,
 \begin{align}
-\chi_{f,nl}^{kK}(q,P)&=\frac{\mathcal{N}_{nl}}{\nu^{3/4}}\sum_{i=0}^n a_{nl,i}\;I^{kK}_{l+2i}(P)\, ,\label{eq:rad_chi}\\
-I^{kK}_{m}(P)&=\int_0^\infty\mathrm{d}x\;x^{m+2}\,j_K\!\Big(\frac{xP}{\sqrt\nu}\Big)j_k\!\Big(\frac{x\,q\sqrt2}{\sqrt\nu}\Big)f\Big(\frac{x}{\sqrt\nu}\Big)e^{-x^2/2}\, .
+\chi_{f,nl}^{kl_a}(p,P)&=\frac{N_{nl}}{\nu^{3/4}}\sum_{i=0}^n a_{nl,i}\;I^{kl_a}_{l+2i}(P)\, ,\label{eq:rad_chi}\\
+I^{kl_a}_{m}(P)&=\int_0^\infty\mathrm{d}x\;x^{m+2}\,j_{l_a}\!\Big(\frac{xP}{\sqrt\nu}\Big)j_k\!\Big(\frac{x\,p\sqrt2}{\sqrt\nu}\Big)f\Big(\frac{x}{\sqrt\nu}\Big)e^{-x^2/2}\, .
 \end{align}
-Eq.~\eqref{eq:rad_chi} is \texttt{get\_com\_values(k, l, nA, lA)}: \texttt{calculate\_powers} returns $I_m$ for all powers $m=l+2i$ that are still missing (they share the table $j_K(x_jP/\sqrt\nu)$), \texttt{ho\_norm}$/\nu^{3/4}$ is the prefactor. The integrals $I_m$ depend on $(k,K,m,P)$ and $f$ only, not on $n$, so $n_A=0,1,2,\dots$ with the same $l$ reuse them.
+Eq.~\eqref{eq:rad_chi} is \texttt{get\_com\_values(k, l, nA, lA)}: \texttt{calculate\_powers} returns $I_m$ for all powers $m=l+2i$ that are still missing (they share the table $j_{l_a}(x_jP/\sqrt\nu)$), \texttt{ho\_norm}$/\nu^{3/4}$ is the prefactor. The integrals $I_m$ depend on $(k,l_a,m,P)$ and $f$ only, not on $n$, so $n_A=0,1,2,\dots$ with the same $l$ reuse them.
 
 \subsection{Quadrature of $I_m$}
-$I_m$ is evaluated on a fixed composite Gauss-Legendre rule on $[0,12]$ (\texttt{integration::cf\_fixed}: panels of width $0.25$, 12 points per panel; $e^{-x^2/2}<10^{-31}$ at $x=12$). The integrand oscillates with the phases $xP/\sqrt\nu$ and $xq\sqrt2/\sqrt\nu$; at $P=8$ fm$^{-1}$ and $\nu=0.35$ fm$^{-2}$ that is about 14 rad per unit $x$, i.e.\ 3.4 rad per panel, which 12 points resolve to rounding. The weights $w_jx_j^2f\,e^{-x_j^2/2}j_k$ and the products with $x_j^{m}$ are tabulated once per $(f,k)$; trailing nodes below \texttt{cf\_tail\_cut}$=10^{-13}$ of the row maximum are dropped (the Bessel functions are bounded by 1, so the omitted part of the dot product is at most that fraction of the largest term). The old adaptive GSL rule is kept as \texttt{calculate\_adaptive} for reference.
+$I_m$ is evaluated on a fixed composite Gauss-Legendre rule on $[0,12]$ (\texttt{integration::cf\_fixed}: panels of width $0.25$, 12 points per panel; $e^{-x^2/2}<10^{-31}$ at $x=12$). The integrand oscillates with the phases $xP/\sqrt\nu$ and $xp\sqrt2/\sqrt\nu$; at $P=8$ fm$^{-1}$ and $\nu=0.35$ fm$^{-2}$ that is about 14 rad per unit $x$, i.e.\ 3.4 rad per panel, which 12 points resolve to rounding. The weights $w_jx_j^2f\,e^{-x_j^2/2}j_k$ and the products with $x_j^{m}$ are tabulated once per $(f,k)$; trailing nodes below \texttt{cf\_tail\_cut}$=10^{-13}$ of the row maximum are dropped (the Bessel functions are bounded by 1, so the omitted part of the dot product is at most that fraction of the largest term). The old adaptive GSL rule is kept as \texttt{calculate\_adaptive} for reference.
 
 \subsection{The c.m.\ integral}
-The $P$ integral of Eq.~\eqref{eq:cm_mom_integral} is $\int\mathrm{d}X\,X^{\mathrm{idx}+2}e^{-X^2}\chi_1(X\sqrt\nu)\chi_2(X\sqrt\nu)$ with $\mathrm{idx}=L+L'+2i+2j$ the total power of $P$. The powers come from the expansion of the two c.m.\ functions: \texttt{add()} stores for every key the coefficients
+The $P$ integral of Eq.~\eqref{eq:cm_mom_integral} is $\int\mathrm{d}X\,X^{\mathrm{idx}+2}e^{-X^2}\chi_1(X\sqrt\nu)\chi_2(X\sqrt\nu)$ with $\mathrm{idx}=L_A+L_B+2i+2j$ the total power of $P$. The powers come from the expansion of the two c.m.\ functions: \texttt{add()} stores for every key the coefficients
 \begin{align}
-(-1)^{N+N'}\,c^{NL}_i\,c^{N'L'}_j\ \text{at power } L+L'+2i+2j,\qquad c^{NL}_i=\mathcal{N}_{NL}\,a_{NL,i}
+(-1)^{N_A+N_B}\,c^{N_AL_A}_i\,c^{N_BL_B}_j\ \text{at power } L_A+L_B+2i+2j,\qquad c^{NL}_i=N_{NL}\,a_{NL,i}
 \end{align}
-(\texttt{norm\_laguerre}; the sign is the phase $(-1)^{N+N'}$ of Eq.~\eqref{eq:cm_mom_integral}), multiplied by the isospin/angular weight of the term, so that
+(\texttt{norm\_laguerre}; the sign is the phase $(-1)^{N_A+N_B}$ of Eq.~\eqref{eq:cm_mom_integral}), multiplied by the isospin/angular weight of the term, so that
 \begin{align}
-\sum_{i,j}(-1)^{N+N'}c_ic_jX^{L+L'+2i+2j}=(-1)^{N+N'}\mathcal{N}_{NL}\mathcal{N}_{N'L'}X^{L+L'}L_N^{L+\frac12}(X^2)L_{N'}^{L'+\frac12}(X^2)\, .
+\sum_{i,j}(-1)^{N_A+N_B}c_ic_jX^{L_A+L_B+2i+2j}=(-1)^{N_A+N_B}N_{N_AL_A}N_{N_BL_B}X^{L_A+L_B}L_{N_A}^{L_A+\frac12}(X^2)L_{N_B}^{L_B+\frac12}(X^2)\, .
 \end{align}
 The integral is done with a composite Gauss-Legendre rule in $X=P/\sqrt\nu$ (\texttt{integration::com\_fixed}: $0\le X\le9$, 9 panels of 10 points), the same nodes $X_m$ and weights $w_m$ for every nucleus:
 \begin{align}
@@ -47,7 +47,7 @@ Older versions computed $\chi$ on a grid $P_i=i\cdot0.1$ fm$^{-1}$ and interpola
 
 \subsection{What is checked}
 \begin{itemize}
-\item $\int r^2R_{nl}^2=1$, the Laguerre coefficients, Eq.~\eqref{eq:rad_chi} on the composite rule against the direct integral of $\chi$ (adaptive quadrature), the rule against a finer one for $P\le8$ fm$^{-1}$, the rule for the c.m.\ integral against a finer one, and the power expansion above: \texttt{checks/radial\_checks.py} (agreement $10^{-13}$ to $10^{-14}$; the c.m.\ rule: $10^{-12}$; perturbing the sign of $a_{nl,i}$, the $\sqrt2$ of the $q$ argument or the phase is detected).
+\item $\int r^2R_{nl}^2=1$, the Laguerre coefficients, Eq.~\eqref{eq:rad_chi} on the composite rule against the direct integral of $\chi$ (adaptive quadrature), the rule against a finer one for $P\le8$ fm$^{-1}$, the rule for the c.m.\ integral against a finer one, and the power expansion above: \texttt{checks/radial\_checks.py} (agreement $10^{-13}$ to $10^{-14}$; the c.m.\ rule: $10^{-12}$; perturbing the sign of $a_{nl,i}$, the $\sqrt2$ of the $p$ argument or the phase is detected).
 \item The same rule changes in the code: \texttt{test\_cf\_quadrature}, \texttt{test\_obmd\_quadrature}, \texttt{test\_wigner\_quadrature}.
 \item The whole chain against an independent calculation: Sec.~\ref{sec:onebody_closed}.
 \end{itemize}

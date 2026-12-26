@@ -11,10 +11,10 @@ on ``particle 1'' first and then use the relation derived in
 Eq.~(\ref{eq:ob_mom_12_relation}) to get the expression for the case where the 
 momentum operator acts on ``particle 2''.
 \begin{align*}
-	\braket{A | \hat{n}_{s,t}^{[1],1}(p) | A'} = \braket { A \equiv n (l S) 
-j m_j N L M_L T M_T | \hat{\mathcal{O}}^{p\dagger} f_{p}^{\dagger} 
-\hat{n}_{s,t}^{[1]}(\vec{p}) f_{q} \hat{ \mathcal{O}}^{q} | A' \equiv n' (l' 
-S') j' m_{j'} N' L' M_{L'} T' M_T' }
+	\braket{A | \hat{n}_{s,t}^{[1],1}(p) | B} = \braket { A \equiv n_A (l_A S_A) 
+j_A m_{j_A} N_A L_A M_{L_A} T_A M_{T_A} | \hat{\mathcal{O}}^{x\dagger} f_{x}^{\dagger} 
+\hat{n}_{s,t}^{[1]}(\vec{p}) f_{y} \hat{ \mathcal{O}}^{y} | B \equiv n_B (l_B 
+S_B) j_B m_{j_B} N_B L_B M_{L_B} T_B M_{T_B} }
 \end{align*}
 The one-body momentum operator $\hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1)$ is given 
 by,
@@ -27,33 +27,33 @@ t_1, \vec{p}_2 s_2 t_2 } \bra { \vec{p}_1 s_1 t_1, \vec{p}_2 s_2 t_2}
 \end{align*}
 Hence,
 \begin{multline*}
-	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} = 
+	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} = 
 \sum_{s_2,t_2} \int \text{d}^{3} \vec{p}_{2} \braket{ A | 
-\hat{\mathcal{O}}^{p\dagger} f_{p}^{\dagger} | \vec{p}_1 s_1 t_1, \vec{p}_2 s_2 
-t_2 } \braket{ \vec{p}_1 s_1 t_1, \vec{p}_2 s_2 t_2 | f_{q} \hat{ 
-\mathcal{O}}^{q} | A'} \\
+\hat{\mathcal{O}}^{x\dagger} f_{x}^{\dagger} | \vec{p}_1 s_1 t_1, \vec{p}_2 s_2 
+t_2 } \braket{ \vec{p}_1 s_1 t_1, \vec{p}_2 s_2 t_2 | f_{y} \hat{ 
+\mathcal{O}}^{y} | B} \\
 	=  \sum_{s_2,t_2} \int \text{d}^{3} \vec{p}_{2} \text{d}^{3} 
 \vec{r}_{1} \text{d}^{3} \vec{r}_{2} \text{d}^{3} \vec{r}_{1}^{\, \prime} 
 \text{d}^{3} \vec{r}_{2}^{\, \prime} \\
-	 \braket{ A | \hat{\mathcal{O}}^{p\dagger} f_{p}^{\dagger} | 
+	 \braket{ A | \hat{\mathcal{O}}^{x\dagger} f_{x}^{\dagger} | 
 \vec{r}_{1} s_1 t_1, \vec{r}_{2} s_2 t_2 } \braket{ \vec{r}_1 \vec{r}_2 | 
 \vec{p}_1 \vec{p}_2 } \braket{ \vec{p}_1 \vec{p}_2 | \vec{r}_{1}^{\, \prime} 
 \vec{r}_{2}^{\, \prime} } \braket{ \vec{r}_{1}^{\, \prime} s_1 t_1 , 
-\vec{r}_{2}^{\, \prime} s_2 t_2 | f_{q} \hat{ \mathcal{O}}^{q} | A'}
+\vec{r}_{2}^{\, \prime} s_2 t_2 | f_{y} \hat{ \mathcal{O}}^{y} | B}
 \end{multline*}
 With $\braket{ \vec{r} | \vec{p} } = \frac{1}{(2 \pi)^{3/2}} e^{i \vec{p} \cdot 
 \vec{r}}$ and $ \vec{R}_{12} = \frac{\vec{r}_{1} + \vec{r}_{2}}{\sqrt{2}}, 
 \vec{r}_{12} = \frac{\vec{r}_{1} - \vec{r}_{2}}{\sqrt{2}}$.
 \begin{multline*}
-	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} =  \frac{1}{(2 
+	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} =  \frac{1}{(2 
 \pi)^{6}} \sum_{s_2,t_2} \int \text{d}^{3} \vec{p}_{2} \text{d}^{3} 
 \vec{R}_{12} \text{d}^{3} \vec{r}_{12} \text{d}^{3} \vec{R}_{12}^{\, \prime} 
 \text{d}^{3} \vec{r}_{12}^{\, \prime}  e^{ i \vec{p}_{1} \cdot ( \vec{r}_{1} - 
 \vec{r}_{1}^{\, \prime}) } e^{ i \vec{p}_{2} \cdot ( \vec{r}_{2} - 
 \vec{r}_{2}^{\, \prime} )} \\
-	\braket{ A | \hat{\mathcal{O}}^{p\dagger} f_{p}^{\dagger} | 
+	\braket{ A | \hat{\mathcal{O}}^{x\dagger} f_{x}^{\dagger} | 
 \vec{R}_{12} s_1 t_1, \vec{r}_{12} s_2 t_2 } \braket{ \vec{R}_{12}^{\, \prime} 
-s_1 t_1 \vec{r}_{12}^{\, \prime} s_2 t_2 | f_{q} \hat{ \mathcal{O}}^{q} | A'}
+s_1 t_1 \vec{r}_{12}^{\, \prime} s_2 t_2 | f_{y} \hat{ \mathcal{O}}^{y} | B}
 \end{multline*}
 With $ \vec{r}_{1} - \vec{r}_{1}^{\, \prime} = \frac{\vec{R}_{12} + 
 \vec{r}_{12} - \vec{R}_{12}^{\, \prime} - \vec{r}_{12}^{\, \prime}}{\sqrt{2}}$, 
@@ -66,30 +66,30 @@ $\vec{r}_{2} - \vec{r}_{2}^{\, \prime} = \frac{\vec{R}_{12} - \vec{r}_{12} -
 \prime} )
 \end{align*}
 \begin{multline*}
-	\braket{ A | \hat{n}_{s_1, t_1}^{[1],1}(\vec{p}_1) | A'} = 
+	\braket{ A | \hat{n}_{s_1, t_1}^{[1],1}(\vec{p}_1) | B} = 
 \frac{\sqrt{8}}{(2 \pi)^{3}} \sum_{s_2,t_2} \int \text{d}^{3} \vec{R}_{12} 
 \text{d}^{3} \vec{r}_{12} \text{d}^{3} \vec{r}_{12}^{\, \prime}  e^{ i \sqrt{2} 
 \vec{p}_{1} \cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime}) } \\
-	 \braket{ A | \hat{\mathcal{O}}^{p\dagger} f_{p}^{\dagger} | 
+	 \braket{ A | \hat{\mathcal{O}}^{x\dagger} f_{x}^{\dagger} | 
 \vec{R}_{12} s_1 t_1, \vec{r}_{12} s_2 t_2 } \braket{ \vec{R}_{12}^{\, \prime} 
-s_1 t_1 , \vec{r}_{12}^{\, \prime} s_2 t_2 | f_{q} \hat{ \mathcal{O}}^{q} | A'} 
+s_1 t_1 , \vec{r}_{12}^{\, \prime} s_2 t_2 | f_{y} \hat{ \mathcal{O}}^{y} | B} 
 \Big|_{\vec{R}_{12}^{\, \prime} = \vec{R}_{12} - \vec{r}_{12}  + 
 \vec{r}_{12}^{\, \prime} }
 \end{multline*}
 Let us investigate the matrix element with the operators $ 
-\hat{\mathcal{O}}^{p,q}$ (central,tensor or spin-isospin) and the spin/isospin 
+\hat{\mathcal{O}}^{x,y}$ (central,tensor or spin-isospin) and the spin/isospin 
 projections $s_1,t_1,s_2,t_2$ in detail: 
 \begin{align*}
-\sum_{s_2,t_2} \braket{ A | \hat{\mathcal{O}}^{p\dagger} | s_1 t_1, s_2 t_2} 
-\braket{ s_1 t_1, s_2 t_2 | \hat{ \mathcal{O}}^{q} | A'}
+\sum_{s_2,t_2} \braket{ A | \hat{\mathcal{O}}^{x\dagger} | s_1 t_1, s_2 t_2} 
+\braket{ s_1 t_1, s_2 t_2 | \hat{ \mathcal{O}}^{y} | B}
 \end{align*}
-Using the expressions for $ \hat{ \mathcal{O}}^{p}  \ket{ A'} $ 
+Using the expressions for $ \hat{ \mathcal{O}}^{x}  \ket{ B} $ 
 [Eq.~(\ref{eq:matrixel})] this becomes,
 \begin{multline*}
-	 \sum_{s_2,t_2} \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\text{O}^{p \dagger}(S,T,j,l,l_p) \text{O}^{q}(S',T',j',l',l_q') \\
-	 \braket{ nl (l_p S) j m_j N L M_L T M_T | s_1 t_1, s_2 t_2} \braket{ 
-s_1 t_1, s_2 t_2 | n'l' (l_q' S') j' m_{j'} N' L' M_{L'} T' M_T'} \\
+	 \sum_{s_2,t_2} \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\text{O}^{x \dagger}(S_A,T_A,j_A,l_A,l'_A) \text{O}^{y}(S_B,T_B,j_B,l_B,l'_B) \\
+	 \braket{ n_Al_A (l'_A S_A) j_A m_{j_A} N_A L_A M_{L_A} T_A M_{T_A} | s_1 t_1, s_2 t_2} \braket{ 
+s_1 t_1, s_2 t_2 | n_Bl_B (l'_B S_B) j_B m_{j_B} N_B L_B M_{L_B} T_B M_{T_B}} \\
 \end{multline*}
 with
 \begin{align*}
@@ -102,55 +102,55 @@ m_s} \braket{ l m_l S m_S | j m_j } \braket{   \frac{1}{2} s_1 \frac{1}{2} s_2
 \end{align*}
 We get
 \begin{multline*}
-\sum_{s_2,t_2} \braket{ (lS)jm_j | \hat{\mathcal{O}}^{p\dagger} | s_1 t_1, s_2 
-t_2} \braket{ s_1 t_1, s_2 t_2 | \hat{ \mathcal{O}}^{q} | (l'S')j'm'_j} = \\
- \sum_{s_2,t_2} \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\text{O}^{p \dagger}(S,T,j,l,l_p) \text{O}^{q}(S',T',j',l',l_q') \\
- 	\braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | T M_T } \braket{ \frac{1}{2} 
-t_1 \frac{1}{2} t_2 | T' M_T'} \\
-	\braket{ l_p  m_{l_p} S m_S | j m_j } \braket{   \frac{1}{2} s_1 
-\frac{1}{2} s_2 | S m_S} \bra{ l_p m_{l_p} }
-	\braket{ l_q' m_{l'_q} S' m_{S'} | j' m_{j'} } \braket{   \frac{1}{2} 
-s_1 \frac{1}{2} s_2 | S' m_{S'}} \ket{ l_q' m_{l'_q}}
+\sum_{s_2,t_2} \braket{ (l_AS_A)j_Am_{j_A} | \hat{\mathcal{O}}^{x\dagger} | s_1 t_1, s_2 
+t_2} \braket{ s_1 t_1, s_2 t_2 | \hat{ \mathcal{O}}^{y} | (l_BS_B)j_Bm_{j_B}} = \\
+ \sum_{s_2,t_2} \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\text{O}^{x \dagger}(S_A,T_A,j_A,l_A,l'_A) \text{O}^{y}(S_B,T_B,j_B,l_B,l'_B) \\
+ 	\braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | T_A M_{T_A} } \braket{ \frac{1}{2} 
+t_1 \frac{1}{2} t_2 | T_B M_{T_B}} \\
+	\braket{ l'_A  m_{l'_A} S_A M_{S_A} | j_A m_{j_A} } \braket{   \frac{1}{2} s_1 
+\frac{1}{2} s_2 | S_A M_{S_A}} \bra{ l'_A m_{l'_A} }
+	\braket{ l'_B m_{l'_B} S_B M_{S_B} | j_B m_{j_B} } \braket{   \frac{1}{2} 
+s_1 \frac{1}{2} s_2 | S_B M_{S_B}} \ket{ l'_B m_{l'_B}}
 \end{multline*}
 \begin{multline*}
-	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} =  
-\sum_{s_2,t_2} \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\text{O}^{p\dagger}(S,T,j,l,l_p) \text{O}^{q}(S',T',j',l',l_q') \braket{ 
-\frac{1}{2} t_1 \frac{1}{2} t_2 | T M_T } \braket{ \frac{1}{2} t_1 \frac{1}{2} 
-t_2 | T' M_T'} \\
-	\braket{ l_p  m_{l} S m_S | j m_j } \braket{   \frac{1}{2} s_1 
-\frac{1}{2} s_2 | S m_S} 
-	\braket{ l_q' m_{l'} S' m_{S'} | j' m_{j'} } \braket{   \frac{1}{2} s_1 
-\frac{1}{2} s_2 | S' m_{S'}} \\
+	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} =  
+\sum_{s_2,t_2} \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\text{O}^{x\dagger}(S_A,T_A,j_A,l_A,l'_A) \text{O}^{y}(S_B,T_B,j_B,l_B,l'_B) \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T_A M_{T_A} } \braket{ \frac{1}{2} t_1 \frac{1}{2} 
+t_2 | T_B M_{T_B}} \\
+	\braket{ l'_A  m_{l'_A} S_A M_{S_A} | j_A m_{j_A} } \braket{   \frac{1}{2} s_1 
+\frac{1}{2} s_2 | S_A M_{S_A}} 
+	\braket{ l'_B m_{l'_B} S_B M_{S_B} | j_B m_{j_B} } \braket{   \frac{1}{2} s_1 
+\frac{1}{2} s_2 | S_B M_{S_B}} \\
  \frac{\sqrt{8}}{(2 \pi)^{3}} \int \text{d}^{3} \vec{R}_{12} \text{d}^{3} 
 \vec{r}_{12} \text{d}^{3} \vec{r}_{12}^{\, \prime}  e^{ i \sqrt{2} \vec{p}_{1} 
-\cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime}) } f_{p}^{\dagger}(r_{12}) 
-f_{q}(r_{12}') \\
-   \psi_{N L M_L}^{\dagger}(\vec{R}_{12}) R_{nl}(r_{12}) 
-Y^\dagger_{l_pm_{l_p}}(\Omega_{r_{12}}) \psi_{N' L' M_{L'}}(\vec{R}_{12}^{\, 
+\cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime}) } f_{x}^{\dagger}(r_{12}) 
+f_{y}(r_{12}') \\
+   \psi_{N_A L_A M_{L_A}}^{\dagger}(\vec{R}_{12}) R_{n_Al_A}(r_{12}) 
+Y^\dagger_{l'_Am_{l'_A}}(\Omega_{r_{12}}) \psi_{N_B L_B M_{L_B}}(\vec{R}_{12}^{\, 
 \prime}) 
-R_{n'l'}(r'_{12}) Y_{l'_qm_{l'_q}}(\Omega_{r'_{12}}) 
+R_{n_Bl_B}(r'_{12}) Y_{l'_Bm_{l'_B}}(\Omega_{r'_{12}}) 
  \Big|_{ \substack{ \vec{R}_{12}^{\, \prime} = 
-\vec{R}_{12} - \vec{r}_{12}  + \vec{r}_{12}^{\, \prime} \\ m_{l_p} = m_j - s_1 
+\vec{R}_{12} - \vec{r}_{12}  + \vec{r}_{12}^{\, \prime} \\ m_{l'_A} = m_{j_A} - s_1 
 - 
-s_2 \\ m_{l'_q} = m_{j'} - s_1 - s_2 }}
+s_2 \\ m_{l'_B} = m_{j_B} - s_1 - s_2 }}
 \end{multline*}
 For the sake of brevity we define,
 \begin{multline}
- \mathcal{M}_{AA'}^{p q,l_p l_q'}(s_1,t_1,s_2,t_2) = 
-\text{O}^{p\dagger}(S,T,j,l,l_p) \text{O}^{q}(S',T',j',l',l_q') \braket{ 
-\frac{1}{2} t_1 \frac{1}{2} t_2 | T M_T } \braket{ \frac{1}{2} t_1 \frac{1}{2} 
-t_2 | T' M_T'} \\
-	\braket{ l_p  m_{l_p} S m_S | j m_j } \braket{   \frac{1}{2} s_1 
-\frac{1}{2} s_2 | S m_S} 
-	\braket{ l_q' m_{l'_q} S' m_{S'} | j' m_{j'} } \braket{   \frac{1}{2} 
+ \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) = 
+\text{O}^{x\dagger}(S_A,T_A,j_A,l_A,l'_A) \text{O}^{y}(S_B,T_B,j_B,l_B,l'_B) \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T_A M_{T_A} } \braket{ \frac{1}{2} t_1 \frac{1}{2} 
+t_2 | T_B M_{T_B}} \\
+	\braket{ l'_A  m_{l'_A} S_A M_{S_A} | j_A m_{j_A} } \braket{   \frac{1}{2} s_1 
+\frac{1}{2} s_2 | S_A M_{S_A}} 
+	\braket{ l'_B m_{l'_B} S_B M_{S_B} | j_B m_{j_B} } \braket{   \frac{1}{2} 
 s_1 
-\frac{1}{2} s_2 | S' m_{S'}} 
+\frac{1}{2} s_2 | S_B M_{S_B}} 
 \label{eq:def_M}
 \end{multline}
-The c.m. wave functions $\psi_{N L M_L}(\vec{R}_{12})$, $\psi_{N' L' 
-M_{L'}}(\vec{R}^{\, \prime}_{12})$ are written as their inverse Fourier 
+The c.m. wave functions $\psi_{N_A L_A M_{L_A}}(\vec{R}_{12})$, $\psi_{N_B L_B 
+M_{L_B}}(\vec{R}^{\, \prime}_{12})$ are written as their inverse Fourier 
 transformation (see Secs.~\ref{sec:def},\ref{sec:ft_transforms}),
 \begin{align}
 	\psi_{N L M_L}(\vec{R}) &= \frac{1}{(2 \pi)^{\frac{3}{2}}} \int 
@@ -160,31 +160,31 @@ e^{i \vec{P} \cdot \vec{R}}  \Pi_{N L}(P)  Y_{L M_L}(\Omega_P) \, .
 \end{align}
 The one-body momentum distribution can then be written as,
 \begin{multline}
-	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} = \sum_{s_2 
-t_2}  \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\mathcal{M}_{AA'}^{p q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
+	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} = \sum_{s_2 
+t_2}  \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
    \frac{\sqrt{8}}{(2 \pi)^{3}} \int \text{d}^{3} \vec{r}_{12} \text{d}^{3} 
 \vec{r}_{12}^{\, \prime}  e^{ i \sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - 
-\vec{r}_{12}^{\, \prime}) }  f_{p}^{\dagger}(r_{12}) f_{q}(r_{12}')
-R_{nl}(r_{12})Y_{l_pm_{l_p}}^*(\Omega_{r_{12}}) 
-R_{n'l'}(r'_{12})Y_{l'_qm_{l'_q}}
+\vec{r}_{12}^{\, \prime}) }  f_{x}^{\dagger}(r_{12}) f_{y}(r_{12}')
+R_{n_Al_A}(r_{12})Y_{l'_Am_{l'_A}}^*(\Omega_{r_{12}}) 
+R_{n_Bl_B}(r'_{12})Y_{l'_Bm_{l'_B}}
  \\
    \frac{1}{(2 \pi)^{3}} \int  \text{d}^{3} \vec{R}_{12} \int \text{d}^{3} 
 \vec{P}_{12} \text{d}^{3} \vec{P}_{12}^{\, \prime} e^{ -i \vec{P}_{12} 
-\cdot \vec{R}_{12}} \phi_{N L M_L}^{\dagger}(\vec{P}_{12}) e^{ i 
+\cdot \vec{R}_{12}} \phi_{N_A L_A M_{L_A}}^{\dagger}(\vec{P}_{12}) e^{ i 
 \vec{P}_{12}^{\, \prime} \cdot ( \vec{R}_{12} - \vec{r}_{12} + \vec{r}_{12}^{\, 
-\prime})} \phi_{N' L' M_{L'}}(\vec{P}_{12}^{\, \prime}) \\
+\prime})} \phi_{N_B L_B M_{L_B}}(\vec{P}_{12}^{\, \prime}) \\
   %%%%%%
-  = \sum_{s_2 t_2}  \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\mathcal{M}_{AA'}^{p q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
+  = \sum_{s_2 t_2}  \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
     \frac{\sqrt{8}}{(2 \pi)^{3}} \int \text{d}^{3} \vec{r}_{12} \text{d}^{3} 
 \vec{r}_{12}^{\, \prime}  e^{ i \sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - 
-\vec{r}_{12}^{\, \prime}) } f_{p}^{\dagger}(r_{12}) f_{q}(r_{12}') 
-R_{nl}(r_{12})Y_{l_pm_{l_p}}^*(\Omega_{r_{12}}) 
-R_{n'l'}(r'_{12})Y_{l'_qm_{l'_q}} \\
+\vec{r}_{12}^{\, \prime}) } f_{x}^{\dagger}(r_{12}) f_{y}(r_{12}') 
+R_{n_Al_A}(r_{12})Y_{l'_Am_{l'_A}}^*(\Omega_{r_{12}}) 
+R_{n_Bl_B}(r'_{12})Y_{l'_Bm_{l'_B}} \\
    \int \text{d}^{3} \vec{P}_{12} e^{ -i \vec{P}_{12} \cdot (\vec{r}_{12} - 
-\vec{r}_{12}^{\, \prime})} \phi_{N L M_L}^{\dagger}(\vec{P}_{12}) \phi_{N' L' 
-M_{L'}}(\vec{P}_{12}) \label{eq:factorize}
+\vec{r}_{12}^{\, \prime})} \phi_{N_A L_A M_{L_A}}^{\dagger}(\vec{P}_{12}) \phi_{N_B L_B 
+M_{L_B}}(\vec{P}_{12}) \label{eq:factorize}
 \end{multline}
 Using the plane wave expansion $e^{i \vec{p} \cdot \vec{r}} = 4 \pi \sum_{l 
 m_l} i^{l} j_{l}(p r) Y_{l m_l}^{*}(\Omega_{p}) Y_{l m_l}(\Omega_{r}) = 4 \pi 
@@ -194,63 +194,62 @@ $\psi_{n l m_l}(\vec{r}) = R_{n l}(r) Y_{l m_l}(\Omega_{r})$, $\phi_{n l
 m_l}(\vec{p}) = i^{-l}(-1)^{n} \Pi_{n l}(p) Y_{l m_l}(\Omega_{p})$ (see 
 Secs.~\ref{sec:def},\ref{sec:ft_transforms}).
 \begin{multline*}
-	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} = \sum_{s_2 
+	\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} = \sum_{s_2 
 t_2} 
- \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p 
-q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
+ \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
     \frac{\sqrt{8}}{(2 \pi)^{3}} \int \text{d}^{3} \vec{r}_{12} \text{d}^{3} 
 \vec{r}_{12}^{\, \prime}  e^{ i \sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - 
-\vec{r}_{12}^{\, \prime}) } f_{p}^{\dagger}(r_{12}) f_{q}(r_{12}')  
-R_{nl}(r_{12})Y_{l_pm_{l_p}}^*(\Omega_{r_{12}}) 
-R_{n'l'}(r'_{12})Y_{l'_qm_{l'_q}} \\
+\vec{r}_{12}^{\, \prime}) } f_{x}^{\dagger}(r_{12}) f_{y}(r_{12}')  
+R_{n_Al_A}(r_{12})Y_{l'_Am_{l'_A}}^*(\Omega_{r_{12}}) 
+R_{n_Bl_B}(r'_{12})Y_{l'_Bm_{l'_B}} \\
    \int \text{d}^{3} \vec{P}_{12} e^{ -i \vec{P}_{12} \cdot (\vec{r}_{12} - 
-\vec{r}_{12}^{\, \prime})} \phi_{N L M_L}^{\dagger}(\vec{P}_{12}) \phi_{N' L' 
-M_{L'}}(\vec{P}_{12})  \\
-   = \sum_{s_2 t_2}  \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} 
-\mathcal{M}_{AA'}^{p q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
+\vec{r}_{12}^{\, \prime})} \phi_{N_A L_A M_{L_A}}^{\dagger}(\vec{P}_{12}) \phi_{N_B L_B 
+M_{L_B}}(\vec{P}_{12})  \\
+   = \sum_{s_2 t_2}  \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} 
+\mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
     \frac{\sqrt{8} (4 \pi)^{4}}{(2 \pi)^{3}} \int \text{d}^{3} \vec{r}_{12} 
-\text{d}^{3} \vec{r}_{12}^{\, \prime} f_{p}^{\dagger}(r_{12}) f_{q}(r_{12}')  
-R_{n l}(r_{12}) Y_{l_p m_{l_p}}^{*}(\Omega_{r_{12}}) R_{n' l'}(r_{12}') 
-Y_{l_q' m_{l_q'}}(\Omega_{r_{12}'}) \\
+\text{d}^{3} \vec{r}_{12}^{\, \prime} f_{x}^{\dagger}(r_{12}) f_{y}(r_{12}')  
+R_{n_A l_A}(r_{12}) Y_{l'_A m_{l'_A}}^{*}(\Omega_{r_{12}}) R_{n_B l_B}(r_{12}') 
+Y_{l'_B m_{l'_B}}(\Omega_{r_{12}'}) \\
    \sum_{k m_k} i^{k} j_{k}( \sqrt{2} p_1 r_{12}) Y_{k m_k}^{*}(\Omega_{p_1}) 
 Y_{k m_k}(\Omega_{r_{12}}) \\
    \sum_{k' m_{k'}} i^{-k'} j_{k'}( \sqrt{2} p_1 r_{12}') Y_{k' 
 m_{k'}}(\Omega_{p_1}) Y_{k' m_{k'}}^{*}(\Omega_{r_{12}'}) \\
-   i^{L-L'} (-1)^{N+N'}
-   \int \text{d}^{3} \vec{P}_{12} \Pi_{N L}^{*}(P_{12}) Y_{L 
-M_L}^{*}(\Omega_{P_{12}}) \Pi_{N' L'}(P_{12}) Y_{L' M_{L'}}(\Omega_{P_{12}})   
+   i^{L_A-L_B} (-1)^{N_A+N_B}
+   \int \text{d}^{3} \vec{P}_{12} \Pi_{N_A L_A}^{*}(P_{12}) Y_{L_A 
+M_{L_A}}^{*}(\Omega_{P_{12}}) \Pi_{N_B L_B}(P_{12}) Y_{L_B M_{L_B}}(\Omega_{P_{12}})   
 \\
-   \sum_{K M_K} i^{-K} j_{K}(P_{12} r_{12}) Y_{K M_K}^{*}(\Omega_{P_{12}}) Y_{K 
-M_K}(\Omega_{r_{12}}) \\
-   \sum_{K' M_{K'}} i^{K'} j_{K'}(P_{12} r_{12}') Y_{K' 
-M_{K'}}(\Omega_{P_{12}}) Y_{K' M_{K'}}^{*}(\Omega_{r_{12}'}) \, . \\
+   \sum_{l_a m_{l_a}} i^{-l_a} j_{l_a}(P_{12} r_{12}) Y_{l_a m_{l_a}}^{*}(\Omega_{P_{12}}) Y_{l_a 
+m_{l_a}}(\Omega_{r_{12}}) \\
+   \sum_{l_b m_{l_b}} i^{l_b} j_{l_b}(P_{12} r_{12}') Y_{l_b 
+m_{l_b}}(\Omega_{P_{12}}) Y_{l_b m_{l_b}}^{*}(\Omega_{r_{12}'}) \, . \\
 \end{multline*}
 Rearranging the integrals results in
 \begin{multline*}
-\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} = \sum_{s_2 t_2}  
-\sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p 
-q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
-64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'+k-k'-K+K'} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
- (-1)^{N+N'}\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}^{*}(P_{12}) \Pi_{N' 
-L'}(P_{12})\\
- \int \text{d} r_{12}\, r_{12}^{2} f_{p}^{\dagger}(r_{12}) R_{n l}(r_{12}) 
-j_{k}( \sqrt{2} p_1 r_{12})  j_{K}(P_{12} r_{12}) \\
-\int \text{d} r_{12}' \, r_{12}^{\prime \, 2} f_{q}(r_{12}')  R_{n' 
-l'}(r_{12}') j_{k'}( \sqrt{2} p_1 r_{12}')  j_{K'}(P_{12} r_{12}') \\
- \int \text{d}^{2} \Omega_{r_{12}}  Y_{l_p m_{l_p} }^{*}(\Omega_{r_{12}}) Y_{k 
-m_k}(\Omega_{r_{12}}) Y_{K M_K}(\Omega_{r_{12}}) \\
- \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l_q' m_{l_q'} }(\Omega_{r_{12}'})  
-Y_{k' m_{k'}}^{*}(\Omega_{r_{12}'}) Y_{K' M_{K'}}^{*}(\Omega_{r_{12}'}) \\
-   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L M_L}^{*}(\Omega_{P_{12}})  Y_{L' 
-M_{L'}}(\Omega_{P_{12}}) Y_{K M_K}^{*}(\Omega_{P_{12}}) Y_{K' 
-M_{K'}}(\Omega_{P_{12}})
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | B} = \sum_{s_2 t_2}  
+\sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
+64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B+k-k'-l_a+l_b} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
+ (-1)^{N_A+N_B}\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}^{*}(P_{12}) \Pi_{N_B 
+L_B}(P_{12})\\
+ \int \text{d} r_{12}\, r_{12}^{2} f_{x}^{\dagger}(r_{12}) R_{n_A l_A}(r_{12}) 
+j_{k}( \sqrt{2} p_1 r_{12})  j_{l_a}(P_{12} r_{12}) \\
+\int \text{d} r_{12}' \, r_{12}^{\prime \, 2} f_{y}(r_{12}')  R_{n_B 
+l_B}(r_{12}') j_{k'}( \sqrt{2} p_1 r_{12}')  j_{l_b}(P_{12} r_{12}') \\
+ \int \text{d}^{2} \Omega_{r_{12}}  Y_{l'_A m_{l'_A} }^{*}(\Omega_{r_{12}}) Y_{k 
+m_k}(\Omega_{r_{12}}) Y_{l_a m_{l_a}}(\Omega_{r_{12}}) \\
+ \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l'_B m_{l'_B} }(\Omega_{r_{12}'})  
+Y_{k' m_{k'}}^{*}(\Omega_{r_{12}'}) Y_{l_b m_{l_b}}^{*}(\Omega_{r_{12}'}) \\
+   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L_A M_{L_A}}^{*}(\Omega_{P_{12}})  Y_{L_B 
+M_{L_B}}(\Omega_{P_{12}}) Y_{l_a m_{l_a}}^{*}(\Omega_{P_{12}}) Y_{l_b 
+m_{l_b}}(\Omega_{P_{12}})
 \end{multline*}
 As in Eq. (D.38) we define,
 \begin{align}\label{eq:chi}
-	\chi_{p,nl}^{kK}(p_1,P) = \int \text{d} r\, r^{2} f_{p}(r) R_{n l}(r) 
-j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) = \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) 
+j_{k}( \sqrt{2} p_1 r)  j_{l_a}(P r)
 \end{align}
+and the same with $y$, $B$ and $l_b$ for the ket.
 Using the identity (see for example \textit{Sakurai, modern quantum mechanics})
 \begin{align*}
 	Y_{ l m }(\Omega) Y_{ l' m'}(\Omega) = \sum_{LM} \sqrt{ 
@@ -264,13 +263,13 @@ m''}^{*}(\Omega) = \sqrt{ \frac{(2l+1)(2l'+1)}{4 \pi (2l''+1)}} \braket{ l m l'
 m' | l'' m''} \braket{ l 0 l' 0 | l'' 0 } \, ,
 \end{align*}
 %\begin{multline*}
-%	\int \text{d} \Omega \, \mathcal{Y}_{ (l S) j m_j }(\Omega) Y_{ l' 
-% m'}(\Omega) Y_{ l'' m''}^{*}(\Omega) = \\
-%	= \sum_{m m_S} \braket{ l m S m_S | j m_j} \int \text{d} \Omega \, Y_{ 
-%l  m }(\Omega) Y_{ l' m'}(\Omega) Y_{ l'' m''}^{*}(\Omega) \\
-%	= \sum_{m m_S} \braket{ l m S m_S | j m_j} \sqrt{ 
-%\frac{(2l+1)(2l'+1)}{4 % \pi (2l''+1)}} \braket{ l m l' m' | l'' m''} \braket{ 
-%l 0 l' 0 | l'' 0 }
+%	\int \text{d} \Omega \, \mathcal{Y}_{ (l_A S_A) j_A m_{j_A} }(\Omega) Y_{ l_B 
+% m'}(\Omega) Y_{ l_B' m''}^{*}(\Omega) = \\
+%	= \sum_{m M_{S_A}} \braket{ l_A m S_A M_{S_A} | j_A m_{j_A}} \int \text{d} \Omega \, Y_{ 
+%l_A  m }(\Omega) Y_{ l_B m'}(\Omega) Y_{ l_B' m''}^{*}(\Omega) \\
+%	= \sum_{m M_{S_A}} \braket{ l_A m S_A M_{S_A} | j_A m_{j_A}} \sqrt{ 
+%\frac{(2l_A+1)(2l_B+1)}{4 % \pi (2l_B'+1)}} \braket{ l_A m l_B m' | l_B' m''} \braket{ 
+%l_A 0 l_B 0 | l_B' 0 }
 %\end{multline*}
 and,
 \begin{multline*}
@@ -287,110 +286,107 @@ l' 0 | L 0 } \braket{ k m_k k' m_{k'} | L M_L} \braket{ k 0 k' 0 | L 0 }
 \end{multline*}
 The one-body momentum matrix element can then be written as,
 \begin{multline*}
-\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} = \sum_{s_2 t_2}  
-\sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p 
-q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
- 64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'+k-k'-K+K'} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
-(-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}^{*}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) 
-\chi_{q,n'l'}^{k'K'}(p_1,P_{12}) \\
-    \sqrt{ \frac{(2 k + 1)(2 K+1)}{4 \pi (2 l_p +1 )}} \braket{ k m_k K M_K | 
-l_p m_{l_p}} \braket{ k 0 K 0 | l_p 0} \\
-    \sqrt{ \frac{(2 k' + 1)(2 K'+1)}{4 \pi (2 l_q' +1 )}} \braket{ k' m_{k'} K' 
-M_{K'} | l_q' m_{l_q'}} \braket{ k' 0 K' 0 | l_q' 0} \\
-    \sum_{J M_J} \sqrt{ \frac{ (2L+1)(2K+1)}{ 4 \pi (2 J+1)} } \braket{ L M_L K 
-M_K | J M_J} \braket{ L 0 K 0 | J 0 } \\ \sqrt{ \frac{ (2L'+1)(2K'+1)}{ 4 \pi 
-(2 J+1)} } \braket{L' M_{L'} K' M_{K'} | J M_J } \braket{ L' 0 K' 0 | J 0 } \\ 
+\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} = \sum_{s_2 t_2}  
+\sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
+ 64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B+k-k'-l_a+l_b} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
+(-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}^{*}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) 
+\chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) \\
+    \sqrt{ \frac{(2 k + 1)(2 l_a+1)}{4 \pi (2 l'_A +1 )}} \braket{ k m_k l_a m_{l_a} | 
+l'_A m_{l'_A}} \braket{ k 0 l_a 0 | l'_A 0} \\
+    \sqrt{ \frac{(2 k' + 1)(2 l_b+1)}{4 \pi (2 l'_B +1 )}} \braket{ k' m_{k'} l_b 
+m_{l_b} | l'_B m_{l'_B}} \braket{ k' 0 l_b 0 | l'_B 0} \\
+    \sum_{q m_q} \sqrt{ \frac{ (2L_A+1)(2l_a+1)}{ 4 \pi (2 q+1)} } \braket{ L_A M_{L_A} l_a 
+m_{l_a} | q m_q} \braket{ L_A 0 l_a 0 | q 0 } \\ \sqrt{ \frac{ (2L_B+1)(2l_b+1)}{ 4 \pi 
+(2 q+1)} } \braket{L_B M_{L_B} l_b m_{l_b} | q m_q } \braket{ L_B 0 l_b 0 | q 0 } \\ 
 \end{multline*}
-Introducing the notation $\hat{j} = \sqrt{2 j + 1}$ we get
+Introducing the notation $\hat{j}_A = \sqrt{2 j_A + 1}$ we get
 \begin{multline*}
-\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | A'} = \sum_{s_2 t_2}  
-\sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p 
-q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
- \frac{ 4 \sqrt{2}}{\pi} \sum_{k m_k} \sum_{k' m_{k'}} \sum_{K M_K} \sum_{K' 
-M_{K'}} i^{L-L'+k-k'-K+K'} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' 
+\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(\vec{p}_1) | B} = \sum_{s_2 t_2}  
+\sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
+ \frac{ 4 \sqrt{2}}{\pi} \sum_{k m_k} \sum_{k' m_{k'}} \sum_{l_a m_{l_a}} \sum_{l_b 
+m_{l_b}} i^{L_A-L_B+k-k'-l_a+l_b} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' 
 m_{k'}}(\Omega_{p_1}) \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) 
-\chi_{q,n'l'}^{k'K'}(p_1,P_{12}) \\
-     \frac{ \hat{k} \hat{k}' \hat{K} \hat{K}' }{ \hat{l}_p \hat{l}_{q}'} 
-\braket{ k m_k K M_K | l_p m_{l_p}} \braket{ k 0 K 0 | l_p 0} \braket{ k' 
-m_{k'} K' M_{K'} | l_q' m_{l_q'}} \braket{ k' 0 K' 0 | l_q' 0} \\
-    \sum_{J M_J} \frac{ \hat{L} \hat{L}' \hat{K} \hat{K}' }{\hat{J}^{2}} 
-\braket{ L M_L K M_K | J M_J} \braket{ L 0 K 0 | J 0 } \braket{L' M_{L'} K' 
-M_{K'} | J M_J } \braket{ L' 0 K' 0 | J 0 } \\ 
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) 
+\chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) \\
+     \frac{ \hat{k} \hat{k}' \hat{l}_a \hat{l}_b }{ \hat{l}'_A \hat{l}'_B} 
+\braket{ k m_k l_a m_{l_a} | l'_A m_{l'_A}} \braket{ k 0 l_a 0 | l'_A 0} \braket{ k' 
+m_{k'} l_b m_{l_b} | l'_B m_{l'_B}} \braket{ k' 0 l_b 0 | l'_B 0} \\
+    \sum_{q m_q} \frac{ \hat{L}_A \hat{L}_B \hat{l}_a \hat{l}_b }{\hat{q}^{2}} 
+\braket{ L_A M_{L_A} l_a m_{l_a} | q m_q} \braket{ L_A 0 l_a 0 | q 0 } \braket{L_B M_{L_B} l_b 
+m_{l_b} | q m_q } \braket{ L_B 0 l_b 0 | q 0 } \\ 
 \end{multline*}
 Integration over the ob-momentum angle $\Omega_{p_1}$ gives $ \delta_{k k'} 
 \delta_{m_k m_{k'}}$,
 \begin{multline*}
-\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(p_1) | A'} = \sum_{s_2 t_2}  \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p q,l_p 
-l_q'}(s_1,t_1,s_2,t_2) \\
- \frac{ 4 \sqrt{2}}{\pi} \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'-K+K'} \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k 
-K'}(p_1,P_{12}) \\
-     \frac{ \hat{k}^{2} \hat{K} \hat{K}' }{ \hat{l}_p \hat{l}_{q}'} \braket{ k 
-m_k K M_K | l_p m_{l_p}} \braket{ k 0 K 0 | l_p 0} \braket{ k m_k K' M_{K'} | 
-l_q' m_{l_q'}} \braket{ k 0 K' 0 | l_q' 0} \\
-    \sum_{J M_J} \frac{ \hat{L} \hat{L}' \hat{K} \hat{K}' }{\hat{J}^{2}} 
-\braket{ L M_L K M_K | J M_J} \braket{ L 0 K 0 | J 0 } \braket{L' M_{L'} K' 
-M_{K'} | J M_J } \braket{ L' 0 K' 0 | J 0 }
+\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(p_1) | B} = \sum_{s_2 t_2}  \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A 
+l'_B}(s_1,t_1,s_2,t_2) \\
+ \frac{ 4 \sqrt{2}}{\pi} \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b} \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k 
+l_b}(p_1,P_{12}) \\
+     \frac{ \hat{k}^{2} \hat{l}_a \hat{l}_b }{ \hat{l}'_A \hat{l}'_B} \braket{ k 
+m_k l_a m_{l_a} | l'_A m_{l'_A}} \braket{ k 0 l_a 0 | l'_A 0} \braket{ k m_k l_b m_{l_b} | 
+l'_B m_{l'_B}} \braket{ k 0 l_b 0 | l'_B 0} \\
+    \sum_{q m_q} \frac{ \hat{L}_A \hat{L}_B \hat{l}_a \hat{l}_b }{\hat{q}^{2}} 
+\braket{ L_A M_{L_A} l_a m_{l_a} | q m_q} \braket{ L_A 0 l_a 0 | q 0 } \braket{L_B M_{L_B} l_b 
+m_{l_b} | q m_q } \braket{ L_B 0 l_b 0 | q 0 }
 \end{multline*}
 To cross check this result with Maartens (D.37) we must go back a step and make 
 another (debatably less logical) choice for contracting the spherical harmonics 
 (note the subtle difference the complex conjugation choice of the spherical 
 harmonics arising from the plane wave expansion).
 \begin{multline*}
-\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} = \sum_{s_2 t_2}  
-\sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p 
-q,l_p l_q'}(s_1,t_1,s_2,t_2) \\
-64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'+k-k'-K+K'} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) \\
- \int \text{d}^{2} \Omega_{r_{12}}  Y_{l_p m_{l_p} }^{*}(\Omega_{r_{12}}) Y_{k 
-m_k}(\Omega_{r_{12}}) \textcolor{red}{Y_{K M_K}^{*}(\Omega_{r_{12}})} \\
- \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l_q' m_{l_q'} }(\Omega_{r_{12}'})  
-Y_{k' m_{k'}}^{*}(\Omega_{r_{12}'}) \textcolor{red}{Y_{K' 
-M_{K'}}(\Omega_{r_{12}'})}
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | B} = \sum_{s_2 t_2}  
+\sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2) \\
+64 \sqrt{2} \pi \sum_{k m_k} \sum_{k' m_{k'}} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B+k-k'-l_a+l_b} Y_{k m_k}^{*}(\Omega_{p_1}) Y_{k' m_{k'}}(\Omega_{p_1}) \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) \\
+ \int \text{d}^{2} \Omega_{r_{12}}  Y_{l'_A m_{l'_A} }^{*}(\Omega_{r_{12}}) Y_{k 
+m_k}(\Omega_{r_{12}}) \textcolor{red}{Y_{l_a m_{l_a}}^{*}(\Omega_{r_{12}})} \\
+ \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l'_B m_{l'_B} }(\Omega_{r_{12}'})  
+Y_{k' m_{k'}}^{*}(\Omega_{r_{12}'}) \textcolor{red}{Y_{l_b 
+m_{l_b}}(\Omega_{r_{12}'})}
 \\
-   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L M_L}^{*}(\Omega_{P_{12}})  Y_{L' 
-M_{L'}}(\Omega_{P_{12}}) \textcolor{red}{Y_{K M_K}(\Omega_{P_{12}}) Y_{K' 
-M_{K'}}^{*}(\Omega_{P_{12}})}
+   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L_A M_{L_A}}^{*}(\Omega_{P_{12}})  Y_{L_B 
+M_{L_B}}(\Omega_{P_{12}}) \textcolor{red}{Y_{l_a m_{l_a}}(\Omega_{P_{12}}) Y_{l_b 
+m_{l_b}}^{*}(\Omega_{P_{12}})}
 \end{multline*}
 \begin{multline*}
-\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | A'} = \sum_{s_2 t_2}  \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p q,l_p 
-l_q'}(s_1,t_1,s_2,t_2) \\
-64 \sqrt{2} \pi \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} i^{L-L'-K+K'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{kK'}(p_1,P_{12}) \\
- \int \text{d}^{2} \Omega_{r_{12}}  Y_{l_p m_{l_p} }^{*}(\Omega_{r_{12}}) Y_{k 
-m_k}(\Omega_{r_{12}}) Y_{K M_K}^{*}(\Omega_{r_{12}}) \\
- \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l_q' m_{l_q'} }(\Omega_{r_{12}'})  
-Y_{k m_k}^{*}(\Omega_{r_{12}'}) Y_{K' M_{K'}}(\Omega_{r_{12}'}) \\
-   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L M_L}^{*}(\Omega_{P_{12}})  Y_{L' 
-M_{L'}}(\Omega_{P_{12}}) Y_{K M_K}(\Omega_{P_{12}}) Y_{K' 
-M_{K'}}^{*}(\Omega_{P_{12}})
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | B} = \sum_{s_2 t_2}  \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A 
+l'_B}(s_1,t_1,s_2,t_2) \\
+64 \sqrt{2} \pi \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} i^{L_A-L_B-l_a+l_b}  \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{kl_b}(p_1,P_{12}) \\
+ \int \text{d}^{2} \Omega_{r_{12}}  Y_{l'_A m_{l'_A} }^{*}(\Omega_{r_{12}}) Y_{k 
+m_k}(\Omega_{r_{12}}) Y_{l_a m_{l_a}}^{*}(\Omega_{r_{12}}) \\
+ \int \text{d}^{2} \Omega_{r_{12}'}  Y_{ l'_B m_{l'_B} }(\Omega_{r_{12}'})  
+Y_{k m_k}^{*}(\Omega_{r_{12}'}) Y_{l_b m_{l_b}}(\Omega_{r_{12}'}) \\
+   \int \text{d}^{2} \Omega_{P_{12}}  Y_{L_A M_{L_A}}^{*}(\Omega_{P_{12}})  Y_{L_B 
+M_{L_B}}(\Omega_{P_{12}}) Y_{l_a m_{l_a}}(\Omega_{P_{12}}) Y_{l_b 
+m_{l_b}}^{*}(\Omega_{P_{12}})
 \end{multline*}
 \begin{multline*}
-\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | A'} = \sum_{s_2 t_2}  \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p q,l_p 
-l_q'}(s_1,t_1,s_2,t_2) \\
-\frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'-K+K'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{kK'}(p_1,P_{12}) \\
- \frac{\hat{l}_{p} \hat{K}}{ \hat{k} } \braket { l_p m_{l_p} K M_K | k m_k } 
-\braket{ l_p 0 K 0 | k 0 }  \\
- \frac{\hat{l}_{q}' \hat{K}'}{\hat{k}} \braket { l_q' m_{l_q'} K' M_{K'} | k 
-m_k } \braket{ l_q' 0 K' 0 | k 0 } \\
- \sum_{J M_J} \frac{\hat{L} \hat{K}'}{\hat{J}} \frac{ \hat{L}' 
-\hat{K}}{\hat{J}} \braket{ L M_L K' M_{K'} | J M_J } \braket{ L 0 K' 0 | J M_J} 
- \braket{ L' M_{L'} K M_K | J 0} \braket{ L' 0 K 0 | J 0 } 
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | B} = \sum_{s_2 t_2}  \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A 
+l'_B}(s_1,t_1,s_2,t_2) \\
+\frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b}  \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{kl_b}(p_1,P_{12}) \\
+ \frac{\hat{l}'_A \hat{l}_a}{ \hat{k} } \braket { l'_A m_{l'_A} l_a m_{l_a} | k m_k } 
+\braket{ l'_A 0 l_a 0 | k 0 }  \\
+ \frac{\hat{l}'_B \hat{l}_b}{\hat{k}} \braket { l'_B m_{l'_B} l_b m_{l_b} | k 
+m_k } \braket{ l'_B 0 l_b 0 | k 0 } \\
+ \sum_{q m_q} \frac{\hat{L}_A \hat{l}_b}{\hat{q}} \frac{ \hat{L}_B 
+\hat{l}_a}{\hat{q}} \braket{ L_A M_{L_A} l_b m_{l_b} | q m_q } \braket{ L_A 0 l_b 0 | q m_q} 
+ \braket{ L_B M_{L_B} l_a m_{l_a} | q 0} \braket{ L_B 0 l_a 0 | q 0 } 
 \end{multline*}
 The CGC coefficients are written as Wigner-3j symbols,
 \begin{align*}
@@ -399,94 +395,71 @@ The CGC coefficients are written as Wigner-3j symbols,
 \end{align*}
 resulting in,
 \begin{multline*}
-\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | A'} = \sum_{s_2 t_2}  \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \mathcal{M}_{AA'}^{p q,l_p 
-l_q'}(s_1,t_1,s_2,t_2) \\
-\frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'-K+K'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{kK'}(p_1,P_{12}) \\
- \hat{l}_{p} \hat{l}_{q}' \hat{K} \hat{K}' \hat{k}^{2} \threej{ 
-l_p,K,k,m_{l_p},M_K,m_k} \threej{l_p,K,k,0,0,0}  \threej{ 
-l_q',K',k,m_{l_q'},M_{K'},m_k} \threej{ l_q',K',k,0,0,0} \\
- \sum_{J M_J}  \hat{K} \hat{L} \hat{K}' \hat{L}' \hat{J}^{2} \threej{ 
-L,K',J,M_L,M_{K'},M_J} \threej{ L,K',J,0,0,0} \threej{ L',K,J,M_{L'},M_K,M_J} 
-\threej{L',K,J,0,0,0} \, .
+\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) | B} = \sum_{s_2 t_2}  \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \mathcal{M}_{AB}^{x y,l'_A 
+l'_B}(s_1,t_1,s_2,t_2) \\
+\frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b}  \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{kl_b}(p_1,P_{12}) \\
+ \hat{l}'_A \hat{l}'_B \hat{l}_a \hat{l}_b \hat{k}^{2} \threej{ 
+l'_A,l_a,k,m_{l'_A},m_{l_a},m_k} \threej{l'_A,l_a,k,0,0,0}  \threej{ 
+l'_B,l_b,k,m_{l'_B},m_{l_b},m_k} \threej{ l'_B,l_b,k,0,0,0} \\
+ \sum_{q m_q}  \hat{l}_a \hat{L}_A \hat{l}_b \hat{L}_B \hat{q}^{2} \threej{ 
+L_A,l_b,q,M_{L_A},m_{l_b},m_q} \threej{ L_A,l_b,q,0,0,0} \threej{ L_B,l_a,q,M_{L_B},m_{l_a},m_q} 
+\threej{L_B,l_a,q,0,0,0} \, .
 \end{multline*}
-The sign of the summation indices $M_J$ and $m_k$ have been flipped here, this 
-is equivalent with simply rearranging the terms in the sums over $M_J$ and 
+The sign of the summation indices $m_q$ and $m_k$ have been flipped here, this 
+is equivalent with simply rearranging the terms in the sums over $m_q$ and 
 $m_k$.
-%$m_{l_p}, m_{l_q'}$ are also summation dummy's restricted to the values $m_j - 
-% s_1-s_2$, $m_{j'}-s_1-s_2$. It is safe to flip the sign of these as well. 
-Their % value will then be restricted to $ s_1+s_2 - m_j$, $s_1+s_2 - m_{j'}$.
-Writing $\mathcal{M}_{AA'}^{p q,l_p l_q'}(s_1,t_1,s_2,t_2)$ explicitly gives,
+%$m_{l'_A}, m_{l'_B}$ are also summation dummy's restricted to the values $m_{j_A} - 
+% s_1-s_2$, $m_{j_B}-s_1-s_2$. It is safe to flip the sign of these as well. 
+Their % value will then be restricted to $ s_1+s_2 - m_{j_A}$, $s_1+s_2 - m_{j_B}$.
+Writing $\mathcal{M}_{AB}^{x y,l'_A l'_B}(s_1,t_1,s_2,t_2)$ explicitly gives,
 \begin{multline*}
-\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(p_1) | A'} = \sum_{s_2 t_2}  \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \text{O}^{p\dagger}(S,T,j,l,l_p) 
-\text{O}^{q}(S',T',j',l',l_q') \\
- (-1)^{M_T + M_T' + m_S + m_{S'} } \threej{ \frac{1}{2}, \frac{1}{2}, T, 
-t_1,t_2, - M_T} \threej{ \frac{1}{2}, \frac{1}{2}, T', t_1,t_2, - M_T'} 
-\threej{ \frac{1}{2}, \frac{1}{2}, S, s_1,s_2, - m_S} \threej{ \frac{1}{2}, 
-\frac{1}{2}, S', s_1,s_2, - m_{S'}} \\
- (-1)^{ l_p + l_q' - S - S' + m_j + m_{j'}} \hat{j} \hat{j}' \threej{ 
-l_p,S,j,m_{l_p},m_S,-m_j} \threej{l_q',S',j',m_{l_q'},m_{S'},-m_{j'}} \\
- \frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'-K+K'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{kK'}(p_1,P_{12}) \\
- \hat{l}_{p} \hat{l}_{q}' \hat{K} \hat{K}' \hat{k}^{2} \threej{ 
-l_p,K,k,m_{l_p},M_K,m_k} \threej{l_p,K,k,0,0,0}  \threej{ 
-l_q',K',k,m_{l_q'},M_{K'},m_k} \threej{ l_q',K',k,0,0,0} \\
- \sum_{J M_J}  \hat{K} \hat{L} \hat{K}' \hat{L}' \hat{J}^{2} \threej{ 
-L,K',J,M_L,M_{K'},M_J} \threej{ L,K',J,0,0,0} \threej{ L',K,J,M_{L'},M_K,M_J} 
-\threej{L',K,J,0,0,0} \, .
+\braket{ A | \hat{n}_{s_1,t_1}^{[1],1}(p_1) | B} = \sum_{s_2 t_2}  \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \text{O}^{x\dagger}(S_A,T_A,j_A,l_A,l'_A) 
+\text{O}^{y}(S_B,T_B,j_B,l_B,l'_B) \\
+ (-1)^{M_{T_A} + M_{T_B} + M_{S_A} + M_{S_B} } \threej{ \frac{1}{2}, \frac{1}{2}, T_A, 
+t_1,t_2, - M_{T_A}} \threej{ \frac{1}{2}, \frac{1}{2}, T_B, t_1,t_2, - M_{T_B}} 
+\threej{ \frac{1}{2}, \frac{1}{2}, S_A, s_1,s_2, - M_{S_A}} \threej{ \frac{1}{2}, 
+\frac{1}{2}, S_B, s_1,s_2, - M_{S_B}} \\
+ (-1)^{ l'_A + l'_B - S_A - S_B + m_{j_A} + m_{j_B}} \hat{j}_A \hat{j}_B \threej{ 
+l'_A,S_A,j_A,m_{l'_A},M_{S_A},-m_{j_A}} \threej{l'_B,S_B,j_B,m_{l'_B},M_{S_B},-m_{j_B}} \\
+ \frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b}  \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{kl_b}(p_1,P_{12}) \\
+ \hat{l}'_A \hat{l}'_B \hat{l}_a \hat{l}_b \hat{k}^{2} \threej{ 
+l'_A,l_a,k,m_{l'_A},m_{l_a},m_k} \threej{l'_A,l_a,k,0,0,0}  \threej{ 
+l'_B,l_b,k,m_{l'_B},m_{l_b},m_k} \threej{ l'_B,l_b,k,0,0,0} \\
+ \sum_{q m_q}  \hat{l}_a \hat{L}_A \hat{l}_b \hat{L}_B \hat{q}^{2} \threej{ 
+L_A,l_b,q,M_{L_A},m_{l_b},m_q} \threej{ L_A,l_b,q,0,0,0} \threej{ L_B,l_a,q,M_{L_B},m_{l_a},m_q} 
+\threej{L_B,l_a,q,0,0,0} \, .
 \end{multline*}
 If we are not interested in the spin decomposition of the one-body momentum 
 matrix element, the spin $s_1$ can be summed over,
 \begin{multline*}
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'} = \sum_{s_1} \braket{ A | 
-\hat{n}_{s_1,t_1}^{[1],1}(p_1) | A'} =  \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = 
-|j' - 1|}^{j'+1} \text{O}^{p\dagger}(S,T,j,l,l_p) \text{O}^{q}(S,T',j',l',l_q') 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B} = \sum_{s_1} \braket{ A | 
+\hat{n}_{s_1,t_1}^{[1],1}(p_1) | B} =  \sum_{l'_A = |j_A-1|}^{j_A+1} \sum_{l'_B = 
+|j_B - 1|}^{j_B+1} \text{O}^{x\dagger}(S,T_A,j_A,l_A,l'_A) \text{O}^{y}(S,T_B,j_B,l_B,l'_B) 
 \\
- \sum_{t_2} (-1)^{M_T + M_T' } \threej{ \frac{1}{2}, \frac{1}{2}, T, t_1,t_2, - 
-M_T} \threej{ \frac{1}{2}, \frac{1}{2}, T', t_1,t_2, - M_T'} \\
- (-1)^{ l_p + l_q'+ m_j + m_{j'}}  \hat{j} \hat{j}'\sum_{m_S} \threej{ 
-l_p,S,j,m_{l_p},m_S,-m_j} \threej{l_q',S,j',m_{l_q'},m_S,-m_{j'}} \\
- \frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{K M_K} \sum_{K' M_{K'}} 
-i^{L-L'-K+K'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{kK'}(p_1,P_{12}) \\
- \hat{l}_{p} \hat{l}_{q}' \hat{K} \hat{K}' \hat{k}^{2} \threej{ 
-l_p,K,k,m_{l_p},M_K,m_k} \threej{l_p,K,k,0,0,0}  \threej{ 
-l_q',K',k,m_{l_q'},M_{K'},m_k} \threej{ l_q',K',k,0,0,0} \\
- \sum_{J M_J}  \hat{K} \hat{L} \hat{K}' \hat{L}' \hat{J}^{2} \threej{ 
-L,K',J,M_L,M_{K'},M_J} \threej{ L,K',J,0,0,0} \threej{ L',K,J,M_{L'},M_K,M_J} 
-\threej{L',K,J,0,0,0}
+ \sum_{t_2} (-1)^{M_{T_A} + M_{T_B} } \threej{ \frac{1}{2}, \frac{1}{2}, T_A, t_1,t_2, - 
+M_{T_A}} \threej{ \frac{1}{2}, \frac{1}{2}, T_B, t_1,t_2, - M_{T_B}} \\
+ (-1)^{ l'_A + l'_B+ m_{j_A} + m_{j_B}}  \hat{j}_A \hat{j}_B\sum_{M_S} \threej{ 
+l'_A,S,j_A,m_{l'_A},M_S,-m_{j_A}} \threej{l'_B,S,j_B,m_{l'_B},M_S,-m_{j_B}} \\
+ \frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b}  \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{kl_b}(p_1,P_{12}) \\
+ \hat{l}'_A \hat{l}'_B \hat{l}_a \hat{l}_b \hat{k}^{2} \threej{ 
+l'_A,l_a,k,m_{l'_A},m_{l_a},m_k} \threej{l'_A,l_a,k,0,0,0}  \threej{ 
+l'_B,l_b,k,m_{l'_B},m_{l_b},m_k} \threej{ l'_B,l_b,k,0,0,0} \\
+ \sum_{q m_q}  \hat{l}_a \hat{L}_A \hat{l}_b \hat{L}_B \hat{q}^{2} \threej{ 
+L_A,l_b,q,M_{L_A},m_{l_b},m_q} \threej{ L_A,l_b,q,0,0,0} \threej{ L_B,l_a,q,M_{L_B},m_{l_a},m_q} 
+\threej{L_B,l_a,q,0,0,0}
 \end{multline*}
-To make the comparison with (D.37) easier we swap variables: $J M_J \rightarrow 
-q m_q$, $K M_K \rightarrow k m_k$, $K' M_{K'} \rightarrow k' m_{k'}$, $ k m_k 
-\rightarrow l_1 m_{l_1}$
-\begin{multline*}
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'} = \sum_{s_1} \braket{ A | 
-\hat{n}_{s_1,t_1}^{[1],1}(p_1) | A'} =  \sum_{l_p = |j-1|}^{j+1} \sum_{l_q' = 
-|j' - 1|}^{j'+1} \text{O}^{p\dagger}(S,T,j,l,l_p) \text{O}^{q}(S,T',j',l',l_q') 
-\\
- \sum_{t_2} (-1)^{M_T + M_T' } \threej{ \frac{1}{2}, \frac{1}{2}, T, t_1,t_2, - 
-M_T} \threej{ \frac{1}{2}, \frac{1}{2}, T', t_1,t_2, - M_T'} \\
- (-1)^{ l_p + l_q'+ m_j + m_{j'}}  \hat{j} \hat{j}' \sum_{m_S} \threej{ 
-l_p,S,j,m_{l_p},m_S,-m_j} \threej{l_q',S,j',m_{l_q'},m_S,-m_{j'}} \\
- \frac{4 \sqrt{2}}{ \pi } \sum_{l_1 m_{l_1}} \sum_{k m_k} \sum_{k' m_{k'}} 
-i^{L-L'-k+k'}  \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 
-k'}(p_1,P_{12}) \\
- \hat{l}_{p} \hat{l}_{q}' \hat{k} \hat{k}' \hat{l}_{1}^{2} \threej{ 
-l_p,k,l_1,m_{l_p},m_k,m_{l_1}} \threej{l_p,k,l_1,0,0,0}  \threej{ 
-l_q',k',l_1,m_{l_q'},m_{k'},m_{l_1}} \threej{ l_q',k',l_1,0,0,0} \\
- \sum_{q m_q}  \hat{k} \hat{L} \hat{k}' \hat{L}' \hat{q}^{2} \threej{ 
-L,k',q,M_L,m_{k'},m_q} \threej{ L,k',q,0,0,0} \threej{ L',k,q,M_{L'},m_k,m_q} 
-\threej{L',k,q,0,0,0}
-\end{multline*}
+In (D.37) the names are different: $k,k',l_1,q$ of the thesis are $l_a,l_b,k,q$ here (code: \texttt{la}, \texttt{lb}, \texttt{k}, \texttt{q}).
 Finally we make use of
 \begin{align*}
 	\threej{a,b,c,m_a,m_b,m_c} \threej{ a,b,c,0,0,0} = 
@@ -496,113 +469,113 @@ and compare our expression against (D.37). Parts that are not found in (D.37)
 are colored \textcolor{red}{red}.
 Maarten uses the definition,
 \begin{multline}
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'} = \sum_{s_1} \braket{ A | 
-\hat{n}_{s_1,t_1}^{[1],1}(p_1) | A'} = \textcolor{red}{ \sum_{l_p = 
-|j-1|}^{j+1} \sum_{l_q' = |j' - 1|}^{j'+1} \text{O}^{p\dagger}(S,T,j,l,l_p) 
-\text{O}^{q}(S,T',j',l',l_q') } \\
- \textcolor{red}{ \sum_{t_2} (-1)^{M_T + M_T' } \threej{ \frac{1}{2}, 
-\frac{1}{2}, T, t_1,t_2, - M_T} \threej{ \frac{1}{2}, \frac{1}{2}, T', t_1,t_2, 
-- M_T'} } \\
- (-1)^{ l_p + l_q'+ m_j + m_{j'}}  \hat{j} \hat{j}' \textcolor{red}{\sum_{m_S}
-\threej{ l_p,S,j,m_{l_p},m_S,-m_j} \threej{l_q',S,j',m_{l_q'},m_S,-m_{j'}} } \\
- \frac{4 \sqrt{2}}{ \pi } \sum_{l_1 m_{l_1}} \sum_{k m_k} \sum_{k' m_{k'}} 
-i^{L-L'-k+k'}  \\
- \threej{ l_p,l_1,k,m_{l_p},m_{l_1},m_k} 
- \threej{ l_p,l_1,k,0,0,0}  
- \threej{ l_q',l_1,k',m_{l_q'},m_{l_1},m_{k'}} 
- \threej{ l_q',l_1,k',0,0,0} \\
- \sum_{q m_q} \hat{l}_{1}^{2} \hat{l}_{p} \hat{l}_{q}' \hat{k}^{2} \hat{k}'^{2} 
-\hat{L} \hat{L}' \textcolor{red}{\hat{q}^{2}} 
- \threej{ L,k',q,M_L,m_{k'},m_q} 
- \threej{ L,k',q,0,0,0} 
- \threej{ L',k,q,M_{L'},m_k,m_q} 
- \threej{L',k,q,0,0,0} \\
- (-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 
-k'}(p_1,P_{12})
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B} = \sum_{s_1} \braket{ A | 
+\hat{n}_{s_1,t_1}^{[1],1}(p_1) | B} = \textcolor{red}{ \sum_{l'_A = 
+|j_A-1|}^{j_A+1} \sum_{l'_B = |j_B - 1|}^{j_B+1} \text{O}^{x\dagger}(S,T_A,j_A,l_A,l'_A) 
+\text{O}^{y}(S,T_B,j_B,l_B,l'_B) } \\
+ \textcolor{red}{ \sum_{t_2} (-1)^{M_{T_A} + M_{T_B} } \threej{ \frac{1}{2}, 
+\frac{1}{2}, T_A, t_1,t_2, - M_{T_A}} \threej{ \frac{1}{2}, \frac{1}{2}, T_B, t_1,t_2, 
+- M_{T_B}} } \\
+ (-1)^{ l'_A + l'_B+ m_{j_A} + m_{j_B}}  \hat{j}_A \hat{j}_B \textcolor{red}{\sum_{M_S}
+\threej{ l'_A,S,j_A,m_{l'_A},M_S,-m_{j_A}} \threej{l'_B,S,j_B,m_{l'_B},M_S,-m_{j_B}} } \\
+ \frac{4 \sqrt{2}}{ \pi } \sum_{k m_k} \sum_{l_a m_{l_a}} \sum_{l_b m_{l_b}} 
+i^{L_A-L_B-l_a+l_b}  \\
+ \threej{ l'_A,k,l_a,m_{l'_A},m_k,m_{l_a}} 
+ \threej{ l'_A,k,l_a,0,0,0}  
+ \threej{ l'_B,k,l_b,m_{l'_B},m_k,m_{l_b}} 
+ \threej{ l'_B,k,l_b,0,0,0} \\
+ \sum_{q m_q} \hat{k}^{2} \hat{l}'_A \hat{l}'_B \hat{l}_a^{2} \hat{l}_b^{2} 
+\hat{L}_A \hat{L}_B \textcolor{red}{\hat{q}^{2}} 
+ \threej{ L_A,l_b,q,M_{L_A},m_{l_b},m_q} 
+ \threej{ L_A,l_b,q,0,0,0} 
+ \threej{ L_B,l_a,q,M_{L_B},m_{l_a},m_q} 
+ \threej{L_B,l_a,q,0,0,0} \\
+ (-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k 
+l_b}(p_1,P_{12})
 \label{eq:ob_master}
 \end{multline}
 In the case that Maarten has simply omitted the LS coupling but than there 
-should \textbf{not} be $(-1)^{l+l'm_j+m_{j'}}$ as this stems from the 3j LS 
-coupling symbol. Maarten also omitted the sums over $l_p$ and $l_q'$ and picked 
-a specific contribution $l,l'$ which do not necessarily correspond with $l,l'$ 
-of the coupled states $\ket{A},\ket{A'}$.
-The factor $(-1)^{N+N'}$ is absorbed in the way Maarten calculated the $\Pi_{N 
-L}(P_{12})$. Maartens definition of $\Pi_{N L}(P_{12})$ deviates slightly from 
+should \textbf{not} be $(-1)^{l_A+l_B+m_{j_A}+m_{j_B}}$ as this stems from the 3j LS 
+coupling symbol. Maarten also omitted the sums over $l'_A$ and $l'_B$ and picked 
+a specific contribution $l,l'$ (names of the thesis) which do not necessarily correspond with $l_A,l_B$ 
+of the coupled states $\ket{A},\ket{B}$.
+The factor $(-1)^{N_A+N_B}$ is absorbed in the way Maarten calculated the $\Pi_{N_A 
+L_A}(P_{12})$. Maartens definition of $\Pi_{N_A L_A}(P_{12})$ deviates slightly from 
 our definition.
 This is detailed in Sec.~\ref{ssec:cm_mom_integral}.
 
 If we now go back to the sum,
 \begin{align*}
-	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'} &= \braket{ A | 
-\hat{n}_{t_1}^{[1],1}(p_1) | A'} + \braket{ A | \hat{n}_{t_1}^{[1],2}(p_1) | 
-A'} \\
-	&= \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'} + (-1)^{S+S'+T+T'} 
+	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B} &= \braket{ A | 
+\hat{n}_{t_1}^{[1],1}(p_1) | B} + \braket{ A | \hat{n}_{t_1}^{[1],2}(p_1) | 
+B} \\
+	&= \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B} + (-1)^{S_A+S_B+T_A+T_B} 
 \braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) \left[ ( \vec{r}_{12}, 
 \vec{r}_{12}^{\, \prime} ) \rightarrow ( - \vec{r}_{12}, - \vec{r}_{12}^{\, 
-\prime} ) \right] | A'} 
+\prime} ) \right] | B} 
 \end{align*}
 A closer look at the above derivation shows that the effect of $ ( 
 \vec{r}_{12}, \vec{r}_{12}^{\, \prime} ) \rightarrow ( - \vec{r}_{12}, - 
 \vec{r}_{12}^{\, \prime} )]$ translates into a sign switch in $i^{k-k'} 
-\rightarrow i^{k'-k}, i^{K'-K} \rightarrow i^{K-K'}$.
-The phase factor $i^{L-L'}$ is connected to the c.m. coordinate $R_{12}$ and is 
+\rightarrow i^{k'-k}, i^{l_b-l_a} \rightarrow i^{l_a-l_b}$.
+The phase factor $i^{L_A-L_B}$ is connected to the c.m. coordinate $R_{12}$ and is 
 not affected.
-Suppose we are looking at a specific term in the summation over $K,K'$. (The 
+Suppose we are looking at a specific term in the summation over $l_a,l_b$. (The 
 dependence on $i^{k-k'}$ has vanished by integration over the solid angle of 
 the one body momentum).
 The factors containing the imaginary unit $i$ is explicitly written here.
 \begin{align*}
-	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} &= \braket{ A | 
-\hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} \left[ i^{L-L'+K'-K} + (-1)^{S+S'+T+T'} 
-i^{L-L'+K-K'} \right] \\
-	&= \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L' + K'-K} 
-\left[ 1 + (-1)^{S+S'+T+T'+K-K'} \right]
+	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} &= \braket{ A | 
+\hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} \left[ i^{L_A-L_B+l_b-l_a} + (-1)^{S_A+S_B+T_A+T_B} 
+i^{L_A-L_B+l_a-l_b} \right] \\
+	&= \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B + l_b-l_a} 
+\left[ 1 + (-1)^{S_A+S_B+T_A+T_B+l_a-l_b} \right]
 \end{align*}
 The imaginary unit $i$ is pulled out of the matrix element $\braket{ A | 
-\hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'}$, and written explicitly. It can easily 
+\hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b}$, and written explicitly. It can easily 
 be checked that this means that $\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | 
-A'}_{K,K'}$ is real (that is, if the Condon–Shortley convention for the 
+B}_{l_a,l_b}$ is real (that is, if the Condon–Shortley convention for the 
 Clebsch-Gordan coefficients (CGC) is adopted, ensuring that the CGC are real).
 
-As outlined in Sec.~\ref{ssec:paircoef}, $A$ and $A'$ have the same parity,
+As outlined in Sec.~\ref{ssec:paircoef}, $A$ and $B$ have the same parity,
 \begin{equation}
-	(-1)^{l+L} = (-1)^{l'+L'} \Leftrightarrow (-1)^{l+l'+L+L'} = 1 
-\Leftrightarrow (-1)^{l \pm l'} = (-1)^{L \pm L'}  \, .
+	(-1)^{l_A+L_A} = (-1)^{l_B+L_B} \Leftrightarrow (-1)^{l_A+l_B+L_A+L_B} = 1 
+\Leftrightarrow (-1)^{l_A \pm l_B} = (-1)^{L_A \pm L_B}  \, .
 	\label{eq:parity_phase_id}
 \end{equation}
 
 From the antisymmetry requirement of a fermion wave function it follows that 
 $(-1)^{l+S+T}=-1$, hence,
 \begin{align}
-	(-1)^{S+S'+T+T'} = (-1)^{2}(-1)^{l+l'} = (-1)^{L+L'} \, .
+	(-1)^{S_A+S_B+T_A+T_B} = (-1)^{2}(-1)^{l_A+l_B} = (-1)^{L_A+L_B} \, .
 	\label{eq:antisymm_phase_id}
 \end{align}
-This allows us to rewrite $\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'}$ 
+This allows us to rewrite $\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b}$ 
 as,
 \begin{align*}
-	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} &= \braket{ A | 
-\hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L' + K'-K} \left[ 1 + 
-(-1)^{L+L'+K-K'} \right] \, .
+	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} &= \braket{ A | 
+\hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B + l_b-l_a} \left[ 1 + 
+(-1)^{L_A+L_B+l_a-l_b} \right] \, .
 \end{align*}
-Because $L,L',K,K' \in \mathbb{N}$ we can flip the signs in the exponent of 
+Because $L_A,L_B,l_a,l_b \in \mathbb{N}$ we can flip the signs in the exponent of 
 (-1), leading to,
 \begin{align}
-	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} &= \braket{ A | 
-\hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L' + K'-K} \left[ 1 + 
-(-1)^{L-L'+K'-K} \right] \, .
+	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} &= \braket{ A | 
+\hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B + l_b-l_a} \left[ 1 + 
+(-1)^{L_A-L_B+l_b-l_a} \right] \, .
 \end{align}
 
 An alternative expression can be derived using the fact that the correlation 
-operators do not change the total spin $S$ ($S=S'$),
+operators do not change the total spin $S_A$ ($S_A=S_B$),
 \begin{align*}
-	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} = \braket{ A | 
-\hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L'+K'-K} \left[ 1 + 
-(-1)^{T+T'+K-K'} \right]
+	\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = \braket{ A | 
+\hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B+l_b-l_a} \left[ 1 + 
+(-1)^{T_A+T_B+l_a-l_b} \right]
 \end{align*}
 Let us take a look how this is, \textbf{IN A VERY OBFUSCATED WAY}, dealt with 
 in Maarten's code.
-The powers of $i$, namely $i^{L-L'+K'-K}$ and $i^{L-L'+K-K'}$, are denoted 
+The powers of $i$, namely $i^{L_A-L_B+l_b-l_a}$ and $i^{L_A-L_B+l_a-l_b}$, are denoted 
 \texttt{ipower1} and \texttt{ipower2} in Maarten's code.
 \begin{verbatim}
                 int ipower1= (LA-LB+l-la)%4;
@@ -636,39 +609,39 @@ The powers of $i$, namely $i^{L-L'+K'-K}$ and $i^{L-L'+K-K'}$, are denoted
 \end{verbatim}
 First of all the modulo 4's you see appearing is because $n$ in $i^n$ can be 
 changed by multiples of four for free. The variables \texttt{LA,LB,l,la} 
-correspond to our $L,L',K',K$. Secondly note that as \texttt{ipower1} and 
+correspond to our $L_A,L_B,l_b,l_a$ (\texttt{l} is \texttt{lb} in the present code). Secondly note that as \texttt{ipower1} and 
 \texttt{ipower2} are of the form $a+b$,$a-b$ with $a,b \in \mathds{Z}$ we have 
 that they both have the same parity (even or odd) (The modulo 4 does not change 
 this fact).
 \begin{itemize}
-	\item $T=T'$ (\texttt{TA==TB}) \\
-		As we already have $S=S'$ and $ l + S + T = $ odd, we have that 
-$l \pm l'$ or equivalently $L \pm L'$ (\texttt{LA,LB}) is even,
+	\item $T_A=T_B$ (\texttt{TA==TB}) \\
+		As we already have $S_A=S_B$ and $ l + S + T = $ odd, we have that 
+$l_A \pm l_B$ or equivalently $L_A \pm L_B$ (\texttt{LA,LB}) is even,
 		\begin{align}
-			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} = 
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L'+K'-K} \left[ 1 + 
-(-1)^{K-K'} \right]
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B+l_b-l_a} \left[ 1 + 
+(-1)^{l_a-l_b} \right]
 			\label{eq:phase_id_equalisospin}
 		\end{align}
 		\begin{itemize}
 		\item \texttt{ipower1} is odd \\
-			As $L \pm L'$ is even, this implies $K-K'$ is odd, from 
+			As $L_A \pm L_B$ is even, this implies $l_a-l_b$ is odd, from 
 Eq.~(\ref{eq:phase_id_equalisospin}) it follows that the matrix element is zero.
 			The check \texttt{(ipower1+ipower2) \% 4 == 0} is 
 automatically valid and not necessary,
 			\begin{align}
-				\texttt{ipower1 + ipower2} = 2 ( L - L')
+				\texttt{ipower1 + ipower2} = 2 ( L_A - L_B)
 			\end{align}
-			As $L-L'$ is even, this is always a multiple of 4.
+			As $L_A-L_B$ is even, this is always a multiple of 4.
 		\item \texttt{ipower1} is even \\
-			As $L \pm L'$ is even, this implies $K-K'$ is even as 
+			As $L_A \pm L_B$ is even, this implies $l_a-l_b$ is even as 
 well. Eq.~(\ref{eq:phase_id_equalisospin}) then becomes,
 			\begin{align}
-			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} = 
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} 2 i^{L-L'+K'-K} \, ,
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} 2 i^{L_A-L_B+l_b-l_a} \, ,
 			\end{align}				
-			where it ensured that $L-L'+K'-K$ is even, leading to a 
-real result. If $L-L'+K'-K$ is a multiple of 4 a positive sign appears, 
+			where it ensured that $L_A-L_B+l_b-l_a$ is even, leading to a 
+real result. If $L_A-L_B+l_b-l_a$ is a multiple of 4 a positive sign appears, 
 otherwise a negative sign will survive.
 			Additionally both \texttt{ipower1} and \texttt{ipower2} 
 are even. Through the modulo 4 they can only equal $-2$,$0$, or $2$.
@@ -701,24 +674,24 @@ i^{\texttt{ipower2}} = (-1)^{\pm 1} + (-1)^{\pm 1} = -1 -1 = -2$, hence the
 \texttt{ifactor *=-2;}
 			 \end{itemize}
 		\end{itemize}
-	\item $ T \neq T'$, (\texttt{TA != TB}) \\
-		Again using the argument that $l+S+T=$ odd, $S=S'$ and the fact 
-that $T,T' \in [0,1]$ it is easy to see that this time $l \pm l'$ or $L \pm L'$ 
+	\item $ T_A \neq T_B$, (\texttt{TA != TB}) \\
+		Again using the argument that $l+S+T=$ odd, $S_A=S_B$ and the fact 
+that $T_A,T_B \in [0,1]$ it is easy to see that this time $l_A \pm l_B$ or $L_A \pm L_B$ 
 are odd.
 		\begin{align}
-			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | A'}_{K,K'} = 
-\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} i^{L-L'+K'-K} \left[ 1 - 
-(-1)^{K-K'} \right] \, .
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B+l_b-l_a} \left[ 1 - 
+(-1)^{l_a-l_b} \right] \, .
 			\label{eq:phase_id_oppositeisospin}
 		\end{align}			
 		\begin{itemize}
 			\item \texttt{ipower1} is odd \\
-				As $L \pm L'$ is odd, this implies that $K'-K$ 
-and $K-K'$ (\texttt{l-la} and \texttt{la-l}) are even. 
+				As $L_A \pm L_B$ is odd, this implies that $l_b-l_a$ 
+and $l_a-l_b$ (\texttt{l-la} and \texttt{la-l}) are even. 
 Eq.~(\ref{eq:phase_id_oppositeisospin}) is zero in this case.
 				As we have that 
 \texttt{ipower1},\texttt{ipower2} $\in [-3,-1,1,3]$, we can, without loss of 
-generality, assume that $L-L' (\texttt{LA-LB}) = m \; , \; m \in [-1,1]$, $K'-K 
+generality, assume that $L_A-L_B (\texttt{LA-LB}) = m \; , \; m \in [-1,1]$, $l_b-l_a 
 (\texttt{l-la}) = 2n \; , \; n \in [-1,0,1]$. Hence \texttt{ipower1 + ipower2}= 
 $2m$, $m \in [-1,1]$. Hence,
 				\begin{verbatim}
@@ -729,15 +702,15 @@ i^{\texttt{ipower2}} = i^{\texttt{ipower1}} - i^{2m - \texttt{ipower1}} =
 i^{\texttt{ipower1}} - i^{\texttt{ipower1}}= 0$.  Again the iteration is 
 skipped in this case through the \texttt{continue} statement.
 				\item \texttt{ipower1} is even \\
-				In this case $K-K'$ is odd and 
+				In this case $l_a-l_b$ is odd and 
 Eq.~(\ref{eq:phase_id_oppositeisospin}) becomes
 				\begin{align}
 					\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | 
-A'}_{K,K'} = \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | A'}_{K,K'} 2 
-i^{L-L'+K'-K} \, ,
+B}_{l_a,l_b} = \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} 2 
+i^{L_A-L_B+l_b-l_a} \, ,
 				\end{align}
-				here it ensured that $L-L'+K'-K$ is even, 
-leading to a real result. If $L-L'+K'-K$ is a multiple of 4 a positive sign 
+				here it ensured that $L_A-L_B+l_b-l_a$ is even, 
+leading to a real result. If $L_A-L_B+l_b-l_a$ is a multiple of 4 a positive sign 
 appears, otherwise a negative sign will survive.
 				Here we have \texttt{power1}, \texttt{power2} 
 $\in [-2,0,2]$.
@@ -773,14 +746,14 @@ $\texttt{ipower2} = 0$. $i^{\texttt{ipower1}} - i^{\texttt{ipower2}} =
 All this spaghetti code above of Maarten is equivalent with the simple 
 one-liner:
 \begin{align*}
-\texttt{ifactor} *= i^{L-L'+K'-K} & \left[ 1 + (-1)^{T+T'+K-K'} \right] \\
+\texttt{ifactor} *= i^{L_A-L_B+l_b-l_a} & \left[ 1 + (-1)^{T_A+T_B+l_a-l_b} \right] \\
 & \text{or} \\
-\texttt{ifactor} *= i^{L-L'+K'-K} & \left[ 1 + (-1)^{L-L'+K'-K} \right]  
+\texttt{ifactor} *= i^{L_A-L_B+l_b-l_a} & \left[ 1 + (-1)^{L_A-L_B+l_b-l_a} \right]  
 \end{align*}
 \textbf{ALL of the if-statements} can be replaced by checking the antisymmetry 
-$(-1)^{l+S+T} = (-1)^{l'+S'+T'} = -1$ , the total spin-conservation $S=S'$ and 
-the parity conservation $(-1)^{l+L}=(-1)^{l'+L'}$.
-The implementation is now straightforward, with $a=L-L'+K'-K$ we have
+$(-1)^{l_A+S_A+T_A} = (-1)^{l_B+S_B+T_B} = -1$ , the total spin-conservation $S_A=S_B$ and 
+the parity conservation $(-1)^{l_A+L_A}=(-1)^{l_B+L_B}$.
+The implementation is now straightforward, with $a=L_A-L_B+l_b-l_a$ we have
 \begin{itemize}
 	\item if $a$ is odd then the result is 0 
 	\item if $a$ is even and multiple of 4 then result if 2
@@ -805,51 +778,51 @@ This factor is now implemented in the code
 \label{ssec:cm_mom_integral}
 Let us take a closer a look at how the integral
 \begin{multline}
-(-1)^{N+N'}\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 
-k'}(p_1,P_{12}) \\
-= N_{NL} N_{N'L'} (-1)^{N+N'} \nu^{ - \frac{L+L'+3}{2}} \int \text{d} P_{12} \, 
+(-1)^{N_A+N_B}\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k 
+l_b}(p_1,P_{12}) \\
+= N_{N_AL_A} N_{N_BL_B} (-1)^{N_A+N_B} \nu^{ - \frac{L_A+L_B+3}{2}} \int \text{d} P_{12} \, 
 P_{12}^{2} 
-P_{12}^{L} e^{- \frac{P_{12}^{2}}{2 \nu}} L_{N}^{L+\frac{1}{2}}( 
+P_{12}^{L_A} e^{- \frac{P_{12}^{2}}{2 \nu}} L_{N_A}^{L_A+\frac{1}{2}}( 
 P_{12}^{2}/\nu) 
-P_{12}^{L'} e^{- \frac{P_{12}^{2}}{2 \nu}} L_{N'}^{L'+\frac{1}{2}}( 
+P_{12}^{L_B} e^{- \frac{P_{12}^{2}}{2 \nu}} L_{N_B}^{L_B+\frac{1}{2}}( 
 P_{12}^{2}/\nu)  \\
-\chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 k'}(p_1,P_{12}) \,
+\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k l_b}(p_1,P_{12}) \,
 \end{multline}
-with $N_{NL} = [ 2n! / \Gamma( N + L + 3/2) ]^{1/2}$, is calculated.
-Note in particular the phase factor $(-1)^{N+N'}$, critical to the derivation.
+with $N_{NL} = [ 2N! / \Gamma( N + L + 3/2) ]^{1/2}$, is calculated.
+Note in particular the phase factor $(-1)^{N_A+N_B}$, critical to the derivation.
 For the calculation of the above integral Maarten used a ``somewhat more 
 complicated approach'', whereby the symmetry between the coordinate and 
 momentum space of the HO is not exploited.
 The phase factor is hidden in Maarten's more complicated formulation.
 Expanding the generalized Laguerre polynomials in momentum space gives,
 \begin{multline}
-(-1)^{N+N'} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' 
-L'}(P_{12}) \chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 
-k'}(p_1,P_{12}) \\
-= N_{NL} N_{N'L'} \nu^{ - \frac{L+L'+3}{2}} (-1)^{N+N'}
-\sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i} a_{NL,j} \nu^{-i-j} \\
- \times\int \text{d} P_{12} \, P_{12}^{2+L+L'+2i+2j}  e^{- \frac{P_{12}^{2}}{ 
+(-1)^{N_A+N_B} \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B 
+L_B}(P_{12}) \chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k 
+l_b}(p_1,P_{12}) \\
+= N_{N_AL_A} N_{N_BL_B} \nu^{ - \frac{L_A+L_B+3}{2}} (-1)^{N_A+N_B}
+\sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i} a_{N_BL_B,j} \nu^{-i-j} \\
+ \times\int \text{d} P_{12} \, P_{12}^{2+L_A+L_B+2i+2j}  e^{- \frac{P_{12}^{2}}{ 
 \nu}}  
-\chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 k'}(p_1,P_{12})\\
-=N_{NL} N_{N'L'} (-1)^{N+N'}
-\sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i} a_{NL,j}
- \int \text{d} X \, X^{2+L+L'+2i+2j}  e^{- X^2}  
-\chi_{p,nl}^{l_1 k}(p_1,X\sqrt{\nu}) \chi_{q,n'l'}^{l_1 k'}(p_1,X\sqrt{\nu})
+\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k l_b}(p_1,P_{12})\\
+=N_{N_AL_A} N_{N_BL_B} (-1)^{N_A+N_B}
+\sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i} a_{N_BL_B,j}
+ \int \text{d} X \, X^{2+L_A+L_B+2i+2j}  e^{- X^2}  
+\chi_{x,n_Al_A}^{k l_a}(p_1,X\sqrt{\nu}) \chi_{y,n_Bl_B}^{k l_b}(p_1,X\sqrt{\nu})
 \label{eq:cm_mom_integral}
 \end{multline}
 is calculated in the code. As defined in Eq.~(\ref{eq:chi}), the symbols 
-$\chi_{p,nl}^{l_1 k}(p_1,P_{12})$ are calculated in 
+$\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12})$ are calculated in 
 \texttt{density\_ob\_integrand\_cf}. The calculation of the c.m. momentum 
 integral (Eq.~(\ref{eq:cm_mom_integral})) is done in 
 \texttt{density\_ob\_integrand3}. The integrand of (\ref{eq:cm_mom_integral}) 
 can be found in \texttt{density\_ob\_integrand3::integrand}.
 \begin{align*}
 	X^{\text{index}+2} e^{-X^2}  
-\chi_{p,nl}^{l_1 k}(p_1,X\sqrt{\nu}) \chi_{q,n'l'}^{l_1 k'}(p_1,X\sqrt{\nu}) 
+\chi_{x,n_Al_A}^{k l_a}(p_1,X\sqrt{\nu}) \chi_{y,n_Bl_B}^{k l_b}(p_1,X\sqrt{\nu}) 
 \end{align*}
 Where the ``index'' (see code) is the power of the c.m. momentum (not including 
-the powers of the Jacobian) $L+L'+2i+2j$.
+the powers of the Jacobian) $L_A+L_B+2i+2j$.
 \todo[inline]{ERROR: Maarten has extra summations, binomial coefficients, 
 pochhammer symbols etc, of which I have no clue where they are coming from (see 
 \texttt{density\_ob\_integrand3::add} @ line 34). If I read the code correctly 
@@ -859,19 +832,19 @@ Maartens thesis
 } 
 \texttt{Maarten's expression in the c++ code:}
 \begin{multline}
-	N_{NL} N_{N'L'} \nu^{ - \frac{L+L'+3}{2}} 
-	\sum_{i=0}^{N} \sum_{j=0}^{N} a_{NL,i} a_{N'L',j} 
+	N_{N_AL_A} N_{N_BL_B} \nu^{ - \frac{L_A+L_B+3}{2}} 
+	\sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i} a_{N_BL_B,j} 
 \textcolor{red}{2^{i+j}} \\
 	\textcolor{red}{
 	\sum_{i'=0}^{i} \sum_{j'=0}^{j}
 	(-2 \nu)^{-i'-j'}	
 	\left( \begin{array}{c} i \\ i' \end{array} \right)
 	\left( \begin{array}{c} j \\ j' \end{array} \right)
-	(L+i'+\frac{3}{2})^{(i-i')}
-	(L'+j'+\frac{3}{2})^{(j-j')} } \\
-	\int \text{d} P_{12} \, P_{12}^{2+L+L'+\textcolor{red}{2i'+2j'}}  e^{- 
-\frac{P_{12}^{2}}{ \nu}}  \chi_{p,nl}^{l_1 k}(p_1,P_{12}) 
-\chi_{q,n'l'}^{l_1 k'}(p_1,P_{12})
+	(L_A+i'+\frac{3}{2})^{(i-i')}
+	(L_B+j'+\frac{3}{2})^{(j-j')} } \\
+	\int \text{d} P_{12} \, P_{12}^{2+L_A+L_B+\textcolor{red}{2i'+2j'}}  e^{- 
+\frac{P_{12}^{2}}{ \nu}}  \chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) 
+\chi_{y,n_Bl_B}^{k l_b}(p_1,P_{12})
 	\label{eq:cm_mom_integral_code_maarten}
 \end{multline}
 We introduced the notation $a^{(n)} = \Gamma(a+n)/\Gamma(a)$ for the rising 
@@ -923,21 +896,21 @@ This equivalence was checked in the code and found to be correct.
 Eq.~(\ref{eq:cm_mom_integral_code_maarten}) has been replaced with 
 Eq.~(\ref{eq:cm_mom_integral}) in the \texttt{c++} code, reducing the number of 
 lines from 30 to 10 and removing the two extra (summation) nested for loops.
-\subsection{The matrix element $\mathcal{M}_{A A'}^{p,q}(s_1,t_1)$}
+\subsection{The matrix element $\mathcal{M}_{AB}^{x,y}(s_1,t_1)$}
 Let us now look into the factorized matrix element $\mathcal{M}_{A 
-A'}^{p,q}(s_1,t_1)$ in the one-body momentum distribution . Note that we 
-implicitly assumed that the operators $\mathcal{O}^{p,q}$ do not change the 
+B}^{x,y}(s_1,t_1)$ in the one-body momentum distribution . Note that we 
+implicitly assumed that the operators $\mathcal{O}^{x,y}$ do not change the 
 quantum numbers of the \textbf{radial} orbital wave functions, $ n (lS) j m_j N 
 L M_L$ (the quantum numbers involved in the radial integrals).  It can, 
 however, through the tensor correlation change the value of $l$. Hence, we 
 write explicitly,
 \begin{align}\label{eq:matrixel}
-	\hat{\mathcal{O}}^{p} \ket{ n (lS) j m_j N L M_L } = 
-\text{O}^{p}(n,l,l',S,j,m_j,N,L,M_L) \ket{ nl (l'S) j m_j N L M_L }\,,
+	\hat{\mathcal{O}}^{x} \ket{ n (lS) j m_j N L M_L } = 
+\text{O}^{x}(n,l,l',S,j,m_j,N,L,M_L) \ket{ nl (l'S) j m_j N L M_L }\,,
 \end{align}
 where we distinguish between the $l$ radial quantum number (unchanged), and 
 $l'$ angular one (potentially changed).
-If not it is impossible to factorize $\mathcal{M}_{A A'}^{p,q}(s_1,t_1)$ as is 
+If not it is impossible to factorize $\mathcal{M}_{AB}^{x,y}(s_1,t_1)$ as is 
 done in Eq.~(\ref{eq:factorize}). We now investigate this in detail to make 
 sure this is the case.
 For the central and spin-isospin operators $\hat{\mathcal{O}} = \mathbb{1}, 
@@ -983,18 +956,18 @@ m_l' S m_{S'}} \\
 \end{align*}
 Summarizing we can write,
 \begin{align*}
-	\hat{\mathcal{O}}^{p} \ket{ n (lS) j m_j N L M_L T M_T } = \sum_{l' = 
-|j-1|}^{j+1} \text{O}^{p}(S,T,j,l,l') \ket{ nl (l'S) j m_j N L M_L T M_T }
+	\hat{\mathcal{O}}^{x} \ket{ n (lS) j m_j N L M_L T M_T } = \sum_{l' = 
+|j-1|}^{j+1} \text{O}^{x}(S,T,j,l,l') \ket{ nl (l'S) j m_j N L M_L T M_T }
 \end{align*}
 With
 \begin{align}
-	\hat{\mathcal{O}}^{p} = \mathbb{1} & \Rightarrow  
-\text{O}^{p}(S,T,j,l,l') = \delta_{l l'} \\
-	\hat{\mathcal{O}}^{p} = \vec{\sigma}_{1} \cdot \vec{\sigma_{2}} \vec{ 
-\tau}_{1} \cdot \vec{ \tau}_{2} & \Rightarrow  \text{O}^{p}(S,T,j,l,l') = [ 
+	\hat{\mathcal{O}}^{x} = \mathbb{1} & \Rightarrow  
+\text{O}^{x}(S,T,j,l,l') = \delta_{l l'} \\
+	\hat{\mathcal{O}}^{x} = \vec{\sigma}_{1} \cdot \vec{\sigma_{2}} \vec{ 
+\tau}_{1} \cdot \vec{ \tau}_{2} & \Rightarrow  \text{O}^{x}(S,T,j,l,l') = [ 
 2S(S+1) - 3 ] [ 2T(T+1) - 3] \delta_{l l'}\\
-	\hat{\mathcal{O}}^{p} =  \hat{S}_{12} &\Rightarrow 
-\text{O}^{p}(S,T,j,l,l') = \text{S}_{12}(S,j,l,l')
+	\hat{\mathcal{O}}^{x} =  \hat{S}_{12} &\Rightarrow 
+\text{O}^{x}(S,T,j,l,l') = \text{S}_{12}(S,j,l,l')
 \end{align}
 These equations are implemented by
 \begin{verbatim}
@@ -1007,14 +980,14 @@ operator_virtual::get_spinisospin_me
 \label{ssec:isospin_projection}
 Let us investigate the expression,
 \begin{align*}
-	\sum_{t_2} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | T M_T} \braket{ 
-\frac{1}{2} t_1 \frac{1}{2} t_2 | T' M_T'} = \sum_{t_2} (-1)^{M_T + M_T' } 
-\threej{ \frac{1}{2}, \frac{1}{2}, T, t_1,t_2, - M_T} \threej{ \frac{1}{2}, 
-\frac{1}{2}, T', t_1,t_2, - M_T'}
+	\sum_{t_2} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | T_A M_{T_A}} \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T_B M_{T_B}} = \sum_{t_2} (-1)^{M_{T_A} + M_{T_B} } 
+\threej{ \frac{1}{2}, \frac{1}{2}, T_A, t_1,t_2, - M_{T_A}} \threej{ \frac{1}{2}, 
+\frac{1}{2}, T_B, t_1,t_2, - M_{T_B}}
 \end{align*}
 separately as in Maartens code the 3j symbols do not appear but some \texttt{if, 
-else} magic is employed. We will cover the 3 cases for $\ket{ T M_T}, \ket{ T' 
-M_T'} \in \{ \ket{1 1} , \ket{ 1 0 }, \ket{ 1 -1} , \ket{ 0 0} \}$, leading to 
+else} magic is employed. We will cover the 3 cases for $\ket{ T_A M_{T_A}}, \ket{ T_B 
+M_{T_B}} \in \{ \ket{1 1} , \ket{ 1 0 }, \ket{ 1 -1} , \ket{ 0 0} \}$, leading to 
 10 ($\frac{ 4 \cdot 5}{2}$) possible combinations:
 \begin{align*}
 	\sum_{t_2} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | 1 \pm 1} \braket{ 
@@ -1038,7 +1011,7 @@ M_T'} \in \{ \ket{1 1} , \ket{ 1 0 }, \ket{ 1 -1} , \ket{ 0 0} \}$, leading to
 	\sum_{t_2} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | 0  0} \braket{ \frac{1}{2} t_1 \frac{1}{2} t_2 | 0  0 } &=
 	\frac{1}{2}
 \end{align*}
-Yes, there are 10 terms here above if you take the $\pm$-signs into account. The first line only counts for $1$, the second, third and fourth lines each represent $2$ different combinations. Together with the last $3$ single combinations that makes $ 1 + 6 + 3 = 10$. Note that all the non zero terms have $M_T=M_T'$, and we may effectively include a $\delta_{M_T,M_T'}$ (which is done in Maarten's Code):
+Yes, there are 10 terms here above if you take the $\pm$-signs into account. The first line only counts for $1$, the second, third and fourth lines each represent $2$ different combinations. Together with the last $3$ single combinations that makes $ 1 + 6 + 3 = 10$. Note that all the non zero terms have $M_{T_A}=M_{T_B}$, and we may effectively include a $\delta_{M_{T_A},M_{T_B}}$ (which is done in Maarten's Code):
 \begin{verbatim}
             if( t != 0 ) {
                 if( t == -MT  )
@@ -1052,5 +1025,5 @@ Yes, there are 10 terms here above if you take the $\pm$-signs into account. The
                 continue;
             }
 \end{verbatim}
-\texttt{t} is equal to $2 t_1$. A value of \texttt{t=0} means summing over $t_1$ resulting in $\delta_{T T'}\delta_{M_T M_T'}$.
+\texttt{t} is equal to $2 t_1$. A value of \texttt{t=0} means summing over $t_1$ resulting in $\delta_{T_A T_B}\delta_{M_{T_A} M_{T_B}}$.
 

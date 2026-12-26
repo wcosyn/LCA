@@ -3,13 +3,13 @@
 What we found when comparing the thesis with an independent derivation and with the code. Equation numbers are those of the thesis.
 
 \subsection{Eq.~(D.37), the one-body momentum distribution matrix element}
-The matrix element $\braket{A|\hat{n}^{[1],1}_{t_1}(p_1)|A'}$ is derived again in the section on the one body momentum distribution and compared with (D.37) term by term, the parts that are not in (D.37) are red there.
+The matrix element $\braket{A|\hat{n}^{[1],1}_{t_1}(p_1)|B}$ is derived again in the section on the one body momentum distribution and compared with (D.37) term by term, the parts that are not in (D.37) are red there.
 In short:
 \begin{itemize}
-\item the sums over $l_p$ and $l_q'$ (the $LS$ coupling of the relative orbital momentum) are missing, a single contribution with $l,l'$ is taken, and these are not necessarily the $l,l'$ of the coupled states $\ket{A}$, $\ket{A'}$;
-\item the sums over $t_2$ and over $m_S$ with their $3j$ symbols are missing, and also a factor $\hat{q}^2$;
-\item if the $LS$ coupling was just left out on purpose, there should \emph{not} be a factor $(-1)^{l+l'+m_j+m_{j'}}$, because that phase comes from the $LS$ coupling $3j$ symbol;
-\item $\Pi_{NL}(P_{12})$ is defined with a different sign, $(-1)^{N+N'}$ is hidden in it.
+\item the sums over $l'_A$ and $l'_B$ (the $LS$ coupling of the relative orbital momentum) are missing, a single contribution with $l,l'$ is taken, and these are not necessarily the $l_A,l_B$ of the coupled states $\ket{A}$, $\ket{B}$;
+\item the sums over $t_2$ and over $M_S$ with their $3j$ symbols are missing, and also a factor $\hat{q}^2$;
+\item if the $LS$ coupling was just left out on purpose, there should \emph{not} be a factor $(-1)^{l_A+l_B+m_{j_A}+m_{j_B}}$, because that phase comes from the $LS$ coupling $3j$ symbol;
+\item $\Pi_{NL}(P_{12})$ is defined with a different sign, $(-1)^{N_A+N_B}$ is hidden in it.
 \end{itemize}
 The sum over $q$ in (D.37) is incomplete because of this; the code follows the derivation of this manual.
 
@@ -19,7 +19,7 @@ First, an independent derivation: with $\int_0^\infty r^{s} e^{-e r^2} j_k(pr)\,
 Second, numerically: \texttt{manual/checks/c6\_checks.py} (mpmath) evaluates the printed (C.6) with $j$ for $i$ and the thesis fit parameters (Table C.1, central) for $n\le2$, $l\le3$, $|k-l|\le2$, two $\nu$ and two momenta, and compares with direct numerical integration of (C.3): agreement to the working precision ($3\times10^{-27}$).
 The earlier note of this point (``we get $k+1$ arguments instead of $k+3/2$ and an overall factor $2/\sqrt\pi$'', item 44 of the old \texttt{TODO}) is therefore not a thesis error: it came from the explicit calculation, not from the printed equation.
 
-The code does not use C.6 in the drivers (they integrate (C.3) numerically, \texttt{WavefunctionP::wf\_central\_*\_p}); the closed form is implemented in \texttt{wf\_central\_\{Hard,VMC\}\_p3} (with \texttt{hiGamma(x)}$=\Gamma(x/2)$), identical to C.6 apart from the sign convention of the fit ($f_c=-\sum a_\lambda r^\lambda e^{-a_cr^2}$), and \texttt{test\_ho} compares it with the numerical integral ($10^{-7}$ relative, mutation-checked).
+The code does not use C.6 in the drivers (they integrate (C.3) numerically, \texttt{WavefunctionP::wf\_central\_*\_p}); the closed form is implemented in \texttt{wf\_central\_\{Hard,VMC\}\_p3} (with \texttt{hiGamma(x)}$=\Gamma(x/2)$), identical to C.6 apart from the sign convention of the fit ($-g_c=-\sum a_\lambda r^\lambda e^{-b_cr^2}$), and \texttt{test\_ho} compares it with the numerical integral ($10^{-7}$ relative, mutation-checked).
 
 \subsection{The c.m.\ momentum integral in the code}
 \texttt{density\_ob\_integrand3::add} had a double sum with binomial coefficients and Pochhammer symbols (Eq.~(\ref{eq:cm_mom_integral_code_maarten})) that could not be found in appendix C.2. In the end it is equivalent to the simple form of Eq.~(\ref{eq:cm_mom_integral}), the proof is in the manual, and the code was changed to the short form (30 lines to 10).
@@ -38,5 +38,4 @@ The code does not use C.6 in the drivers (they integrate (C.3) numerically, \tex
 \item \textbf{Kinetic energy.} The operator (\texttt{kinenergy\_iso\_ob}) is validated against $n(k)$, but the $k$ grid of the drivers (0--4.9 fm$^{-1}$) is too short to get $T$ from $n(k)$, it is about 6\% low for $^4$He.
 \item \textbf{Derivations}: Wigner and rms are in Part I; the mean-field angular sums are checked term by term, the correlated terms through the cross-checks of \texttt{test\_obwd\_corr} (see the end of the Wigner section); the kinetic energy (Sec.~\ref{sec:kinetic}) is derived from the code (no note), radial parts checked symbolically.
 \item \textbf{Obsolete isospin projection.} The end of \texttt{manual.tex} (after \texttt{\textbackslash end\{document\}}) has an old, wrong calculation of the isospin projection with $\vec\tau_1\cdot\vec\tau_2$. It is not in this version. The right one is in Sec.\ ``Isospin projection part''.
-\item \textbf{Spectral function.} Not in the code. A design note is in \texttt{ROADMAP.md}.
 \end{itemize}

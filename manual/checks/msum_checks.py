@@ -30,30 +30,30 @@ def cg(a, ma, b, mb, J, M):
     return (-1)**((a-b+M) % 2) * sqrt(2*J+1) * tj(a, b, J, ma, mb, -M)
 
 
-def F(LA, LB, jA, jB, S, q, l, la, kA, kB, k, mA, MA, mB, MB, sign=-1):
+def F(LA, LB, jA, jB, S, q, lb, la, lpA, lpB, k, mA, MA, mB, MB, sign=-1):
     if mA + MA != mB + MB:
         return 0.
     s = 0.
     for MS in range(-S, S+1):
-        mkA, mkB = mA-MS, mB-MS
-        spin = (-1)**((mA+mB+kA+kB) % 2) * tj(kA, S, jA, mkA, MS, -mA) * tj(kB, S, jB, mkB, MS, -mB)
+        mlpA, mlpB = mA-MS, mB-MS
+        spin = (-1)**((mA+mB+lpA+lpB) % 2) * tj(lpA, S, jA, mlpA, MS, -mA) * tj(lpB, S, jB, mlpB, MS, -mB)
         if spin == 0.:
             continue
         for mq in range(-q, q+1):
-            ml, mla = -mq-MA, -mq-MB
-            mk = -ml-mkB
-            s += spin * tj(LA, l, q, sign*MA, sign*ml, sign*mq) * tj(LB, la, q, MB, mla, mq) \
-                * tj(kB, l, k, mkB, ml, mk) * tj(kA, la, k, -mkA, -mla, -mk)
+            mlb, mla = -mq-MA, -mq-MB
+            mk = -mlb-mlpB
+            s += spin * tj(LA, lb, q, sign*MA, sign*mlb, sign*mq) * tj(LB, la, q, MB, mla, mq) \
+                * tj(lpB, lb, k, mlpB, mlb, mk) * tj(lpA, la, k, -mlpA, -mla, -mk)
     return s
 
 
 def cases():
     for S, LA, LB, jA, jB in product((0, 1), range(3), range(3), range(3), range(3)):
-        for kA, kB, q in product(range(abs(jA-S), jA+S+1), range(abs(jB-S), jB+S+1), range(3)):
-            for l, la in product(range(abs(LA-q), LA+q+1, 2), range(abs(LB-q), LB+q+1, 2)):
-                for k in range(max(abs(kB-l), abs(kA-la)), min(kB+l, kA+la)+1):
-                    if (kB+l+k) % 2 == 0 and (kA+la+k) % 2 == 0:
-                        yield LA, LB, jA, jB, S, q, l, la, kA, kB, k
+        for lpA, lpB, q in product(range(abs(jA-S), jA+S+1), range(abs(jB-S), jB+S+1), range(3)):
+            for lb, la in product(range(abs(LA-q), LA+q+1, 2), range(abs(LB-q), LB+q+1, 2)):
+                for k in range(max(abs(lpB-lb), abs(lpA-la)), min(lpB+lb, lpA+la)+1):
+                    if (lpB+lb+k) % 2 == 0 and (lpA+la+k) % 2 == 0:
+                        yield LA, LB, jA, jB, S, q, lb, la, lpA, lpB, k
 
 
 rng = random.Random(1)

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #187 (#188 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #188 (#189 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -35,8 +35,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - Docker/CI: record the image digest in the provenance (base image, actions and runner are pinned since #95; compiler/GSL versions are logged, not pinned: the pinned digest fixes them), Apptainer/Singularity recipe, publish the image.
 
 **F. Documentation**
-- Manual, still to write or check: split the remaining mixed theory/code sections; derivation of the iso version; the factors of the central and spin-isospin operators (trivial: 1 and (4S-3)(4T-3)). The angular sums, `get_tensor_me` and the radial parts are verified (`manual/checks`, #92, #97). `matrixelements_bis_code.tex` writes R_{n l_p} where it should be R_{n l}.
-- **Same variable names in the manual and the code** (owner's request): agreed names in `docs/NOTATION.md` (#113); the code is done (#114, #115). To do: the manual and `manual/checks`, together with the rewrite below.
+- Manual, still to write or check: split the remaining mixed theory/code sections; derivation of the iso version; the factors of the central and spin-isospin operators (trivial: 1 and (4S-3)(4T-3)). The angular sums, `get_tensor_me` and the radial parts are verified (`manual/checks`, #92, #97).
 - **Rewrite of the manual at the end** (owner's request; wait until the other items are done): after all the refactoring some sections describe code that no longer exists or is only a reference (the pair-based one-body classes removed in #119: `matrixelements_bis_code.tex`, `normalisation.tex`, `onebody_momdistr.tex`; term by term sums, adaptive integrals, pair setup with projections, old cost notes). Go through every section and keep, shorten, move to an appendix or drop it; describe the current code, with the names of `docs/NOTATION.md`. Order (owner's request): the sections on two-body momentum distributions after those on one-body ones; now "closed-shell nuclei" has the two-body section first. The one-body section uses the density matrix, the functions chi and the 4He result of the two-body one, so these derivations have to move to the one-body section.
 
 ### Done (archive: merged PRs, newest last)
@@ -208,6 +207,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #186 | third step of the spectral function: driver `spectral`, `lca::SpectralFunction` (P(p, E) of protons and neutrons, one hole by shell, two holes) and `lca::HoleEnergies` (Woods-Saxon eigenvalues shifted to the measured separation energies, width growing with the energy; every value can be changed in a file). The integral over E is `obmd`. Mean removal energy of 12C 44 MeV (one hole 28, two holes 210), 10% of the nucleons above 80 MeV |
 | #187 | fourth step of the spectral function: `lca.Nucleus.spectral` / `hole_energies`, `read_spectral`, `Runner.spectral`; energies of the deep shells from the literature in `data/energies` (12C, 16O, 40Ar, 40Ca); `spectral ... pke=yes`, tables in the format of GENIE and NuWro. Comparison with the 12C and 16O tables of GENIE in the manual: mean energy 39 and 41 MeV for 12C, strength above 200 MeV and above 400 MeV/c within 20%, more strength between 80 and 200 MeV in the 16O table |
 | #188 | notebook `spectral.ipynb` (parts, energies, comparison with the tables of GENIE, which are downloaded and not part of the repository); new sections in the others: relative states of the tail, Woods-Saxon, motion of the centre of mass, densities and charge radii (one-body), odd multipoles and Woods-Saxon (two-body), Woods-Saxon (Wigner). `spectral` about twice as fast (56Fe 10.4 -> 5.7 s, 4 threads, output unchanged): amplitudes summed in blocks that fit into the cache, work space reused, weights of the recoil integral once, one folding per first hole. `regenerate.py --steps spectral` |
+| #189 | Manual and `manual/checks` with the names of the code (`docs/NOTATION.md`, step 3: A, B for bra and ket, l_a, l_b, k, q for the multipoles, l'_A, l'_B after the correlation operator); a few slips in the derivations corrected, the check scripts print the same as before. Spectral function compared with the correlated part of arXiv:2612.14266: strength above 300 MeV/c within 30%, below it the definition differs, mean energies 25-45 MeV larger here above 2 fm^-1; with the residual nucleus in its ground state in both, the energies at 3 and 4 fm^-1 agree to 6 MeV; the difference at 1 fm^-1 taken apart (narrow Gaussian of the model, D wave of the tensor operator, pair states, projection on the shells) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
@@ -351,7 +351,8 @@ P(p, E) = sum_h n_h(p) S_h(E) + sum_hh' int d^3q rho_hh'(p, q) S_hh'(E - E_thr -
 - [x] **Step 3 (#186):** energies per shell (`lca::HoleEnergies`: mean, width, shape; defaults and file), P(p, E) (`lca::SpectralFunction`), driver `spectral`. Tests in `test_spectral_function`: integral over E = `obmd`, mean energy of the two-hole part, lines and Gaussians against closed forms, thresholds of arXiv:2612.14266.
 - [x] **Step 4 (#187):** Python interface, energies of the deep shells from the literature (`data/energies`, not the default), tables for event generators (`pke=yes`), comparison with the tables of GENIE.
 - [x] Default energies: Woods-Saxon for every nucleus, the literature files are an option (owner's decision, 2026-12-26).
-- [ ] Open: run the tables in GENIE or NuWro. Comparison with the correlated part of arXiv:2612.14266. A section in the one-body notebook.
+- [x] Notebook `spectral.ipynb` (#188). Comparison with the correlated part of arXiv:2612.14266 (#189, manual "Comparison with a convolution model").
+- [ ] Open: run the tables in GENIE or NuWro.
 - [ ] Woods-Saxon mean field in `HoleStrength`, `TwoHoleDensity` and `SpectralFunction` (only oscillator functions now).
 
 Older notes:

@@ -194,6 +194,78 @@ $^{16}$O & table & 42.2 & 13.3\% & 2.5\% & 6.4\% \\
 \end{center}
 (default energies / those of \texttt{data/energies}). Nothing was adjusted. The strength above 200~MeV and above 400~MeV$/c$ agrees to 20\%. Between 80 and 200~MeV the table of $^{16}$O has much more, 11\% against 6\%; the difference is mostly at 200 to 400~MeV$/c$ (5.6\% against 2.0\%), where the mean field ends. The energies of the shells change $\langle E\rangle$ by 1~MeV and the part above 200~MeV not at all.
 
+\emph{Comparison with a convolution model.} Banerjee and McKean (arXiv:2612.14266) also separate the two parts, for NuWro and NEUT. One hole: relativistic mean field, one spectroscopic factor per shell. Correlated part: the model of Ciofi degli Atti and Simula (PRC 53, 1689), the convolution of a
+Gaussian for the motion of the pair with a relative distribution that is the sum of two Gaussians, for pn pairs only; the size is what the spectroscopic factors leave. The relation between $\vec p$, $\vec q$ and $E$ is the one used here, eq.~\eqref{eq:sf_recoil}, but the $A-2$ others stay in their ground state,
+$S_{hc}(x)=\delta(x)$. Their correlated part was calculated here from the parameters of their tables I and II (integral 0.195, 0.200, 0.199, in the paper 0.195, 0.200, 0.200; the fractions of table III to 0.01). Protons, hard core with default energies:
+\begin{center}
+\begin{tabular}{l|cc|cc|cc}
+ & \multicolumn{2}{c|}{$^{12}$C} & \multicolumn{2}{c|}{$^{16}$O} & \multicolumn{2}{c}{$^{40}$Ar} \\
+ & paper & LCA & paper & LCA & paper & LCA \\ \hline
+strength, $p<800$~MeV$/c$ [\%] & 12.9 & 7.6 & 17.0 & 8.2 & 12.8 & 9.5 \\
+strength, $300<p<800$~MeV$/c$ [\%] & 5.5 & 6.6 & 8.0 & 7.0 & 6.1 & 7.9 \\
+\quad of this with a neutron & 5.5 & 5.5 & 8.0 & 5.8 & 6.1 & 6.7 \\
+$n(p)$ at 0, relative to the LCA & 36 & 1 & 27 & 1 & 20 & 1 \\
+$\langle E\rangle$ at 1~fm$^{-1}$ [MeV] & 53 & 115 & 49 & 110 & 46 & 118 \\
+$\langle E\rangle$ at 2~fm$^{-1}$ & 113 & 150 & 107 & 149 & 112 & 157 \\
+$\langle E\rangle$ at 3~fm$^{-1}$ & 191 & 226 & 191 & 228 & 194 & 239 \\
+$\langle E\rangle$ at 4~fm$^{-1}$ & 290 & 321 & 300 & 326 & 301 & 341 \\
+rms width at 3~fm$^{-1}$ & 79 & 89 & 74 & 89 & 80 & 92 \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{Large momenta} agree: the strength above 300~MeV$/c$ within 30\%, for the neutron partners alone within 10\% for $^{12}$C and $^{40}$Ar, with nothing adjusted. The width in $E$, the motion of the pair, is similar. In the LCA 16\% of the strength has a proton as partner, which the paper leaves out.
+\item \emph{Small momenta} do not: more than half of their correlated strength is below 300~MeV$/c$, in the LCA 14 to 16\%. This is a matter of definition. In the LCA a pair whose second nucleon stays in its shell, and the terms linear in $\widehat{l}$, are one hole, and a slow nucleon needs a fast partner to be in
+the two-hole part. In the model the first Gaussian of the relative distribution, which follows the mean field, is correlated too, with a slow partner. So the 13 to 18\% of the paper and the 8 to 10\% here are not the same quantity; compare them above the Fermi momentum only.
+\item \emph{Energies} are 25 to 45~MeV larger in the LCA above 2~fm$^{-1}$. Most of this is $S_{hc}$: here the holes are left in all shells, also the deep ones, there only at the threshold. An event generator that takes the energy from the LCA table must give this energy to the residual nucleus, not to the partner.
+\end{itemize}
+
+\emph{The same with equal assumptions.} Three changes make the two calculations comparable.
+\begin{itemize}
+\item \emph{Residual nucleus in its ground state.} All holes of the LCA are put at the separation energy (Gaussians of 0.5~MeV, option \texttt{energies}), with the np threshold of the paper, so that $S_{hc}(x)\approx\delta(x)$; neutron partners only.
+\item \emph{Regions in $p$ and $E$ instead of parts.} With the holes at the separation energy only two holes contribute above 60~MeV, however the strength is split.
+\item \emph{The same definition of ``correlated''.} The paper takes what the reduced shells leave. The same for the LCA is $n(p)-S\,n_{\rm mf}(p)$, with $S=0.867$, 0.824, 0.867 of the paper and the normalised oscillator mean field.
+\end{itemize}
+\begin{center}
+\begin{tabular}{l|cc|cc|cc}
+ & \multicolumn{2}{c|}{$^{12}$C} & \multicolumn{2}{c|}{$^{16}$O} & \multicolumn{2}{c}{$^{40}$Ar} \\
+ & paper & LCA & paper & LCA & paper & LCA \\ \hline
+$\langle E\rangle$ at 1~fm$^{-1}$, np [MeV] & 53 & 95 & 49 & 87 & 46 & 85 \\
+$\langle E\rangle$ at 2~fm$^{-1}$, np & 113 & 124 & 107 & 120 & 112 & 119 \\
+$\langle E\rangle$ at 3~fm$^{-1}$, np & 191 & 196 & 191 & 195 & 194 & 197 \\
+$\langle E\rangle$ at 4~fm$^{-1}$, np & 290 & 296 & 300 & 298 & 301 & 305 \\
+$E>100$~MeV, $p<300$~MeV$/c$, all partners [\%] & 0.42 & 0.41 & 0.46 & 0.40 & 0.35 & 0.49 \\
+$E>100$~MeV, $300<p<800$~MeV$/c$, np [\%] & 3.7 & 4.1 & 5.2 & 4.2 & 4.2 & 4.9 \\
+$n-S\,n_{\rm mf}$, $p<300$~MeV$/c$ [\%] & 7.4 & 5.0 & 9.0 & 8.7 & 6.6 & 3.5 \\
+$n-S\,n_{\rm mf}$, $300<p<800$~MeV$/c$ [\%] & 5.4 & 7.3 & 7.9 & 7.7 & 6.1 & 8.5 \\
+\end{tabular}
+\end{center}
+The energies above 2~fm$^{-1}$ now agree to 13~MeV or better, at 3 and 4~fm$^{-1}$ to 6~MeV: the difference in the first table was the energy of the holes. What is left at 1~fm$^{-1}$ is explained below. With the definition
+of the paper the strength at small momenta is similar for $^{16}$O and smaller in the LCA for the others. These two rows depend on the mean field: they are a small difference of large numbers, and for $^{40}$Ar the difference is negative below 0.5~fm$^{-1}$, so one factor $S$ for all shells does not fit the LCA there. The regions in $p$ and $E$ are the
+safer comparison.
+
+\emph{The difference at 1~fm$^{-1}$.} With the $A-2$ others in their ground state $\langle E\rangle$ measures the momentum $q$ of the partner only: its median is 0.9~fm$^{-1}$ in the paper and 1.6~fm$^{-1}$ in the LCA ($^{12}$C). Going from one calculation to the other in steps:
+\begin{center}
+\begin{tabular}{l|ccc}
+$\langle E\rangle$ at $p=1$~fm$^{-1}$, np [MeV] & $^{12}$C & $^{16}$O & $^{40}$Ar \\ \hline
+paper & 53 & 49 & 46 \\
+paper, broad Gaussian of the relative distribution only & 74 & 65 & 67 \\
+the same with the relative distribution of the LCA & 81 & 71 & 74 \\
+LCA, $\widehat{l}\,|h_1h_2\rangle$ without projection & 87 & 81 & 81 \\
+LCA, two holes (second nucleon not in the shells of the pair) & 95 & 87 & 85 \\ \hline
+LCA, second nucleon in none of the full shells & 98 & 95 & 96 \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{Narrow Gaussian} (width 0.4 to 0.5~fm$^{-1}$), the largest step, 16 to 21~MeV. It is 76 to 82\% of the correlated strength of the paper at 1~fm$^{-1}$, at most 10\% at 2~fm$^{-1}$. The correlated part of the paper has to contain everything that the spectroscopic factors take out of the shells, mostly at small momenta, and gets the energy of a
+back-to-back pair. The convolution is justified for large relative momenta; here it is extrapolated.
+\item \emph{Relative distribution}, 6 to 7~MeV. The tensor operator makes a D wave (68\% of the norm for a pair in 0s), which vanishes for $k\to0$; a Gaussian is largest there. Below 1~fm$^{-1}$ the LCA has 0.5 to 0.6 of the broad Gaussian, if both are equal at 2~fm$^{-1}$. For this step: pair in 0s, $^3$S$_1$ and $^1$S$_0$ with weights 3:1, motion of the pair as in the
+paper.
+\item \emph{Pair states of the shells}, 6 to 10~MeV: what remains, the motion of the pair and relative states other than 0s. Not separated further.
+\item \emph{Projection on the shells of the pair} (Pauli principle and definition of one hole), 4 to 8~MeV.
+\end{itemize}
+The last row is not what the code gives: the two-hole part contains the terms with the second nucleon in an occupied shell of the spectators (see above), at 1~fm$^{-1}$ 8, 17 and 22\% of the np part. Without them $\langle E\rangle$ is 4 to 12~MeV larger. At 3~fm$^{-1}$ none of the steps changes $\langle E\rangle$ by more than 4~MeV. Neither model
+is complete below the Fermi momentum: long-range correlations, which move strength out of the shells to moderate $E$, are not in the LCA (its one-hole part is about 0.9, measured spectroscopic factors are 0.6 to 0.7), and the paper gives this strength the energies of short-range pairs.
+
 \emph{Energy sum rule.} For two-body forces only, $E_0/A=\frac{1}{2A}\big(\frac{A-2}{A-1}\langle T\rangle-\langle E\rangle\big)$ (Koltun), sums over all nucleons. The tables give $-8.8$, $-8.3$, $-7.6$, $-8.0$, $-7.0$~MeV for the nuclei above, measured $-7.1$, $-7.7$, $-8.0$, $-8.6$, $-8.6$. This is
 not a test: the ranges of $p$ and $E$ are finite and cut $\langle T\rangle$ and $\langle E\rangle$ (which nearly cancel at large $p$), three-body forces are missing, and the energies are partly measured ones.
 

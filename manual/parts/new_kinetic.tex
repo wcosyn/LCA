@@ -12,24 +12,24 @@ The first is symmetric and diagonal in the pair isospin $T$, the second changes 
 \subsection{Mean field}
 The HO radial functions $R_{nl}(x)\propto x^le^{-x^2/2}L_n^{l+1/2}(x^2)$ give
 \begin{align*}
-	\braket{nl|-\nabla_x^2|n'l} = \begin{cases}(2n+l+\tfrac32) & n'=n\\ \sqrt{(n+1)(n+l+\tfrac32)} & n'=n+1\\ 0 & \text{otherwise,}\end{cases}
+	\braket{n_Al|-\nabla_x^2|n_Bl} = \begin{cases}(2n_A+l+\tfrac32) & n_B=n_A\\ \sqrt{(n_A+1)(n_A+l+\tfrac32)} & n_B=n_A+1\\ 0 & \text{otherwise,}\end{cases}
 \end{align*}
-(positive off-diagonal sign; \texttt{ho\_kinetic}, checked symbolically). The mean-field matrix element is the c.m.\ term (with the overlap of the relative functions, $n=n'$, $l=l'$) plus the relative term (with $N=N'$, $L=L'$), each times $\nu$. For the symmetric part the matrix element is diagonal in $T$. Summed over the occupied states the mean-field result is $\nu\sum_{nl}(2n+l+\frac32)$ per nucleon in the shell sum, which is tested exactly (also per proton and neutron for $N\neq Z$).
+(positive off-diagonal sign; \texttt{ho\_kinetic}, checked symbolically). The mean-field matrix element is the c.m.\ term (with the overlap of the relative functions, $n_A=n_B$, $l_A=l_B$) plus the relative term (with $N_A=N_B$, $L_A=L_B$), each times $\nu$. For the symmetric part the matrix element is diagonal in $T$. Summed over the occupied states the mean-field result is $\nu\sum_{nl}(2n+l+\frac32)$ per nucleon in the shell sum, which is tested exactly (also per proton and neutron for $N\neq Z$).
 
 \subsection{Correlated terms}
-The pair state is $\ket{\psi}=(1+\hat\ell)\ket{ab}$ with $\hat\ell=-g(r)+\hat t(r)+\hat s(r)$ (central, tensor, spin-isospin; the central part carries the minus sign). The correlated part of $\braket{T}$ is
+The pair state is $\ket{\psi}=(1+\hat\ell)\ket{A}$ with $\hat\ell=-g_c(r)+\hat t(r)+\hat s(r)$ (central, tensor, spin-isospin; the central part carries the minus sign). The correlated part of $\braket{T}$ is
 \begin{align*}
-	\braket{\psi|T|\psi}-\braket{ab|T|ab} = \underbrace{\braket{\hat\ell^\dagger T}}_{\text{left}}+\underbrace{\braket{T\hat\ell}}_{\text{right}}+\underbrace{\braket{\hat\ell^\dagger T\hat\ell}}_{\text{both}} \, ,
+	\braket{\psi|T|\psi}-\braket{A|T|A} = \underbrace{\braket{\hat\ell^\dagger T}}_{\text{left}}+\underbrace{\braket{T\hat\ell}}_{\text{right}}+\underbrace{\braket{\hat\ell^\dagger T\hat\ell}}_{\text{both}} \, ,
 \end{align*}
-and \texttt{get\_me\_corr\_left} is \texttt{get\_me\_corr\_right} with bra and ket interchanged. The correlation functions are the fits $\sum_\lambda a_\lambda r^\lambda e^{-b_\lambda r^2}$ (divided by $\sqrt\nu^{\lambda}$ in dimensionless units), so everything reduces to integrals of powers times Gaussians. With $u_1=x^{N_i}e^{-e_ax^2}$ and $u_2=x^{N_j}e^{-ex^2}$, where $e_a=\frac12+e_x$, $e=\frac12+e_y$ combine the HO Gaussian $\frac12$ with the correlation exponents, and $s=e_a+e$:
+and \texttt{get\_me\_corr\_left} is \texttt{get\_me\_corr\_right} with bra and ket interchanged. The correlation functions are the fits $\sum_\lambda a_\lambda r^\lambda e^{-b_x r^2}$ ($x=c,t,s$) (divided by $\sqrt\nu^{\lambda}$ in dimensionless units), so everything reduces to integrals of powers times Gaussians. With $u_1=x^{N_i}e^{-e_ax^2}$ and $u_2=x^{N_j}e^{-ex^2}$, where $e_a=\frac12+B_x$, $e=\frac12+B_y$ combine the HO Gaussian $\frac12$ with the correlation exponents $B_x=b_x/\nu$, and $s=e_a+e$:
 \begin{align}
 	\int_0^\infty\!\mathrm{d}x\,x^2u_1u_2 &= \tfrac12\Gamma\!\Big(\tfrac{N_i+N_j+3}{2}\Big)s^{-(N_i+N_j+3)/2} \, ,\label{eq:kin_overlap}\\
-	\int_0^\infty\!\mathrm{d}x\,x^2u_1\Big(-\nabla^2_{(k)}u_2\Big) &= \tfrac12\Gamma\!\Big(\tfrac{N_i+N_j+1}{2}\Big)s^{-(N_i+N_j+5)/2}\Big[e_a^2\big(k(k+1)-N_j(N_j+1)\big)\nonumber\\
-	&\quad+e^2\big(k(k+1)-N_i(N_i+1)\big)+e_ae\big(3+2k(k+1)+3N_i+3N_j+2N_iN_j\big)\Big] \, ,\label{eq:kin_fint}
+	\int_0^\infty\!\mathrm{d}x\,x^2u_1\Big(-\nabla^2_{(l')}u_2\Big) &= \tfrac12\Gamma\!\Big(\tfrac{N_i+N_j+1}{2}\Big)s^{-(N_i+N_j+5)/2}\Big[e_a^2\big(l'(l'+1)-N_j(N_j+1)\big)\nonumber\\
+	&\quad+e^2\big(l'(l'+1)-N_i(N_i+1)\big)+e_ae\big(3+2l'(l'+1)+3N_i+3N_j+2N_iN_j\big)\Big] \, ,\label{eq:kin_fint}
 \end{align}
-where $-\nabla^2_{(k)}=-\frac{1}{x^2}\partial_xx^2\partial_x+k(k+1)/x^2$ and \eqref{eq:kin_fint} follows from partial integration, $\int x^2u_1'u_2'+k(k+1)\int u_1u_2$; it is the \texttt{fint} of the code. Both are verified symbolically.
+where $-\nabla^2_{(l')}=-\frac{1}{x^2}\partial_xx^2\partial_x+l'(l'+1)/x^2$ and \eqref{eq:kin_fint} follows from partial integration, $\int x^2u_1'u_2'+l'(l'+1)\int u_1u_2$; it is the \texttt{fint} of the code. Both are verified symbolically.
 
-The correlation function depends on $r$ only, so it commutes with the c.m.\ part: in the c.m.\ term $-\nabla_R^2$ acts on $R_{NL}$ alone ($\nu\,$\texttt{ho\_kinetic}$(N,N',L)$ times the relative overlap \eqref{eq:kin_overlap}, nonzero for $|N-N'|\le1$), while in the relative term only $N=N'$ survives and \eqref{eq:kin_fint} applies, with $k$ the intermediate relative angular momentum. In the one-sided terms $T$ conserves $l$, so $k=l$; in the both term the tensor and spin-isospin operators change $l$ by up to 2 and the sum runs over $k=j-1,\ldots,j+1$ of the intermediate states, as in the one-body case.
+The correlation function depends on $r$ only, so it commutes with the c.m.\ part: in the c.m.\ term $-\nabla_R^2$ acts on $R_{NL}$ alone ($\nu\,$\texttt{ho\_kinetic}$(N_A,N_B,L)$ times the relative overlap \eqref{eq:kin_overlap}, nonzero for $|N_A-N_B|\le1$), while in the relative term only $N_A=N_B$ survives and \eqref{eq:kin_fint} applies, with $l'$ the intermediate relative angular momentum. In the one-sided terms $T$ conserves $l$, so $l'=l$; in the both term the tensor and spin-isospin operators change $l$ by up to 2 and the sum runs over $l'=j-1,\ldots,j+1$ of the intermediate states, as in the one-body case.
 
 \subsection{The np cross term}
 $T_1-T_2=-2\nabla_R\cdot\nabla_r$ is a scalar product of two vectors, so its angular part is the one of the rms cross term $2\vec{R}\cdot\vec{r}$ (\texttt{cross\_angular}; the sums of the Wigner/rms sections apply unchanged). The radial parts differ: $\vec\nabla$ acting on $R(x)Y_{LM}$ gives components with $L\pm1$ and radial operators

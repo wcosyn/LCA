@@ -41,32 +41,32 @@ single-particle spin and isospin projections.
 \vec{p}_1 s_1 t_1} \bra{ \vec{p}_1 s_1 t_1} 
 \end{align*}
 We will try to relate $ \braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) | 
-A'}$ to $ \braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'}$. We will see 
+B}$ to $ \braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | B}$. We will see 
 that the naive expectation that these are equal does not hold. This is caused 
 by the fact that we are sandwiching the one-body operator between 
 \textbf{coupled} states and not single-particle states.
 \begin{multline*}
-	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| A'} = \braket{ A | 
-\mathbb{1} \otimes \hat{n}^{[1]}_{s_1,t_1}(\vec{p}_1) | A'} = \bra{ A } \left( 
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| B} = \braket{ A | 
+\mathbb{1} \otimes \hat{n}^{[1]}_{s_1,t_1}(\vec{p}_1) | B} = \bra{ A } \left( 
 \sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \ket{ \vec{p}_2 s_2 t_2} \bra{ 
 \vec{p}_2 s_2 t_2} \otimes \ket{ \vec{p}_1 s_1 t_1} \bra{ \vec{p}_1 s_1 t_1} 
-\right) \ket{ A' } \\
+\right) \ket{ B } \\
 	\propto \sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \int 
 \text{d}^{3} \, \vec{r}_{1} \text{d}^{3} \, \vec{r}_{1}^{\,\prime} \text{d}^{3} 
 \vec{r}_{2} \text{d}^{3} \vec{r}_{2}^{\,\prime} \\
-	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S M_S | 
-\frac{1}{2} s_2 \frac{1}{2} s_1 } \braket{ T M_T | \frac{1}{2} t_2 \frac{1}{2} 
+	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S_A M_{S_A} | 
+\frac{1}{2} s_2 \frac{1}{2} s_1 } \braket{ T_A M_{T_A} | \frac{1}{2} t_2 \frac{1}{2} 
 t_1 } \braket{ \vec{r}_{1} | \vec{p}_{2} } \braket{ \vec{r}_{2} | \vec{p}_{1}} 
 \\
 	\braket{ \vec{r}_{1}^{\,\prime} \vec{r}_{2}^{\,\prime} | 
-\widetilde{A}'} \braket{ \frac{1}{2} s_2 \frac{1}{2} s_1 | S' M_S'} \braket{ 
-\frac{1}{2} t_1 \frac{1}{2} t_2 | T' M_T'} \braket{ \vec{p}_2 | 
+\widetilde{B}} \braket{ \frac{1}{2} s_2 \frac{1}{2} s_1 | S_B M_{S_B}} \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T_B M_{T_B}} \braket{ \vec{p}_2 | 
 \vec{r}_{1}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{2}^{\,\prime}} \\
 \end{multline*}
 Note that we used $\propto$ instead of the equality sign as we omit the 
 LS-coupling for conciseness. This has no influence on the results. 
 $\widetilde{A}$ symbolizes the coupled state without the spin and isospin part 
-(with the LS-coupling omitted), $\widetilde{A} = \ket{ n l m_l N L M_L}$.  
+(with the LS-coupling omitted), $\widetilde{A} = \ket{ n_A l_A m_{l_A} N_A L_A M_{L_A}}$.  
 Using the identity,
 \begin{align*}
 	\braket{ j_1 m_1, j_2 m_2 | J M } &= (-1)^{j_1 + j_2 - J} \braket{ j_2 
@@ -74,19 +74,19 @@ m_2, j_1 m_1 | J M}
 \end{align*}
 we get
 \begin{multline*}
-	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| A'}	\propto 
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1)| B}	\propto 
 \sum_{s_2,t_2} \int \text{d}^{3} \, \vec{p}_{2} \int \text{d}^{3} \, 
 \vec{r}_{1} 
 \text{d}^{3} \, \vec{r}_{1}^{\,\prime} \text{d}^{3} \vec{r}_{2} \text{d}^{3} 
 \vec{r}_{2}^{\,\prime} \\
-	(-1)^{  S + S' + T + T'} \\
-	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S M_S | 
-\frac{1}{2} s_1 \frac{1}{2} s_2 } \braket{ T M_T | \frac{1}{2} t_1 \frac{1}{2} 
+	(-1)^{  S_A + S_B + T_A + T_B} \\
+	\braket{ \widetilde{A} | \vec{r}_{1} \vec{r}_{2}} \braket { S_A M_{S_A} | 
+\frac{1}{2} s_1 \frac{1}{2} s_2 } \braket{ T_A M_{T_A} | \frac{1}{2} t_1 \frac{1}{2} 
 t_2 } \braket{ \vec{r}_{1} | \vec{p}_{2} } \braket{ \vec{r}_{2} | \vec{p}_{1}} 
 \\
 	\braket{ \vec{r}_{1}^{\,\prime} \vec{r}_{2}^{\,\prime} | 
-\widetilde{A}'} \braket{ \frac{1}{2} s_1 \frac{1}{2} s_2 | S' M_S'} \braket{ 
-\frac{1}{2} t_1 \frac{1}{2} t_2 | T' M_T'} \braket{ \vec{p}_2 | 
+\widetilde{B}} \braket{ \frac{1}{2} s_1 \frac{1}{2} s_2 | S_B M_{S_B}} \braket{ 
+\frac{1}{2} t_1 \frac{1}{2} t_2 | T_B M_{T_B}} \braket{ \vec{p}_2 | 
 \vec{r}_{1}^{\,\prime}} \braket{ \vec{p}_{1} | \vec{r}_{2}^{\,\prime}} \\
 \end{multline*}
 The part involving the spatial and momentum coordinates is not so 
@@ -101,7 +101,7 @@ straightforward,
 \vec{R}_{12}^{\,\prime} + \vec{r}_{12}^{\,\prime}}{\sqrt{2}} \right) e^{ - i 
 \sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime})}
 \end{align*}
-For $\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} $ we would get,
+For $\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | B} $ we would get,
 \begin{align*}
 	\int \text{d}^{3}\,\vec{p}_{2} \braket{ \vec{r}_{1} | \vec{p}_{1} } 
 \braket{ \vec{r}_{2} | \vec{p}_{2}} \braket{ \vec{p}_2 | 
@@ -113,15 +113,15 @@ For $\braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} $ we would get,
 \sqrt{2} \vec{p}_{1} \cdot ( \vec{r}_{12} - \vec{r}_{12}^{\, \prime})}
 \end{align*}
 It is easy to see that the difference between $\braket{ A | 
-\hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | A'} $ and $\braket{ A | 
-\hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) | A'} $ concerning the spatial coordinates 
+\hat{n}^{[1],1}_{s_1,t_1}(\vec{p}_1) | B} $ and $\braket{ A | 
+\hat{n}^{[1],2}_{s_1,t_1}(\vec{p}_1) | B} $ concerning the spatial coordinates 
 is a sign flip of $\vec{r}_{12}$ and $\vec{r}_{12}^{\, \prime}$, which can be 
 intuitively understood. So to summarize,
 \begin{align}
-	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(p_1) | A'} = (-1)^{S+S'+T+T'} 
+	\braket{ A | \hat{n}^{[1],2}_{s_1,t_1}(p_1) | B} = (-1)^{S_A+S_B+T_A+T_B} 
 \braket{ A | \hat{n}^{[1],1}_{s_1,t_1}(p_1) \left[ ( \vec{r}_{12}, 
 \vec{r}_{12}^{\, \prime} ) \rightarrow ( - \vec{r}_{12}, - \vec{r}_{12}^{\, 
-\prime} ) \right] | A'} 
+\prime} ) \right] | B} 
 	\label{eq:ob_mom_12_relation}
 \end{align}
 Yes I agree that this is terrible notation but it should make the main message 
