@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #204 (#205 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #205 (#206 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -220,6 +220,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #203 | new manual `manual/lca_manual.tex` (`chapters/`, 59 pages): formalism, one-body, two-body, spectral function, Woods-Saxon, estimates of the tail, checks, where everything is in the code; full derivations in appendices (`app_*.tex`, incl. the Koltun energy sum rule; `manual/checks/appendix_checks.py`); comparison with the original code (`v1.0`) and a table of all corrections with their size; what differs from the earlier methods in a paragraph per observable; results in the notebooks. `manual.tex` and `manual_reorg.tex` stay as archives |
 | #204 | `two_body.ipynb`, section 8: comparison with the Norfolk interactions NV2+3-Ia* and IIb* (4He, 12C; tables with citations in `notebooks/vmc_tables`): compared below their momentum cutoffs (2.5 and 2.9 fm^-1), above which they are expected to fall below the LCA |
 | #205 | `tools/regenerate/archive.py`: one zip file with the results of all series (`lca_reference.zip`, outside the repository), one tree by nucleus and settings; list, extract, add, check |
+| #206 | `two_body.ipynb`: section 3 derives the combinatorial limit N/(A-2) of the ppn share and shows it in the figure, with the result for central correlations only; section 8 states that the comparison with VMC uses the HO mean field and adds the Woods-Saxon result (4He, 9Be, 12C: closer to VMC, 6 to 10% in the tail of 4He and 12C) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
