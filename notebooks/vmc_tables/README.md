@@ -18,7 +18,7 @@ Single nucleons:
 | `he4_ias.momenta` | 4He | Norfolk NV2+3-Ia* | 25-Jun-19 | [2] |
 | `c12_ias.momenta` | 12C | Norfolk NV2+3-Ia* | 29-May-19 | [2] |
 
-Pairs of nucleons, all with AV18 + Urbana X, papers [1] and [2] (q = relative momentum (k1 - k2)/2, Q = total momentum k1 + k2):
+Pairs of nucleons with AV18 + Urbana X, papers [1] and [2] (q = relative momentum (k1 - k2)/2, Q = total momentum k1 + k2):
 
 | File | Nucleus | Content | Date in the file |
 |---|---|---|---|
@@ -31,6 +31,21 @@ Pairs of nucleons, all with AV18 + Urbana X, papers [1] and [2] (q = relative mo
 | `c12_qST.table` | 12C | the same | 28-Apr-19 |
 | `he4.tabtot.table` | 4He | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
 | `c12.tabtot.table` | 12C | the same | 18 May 2021 |
+
+Pairs of nucleons with the Norfolk interactions, paper [2]:
+
+| File | Nucleus | Interaction | Content | Date in the file |
+|---|---|---|---|---|
+| `he4_ias.momenta2` | 4He | NV2+3-Ia* | np, pp pairs, function of q | 25-Jun-19 |
+| `he4_iibs.momenta2` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
+| `c12_ias.momenta2` | 12C | NV2+3-Ia* | the same, integrated over Q < 4 fm^-1 only | 11-May-19 |
+| `he4_ias.qST` | 4He | NV2+3-Ia* | pairs with spin S and isospin T, function of q | 25-Jun-19 |
+| `he4_iibs.qST` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
+
+These interactions have a short-range cutoff 2/R_S of about 2.5 fm^-1 (Ia*) and 2.9 fm^-1 (IIb*), arXiv:1606.06335: do not use them as a reference for the tail above it.
+
+The header of `c12_ias.momenta2` says AV18+UX. The page lists it as NV2+3-Ia*, and it is: it equals the table `c12_ias.tabtot.table` (header NV2+3-Ia*) of the same page, integrated over Q, to four digits, and differs from
+the AV18+UX table `c12_qNN.table` by a factor of 2 to 3 at 2 to 3 fm^-1.
 
 1. R. B. Wiringa, R. Schiavilla, S. C. Pieper, J. Carlson, *Nucleon and nucleon-pair momentum distributions in A <= 12 nuclei*, Phys. Rev. C 89, 024305 (2014), [arXiv:1309.3794](https://arxiv.org/abs/1309.3794)
 2. M. Piarulli, S. Pastore, R. B. Wiringa, S. Brusilow, R. Lim, *Densities and momentum distributions in A <= 12 nuclei from chiral effective field theory interactions*, Phys. Rev. C 107, 014314 (2023), [arXiv:2210.02421](https://arxiv.org/abs/2210.02421)

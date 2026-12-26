@@ -1,3 +1,4 @@
 # copies of tables of others: keep them byte by byte (two have CRLF line ends)
 notebooks/vmc_tables/*.moment* -text
 notebooks/vmc_tables/*.table -text
+notebooks/vmc_tables/*.qST -text
