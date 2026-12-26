@@ -111,4 +111,15 @@ Background, in the order I would read them for this code base:
    nuclear matter: the correlated strength is dominated by the 2p1h
    (A-2 core plus two correlated nucleons) pieces, which is the picture the
    shell-pair classes of ROADMAP section 4 rely on.
-
+7. Dieperink, de Forest, Phys. Rev. C 10, 543 (1974) (read; not on arXiv):
+   removal of the c.m. motion for the oscillator shell model. A hole state of
+   the shell model has spurious components that are holes in higher shells.
+   Occupations per state: (A/(A-1))^N for the last shell with N quanta, 16O
+   0s 4/5 and 0p 16/15, 40Ca 0s 1410/1521, 0p 1400/1521, sd 1600/1521
+   (`test_two_hole_density`). Also a correction of single-particle energies,
+   4-5 MeV more binding for 0s in 16O, which the code does not have.
+8. Van Neck, Waroquier, Dieperink, Pieper, Pandharipande (1998),
+   nucl-th/9804067 (read): the same in the VMC calculation of 16O(e,e'p). The
+   0p spectroscopic factor increases by 7%; Woods-Saxon functions give
+   practically the oscillator values, which supports an oscillator-based c.m.
+   correction for `meanfield=ws`.

@@ -4,7 +4,7 @@
 // (2) lca::PairDensity: the square of the complete pair state (nothing taken out) is n2(k, P, theta), odd multipoles included, at every pair of momenta;
 // (3) 4He with central correlations: the wave function written out at a point.
 // The same without the motion of the centre of mass (Settings::cm): the sum of all parts against lca::OneBodyDensity, (2) and (3) in the coordinates p and q, and
-// (4) the holes: 12C and 16O have 2 - n/(A-1) nucleons in 0s1/2 and n A/(A-1) in the p shell with n nucleons, with the radial functions for nu (1-1/A); 40Ca and 18O: positive numbers that add
+// (4) the holes: 12C and 16O have 2 - n/(A-1) nucleons in 0s1/2 and n A/(A-1) in the p shell with n nucleons, with the radial functions for nu (1-1/A); 40Ca: the numbers of Dieperink and de Forest, Phys. Rev. C 10, 543 (1974); 40Ca and 18O: positive numbers that add
 //     up, and the linear terms of a shell vanish at the nodes of its radial function; for a very large A nothing changes.
 #include "check.h"
 #include "correlation_functions.h"
@@ -219,6 +219,9 @@ void holes(int A, int Z, options::Settings s) {
         std::printf("40Ca at the node of 1s1/2, %.3f fm^-1: linear terms %.1e (0s1/2: %.1e)\n", node, linear[s2][2], linear[0][2]);
         CHECK(std::fabs(linear[s2][2]) < 1e-8 * std::fabs(linear[s2][0]) && mf[s2][2] < 1e-8 * mf[s2][0]);
         CHECK(std::fabs(linear[0][2]) > 1e-3 * std::fabs(linear[0][0]));
+        const double number[6] = {2. * 1410. / 1521., 4. * 1400. / 1521., 2. * 1400. / 1521., 6. * 1600. / 1521., 2. * 1600. / 1521., 4. * 1600. / 1521.}; // Dieperink, de Forest, Phys. Rev. C 10, 543
+        for (int i : {0, 1, 2, 4}) CHECK_NEAR(mf[i][0], number[i] * std::pow(shell(i, p[0]), 2), 1e-8);
+        CHECK_NEAR(mf[3][0] / mf[5][0], number[3] / number[5], 1e-8);
     }
     // the numbers of pairs
     const auto pairs = lca::shell_pairs(A, Z);
