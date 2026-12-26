@@ -11,13 +11,13 @@ neutrons with the default energies, also as tables for event generators (`spectr
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), a = 45, b = 25 (the driver defaults), `layout=tree`:
     <out>/<name>/<central>_all_a45_b25/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*, spectral.*, spectral_pke.*}
 
-Output (never inside the repository, never in ~/Calculations/Momdistr/results; the default --out holds the reference results, so give another directory
-for a new series, best one without cloud synchronisation, whose client makes stray copies of files while they are written):
+Output (never inside the repository, never in ~/Calculations/Momdistr/results; best a directory without cloud
+synchronisation, whose client makes stray copies of files while they are written; add a finished series to the archive of the reference results with archive.py):
     <out>/timing.tsv     per nucleus one line per phase of lca_all (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time); one line with all columns per two-body step
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
     <out>/logs/<name>.log           stdout/stderr of lca_all; <name>.tbmd_td.log of the two-body distributions (<name>.tbmd_rel.log if only this step is left)
-    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the default --out, the reference results)
+    <out>/logs/<name>.<step>.done   marker of a finished step: a rerun only computes the missing steps (--force to redo all; refused for the folders with older results)
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
 Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a45_b25_ws/.
@@ -45,8 +45,8 @@ ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pste
 SPECTRAL = "spectral"                                # optional step: the spectral function, oscillator functions only
 OPTIONAL = [ANGLES, SPECTRAL]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results
-PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_ws_2026-12-24", "regen_tree_extra_2026-12-24", "regen_tree_q18", "regen_tree", "results")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-25") for d in ("scan_hbaromega", "angles", "selection_s00", "ws_spin_isospin")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-26") for d in ("selection_l0", "selection_l0_ws", "ws_heavy", "spectral")]   # --force refuses these (Woods-Saxon and further quantities, older results)
+OUT = os.path.expanduser("~/Git/LCA_runs/regen_tree")   # new results; the reference results are in lca_reference.zip (archive.py)
+PROTECTED = [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_q18", "regen_tree", "results")]   # --force refuses these (older results)
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
@@ -272,7 +272,7 @@ def fmt(sec):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("--out", default=REFERENCE, help="output directory (created; default %(default)s)")
+    ap.add_argument("--out", default=OUT, help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
     ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
@@ -286,7 +286,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     args = ap.parse_args()
     if args.force and os.path.realpath(args.out) in [os.path.realpath(d) for d in PROTECTED]:
-        sys.exit("%s holds reference or archived results: use --force only with another --out" % args.out)
+        sys.exit("%s holds older results that are kept: use --force only with another --out" % args.out)
     if not os.path.isfile(os.path.join(args.bindir, "lca_all")):
         sys.exit("no drivers in %s: run `make install` or give --bindir" % args.bindir)
     sys.exit(Runner(args).main())
