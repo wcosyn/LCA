@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #205 (#206 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #206 (#207 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -17,13 +17,14 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **C. Features**
 - **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`, then `archive.py add`) (the other 31 nuclei are done, README section 8).
+- **Spectral function: smooth end of the one-hole part** (owner's request). The energy distribution of a hole is cut at an excitation energy of 100 MeV (`SpectralFunction::EXCITATION`), which shows as an edge at E = S + 100 MeV (116 MeV for the protons of 12C). The Breit-Wigner tail that is cut off is about 3% of a shell. Replace the edge by a smooth fall-off (for example between 60 and 100 MeV), normalised to 1 as now, so that n(p) does not change; the mean energies, the Koltun sum rule and the default spectral functions change slightly: compare them, update the numbers in the manual (`eq:sf_width`), `spectral.ipynb` and `test_spectral_function`, and note that `lca_reference.zip` has the sharp edge.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
   - refit of `a`, `b` with the option on (the fitted values contain part of the effect; the scan in README section 8 says that hbar omega must be 0.6 to 12% lower for A >= 12).
-- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
+- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
 
@@ -221,12 +222,14 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #204 | `two_body.ipynb`, section 8: comparison with the Norfolk interactions NV2+3-Ia* and IIb* (4He, 12C; tables with citations in `notebooks/vmc_tables`): compared below their momentum cutoffs (2.5 and 2.9 fm^-1), above which they are expected to fall below the LCA |
 | #205 | `tools/regenerate/archive.py`: one zip file with the results of all series (`lca_reference.zip`, outside the repository), one tree by nucleus and settings; list, extract, add, check |
 | #206 | `two_body.ipynb`: section 3 derives the combinatorial limit N/(A-2) of the ppn share and shows it in the figure, with the result for central correlations only; section 8 states that the comparison with VMC uses the HO mean field and adds the Woods-Saxon result (4He, 9Be, 12C: closer to VMC, 6 to 10% in the tail of 4He and 12C) |
+| #207 | notebooks as web pages (https://wcosyn.github.io/LCA/): `.github/workflows/pages.yml` converts the stored output at every change of `notebooks/` on `master`, start page `notebooks/index.html`; docs: all results are in `lca_reference.zip`, `regenerate.py` writes to `~/Git/LCA_runs/regen_tree` by default |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
 - Origin: the items of the old root files `TODO` and `pending_issues.txt` were merged into the list (marked `TODO #n`); the files were deleted in #80 and stay in the git history. The two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, the legacy `density_ob3` with the old signature was removed in #119.
-- Reference results: 35 nuclei, hard-core and VMC, one-body and two-body distributions, commit `0ae67ed` (2026-12-23, `~/Calculations/Momdistr/regen_tree_2026-12-23/`; checks and timings in README section 8). The former references `regen_tree_q18` (commit `2b430cb`, one-body only) and `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
-- Woods-Saxon results of the 35 nuclei and further quantities for both mean fields (2026-12-24, `~/Calculations/Momdistr/regen_tree_ws_2026-12-24/`, `regen_tree_extra_2026-12-24/`, README section 8). S, T of the measured pair for 196Pt, 197Au, 200Hg, 202Hg with Woods-Saxon: `~/Git/LCA_runs/ws_spin_isospin_2026-12-25/`. Density, split by shells and angles of 197Au, 200Hg, 202Hg: `~/Git/LCA_runs/ws_heavy_2026-12-26/`. Spectral functions of 31 nuclei: `~/Git/LCA_runs/spectral_2026-12-26/`.
+- All series below are in `~/Calculations/Momdistr/lca_reference.zip` (#205, README section 8); the folders of the single series were deleted.
+- Reference results: 35 nuclei, hard-core and VMC, one-body and two-body distributions, commit `0ae67ed` (2026-12-23; checks and timings in README section 8). The former references `regen_tree_q18` (commit `2b430cb`, one-body only) and `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
+- Woods-Saxon results of the 35 nuclei and further quantities for both mean fields (2026-12-24, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24`, README section 8). S, T of the measured pair for 196Pt, 197Au, 200Hg, 202Hg with Woods-Saxon: `ws_spin_isospin_2026-12-25`. Density, split by shells and angles of 197Au, 200Hg, 202Hg: `ws_heavy_2026-12-26`. Spectral functions of 31 nuclei: `spectral_2026-12-26`.
 - `RecMosh`: the loss of unitarity above pair energy 12 (guarded by a warning in #94) was not a loss of accuracy but two brackets with the same key in the cache, fixed in #163.
 - Woods-Saxon branch: the pairs are correct since #135.
 - Woods-Saxon mean field in the iso classes (#164): the idea of the old to-do item (overlaps R_J summed over the expansion) needed no starting energies and no expansion files, because the potential is diagonalised in the oscillator functions.

@@ -1,0 +1,47 @@
+name: Notebooks as web pages
+
+# Converts the notebooks with the stored output (nothing is calculated) and publishes them on https://wcosyn.github.io/LCA/
+on:
+  push:
+    branches: [master]
+    paths: ['notebooks/**', '.github/workflows/pages.yml']
+  pull_request:   # only the conversion
+    paths: ['notebooks/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+
+jobs:
+  convert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Convert
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q nbconvert==7.18.0
+          "$RUNNER_TEMP/venv/bin/python" -m nbconvert --to html --output-dir site notebooks/*.ipynb
+          cp notebooks/index.html site/
+          for f in notebooks/*.ipynb; do grep -q "$(basename "$f" .ipynb).html" site/index.html || { echo "$f is missing in notebooks/index.html"; exit 1; }; done
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: site
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: convert
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
