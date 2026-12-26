@@ -578,7 +578,7 @@ The Woods-Saxon series took 48 minutes for the 35 nuclei with VMC, the S, T of t
 
 ### Oscillator parameter scan, angles, selected pairs and heavy nuclei (2026-12-25)
 
-Four series in `~/Git/LCA_runs/` (outside the repository), hard-core and VMC. The last three: a = 45, b = 25, commit `19c6c12` (#179); the scan: commit `b8a0309` (#180).
+Four series, kept in `lca_reference.zip` (see above; the folders in `~/Git/LCA_runs/` that are named in this section were deleted after that), hard-core and VMC. The last three: a = 45, b = 25, commit `19c6c12` (#179); the scan: commit `b8a0309` (#180).
 
 | directory | content |
 |---|---|

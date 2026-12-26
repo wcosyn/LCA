@@ -16,7 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the series `~/Git/LCA_runs/spectral_2026-12-26/` (then `archive.py add`) (the other 31 nuclei are done, README section 8).
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`, then `archive.py add`) (the other 31 nuclei are done, README section 8).
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
