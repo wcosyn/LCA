@@ -7,6 +7,9 @@
  *   n(p2, p3) = sum_lambda P_lambda(cos theta_23) sum_{alpha gamma} F^lambda_{alpha gamma}(p2) R_alpha(p3) R_gamma(p3) ,
  * with the oscillator functions R of the occupied shells. F contains the direct term (lambda = 0, alpha = gamma) and the exchange terms. The momenta
  * follow from k = (p2 - p3)/2 and P = p2 + p3.
+ *
+ * With Settings::cm the motion of the nucleus is removed (oscillator functions only, exact). The distribution has the same form then, with p2 + p3/(A-1) instead of p2
+ * and spectator functions with nu (1-1/A) (manual, section "Pairs without the motion of the centre of mass"). n2(k) and the norms do not change.
  */
 #ifndef SPECTATOR_DENSITY_H
 #define SPECTATOR_DENSITY_H
@@ -164,6 +167,16 @@ private:
     };
     /// Sets everything below. @param all the terms, sorted by lambda and n @param F [(term, part)][x] the Fourier transforms, empty if zero @param x nodes of x, the last one is x = 0
     void make_table( const std::vector<Term>& all, const std::vector<std::vector<double>>& F, const Nodes& x );
+    /**
+     * @brief Removes the motion of the centre of mass: the terms and functions for the variables p2 + recoil p3 and p3.
+     * @param[in,out] all the terms, replaced by the new ones, sorted
+     * @param[in,out] F [(term, part)][x] the Fourier transforms, empty if zero
+     * @param x nodes of x
+     * @param A mass number
+     */
+    void remove_motion( std::vector<Term>& all, std::vector<std::vector<double>>& F, const Nodes& x, int A ) const;
+    /// @param p2, p3 largest momenta of the two nucleons @return [fm^-1] largest argument of the functions F
+    double largest_argument( double p2, double p3 ) const { return p2+recoil*p3; }
     /// n(p2, p3) of every channel, times 8 pi^2 (not symmetrised); separate: also for each of the TERMS
     Channels density( double p2, double p3, double cos23, TermChannels* separate = nullptr ) const;
 
@@ -172,8 +185,10 @@ private:
     double pmax; ///< [fm^-1] largest nucleon momentum
     double step; ///< [fm^-1] step of the tables
     double range3; ///< [fm^-1] the spectator functions vanish above
+    double recoil = 0.; ///< 1/(A-1) without the motion of the centre of mass, otherwise 0: the functions F depend on |p2 + recoil p3|
     std::vector<Term> terms; ///< those that do not vanish, sorted by lambda and n
     std::vector<int> parts; ///< the channels that do not vanish, with split: term of the correlated part*COUNT + channel
+    int A = 0; ///< mass number, only set without the motion of the centre of mass
     int lambda_max = 0; ///< largest multipole in terms
     std::vector<double> table; ///< [point][term][index in parts]: F at p2 = 0, step, 2 step, ...
     std::vector<double> nodes; ///< [fm] the nodes of x

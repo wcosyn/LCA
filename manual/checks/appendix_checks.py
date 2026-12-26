@@ -300,6 +300,41 @@ def test_twobody():
     check("reduced element of sigma(2)", val, ref, 1e-12)
 
 
+def test_centre_of_mass():
+    """Removal of the c.o.m. motion from n2 (eq:app_square, eq:app_Fint)."""
+    rng = np.random.default_rng(3)
+    nu, A = 0.4, 5
+    nup = nu * (1 - 1 / A)
+    val, ref = [], []
+    for x, y, p2, p3 in rng.normal(size=(5, 4, 3)):
+        r = y - x / (A - 1)
+        val += [-nu / 4 * y @ y + nu / (4 * A) * (x + y) @ (x + y), p2 @ x + p3 @ y]
+        ref += [-nup / 4 * r @ r + nu * x @ x / (4 * (A - 1)), (p2 + p3 / (A - 1)) @ x + p3 @ r]
+    check("c.o.m. motion: completed square and phase", val, ref, 1e-13)
+
+    # the shifted function is a finite sum of HO functions with nu'/2 and Legendre polynomials
+    legval = np.polynomial.legendre.legval
+    x = 1.7
+    rr, wr = leg(120, 0., 16.)
+    c, wc = leg(20, -1., 1.)
+    val, ref = [], []
+    for n, lam in [(0, 0), (1, 1), (0, 2), (1, 2)]:
+        def g(r, c):
+            along = r * c + x / (A - 1)
+            y = np.sqrt(r * r + 2 * r * c * x / (A - 1) + (x / (A - 1)) ** 2)
+            return legval(along / y, [0] * lam + [1]) * R(n, lam, nu / 2, y) * np.exp(nu * (x * x + 2 * x * along + y * y) / (4 * A))
+        grid = g(rr[:, None], c[None, :])
+        r0, c0 = 1.3, 0.35
+        total = 0.
+        for mu in range(2 * n + lam + 1):
+            for m in range((2 * n + lam - mu) // 2 + 1):
+                coefficient = np.einsum("i,j,ij->", wr * rr ** 2 * R(m, mu, nup / 2, rr), wc * legval(c, [0] * mu + [1]) * (mu + 0.5), grid)
+                total += coefficient * R(m, mu, nup / 2, r0) * legval(c0, [0] * mu + [1])
+        val.append(total)
+        ref.append(g(r0, c0))
+    check("c.o.m. motion: finite expansion of the shifted function", val, ref, 1e-11)
+
+
 def test_koltun():
     """Two distinguishable particles, M = hbar = 1, H = P^2/4 + p^2 + w0^2 r^2/4 (r = r1 - r2). At rest the residual
     nucleus is one particle with energy p^2/2: E = S = |E_0| (no potential energy left), recoil p^2/2."""
@@ -317,6 +352,7 @@ if __name__ == "__main__":
     test_wigner()
     test_vector()
     test_twobody()
+    test_centre_of_mass()
     test_koltun()
     print("all checks passed" if not fails else f"{fails} checks FAILED")
     sys.exit(bool(fails))

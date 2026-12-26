@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
     run.each_allowed = true;
     options::Grid relative; // of n2(k)
     run.sel.pairs = "each";
-    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=]\n"
+    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=] [cm=no|yes]\n"
                           "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=yes|no] [relative=no|yes]\n"
                           "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
@@ -35,16 +35,18 @@ int main(int argc, char* argv[]) {
                           "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
                           "        terms=no: leaves out the correlated part per correlation function (central, tensor, spiniso and the interference terms);\n"
                           "        relative=yes: also writes the files of tbmd_rel, n2(k), with hardly any extra time (kmax=, kstep= then hold for both, without them each has its own default);\n"
+                          "        cm=yes: without the motion of the centre of mass of the nucleus, P is relative to the nucleus at rest (n2(k) does not change; meanfield=ho only);\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 30);
         spec = driver::parse_nucleus(argv, 1);
-        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms", "relative"}, run);
+        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "cm", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms", "relative"}, run);
         relative = run.settings.grid;
         if (run.relative) {
             if (relative.kmax > density_rel::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)density_rel::K_LIMIT) + " with relative=yes");
             cli::check_grid(relative, spec.A, false);
         }
+        if (run.settings.cm && spec.A < 3) throw cli::Error("cm=yes: the pair momentum of a nucleus with two nucleons at rest is zero");
         run.settings.grid = options::Grid(); // the grids of tbmd_td are in run.grid
         try { run.grid.P(); } catch (const std::invalid_argument& e) { throw cli::Error(e.what()); }
         cli::check_data_dir();

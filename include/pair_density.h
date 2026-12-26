@@ -10,6 +10,9 @@
  * two nucleons is the faster one. They come from the interference of T = 0 with T = 1 and vanish if protons and neutrons fill the same shells.
  * Mean field and two-body part (the measured pair is the correlated one). The three-body part is in lca::SpectatorDensity (spectator_density.h).
  *
+ * With Settings::cm the motion of the nucleus is removed (exact for oscillator functions, A > 2): P is then the pair momentum relative to the nucleus at rest,
+ * k does not change (manual, section "Pairs without the motion of the centre of mass").
+ *
  * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
  * pass. The class density_td does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.
  */
@@ -46,7 +49,7 @@ public:
      * @param selection selection of pair states by n, l, S, T
      * @param odd also the odd multipoles, with k = (k_n - k_p)/2 for np pairs (they vanish for pp and nn); without it the np pairs are averaged over k and -k
      * @param split also the two-body part for K = 0 per correlation function, see term()
-     * @throws lca::Error for a negative Kmax, or an odd one without odd
+     * @throws lca::Error for a negative Kmax, or an odd one without odd, and for A = 2 without the motion of the centre of mass (s.cm), where P = 0
      */
     PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false, bool split = false );
 

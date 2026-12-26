@@ -41,7 +41,9 @@ RelativeDensity::RelativeDensity( const NucleusIso& nucleus, const options::Sett
         }
         return sum;
     };
-    const PairDensity density( nucleus, s, ks, Ps, 0, selection.with( measured ), false, terms );
+    options::Settings moving = s; // the integral over P does not depend on the motion of the centre of mass (and for A = 2 there is no distribution in P without it)
+    moving.cm= false;
+    const PairDensity density( nucleus, moving, ks, Ps, 0, selection.with( measured ), false, terms );
     const Types mf = integrated( density, PairDensity::MF ), two = integrated( density, PairDensity::TWO_BODY );
     for( int type= 0; type < 3; type++ ) pair[type]= {{ mf[type], two[type] }};
     if( terms ) {

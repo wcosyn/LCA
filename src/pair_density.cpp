@@ -132,6 +132,46 @@ struct RelativeFunctions {
     }
 };
 
+/**
+ * @brief Products of two c.m. functions of a pair without the motion of the whole nucleus (settings with cm).
+ *
+ * The momentum of the pair relative to the nucleus at rest is P - (2/A) P_A. The nucleus is in the state 0s, so the Fourier transform of the distribution in P is multiplied
+ * by exp(nu x^2/A). The multipole K of a product is a polynomial times exp(-Q^2/nu), Q = P/sqrt(2): a finite sum of oscillator functions with nu/2 in coordinate space,
+ * and after the multiplication one of oscillator functions with nu/2 (1-2/A).
+ * @param c N, L, N', L'
+ * @param K multipole
+ * @param wf wave functions
+ * @param nu oscillator parameter
+ * @param A mass number, at least 3
+ * @param Ps [fm^-1] pair momenta
+ * @return the values at Ps, instead of the product of the two functions of P/sqrt(2)
+ */
+std::vector<double> product_at_rest( const std::array<int,4>& c, int K, const WavefunctionP& wf, double nu, int A, const std::vector<double>& Ps )
+{
+    const int quanta = 2*c[0]+c[1]+2*c[2]+c[3], nmax = ( quanta-K )/2;
+    const double mu = 0.5*nu*( 1.-2./A ), edge = std::sqrt( 2.*quanta+3. )+8.;
+    std::vector<double> before( nmax+1, 0. ), after( nmax+1, 0. ), R( nmax+1 ), S( nmax+1 );
+    const Nodes Q = gauss_legendre( 80+2*quanta, 0., edge*std::sqrt( 0.5*nu ) ), y = gauss_legendre( 80+2*quanta, 0., edge/std::sqrt( mu ) );
+    for( size_t i= 0; i < Q.x.size(); i++ ) {
+        oscillator( nmax, K, Q.x[i], 2./nu, R.data() );
+        const double f = Q.w[i]*Q.x[i]*Q.x[i]*wf.bare.get( c[0], c[1], c[1], Q.x[i] )*wf.bare.get( c[2], c[3], c[3], Q.x[i] );
+        for( int n= 0; n <= nmax; n++ ) before[n]+= ( n & 1? -1. : 1. )*f*R[n]; // sign: Bessel transform of an oscillator function
+    }
+    for( size_t i= 0; i < y.x.size(); i++ ) {
+        const double y2 = y.x[i]*y.x[i];
+        oscillator( nmax, K, y.x[i], 0.5*nu, R.data() );
+        oscillator( nmax, K, y.x[i], mu, S.data() );
+        const double f = y.w[i]*y2*std::exp( 0.5*nu*y2/A )*dot( before.data(), R.data(), before.size() );
+        for( int n= 0; n <= nmax; n++ ) after[n]+= ( n & 1? -1. : 1. )*f*S[n];
+    }
+    std::vector<double> values;
+    for( const double P : Ps ) {
+        oscillator( nmax, K, P/std::sqrt( 2. ), 1./mu, R.data() );
+        values.push_back( dot( after.data(), R.data(), after.size() ) );
+    }
+    return values;
+}
+
 } // namespace
 
 PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd, bool split )
@@ -140,6 +180,9 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     nucleus.check( s );
     if( Kmax < 0 || Kmax%step ) {
         throw Error( "PairDensity: Kmax must not be negative, and even without the odd multipoles" );
+    }
+    if( s.cm && nucleus.getA() < 3 ) {
+        throw Error( "PairDensity: without the motion of the centre of mass the pair momentum of a nucleus with two nucleons is zero" );
     }
     const int multipoles = Kmax/step+1, quantities = 2*multipoles+( split? PairTerms::COUNT : 0 ); // mean field, two-body part (every K), terms
     for( std::vector<double>& v : values ) {
@@ -244,14 +287,27 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         }
     }
 
+    std::vector<std::vector<std::vector<double>>> at_rest( groups.size() ); // [group][K/step][P], without the motion of the centre of mass
+    if( s.cm ) {
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t g= 0; g < groups.size(); g++ ) {
+            const std::array<int,4>& c = groups[g].first;
+            at_rest[g].assign( multipoles, std::vector<double>( Ps.size(), 0. ) );
+            for( int K= std::abs( c[1]-c[3] ); K <= std::min( Kmax, c[1]+c[3] ); K+= 2 ) { // other multipoles do not occur; without odd all K are even
+                at_rest[g][K/step]= product_at_rest( c, K, wf, nu, nucleus.getA(), Ps );
+            }
+        }
+    }
+
     #pragma omp parallel for schedule( static )
     for( size_t iP= 0; iP < Ps.size(); iP++ ) {
         const double Q = Ps[iP]/std::sqrt( 2. ); // momentum of (r1+r2)/sqrt(2); p^2 dp Q^2 dQ = k^2 dk P^2 dP
         for( size_t g= 0; g < groups.size(); g++ ) {
             const std::array<int,4>& c = groups[g].first;
-            const double cm = wf.bare.get( c[0], c[1], c[1], Q )*wf.bare.get( c[2], c[3], c[3], Q );
+            const double product = s.cm? 0. : wf.bare.get( c[0], c[1], c[1], Q )*wf.bare.get( c[2], c[3], c[3], Q );
             for( int type= 0; type < 3; type++ ) {
                 for( int quantity= 0; quantity < quantities; quantity++ ) {
+                    const double cm = !s.cm? product : at_rest[g][quantity < 2*multipoles? quantity%multipoles : 0][iP]; // the terms per correlation function: K = 0
                     const double* source = relative[g][type].data()+quantity*ks.size();
                     double* target = values[type].data()+( quantity*Ps.size()+iP )*ks.size();
                     #pragma omp simd
@@ -335,6 +391,7 @@ std::string pair_header( const PairOutput& out, bool three_body, const options::
             file << "# the terms 3b[pp+n] and 3b[np+p], and 3b[nn+p] and 3b[np+n], interfere for given mT: half of the interference is in each column\n";
         }
     }
+    if( s.cm ) file << "# without the motion of the centre of mass: P is the pair momentum relative to the nucleus at rest\n";
     for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three_body ) file << "# the three-body part is not included\n";
     return file.str();

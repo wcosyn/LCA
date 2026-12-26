@@ -34,8 +34,9 @@ class Nucleus:
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
     with it: ``obmd_shells`` with a selection of pair states.
 
-    ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens`` and ``charge`` (exact for the
-    oscillator, not available with ``meanfield="ws"``, a selection of pair states, ``obmd_shells``, ``obwd`` and n2(k, P); n2(k) does not depend on it).
+    ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge`` and
+    ``tbmd_td`` (exact for the oscillator, not available with ``meanfield="ws"``, ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
+    distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""

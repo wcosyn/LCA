@@ -82,6 +82,29 @@ With $e^{-i\vec p_2\cdot\vec x}=e^{-i\vec p_3\cdot\vec x}e^{-2i\vec k\cdot\vec x
 \end{align}
 The normalization of Eq.~\eqref{eq:tokP}, $8\pi^2\int\dd P\,P^2\int\dd\cos\theta=4\pi\int\dd^3P$, gives Eq.~\eqref{eq:n3brel}.
 
+\subsection{Removal of the c.o.m.\ motion}
+\label{app:tb_cm}
+\paragraph{IPM and two-body part.} Let $\vec x$ be the conjugate variable of $\vec P$. The Fourier transform of the Gaussian in Eq.~\eqref{eq:tb_cm} is $e^{-\nu x^2/A}$, and the transform of $n_2$ has to be multiplied by $e^{+\nu x^2/A}$. With $\vec P=\sqrt2\,\vec Q$ and $\vec y=\sqrt2\,\vec x$ conjugate to $\vec Q$, the products $\Pi_{NL}\Pi_{N'L'}$ of c.o.m.\ functions are finite sums of HO functions with parameter $\nu/2$, whose transforms are polynomials times $e^{-\nu y^2/4}$. The factor changes the Gaussian into
+\begin{align}
+e^{-\nu y^2/4}\,e^{\nu y^2/2A}=e^{-\mu y^2/2}\,,\qquad\mu=\frac\nu2\Big(1-\frac2A\Big)\, .
+\end{align}
+The polynomial is expanded in HO functions with parameter $\mu$. This expansion is again finite, and the transformation back to momentum space is analytical.
+
+\paragraph{Three-body part.} Let $\vec x$ and $\vec y$ be the conjugate variables of $\vec p_2$ and $\vec p_3$. Both nucleons have the additional momentum $\vec P_A/A$, and the transform of $n^{\rm 3b}(\vec p_2,\vec p_3)$ has to be multiplied by $e^{\nu(\vec x+\vec y)^2/4A}$. The transform of a term of Eq.~\eqref{eq:n3b} is proportional to $(-)^{\lambda+n}F_{\lambda n}(x)\,P_\lambda(\hat x\cdot\hat y)\,R_{n\lambda}(y;\nu/2)$ and contains the Gaussian $e^{-\nu y^2/4}$. We complete the square in $\vec y$ with $\nu'=\nu(1-1/A)$,
+\begin{align}\label{eq:app_square}
+-\frac\nu4y^2+\frac\nu{4A}(\vec x+\vec y)^2=-\frac{\nu'}4\Big(\vec y-\frac{\vec x}{A-1}\Big)^2+\frac{\nu x^2}{4(A-1)}\, .
+\end{align}
+In terms of $\vec r=\vec y-\vec x/(A-1)$ the phase of the Fourier integral becomes
+\begin{align}
+\vec p_2\cdot\vec x+\vec p_3\cdot\vec y=\Big(\vec p_2+\frac{\vec p_3}{A-1}\Big)\cdot\vec x+\vec p_3\cdot\vec r\, ,
+\end{align}
+which gives the replacements of Eq.~\eqref{eq:tb_cm3}. The remaining function of $\vec r$ is a polynomial times $e^{-\nu'r^2/4}$, and it is expanded in HO functions with parameter $\nu'/2$ and Legendre polynomials in $c=\hat x\cdot\hat r$:
+\begin{align}\label{eq:app_Fint}
+F^{\rm int}_{\mu m}(x)=\sum_{\lambda n}(-)^{\lambda+n+\mu+m}F_{\lambda n}(x)&\int_0^\infty\!\dd r\,r^2R_{m\mu}(r;\tfrac{\nu'}2)\,\frac{2\mu+1}2\int_{-1}^1\!\dd c\,P_\mu(c)\nonumber\\
+&\times P_\lambda(\hat x\cdot\hat y)\,R_{n\lambda}(y;\tfrac\nu2)\,e^{\nu(\vec x+\vec y)^2/4A}\, .
+\end{align}
+Only terms with $2m+\mu\le\max(2n+\lambda)$ occur, now with $\mu$ of both parities, as the shift mixes them. At fixed $r$ the exponent does not depend on $c$, and the Gauss-Legendre rule for the integral over the angle is exact. The relative and the c.o.m.\ integrals each contribute a factor $e^{-\nu x^2/8}$ to $F_{\lambda n}(x)$, so that $F^{\rm int}$ decreases as $e^{-\nu x^2/4}\,e^{\nu x^2/4(A-1)}$, and the Fourier integrals converge for all $A\ge3$. The norms and $n_2(k)$ are calculated from the original functions.
+
 \subsection{Norms of the three-body part}
 \label{app:tbnorms}
 The norms are the values of the Fourier integrands at $x=0$, where only $\lambda=0$ and $\alpha=\gamma$ contribute. The direct term counts all nucleons with charge $t_3$ as spectators, and the exchange term removes those that belong to the correlated pair. What remains is the number of possible spectators, $N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}$, times the norm of the correlated pairs. This leads to the table in Section~\ref{ssec:triplets}, and with the IPM and two-body parts to
