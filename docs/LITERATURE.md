@@ -68,9 +68,18 @@ Gaps worth closing: the Wigner/rms/kinetic-energy derivations exist only as
 handwritten notes (ROADMAP section 2); the iso classes (carrying pp, nn, np, pn
 strengths) are described only in the code and README.
 
-## 5. Reading list for the spectral function (not yet used in the code)
+## 5. Spectral function
 
-Starting points, in the order I would read them for this code base:
+Used for the approach of ROADMAP section 4 (step 1 is `lca::HoleStrength`):
+
+- Ryckebusch et al., PRC 49, 2704 (1994), nucl-th/9310027: energy distribution
+  of a hole state (Breit-Wigner, width growing with the distance to the Fermi
+  energy) and of two holes as the folding of two single ones.
+- Banerjee, McKean (2026), arXiv:2612.14266: mean-field part per shell with
+  Gaussian widths plus a correlated part (convolution of Ciofi degli Atti and
+  Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar.
+
+Background, in the order I would read them for this code base:
 
 1. Ciofi degli Atti, Simula, PRC 53 (1996), nucl-th/9507024: realistic
    spectral function model (mean field plus correlated part from the n(k)).
@@ -90,5 +99,3 @@ Starting points, in the order I would read them for this code base:
    (A-2 core plus two correlated nucleons) pieces, which is the picture the
    shell-pair classes of ROADMAP section 4 rely on.
 
-The owner has announced papers/method; this list is only a placeholder until
-those arrive.
