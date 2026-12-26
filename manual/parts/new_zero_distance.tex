@@ -20,30 +20,54 @@ Two states with different $n$ and the same energy have different $N$. The c.m.\ 
 \begin{align}\label{eq:zd_pp}
 2\cdot\tfrac12\cdot\tfrac12\int\mathrm d^3r\,\rho_p(r)^2=\tfrac12\int\mathrm d^3r\,\rho_p(r)^2\, .
 \end{align}
-Of the pn pairs at zero distance $\tfrac34$ have $S=1$, $T=0$. The tensor operator acts on them, so pn and pp need different strengths. The correlated distribution is also divided by the norm $\mathcal N$ of the nucleus:
+Of the pn pairs at zero distance $\tfrac34$ have $S=1$, $T=0$. The tensor operator acts on them, so pn and pp need different strengths. The code divides the distribution of every pair type by the norm of that type (Sec.~\ref{sec:isospin}), so the estimate is
 \begin{align}\label{eq:zd_estimate}
-\text{protons in the tail}\;\approx\;\frac1{\mathcal N}\Big[c_{pn}\int\mathrm d^3r\,\rho_p\rho_n+\frac{c_{pp}}2\int\mathrm d^3r\,\rho_p^2\Big]\,,
+\text{protons in the tail}\;\approx\;\frac{c_{pn}}{\mathcal N^{np}}\int\mathrm d^3r\,\rho_p\rho_n+\frac{c_{pp}}{\mathcal N^{pp}}\,\frac12\int\mathrm d^3r\,\rho_p^2\,,
 \end{align}
-with $c_{pn}$ and $c_{pp}$ the same for all nuclei; $c_{pn}/c_{pp}\approx2.5$.
+with $c_{pn}$ and $c_{pp}$ the same for all nuclei; $c_{pn}/c_{pp}\approx2.9$.
 
 \subsection{Comparison}
 Protons with $1.9\le p\le3.5$\,fm$^{-1}$ relative to $^{12}$C (oscillator, hard core, all correlations):
 \begin{center}
 \begin{tabular}{l|cccc|cccc}
  & \multicolumn{4}{c|}{from pn pairs} & \multicolumn{4}{c}{from pp pairs}\\
- & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pn} & with $1/\mathcal N$ & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pp} & with $1/\mathcal N$\\\hline
-$^{9}$Be & 0.70 & 0.63 & 0.68 & 0.70 & 0.54 & 0.53 & 0.57 & 0.59\\
-$^{40}$Ca & 3.64 & 5.34 & 4.15 & 3.64 & 3.84 & 5.55 & 4.15 & 3.64\\
-$^{48}$Ca & 4.26 & 6.40 & 4.79 & 4.22 & 3.39 & 5.55 & 3.85 & 3.39\\
-$^{54}$Fe & 4.93 & 7.46 & 5.52 & 4.85 & 4.91 & 7.32 & 5.22 & 4.59\\
-$^{197}$Au & 18.27 & 35.84 & 21.66 & 17.81 & 14.17 & 29.48 & 16.09 & 13.23
+ & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pn} & with $1/\mathcal N^{np}$ & LCA & $n=l=0$ & Eq.~\eqref{eq:zd_pp} & with $1/\mathcal N^{pp}$\\\hline
+$^{9}$Be & 0.70 & 0.63 & 0.68 & 0.71 & 0.54 & 0.53 & 0.57 & 0.58\\
+$^{40}$Ca & 3.64 & 5.34 & 4.15 & 3.53 & 3.84 & 5.55 & 4.15 & 3.74\\
+$^{48}$Ca & 4.26 & 6.40 & 4.79 & 4.06 & 3.39 & 5.55 & 3.85 & 3.34\\
+$^{54}$Fe & 4.93 & 7.46 & 5.52 & 4.69 & 4.91 & 7.32 & 5.22 & 4.69\\
+$^{197}$Au & 18.27 & 35.84 & 21.66 & 16.93 & 14.17 & 29.48 & 16.09 & 13.15
 \end{tabular}
 \end{center}
-The rest is the range of the correlation functions, about 1\,fm; the tensor function even vanishes at $r=0$. Over this range
+The estimate is within 8\% for both pair types and grows slightly too slowly with $A$. With $p$ up to 4.9\,fm$^{-1}$, with $p>3$\,fm$^{-1}$ and with a Woods--Saxon mean field it is within 10\%. It is worst for pp pairs with the VMC central function, 15\% low for $^{197}$Au: there the pairs with $l=1$, which are never at zero distance, give 0.8 times as many protons as $l=0$ (hard core: 0.5).
+
+\subsection{The range of the correlations}
+\label{ssec:zd_range}
+The correlation functions have a range of about 1\,fm, and the tensor function vanishes at $r=0$. Over this range
 \begin{align}
 \frac{R_{n0}(r)}{R_{n0}(0)}\approx1-\nu r^2\Big(\frac12+\frac{2n}3\Big)\,,
 \end{align}
-so states with nodes count somewhat less than $w_n$, more so for light nuclei, and $l=1$ gives a small part. This was only tested for the oscillator.
+so states with nodes count less than $w_n$, more so for light nuclei (large $\nu$), and $l=1$ contributes. The remedy: replace $|R_{n0}(0)|^2$ by the number of nucleons that the correlation functions bring into the range of momenta $\Delta$,
+\begin{align}\label{eq:zd_range}
+W_{nlST}=\frac1{(2l+1)(2S+1)}\sum_{jl'}(2j+1)\int_{\Delta}\mathrm dk\,2^{3/2}k^2\,\Big|\sqrt{\tfrac2\pi}\int\mathrm dr\,r^2\,F^{jST}_{l'l}(r)\,R_{nl}(r)\,j_{l'}(\sqrt2kr)\Big|^2\, ,
+\end{align}
+with $F$ the matrix element of $-g_c+(4S-3)(4T-3)f_{\sigma\tau}+(4T-3)f_{t\tau}\hat S_{12}$. Here $k=|\vec k_1-\vec k_2|/2$, and $p=k$ for both nucleons if the pair is at rest. With terms linear in $F$ (small in the tail) the sum over all pairs is the two-body part of $n_2(k)$, which \texttt{tbmd\_rel parts=2b} calculates:
+\begin{align}
+\text{protons in }\Delta\;\approx\;\int_\Delta\mathrm dk\,k^2\Big[\frac{n_2^{np,\,2b}(k)}{\mathcal N^{np}}+2\,\frac{n_2^{pp,\,2b}(k)}{\mathcal N^{pp}}\Big]\, .
+\end{align}
+No strength is fitted. The number of protons itself, divided by the LCA result (oscillator):
+\begin{center}
+\begin{tabular}{l|cc|cc|cc|cc}
+ & \multicolumn{4}{c|}{$1.9\le p\le3.5$\,fm$^{-1}$} & \multicolumn{4}{c}{$3.0\le p\le4.9$\,fm$^{-1}$}\\
+ & \multicolumn{2}{c|}{hard core} & \multicolumn{2}{c|}{VMC} & \multicolumn{2}{c|}{hard core} & \multicolumn{2}{c}{VMC}\\
+ & pn & pp & pn & pp & pn & pp & pn & pp\\\hline
+$^{9}$Be & 0.97 & 0.92 & 0.99 & 1.00 & 0.94 & 1.01 & 0.85 & 0.90\\
+$^{12}$C & 0.98 & 0.95 & 0.99 & 1.01 & 0.94 & 1.01 & 0.84 & 0.89\\
+$^{48}$Ca & 0.98 & 1.01 & 0.98 & 1.04 & 0.93 & 1.01 & 0.83 & 0.88\\
+$^{197}$Au & 0.98 & 1.02 & 0.98 & 1.05 & 0.92 & 1.01 & 0.82 & 0.87
+\end{tabular}
+\end{center}
+The ratio hardly depends on the nucleus: what the pairs at zero distance miss in the dependence on $A$ is the range. The remaining deficit at high momenta is the motion of the pair, which moves protons from lower to higher $p$, most where the tail is steep. Folding with a Gaussian for the pair momentum turns the 0.82 to 0.85 (pn, VMC) into 1.10 to 1.13, so the effect has the right sign and size, but this simple folding is too crude to improve the estimate.
 
 \subsection{Like and unlike shells}
 \label{ssec:zd_shells}
@@ -65,4 +89,4 @@ $\Lambda=0$ needs $l_\alpha=l_\beta=l$; its wave function is $\propto P_l(\cos\t
 with $\rho_\alpha$ the density of all nucleons in $\alpha$. For the np pairs of $^{48}$Ca this agrees with \texttt{obmd shells=pairs} ($k>2$\,fm$^{-1}$) within 10\% for most pairs of shells and 20\% for all. Shells with the same $n$, $l$ have 25.7\% of the pairs and 30.5\% of the tail. Per pair the inner shells contribute most: relative to the average np pair 3.6 for $0s$--$0s$, 1.9 for $1s$--$1s$, 1.5 for $0p$--$0p$, 1.0 for $0d_{5/2}$--$0d_{5/2}$, and 0.5 to 0.8 for a neutron in $0f_{7/2}$ with any proton. The preference should be larger where only low $\Lambda$ occur, e.g.\ for two valence nucleons coupled to $J=0$; this was not calculated.
 
 \subsection{Checks}
-\texttt{manual/checks/zero\_distance\_checks.py}: Eqs.~\eqref{eq:zd_weight} and \eqref{eq:zd_lambda}, and Eq.~\eqref{eq:zd_pn} for $^{16}$O. The numbers of the comparisons are calculated in \texttt{notebooks/one\_body.ipynb}, sections 2 and 8.
+\texttt{manual/checks/zero\_distance\_checks.py}: Eqs.~\eqref{eq:zd_weight} and \eqref{eq:zd_lambda}, and Eq.~\eqref{eq:zd_pn} for $^{16}$O. $W_{nlST}$ for the $s$ and $p$ waves is listed there too. The numbers of the comparisons are calculated in \texttt{notebooks/one\_body.ipynb}, sections 2 and 8.

@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #195 (#196 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #196 (#197 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -212,8 +212,9 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #192 | CI: the sanitizer job split into three parallel ones (25 -> about 14 min), without tests in a pull request that only changes documentation |
 | #193 | formulas in the texts of the notebooks for VS Code: no letter or digit directly outside a `$` (`$\mathrm{fm}^{-1}$`, `$^{12}\mathrm{C}$`); checked by `python/tests/test_notebooks.py` |
 | #194 | manual: section "Isospin channels" (derivation of the iso version: strengths per pair type, terms T = 0 with 1, norms per channel), factors of the central, spin-isospin and tensor operators; code notes moved out of the theory of the one-body momentum distribution (`parts/onebody_momdistr_code.tex`), section on normalisation moved to the code guide; four wrong formulas corrected; `manual/checks/isospin_checks.py` |
-| #195 | simple estimate of the high-momentum tail from the mean field: pairs at zero distance (all n, l = 0) instead of pairs with n = l = 0, per pair type, within 3% (pn) and 10% (pp) of the LCA from 9Be to 197Au; the same per pair of shells, why like shells are hardly favoured, shares per pair of nucleons (manual section "Pairs at zero distance", `manual/checks/zero_distance_checks.py`, notebook `one_body.ipynb`) |
+| #195 | simple estimate of the high-momentum tail from the mean field: pairs at zero distance (all n, l = 0) instead of pairs with n = l = 0, per pair type (norms corrected in #197); the same per pair of shells, why like shells are hardly favoured, shares per pair of nucleons (manual section "Pairs at zero distance", `manual/checks/zero_distance_checks.py`, notebook `one_body.ipynb`) |
 | #196 | S and T of the measured pair with a Woods-Saxon mean field faster: both spin operators in one pass over the pair states, all multipoles of the spectator read the long lists once, only the needed elements of the products are stored, one table of radial integrals. Main loop of 120Sn (sample of the tasks, old and new at the same time) 13.7 -> 11.4 s, memory of the sample 595 -> 661 MB; output unchanged (6e-15 of the largest value of a column) |
+| #197 | pairs at zero distance: corrected to the norm of each pair type (np, pp), as the code divides, instead of the total norm (agreement 8% instead of 3% for pn); tested for VMC, Woods-Saxon and other ranges of momentum; with the range of the correlations (two-body part of `tbmd_rel` at k = p, nothing fitted) all protons with 1.9-3.5 fm^-1 within 4% of `obmd`, without a trend with A (manual, notebook `one_body.ipynb`) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
