@@ -258,6 +258,38 @@ struct EnergyShell {
  */
 std::vector<double> pair_overlaps( const EnergyShell& energy, const Shell& s1, const Shell& s2, const std::string& path );
 
+/**
+ * @brief The same overlaps for shells whose radial functions are expanded in oscillator functions: sum over the functions n1, n2 of c_n1 d_n2 R_J(state; n1 n2).
+ * @param energies the pair states for E = 0, 1, ... quanta, at least up to the largest E of the pair
+ * @param s1 shell of the first nucleon (l, j) @param c expansion of its function
+ * @param s2 shell of the second nucleon @param d expansion of its function
+ * @param path directory of the Moshinsky brackets
+ * @param cut products of coefficients below it are left out
+ * @return [k] the values for E = 2k+l1+l2, k = 0, 1, ...
+ */
+std::vector<std::vector<double>> pair_overlaps( const std::vector<EnergyShell>& energies, const Shell& s1, const MeanField::Expansion& c, const Shell& s2, const MeanField::Expansion& d,
+                                                const std::string& path, double cut );
+
+/// The pairs of two shells in one state of relative motion, summed over the c.m. motion
+struct PairStateNumber {
+    int type; ///< 0: pp, 1: nn, 2: np
+    int i1; ///< index in Shell::shells of the first nucleon (the neutron of an np pair)
+    int i2; ///< index in Shell::shells of the second nucleon (the proton of an np pair)
+    int n; ///< relative radial quantum number
+    int l; ///< relative orbital angular momentum
+    int S; ///< total spin
+    int j; ///< l + S
+    int T; ///< total isospin
+    double number; ///< number of pairs
+};
+
+/**
+ * @brief Pair counting: how many pairs of every two shells of the mean field are in which state of relative motion.
+ * @param nucleus the nucleus, with any mean field (n belongs to the oscillator functions of the expansion)
+ * @return the numbers that are not zero, sorted by type, shells and state; their sum is A(A-1)/2
+ */
+std::vector<PairStateNumber> pair_state_numbers( const NucleusIso& nucleus );
+
 /// The multipoles q of a sum: min <= q <= max, summed over or kept apart, and the part of the orders k that is wanted
 struct MultipoleRange {
     int min; ///< smallest q

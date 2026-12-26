@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #219 (#220 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #220 (#221 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -25,7 +25,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
-- Python: pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
+- Python: the stdout-only `rms_iso` check is not wrapped.
 
 **D. Performance (only if needed)**
 - Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
@@ -242,6 +242,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #218 | `spectral cm=yes`: spectral function without the motion of the centre of mass, exact for the oscillator, with the strength that moves to other shells (`lca::PairsAtRest`, `TwoHoleDensity`); also in Python and `regenerate.py --cm yes`; derivation and sizes in the manual (ssec:sf_cm, app:sf_cm) |
 | #219 | c.m. correction of the spectral function compared with Dieperink and de Forest (1974): occupations of the shells of 40Ca in the test, both references in the manual and in `docs/LITERATURE.md` |
 | #220 | `spectral meanfield=ws`: spectral function with Woods-Saxon functions (`TwoHoleDensity` for any `MeanField`, `SpectralFunction` takes the nucleus), also in Python and `regenerate.py --meanfield ws`. The integral over E is `obmd meanfield=ws` to 6e-4 (12C) to 4e-3 (108Ag, tail); two-hole part 2 to 5% larger than with the oscillator (manual ssec:sf_ws, app:sf_ws) |
+| #221 | pair counting by pairs of shells and relative state (n, l, S, j, T) in the library (`lca::pair_state_numbers`) and in Python (`lca.Nucleus.pair_states`, `shell_pair_numbers`), for both mean fields; 208Pb 0.1 s (Woods-Saxon 28 s). It replaces reading the `PairsPerShell.*` tables of `pairs`. `regenerate.py --pke no`: spectral functions without the tables for event generators, a third of the time |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

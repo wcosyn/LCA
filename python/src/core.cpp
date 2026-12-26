@@ -251,6 +251,17 @@ public:
         return d;
     }
 
+    /// @return pair counting (lca::pair_state_numbers()): list of (type, shell, shell, n, l, S, j, T, number) @param s the settings @param threads number of OpenMP threads
+    py::list pair_states(const options::Settings& s, int threads) {
+        check(s);
+        const std::vector<lca::PairStateNumber> numbers = run(threads, [&] { prepare(s); return lca::pair_state_numbers(*nucleus); });
+        static const char* const types[3] = {"pp", "nn", "np"};
+        py::list l;
+        for (const lca::PairStateNumber& x : numbers)
+            l.append(py::make_tuple(types[x.type], Shell::shells[x.i1].name(), Shell::shells[x.i2].name(), x.n, x.l, x.S, x.j, x.T, x.number));
+        return l;
+    }
+
     /// @return the energies of the holes as text (lca::HoleEnergies::table()) @param s the settings @param changes lines with changes
     std::string hole_energies(const options::Settings& s, const std::string& changes) {
         check(s);
@@ -526,6 +537,7 @@ PYBIND11_MODULE(_core, m) {
         .def("obdens", &PyNucleus::obdens, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("r"))
         .def("charge", &PyNucleus::charge, py::arg("settings"), py::arg("threads") = 0, py::arg("r"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
+        .def("pair_states", &PyNucleus::pair_states, py::arg("settings"), py::arg("threads") = 0)
         .def("hole_energies", &PyNucleus::hole_energies, py::arg("settings"), py::arg("changes"))
         .def("spectral", &PyNucleus::spectral, py::arg("settings"), py::arg("threads") = 0, py::arg("changes"), py::arg("p"), py::arg("step"), py::arg("bins"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))

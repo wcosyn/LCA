@@ -259,6 +259,25 @@ class TestCore(unittest.TestCase):
             self.assertAlmostEqual(counted["pp"], pp, delta=1e-6)
             self.assertAlmostEqual(counted["np"], np_, delta=1e-6)
 
+    def test_pair_states(self):
+        """Pair counting by shells against ``pair_numbers`` (two-body distribution) for both mean fields, and against numbers that follow by hand."""
+        for meanfield in ("ho", "ws"):
+            n = lca.Nucleus(13, 6, cache=self.cache, meanfield=meanfield)
+            for state in ({}, {"n": 0, "l": 0}, {"l": 1}, {"S": 1, "T": 0}, {"n": 1, "l": 0, "S": 0}):
+                selection = {key + side if key in "nl" else key: value for key, value in state.items() for side in "AB"}
+                numbers, reference = n.shell_pair_numbers(**state), n.pair_numbers(selection)
+                for kind in ("pp", "nn", "np"):
+                    self.assertAlmostEqual(sum(x for key, x in numbers.items() if key[0] == kind), reference[kind], delta=2e-3 if meanfield == "ws" else 1e-9, msg=str((meanfield, kind, state)))
+        n = self.nucleus(13, 6)
+        every, waves = n.shell_pair_numbers(), n.shell_pair_numbers(l=0)
+        for key, number in {("pp", "0s1/2", "0s1/2"): 1., ("np", "0s1/2", "0p3/2"): 8., ("nn", "0p3/2", "0p1/2"): 4., ("np", "0p1/2", "0p3/2"): 4., ("nn", "0p3/2", "0p3/2"): 6.}.items():
+            self.assertAlmostEqual(every[key], number, delta=1e-9)
+        self.assertAlmostEqual(waves["np", "0s1/2", "0s1/2"], 4., delta=1e-9)    # both nucleons in 0s: no other wave
+        self.assertAlmostEqual(waves["np", "0s1/2", "0p3/2"], 4., delta=1e-9)    # one quantum: in the relative or in the c.m. motion
+        self.assertAlmostEqual(sum(row["pairs"] for row in n.pair_states() if row["type"] == "np" and row["shell2"] == "0s1/2" and row["shell1"] == "0s1/2" and row["S"] == 1), 3., delta=1e-9)
+        with self.assertRaises(ValueError):
+            n.shell_pair_numbers(L=0)
+
     def test_pair_errors(self):
         n = self.nucleus(4, 2)
         for wrong in (dict(k=[]), dict(k=[1., 0.5]), dict(k=[-0.1, 1.]), dict(k=[1., 10.5]), dict(k=[float("nan")]), dict(k=1.), dict(k=[1.], parts="4b"),

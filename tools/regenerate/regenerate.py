@@ -7,7 +7,7 @@ Moshinsky brackets) is built and the norm computed once, then the steps run on t
 momentum distributions, in one process: `tbmd_td relative=yes`, the files of `tbmd_td` (n2(k, P)) and `tbmd_rel` (n2(k)), both with the columns per correlation function (terms=yes), not
 divided by the norms, which are in the headers. --steps limits all this, e.g. --steps tbmd_td,tbmd_rel for the two-body distributions only. The step `tbmd_angles` is not part of the default:
 n2(k, P, theta) at theta = 0, 30, 60, 90 degrees, steps of 0.1 fm^-1 (`tbmd_td angles=...`). Neither is `spectral`: the spectral function P(p, E) of protons and
-neutrons with the default energies, also as tables for event generators (`spectral ... pke=yes`). All with the central correlation of
+neutrons with the default energies, also as tables for event generators (`spectral ... pke=yes`; --pke no leaves them out, a third of the time). All with the central correlation of
 --central (hardcore, the default, or vmc = the softer one) and all correlations (tensor, spin-isospin), `layout=tree`. The oscillator energy is hbar omega = a A^(-1/3) - b A^(-2/3) MeV with --a and --b (45 and 25, the driver defaults):
     <out>/<name>/<central>_all_a<a>_b<b>/{radius.dat, kinenergy.dat, obmd.<channel>.dat, obwd.<channel>.dat, *.provenance.json, dens_td.*, dens_rel.*, spectral.*, spectral_pke.*}
 
@@ -34,7 +34,7 @@ Safety: the drivers run in their own process group; SIGINT/SIGTERM of this scrip
 would take the desktop with it; only where /proc/meminfo exists, on Linux). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--a 45] [--b 25] [--cm no|yes] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--a 45] [--b 25] [--cm no|yes] [--pke yes|no] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
 """
 import argparse
 import configparser
@@ -164,7 +164,7 @@ class Runner:
             elif st == ANGLES:
                 jobs.append(([st], ["tbmd_td", str(A), str(Z), name, "central=" + self.a.central] + ANGLE_OPTIONS + field + cm, rundir))
             elif st == SPECTRAL:
-                jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=yes"] + field + cm, self.out))
+                jobs.append(([st], ["spectral", str(A), str(Z), name, self.a.central, self.out, "pke=" + self.a.pke] + field + cm, self.out))
         return jobs
 
     def run_nucleus(self, name, A, Z):
@@ -364,6 +364,7 @@ def main():
     ap.add_argument("--a", type=float, default=A_B[0], help="hbar omega = a A^(-1/3) - b A^(-2/3) MeV (default %(default)g)")
     ap.add_argument("--b", type=float, default=A_B[1], help="see --a (default %(default)g)")
     ap.add_argument("--cm", choices=("no", "yes"), default="no", help="yes: without the motion of the centre of mass (default %(default)s; oscillator only, no obwd)")
+    ap.add_argument("--pke", choices=("no", "yes"), default="yes", help="step spectral: also the tables for event generators, three times the time (default %(default)s)")
     ap.add_argument("--no-wigner", action="store_true", help="the same as --wigner none")
     ap.add_argument("--wigner", default="all", help="nuclei with a Wigner distribution: all (default), none or a comma-separated list")
     ap.add_argument("--steps", default=",".join(ONE_BODY + TWO_BODY), help="comma-separated steps (default %(default)s; also tbmd_angles, spectral)")

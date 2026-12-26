@@ -269,6 +269,7 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 | `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
 | `--a`, `--b` | hbar omega = a A^(-1/3) - b A^(-2/3) MeV | 45, 25 |
 | `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; oscillator functions only; `obwd` is left out, `tbmd_rel` does not depend on it) | `no` |
+| `--pke` | step `spectral`: also the tables for event generators (`spectral pke=yes`), three times the time | `yes` |
 | `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
 | `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
 
@@ -325,6 +326,7 @@ mom = c12.obmd()                                    # {channel: Distribution}, o
 long = c12.obmd(kmax=10, kstep=0.05)                # other grids: kmax, kstep; for obwd also rmax, rstep
 rho = c12.obdens(central="vmc")["all_p"]            # density rho(r): rho.r, rho.total, rho.tensor, rho.rms()
 P = c12.spectral(energies=lca.data_path("energies", "C12.txt"))["p"]  # spectral function: P.p, P.E, P["total"], P["2h"], P.momentum(), P.mean_energy()
+c12.shell_pair_numbers(n=0, l=0)                     # pair counting: numbers of pairs of every two shells with these relative quantum numbers; pair_states(): all states
 c12.hole_energies()                                 # energies of the holes, a dict that can be changed and given to spectral(energies=...)
 lca.Nucleus(12, 6, cm=True).charge()                # charge density without the motion of the centre of mass; .meta["charge_radius"]
 lca.Nucleus(4, 2, cm=True).tbmd_td(P=[0.])["np"]    # np pairs with total momentum 0 in a nucleus at rest

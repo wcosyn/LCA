@@ -288,22 +288,8 @@ TwoHoleDensity::TwoHoleDensity(const std::vector<ShellPair>& pairs, const std::s
                     continue;
                 const MeanField::Expansion &c = functions.at({type == 0 ? 0 : 1, pairs[i].i1}), &d = functions.at({type == 1 ? 1 : 0, pairs[i].i2});
                 pair_states.push_back({i, {type == 0 ? weight[0] : 0., type == 1 ? weight[1] : 0., type == 2 ? weight[2] : 0., type == 2 ? weight[2] : 0.}, {}});
-                const int most = c.size() + d.size() - 2;
-                std::vector<std::vector<double>> R(most + 1);
-#pragma omp parallel for schedule(dynamic, 1)
-                for (int k = 0; k <= most; k++) {
-                    const EnergyShell& energy = energies[2 * k + a.getL() + b.getL()];
-                    R[k].assign(energy.size, 0.);
-                    for (int n = std::max(0, k + 1 - int(d.size())); n <= std::min(k, int(c.size()) - 1); n++) {
-                        const double product = c[n] * d[k - n];
-                        if (std::fabs(product) < 0.01 * cut)
-                            continue;
-                        const std::vector<double> one = pair_overlaps(energy, Shell(n, a.getL(), a.getTwo_j()), Shell(k - n, b.getL(), b.getTwo_j()), mosh_path);
-                        for (size_t x = 0; x < one.size(); x++)
-                            R[k][x] += product * one[x];
-                    }
-                }
-                for (int k = 0; k <= most; k++)
+                const std::vector<std::vector<double>> R = pair_overlaps(energies, a, c, b, d, mosh_path, 0.01 * cut);
+                for (size_t k = 0; k < R.size(); k++)
                     add_components(energies[2 * k + a.getL() + b.getL()], R[k]);
                 if (type < 2) { // T = 1 only
                     std::vector<PairTerm>& terms = pair_states.back().terms;
