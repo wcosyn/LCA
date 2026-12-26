@@ -1,0 +1,160 @@
+\section{Two-body momentum distributions}
+\label{app:twobody}
+This appendix contains the derivations of Section~\ref{sec:twobody}. The script \code{threebody\_checks.py} contains the formulas of the three-body part with recoupling coefficients, independently of the C++ code.
+
+\subsection{Multipoles of the pair distribution}
+\label{app:multipoles}
+In the IPM and two-body parts the momenta $\vec\kappa=\sqrt2\,\vec k$ and $\vec K=\vec P/\sqrt2$ of the measured pair are the arguments of its wave functions, and the Jacobian of both together equals one. The multipoles of Eq.~\eqref{eq:multipoles} are the expectation values of
+\begin{align}
+(2\mathcal K+1)\,P_{\mathcal K}(\cos\theta)=(2\mathcal K+1)\,C_{\mathcal K}(\hat\kappa)\cdot C_{\mathcal K}(\hat K)
+\end{align}
+at fixed $\kappa$ and $K$. This is a scalar product of an operator on the relative and one on the c.o.m.\ motion that does not act on the spin. Equations~\eqref{eq:app_spinout} and \eqref{eq:app_scalarproduct} give the angular part of Eq.~\eqref{eq:n2}, with the same phase $i^{\,l'_A+L_A-l'_B-L_B}$ as in the one-body case.
+
+\paragraph{Odd multipoles.} For an np pair let nucleon 1 be the neutron, $\vec k=(\vec p_n-\vec p_p)/2$. The projector on this order of the charges has the matrix elements $\frac12$ for $T=T'$ and $-\frac12$ for $T\ne T'$ (Appendix~\ref{app:isospin}, with $t=+\frac12$ for the proton). For the opposite order the sign of the $T\ne T'$ elements is reversed, and so is that of $P_{\mathcal K}(\cos\theta)$ for odd $\mathcal K$. The two orders describe the same pair. Consequently $T=T'$ only contributes to even and $T\ne T'$ only to odd $\mathcal K$. This agrees with the selection rules: for $T\ne T'$ and equal $S$ the difference $l_A-l_B$ is odd, and by parity also $L_A-L_B$, so that both reduced matrix elements require odd $\mathcal K$.
+
+The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean value of $2kP\cos\theta$ over all np pairs is that of $p_n^2-p_p^2$, and $\int\dd\cos\theta\cos\theta\,n_2(k,P,\theta)=\frac13n_1(k,P)$.
+
+\subsection{Three-body part: reduction to pairs}
+\label{app:direx}
+The three-body operator in Eq.~\eqref{eq:twobody_eff} consists of terms in which nucleons $i$ and $j$ are correlated and the pair $ic$ or $jc$ is measured. The two contribute equally. For a Slater determinant, with nucleons 1 and 2 correlated and 2 and 3 measured, the expectation value is
+\begin{align}
+n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\,\delta^{(3)}(\hat{\vec p}_3-\vec p_3)\mathcal P_{t_3}(3)|\pi(abc)}\, ,
+\end{align}
+where $\hat X$ of Eq.~\eqref{eq:X} acts on nucleons 1 and 2, and $\pi$ runs over the six permutations of the orbitals in the ket. Two permutations leave $c$ at nucleon 3 and give
+\begin{align}
+\sum_{ab}\big[\braket{ab|\hat X|ab}-\braket{ab|\hat X|ba}\big]=\sum_{ab}{}_{\rm a}\!\braket{ab|\hat X|ab}_{\rm a}\, .
+\end{align}
+In the other four, $a$ or $b$ is at nucleon 3. They are equal in pairs after renaming the orbitals, and combine to the second term of Eq.~\eqref{eq:direx}. The sums over $a$, $b$ and $c$ are unrestricted, as the terms with $a=c$ or $b=c$ cancel between the direct and the exchange term.
+
+\paragraph{Open shells.} The code averages over all distributions of the $N_s$ nucleons over the $2j_s+1$ states of a shell. Each term is then multiplied by
+\begin{align}
+w(\alpha\beta\gamma)=\prod_s\frac{N_s(N_s-1)\cdots}{(2j_s+1)(2j_s)\cdots}\, ,
+\end{align}
+with as many factors as the shell $s$ occurs in $\alpha\beta\gamma$. The weight depends on the shells only. The sums over magnetic quantum numbers remain complete, and all results of this section hold.
+
+\subsection{Exchange term}
+\label{app:exchange}
+Both $\delta$ functions are expanded in multipoles,
+\begin{align}
+\delta^{(3)}(\hat{\vec p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p_2)\;\hat\delta_\lambda\,,\qquad\hat\delta_{\lambda\mu}=\frac{\delta(\hat p_2-p_2)}{p_2^2}\,C_{\lambda\mu}(\hat\Omega_2)\, ,
+\end{align}
+where $\hat\delta_\lambda$ stands for the component $\hat\delta_{\lambda\mu}$, and similarly for nucleon 3. In the exchange term nucleon 3 contributes $\braket{\gamma m_\gamma|\hat\delta_{\lambda'\mu'}|\alpha m_\alpha}$, with the radial part $i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)$. The pair matrix element, traced over the second orbital $b$, is that of a tensor operator between $\alpha m_\alpha$ and $\gamma m_\gamma$, with a reduced matrix element that we call $G^\lambda_{\alpha\gamma,\beta}(p_2)$. The Wigner-Eckart theorem gives a product of two $3j$ symbols, and
+\begin{align}
+\sum_{m_\alpha m_\gamma}(-)^{j_\alpha-m_\alpha}\threej{j_\alpha,\lambda,j_\gamma,-m_\alpha,\mu,m_\gamma}(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}=-(-)^{j_\alpha+j_\gamma+\mu}\,\frac{\delta_{\lambda\lambda'}\delta_{\mu,-\mu'}}{2\lambda+1}\, .
+\end{align}
+With $\braket{\gamma||C_\lambda||\alpha}=(-)^{j_\gamma-j_\alpha}\braket{\alpha||C_\lambda||\gamma}$ the phases combine to $(-)^\mu$, since $2j_\gamma$ is odd. The sum over $\mu$ is the addition theorem, $\sum_\mu C^*_{\lambda\mu}(\hat p_2)C_{\lambda\mu}(\hat p_3)=P_\lambda(\cos\theta_{23})$, and Eq.~\eqref{eq:exchange} follows. The matrix element $\braket{\alpha||C_\lambda||\gamma}$ requires $\lambda\le j_\alpha+j_\gamma$ and $l_\alpha+l_\gamma+\lambda$ even: $\lambda=0$ for \nuc4{He} and $\lambda\le2$ for the $p$ shell. The direct term corresponds to $\lambda=0$ and $\alpha=\gamma$.
+
+\paragraph{Fourier integral.} To calculate $G^\lambda$ we start from
+\begin{align}
+e^{ixp_{2z}}=\sum_\lambda i^\lambda(2\lambda+1)\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,\hat\delta_{\lambda0}(p)\, .
+\end{align}
+The projection on $\lambda$ is performed with the $3j$ symbol of the external states, and the radial dependence is inverted with $\int_0^\infty\dd x\,x^2j_\lambda(px)j_\lambda(p'x)=\frac{\pi}{2p^2}\delta(p-p')$. The result is Eq.~\eqref{eq:G}. For the direct term it reduces to $\Delta n(p)$, with the matrix elements of Appendix~\ref{app:onebody}.
+
+\paragraph{Pair matrix elements.} The pair state is expanded in relative and c.o.m.\ states with magnetic quantum numbers,
+\begin{align}
+\ket{\alpha m,\beta m_\beta}_{\rm a}=\sum_{aNLM_L}\Big[\sum_J\braket{j_\alpha m\,j_\beta m_\beta|JM}\braket{j_am_j\,LM_L|JM}\,R_J^a(\alpha\beta)\Big]\ket{a\,m_j;NLM_L}\, ,
+\end{align}
+where $a$ denotes $n(lS)jT$. The operator $e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}$ conserves $S$, $m_j$ and $M_L$. Its relative part is
+\begin{align}\label{eq:app_relme}
+\braket{a\,m_j|e^{-ix\kappa_z/\sqrt2}|b\,m_j}&=\sum_u(-)^{j_A-m_j}\threej{j_A,u,j_B,-m_j,0,m_j}\,\mathcal D^u_{ab}(x)\, ,\nonumber\\
+\mathcal D^u_{ab}(x)&=\sum_{l'_Al'_B}i^{\,l'_A-l'_B-u}(2u+1)\braket{(l'_AS)j_A||C_u||(l'_BS)j_B}\,D^u_{al'_A,bl'_B}(x)\, ,
+\end{align}
+with $D^u$ of Eq.~\eqref{eq:DE}, and the c.o.m.\ part is the analogous expression with $E^v$. In each group $\alpha\gamma$, the sums over the shells $\beta$, the c.o.m.\ states and all magnetic quantum numbers are performed first,
+\begin{align}\label{eq:app_DV}
+\sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\,\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{abu}\mathcal D^u_{ab}(x)\,V^u_{ab}(x)\, .
+\end{align}
+The factor $V^u_{ab}(x)$ does not contain correlation functions. It is a polynomial in $x$ of fixed parity times $e^{-\nu x^2/8}$. Its degree is at most the number of quanta of the two pair states minus that of $a$ and $b$. It is calculated at 2 to 14 values of $x$, and is then known for all $x$. The charges enter through the factors of Eq.~\eqref{eq:app_projector} for nucleon 2.
+
+\subsection{Products of spectator functions and the integral over $P$}
+\label{app:spectator}
+The product of two HO functions in momentum space is $p^{l_\alpha+l_\gamma}$ times a polynomial in $p^2$ times $e^{-p^2/\nu}$. For $l_\alpha+l_\gamma-\lambda$ even and non-negative it is a finite sum of HO functions with angular momentum $\lambda$ and parameter $\nu/2$,
+\begin{align}
+R_\alpha(p)R_\gamma(p)=\sum_nc_n^{\alpha\gamma\lambda}\,\bar R_{n\lambda}(p)\,,\qquad c_n^{\alpha\gamma\lambda}=\int_0^\infty\!\dd p\,p^2\,\bar R_{n\lambda}R_\alpha R_\gamma\, .
+\end{align}
+All pairs of shells contribute to the same few functions, which gives Eq.~\eqref{eq:n3b}. For $n_2(k)$ we need the integral over $\vec P$ at fixed $\vec k$. With $\vec p_2=\vec p_3+2\vec k$ and $\dd^3P=8\,\dd^3p_3$, the plane-wave expansion gives
+\begin{align}
+j_\lambda(p_2x)\,P_\lambda(\hat p_2\cdot\hat p_3)&=\frac{i^\lambda}{4\pi}\int\dd\Omega_x\,e^{-i\vec p_2\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)\, ,\nonumber\\
+\int\dd^3p_3\,\bar R_{n\lambda}(p_3)\,e^{-i\vec p_3\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)&=4\pi(-i)^\lambda\int_0^\infty\!\dd p\,p^2\bar R_{n\lambda}(p)\,j_\lambda(px)=4\pi(-i)^\lambda O_{\lambda n}(x)\, .
+\end{align}
+With $e^{-i\vec p_2\cdot\vec x}=e^{-i\vec p_3\cdot\vec x}e^{-2i\vec k\cdot\vec x}$ the phases cancel, and only $\int\dd\Omega_x\,e^{-2i\vec k\cdot\vec x}=4\pi j_0(2kx)$ remains:
+\begin{align}
+\int\dd^3P\,n^{\rm 3b}(\vec p_2,\vec p_3)=64\int_0^\infty\!\dd x\,x^2\,j_0(2kx)\sum_{\lambda n}F_{\lambda n}(x)\,O_{\lambda n}(x)\, .
+\end{align}
+The normalization of Eq.~\eqref{eq:tokP}, $8\pi^2\int\dd P\,P^2\int\dd\cos\theta=4\pi\int\dd^3P$, gives Eq.~\eqref{eq:n3brel}.
+
+\subsection{Norms of the three-body part}
+\label{app:tbnorms}
+The norms are the values of the Fourier integrands at $x=0$, where only $\lambda=0$ and $\alpha=\gamma$ contribute. The direct term counts all nucleons with charge $t_3$ as spectators, and the exchange term removes those that belong to the correlated pair. What remains is the number of possible spectators, $N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}$, times the norm of the correlated pairs. This leads to the table in Section~\ref{ssec:triplets}, and with the IPM and two-body parts to
+\begin{align}\label{eq:app_allnorms}
+\pp:&\quad\tfrac12Z(Z-1)+C_{\pp}+2(Z-2)C_{\pp}+(Z-1)C_{\np}\, ,\nonumber\\
+\nn:&\quad\tfrac12N(N-1)+C_{\nn}+2(N-2)C_{\nn}+(N-1)C_{\np}\, ,\\
+\np:&\quad NZ+C_{\np}+2N\,C_{\pp}+2Z\,C_{\nn}+(A-2)\,C_{\np}\, .\nonumber
+\end{align}
+The sum is $\frac12A(A-1)+(2A-3)(C_{\pp}+C_{\nn}+C_{\np})$, in agreement with Eq.~\eqref{eq:norms}.
+
+\subsection{Spin and isospin of the measured pair}
+\label{app:measured}
+\paragraph{Direct term.} Neither $\vec\sigma_2\cdot\vec\sigma_3$ nor the exchange of charges contributes. The sum $\sum_{m_c}\phi_c^\dagger\vec\sigma\phi_c(\vec p_3)$ would be an axial vector that depends on $\vec p_3$ only, and vanishes. Similarly, the operators that change the charge have no diagonal matrix elements in the state of the spectator. The pairs of the direct term are distributed statistically: $\frac34$ has $S=1$, and half of the np pairs $T=1$. All deviations from these fractions are due to the exchange term, and hence to the Pauli principle.
+
+\paragraph{Spin.} In the exchange term the operator is a product of $\sum_\mu C^*_{\lambda\mu}(2)C_{\lambda\mu}(3)$ and $\vec\sigma_2\cdot\vec\sigma_3$, which is recoupled into operators of rank $\kappa$ on each of the nucleons (Section~\ref{ssec:tb_spin}). With $\vec x$ along the $z$ axis, Eq.~\eqref{eq:G} is replaced by
+\begin{align}
+G^{\lambda\kappa}_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\dd x\,x^2j_\lambda(px)\sum_{q=-1}^1\braket{\lambda0\,1q|\kappa q}\sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\kappa,j_\gamma,-m,q,m-q}\Gamma^q_{\alpha\gamma,\beta}(m;x)\, ,\nonumber\\
+\Gamma^q_{\alpha\gamma,\beta}(m;x)&=\sum_{m_\beta}{}_{\rm a}\!\braket{\alpha m,\beta m_\beta|e^{ixp_{2z}}\,\sigma_q(2)|\gamma\,m-q,\beta m_\beta}_{\rm a}\Big|_{\rm corr-uncorr}\, .
+\end{align}
+The spin operator acts on the relative part only. In Eq.~\eqref{eq:app_relme} $C_{u0}$ is replaced by $\sum_k\braket{u0\,1q|kq}\,[C_u\otimes\sigma(2)]_{kq}$, with the reduced matrix elements
+\begin{align}
+\braket{(l'_AS)j_A||[C_u\sigma(2)]_k||(l'_BS')j_B}&=\hat\jmath_A\hat\jmath_B\hat k\begin{Bmatrix}l'_A&l'_B&u\\S&S'&1\\j_A&j_B&k\end{Bmatrix}\braket{l'_A||C_u||l'_B}\braket{S||\sigma(2)||S'}\, ,\nonumber\\
+\braket{S||\sigma(2)||S'}&=(-)^S\sqrt6\,\hat S\hat S'\sixj{\frac12,S,\frac12,S',\frac12,1}\, .
+\end{align}
+Singlet and triplet states of the correlated pair interfere here. As $l+S+T$ is odd for both, relative states of opposite parity are connected for equal $T$.
+
+\paragraph{Isospin.} The exchange of charges gives the exchange term with $t_\gamma\ne t_\alpha$: nucleon 2 changes from $t_\gamma$ to $t_\alpha$ and nucleon 3 from $t_\alpha$ to $t_\gamma$, while nucleon 1 keeps its charge $t_\beta$. The operator on the correlated pair connects a like pair, $T=1$, with an np pair. The charge factors are
+\begin{center}
+\begin{tabular}{ll|ccc}
+\toprule
+bra & ket & $(T,T')=(1,1)$ & $(1,0)$ & $(0,1)$\\ \midrule
+like, $t_\beta=t_\alpha$ & np & $\frac12$ & $-\frac12$ & --\\
+np, $t_\beta=t_\gamma$ & like & $\frac12$ & -- & $-\frac12$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Norms.} The number of spectators is only known for the sum over all $S$ and $T$. The integrals for given $S$ and $T$ of the measured pair are calculated, but the distributions are divided by the norms of all states, Eq.~\eqref{eq:app_allnorms}, such that they add up to the full distribution.
+
+\paragraph{Sum rule for $T$.} For a nucleus with isospin 0 the number of $T=1$ pairs is fixed by $\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=\frac12\big(4\vec T^2-3A\big)=-\frac32A$. With $\vec\tau_i\cdot\vec\tau_j=4T-3$ this gives $\frac38A(A-2)$ pairs with $T=1$. The correlation operators are scalars in isospin space and do not change this number. In the LCA the pairs without a correlated nucleon are absent, and with them the sum rule is exact only for the complete expansion in $\hat l_{12}$. Table~\ref{tab:he4T} shows this for \nuc4{He}, where the omitted pair 34 has the same isospin as the correlated pair 12.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cc}
+\toprule
+number of pairs & $T=0$ & $T=1$\\ \midrule
+IPM & 3 & 3\\
+two-body part (12) & 0.388 & 0.266\\
+three-body part (13, 23) & 1.185 & 1.429\\
+sum in the LCA & 4.573 & 4.695\\ \midrule
+omitted (34) & 0.388 & 0.266\\
+sum of all & 4.961 & 4.961\\
+\bottomrule
+\end{tabular}
+\caption{Isospin of the pairs in \nuc4{He} before the division by the norm (hard core).}
+\label{tab:he4T}
+\end{table}
+
+\subsection{Integral over one nucleon}
+\label{app:marginal}
+In the variables $p_{1,2}^2=k^2+P^2/4\pm kP\cos\theta$, fixing $p_1=p$ gives $\dd p_1=\frac{kP}{2p_1}\dd\cos\theta$, and the second form of Eq.~\eqref{eq:marginal}. The three parts of $n_2$ yield the following distributions, for a given channel and before the division by norms.
+\begin{itemize}
+\item \emph{IPM part.} Each nucleon has $A-1$ partners, and $M=\frac{A-1}2n^{\rm IPM}$. The factor $\frac12$ is the average over the two nucleons of the pair.
+\item \emph{Two-body part.} The measured pair is the correlated one, and $M=\frac12\Delta n$.
+\item \emph{Three-body part.} For nucleons 1 and 2 correlated and 2 and 3 measured, with charges $t_1t_2t_3$,
+\begin{align}\label{eq:app_M3b}
+M_{t_1t_2t_3}(p)=\tfrac12\big[N_{\rm sp}\,\Delta n_{t_1t_2}(p)+S_{t_1t_2t_3}(p)\big]\,,\qquad N_{\rm sp}=N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}\, .
+\end{align}
+In the first term the nucleon with momentum $p$ is the correlated one, and the integral over the spectator gives the number of possible spectators. In the second term it is the spectator.
+\end{itemize}
+The spectator is in an occupied orbital in bra and ket. The integral over the directions of the other nucleon only leaves $\lambda=0$, and
+\begin{align}
+S(p)=\sum_{\alpha\gamma}c_{\alpha\gamma}R_\alpha(p)R_\gamma(p)\, ,
+\end{align}
+with equal $l$ and $j$ for $\alpha$ and $\gamma$. For $s$ and $p$ shells this is $c_sR_{0s}^2+c_pR_{0p}^2$, and the integral of Eq.~\eqref{eq:app_M3b} requires $c_s+c_p$ to equal the norm of the term. The test \code{test\_pair\_marginal} determines $c_s$ and $c_p$ from two values of $p$. The value at a third $p$ and the sum are then predictions, which are fulfilled to $2\times10^{-8}$. When the spectator has a different charge than both correlated nucleons there is no exchange, and $c_s:c_p$ is the ratio of the occupation numbers. Summed over the charges, with $\sum N_{\rm sp}=A-2$, the three parts give Eq.~\eqref{eq:marginalLCA}.
+
+For np pairs with the odd multipoles, the nucleon with momentum $p$ is known to be the neutron or the proton. The average over the two nucleons is absent, and $\Delta n$ and $S$ can be separated at each $p$.

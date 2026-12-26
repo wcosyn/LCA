@@ -1,0 +1,109 @@
+\section{Code}
+\label{sec:code}
+
+\subsection{Structure of a calculation}
+All calculations follow the same steps.
+\begin{enumerate}
+\item The shells are filled for given $A$ and $Z$ (\code{Shell}, \code{lca::shell\_pairs}), with HO functions or the expansion coefficients of the Woods-Saxon functions (\code{lca::MeanField}).
+\item The coefficients \eqref{eq:RJ} are calculated with the Moshinsky brackets (\code{RecMosh}) and combined into the strengths $s_J^{ab}$ of Eq.~\eqref{eq:sJ} (\code{lca::ProjectedLinks}). The object \code{NucleusIso} owns these data, which are shared by all observables of a nucleus.
+\item The norms are calculated for each isospin channel (\code{norm\_iso\_ob}).
+\item The class of the observable adds the strengths to a finite set of coefficients, evaluates the radial integrals with the correlation functions, and returns the distribution for pp, nn, $\npp$ and $\npn$, separated in the IPM part and the terms of each correlation function.
+\item The functions in \code{driver\_steps.h} (\code{compute\_*}) divide by the norms. The results are written to a file by the drivers (\code{write\_*}), or returned to Python.
+\end{enumerate}
+The parameters of a calculation (central correlation function, correlation operators, $a$, $b$, mean field, c.o.m.\ correction, grids) are collected in \code{options::Settings}, from which all operators are constructed.
+
+\subsection{Where to find the equations}
+Table~\ref{tab:map} lists for each observable the class with the calculation, the driver, and the method of the Python class \code{lca.Nucleus}. The headers in \code{include/} are documented in Doxygen format (\code{make doc}).
+
+\begin{table}[p]
+\centering\small
+\begin{tabular}{>{\raggedright}p{0.21\textwidth}>{\raggedright}p{0.14\textwidth}>{\raggedright}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}}
+\toprule
+observable & equations & class (header) & driver / Python\\ \midrule
+correlation functions, $\chi$ & \eqref{eq:fits}, \eqref{eq:phi} & \code{correlation\_functions.h}, \code{MapWavefunctionP} (\code{wavefunctionp.h}) & \\
+strengths & \eqref{eq:RJ}, \eqref{eq:sJ} & \code{lca::ProjectedLinks} (\code{projected\_links.h}) & \\
+norms & \eqref{eq:norms}, \eqref{eq:channelnorm} & \code{norm\_iso\_ob} & \code{normob\_iso}, \code{radius} / \code{norms}\\
+$n(p)$, $\rho(r)$ & \eqref{eq:np}, \eqref{eq:Fproducts} & \code{lca::OneBodyDensity} (\code{one\_body\_density.h}) & \code{obmd}, \code{obdens} / \code{obmd}, \code{obdens}\\
+$n(p)$ by pair of shells & Section~\ref{ssec:selections} & \code{lca::ShellPairDensity} (\code{one\_body\_density.h}) & \code{obmd shells=} / \code{obmd\_shells}\\
+$w(p,r)$ & Section~\ref{ssec:wigner} & \code{lca::WignerDensity} (\code{wigner\_density.h}) & \code{obwd} / \code{obwd}\\
+radii & Section~\ref{ssec:radii} & \code{rms\_iso\_ob} & \code{radius}, \code{rms\_calc} / \code{radius}\\
+kinetic energy & Section~\ref{ssec:kinetic} & \code{kinenergy\_iso\_ob} & \code{kinenergy} / \code{kinenergy}\\
+charge density & Section~\ref{ssec:charge} & \code{driver::compute\_charge}, \code{form\_factors.h} & \code{obdens charge=yes} / \code{charge}\\
+$n_2$, IPM and two-body part & \eqref{eq:n2} & \code{lca::PairDensity} (\code{pair\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
+$n_2$, three-body part & \eqref{eq:direct}--\eqref{eq:n3b} & \code{lca::SpectatorDensity} (\code{spectator\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
+$n_2(k)$ & \eqref{eq:n3brel} & \code{lca::RelativeDensity} (\code{relative\_density.h}) & \code{tbmd\_rel} / \code{tbmd\_rel}\\
+norms of pairs and triplets & \eqref{eq:pairnorm}, \eqref{eq:tripletnorm} & \code{driver::pair\_norms} & header of the files / \code{normalise}\\
+two holes, $n_{hc}(p,q)$ & \eqref{eq:sf_wave}, \eqref{eq:sf_projection} & \code{lca::TwoHoleDensity} (\code{two\_hole\_density.h}) & \\
+$P(p,E)$ & \eqref{eq:sf} & \code{lca::SpectralFunction}, \code{lca::HoleEnergies} & \code{spectral} / \code{spectral}\\
+Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} (\code{mean\_field.h}) & \code{meanfield=ws}\\
+\bottomrule
+\end{tabular}
+\caption{Implementation of the observables.}
+\label{tab:map}
+\end{table}
+
+\paragraph{Shared pieces.} The products of two shifted HO functions, Eq.~\eqref{eq:shifted}, and their integrals with the correlation functions are in \code{shifted\_products.h}. The file \code{pair\_waves.h} contains the partial waves after the action of the tensor operator, the angular factor \eqref{eq:angular}, tables of Bessel functions, Gauss-Legendre rules and the interpolation at nested nodes. The $3j$ symbols are tabulated for each thread (\code{threej.h}).
+
+\paragraph{Reference calculations.} Several older and slower methods are kept to test the present ones, and are not used by the drivers of Table~\ref{tab:map}:
+\begin{itemize}
+\item \code{density\_iso\_ob3::compute\_multipoles}, \code{wigner\_iso\_ob3::compute\_multipoles}: the multipole expansion of the original code, Eq.~\eqref{eq:oldmaster};
+\item \code{fill\_direct}, \code{sum\_me\_*\_direct}: sums over all magnetic quantum numbers;
+\item \code{density\_rel}, \code{density\_td}, \code{norm\_tb} (driver \code{tbmd\_rel\_triplets}): two-body operators with explicit three-nucleon states;
+\item \code{lca::HoleStrength}: one-hole part with an expansion of the pair states in products of shells;
+\item \code{WSNucleus}, \code{WSPair}, \code{WSWF}: the original Woods-Saxon classes.
+\end{itemize}
+The classes of the original code for one-body observables without isospin separation are available under the git tag \code{legacy-final}, and the state of the code before the revision of December 2026 under \code{v1.0}.
+
+\subsection{Running the code}
+The installation, all options of the drivers and the format of the output files are described in the \code{README}. As an example,
+\begin{verbatim}
+obmd 12 6 C12 all iso hardcore out meanfield=ws
+tbmd_td 48 20 Ca48 angles=0,90 mS=1 mT=0
+\end{verbatim}
+calculate $n(p)$ of \nuc{12}{C} with Woods-Saxon wave functions, and $n_2(k,P,\theta)$ of \nuc{48}{Ca} at two angles for deuteron-like pairs. The same quantities are available in Python as arrays,
+\begin{verbatim}
+import lca
+c12 = lca.Nucleus(12, 6, "C12", threads=4)
+c12.obmd()["all_p"]["total"]                  # n(p), protons
+c12.radius()["all"]["LCA3"]                   # radius [fm]
+pairs = c12.tbmd_rel()                        # n2(k) for pp, nn, np
+pairs["pp"].normalise("pair")["total"]
+c12.spectral()["p"].mean_energy()
+\end{verbatim}
+The notebooks in \code{notebooks/} use this interface and contain the results: \code{one\_body}, \code{wigner}, \code{two\_body} and \code{spectral}. The script \code{regenerate.py} in \code{tools/regenerate/} runs all drivers for a series of nuclei. Each output file starts with a header that lists the version of the code and all parameters.
+
+\subsection{Numerical integration}
+\begin{itemize}
+\item All integrals use fixed Gauss rules (\code{integration\_params.h} and the classes themselves), chosen such that a finer rule changes the results by less than the accuracies in Table~\ref{tab:checks}. A rule should only be changed together with its test.
+\item Quantities that are polynomials in the Fourier variable $x$, times a known Gaussian, are only calculated at as many nodes as the polynomial requires. With nested nodes, coefficients of low degree are needed at only a part of them.
+\item The rules of the GSL function \code{gsl\_integration\_glfixed\_table\_alloc} have an accuracy of only $10^{-10}$ if the number of nodes is not tabulated. The function \code{lca::gauss\_legendre} should be used instead.
+\item In the notebooks, distributions on the output grid are integrated with the trapezoidal rule. As the integrands are smooth and even, this has an accuracy of $10^{-6}$ if the integrand vanishes at the end of the grid.
+\end{itemize}
+
+\subsection{Computing time}
+\label{ssec:time}
+Table~\ref{tab:time} gives the wall time with 4 threads on a laptop. For comparison, with the sums over all magnetic quantum numbers $n(p)$ took 20~s for \nuc{48}{Ca} and 200~s for \nuc{84}{Kr}, in addition to the setup of the pairs (7~min for \nuc{208}{Pb}), and $n_2(k)$ with explicit three-nucleon states takes 9~s for \nuc{12}{C} and 29~s for \nuc{16}{O}. The gain is due to the projection on $J$ (Section~\ref{ssec:strengths}), the finite sums that replace the multipole expansions (Section~\ref{sec:onebody}), and the treatment of the third nucleon as a spectator (Section~\ref{ssec:tb_3b}).
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{HO}&\multicolumn{3}{c}{Woods-Saxon}\\
+& \nuc{48}{Ca}&\nuc{108}{Ag}&\nuc{208}{Pb}&\nuc{48}{Ca}&\nuc{108}{Ag}&\nuc{208}{Pb}\\ \midrule
+norms, radii, $T$, $n(p)$ & 0.3 s & 0.9 s & 4 s & \multicolumn{3}{c}{$n(p)$: 2 s, 7 s, 27 s}\\
+$w(p,r)$ & 0.4 s & 0.9 s & 5 s & 18 s & 37 s & 2.7 min\\
+$n_2(k,P)$ and $n_2(k)$, all $S$, $T$ & 2 s & 7 s & 1 min & 43 s & 95 s & 25 min\\
+$P(p,E)$ & & 4 min & 21 min & \multicolumn{3}{c}{---}\\
+\bottomrule
+\end{tabular}
+\caption{Computing time with 4 threads. The largest memory use is 1.9~GB (HO) and 4~GB (Woods-Saxon), for the two-body distributions of \nuc{208}{Pb} with all $S$ and $T$ of the measured pair.}
+\label{tab:time}
+\end{table}
+
+\subsection{Extensions}
+\begin{itemize}
+\item \emph{Other correlation functions.} The expansion coefficients of Eq.~\eqref{eq:fits} are added to the file \code{correlation\_functions.h}. The functions are defined in terms of $r=|\vec r_1-\vec r_2|/\sqrt2$.
+\item \emph{Another one-body operator.} An operator that is a rotational scalar needs its matrix elements between the states \eqref{eq:pairstate}. The classes for the norm and the radius (\code{norm\_iso\_ob}, \code{rms\_iso\_ob}) can be used as a template; the sums over the strengths are inherited from \code{operator\_virtual\_iso\_ob}.
+\item \emph{Another mean field.} Any set of radial functions can be provided as expansion coefficients in \code{lca::MeanField}.
+\item \emph{A new quantity in the output.} The calculation belongs in a function of the library that returns numbers. The driver and the Python module (\code{python/src/core.cpp}) both call this function, and the reader in \code{python/lca/io.py} has to follow the format of the file.
+\end{itemize}

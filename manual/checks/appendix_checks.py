@@ -1,0 +1,322 @@
+"""Checks of the appendices of the manual (lca_manual.pdf), independent of the C++ code.
+
+usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about half a minute)
+
+1. app:shifted, eq:app_Dshift: the integral D^u in momentum space equals the integral with shifted functions
+   in coordinate space.
+2. eq:angular, eq:app_scalarproduct: angular factor of n(p) against the sum over all magnetic quantum numbers.
+3. app:wigner, eq:wfinal: averaged expectation value F(x, y) for relative and c.o.m. p waves against
+   the direct integral over the directions.
+4. eq:app_vector, eq:app_C1, eq:app_horadial, eq:app_gradient: vector operators.
+5. eq:app_koltun: energy sum rule with the recoil term for two particles bound by an oscillator force.
+"""
+import itertools
+import math
+import sys
+
+import numpy as np
+from scipy.special import eval_genlaguerre, gammaln, spherical_jn, sph_harm_y
+from sympy import S as Sym
+from sympy.physics.wigner import clebsch_gordan, wigner_3j, wigner_6j
+
+fails = 0
+
+
+def check(name, value, expected, tol):
+    global fails
+    value, expected = np.asarray(value), np.asarray(expected)
+    dev = np.max(np.abs(value - expected)) / max(np.max(np.abs(expected)), 1e-300)
+    ok = dev < tol
+    fails += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {name}: deviation {dev:.1e}")
+
+
+_cache = {}
+
+
+def cached(f):
+    def g(*a):
+        key = (f.__name__,) + a
+        if key not in _cache:
+            _cache[key] = float(f(*[Sym(int(round(2 * x))) / 2 for x in a]))
+        return _cache[key]
+    return g
+
+
+@cached
+def threej(a, b, c, d, e, f):
+    return wigner_3j(a, b, c, d, e, f)
+
+
+@cached
+def sixj(a, b, c, d, e, f):
+    return wigner_6j(a, b, c, d, e, f)
+
+
+@cached
+def cg(a, ma, b, mb, c, mc):
+    return clebsch_gordan(a, b, c, ma, mb, mc)
+
+
+def R(n, l, nu, r):
+    """HO radial function of eq:ho."""
+    norm = math.sqrt(2 * nu ** (l + 1.5)) * math.exp(0.5 * (gammaln(n + 1) - gammaln(n + l + 1.5)))
+    return norm * r ** l * np.exp(-nu * r * r / 2) * eval_genlaguerre(n, l + 0.5, nu * r * r)
+
+
+def Pi(n, l, nu, p):
+    return (-1) ** n * R(n, l, 1 / nu, p)
+
+
+def redC(l, u, lp):
+    return (-1) ** l * math.sqrt((2 * l + 1) * (2 * lp + 1)) * threej(l, u, lp, 0, 0, 0)
+
+
+def leg(n, a, b):
+    x, w = np.polynomial.legendre.leggauss(n)
+    return (b - a) / 2 * x + (a + b) / 2, (b - a) / 2 * w
+
+
+def angles(v):
+    r = np.sqrt((v * v).sum(-1))
+    return r, np.arccos(np.clip(v[..., 2] / np.where(r > 0, r, 1), -1, 1)), np.arctan2(v[..., 1], v[..., 0])
+
+
+def rank(lA, lB, K, m, thm, thp):
+    """[Y*_lA Y_lB]_Km of eq:app_rank at phi = 0 (phase exp(-i m phi) left out)."""
+    out = 0
+    for mA in range(-lA, lA + 1):
+        mB = mA - m
+        if abs(mB) <= lB:
+            out = out + (2 * K + 1) * (-1) ** (lA - mA) * threej(lA, K, lB, -mA, m, mB) \
+                * sph_harm_y(lA, mA, thm, 0).real * sph_harm_y(lB, mB, thp, 0).real
+    return out
+
+
+def test_shift():
+    nu = 0.4
+    r, wr = leg(80, 0, 14)
+    c, wc = leg(80, -1, 1)
+    rr, cc = np.meshgrid(r, c, indexing="ij")
+    w = 2 * np.pi * np.outer(wr * r * r, wc)
+    k, wk = leg(120, 0, 8)
+    for (nA, lA, nB, lB) in [(0, 0, 0, 2), (1, 1, 0, 1), (0, 2, 1, 2), (0, 3, 1, 1), (0, 1, 0, 2)]:
+        for u in range(abs(lA - lB), lA + lB + 1, 2):
+            res, ref = [], []
+            for x in (0.7, 2.5):
+                xi = x / math.sqrt(2)
+                rho = np.stack([rr * np.sqrt(1 - cc ** 2), 0 * rr, rr * cc], -1)
+                rm, tm, _ = angles(rho - [0, 0, xi / 2])
+                rp, tp, _ = angles(rho + [0, 0, xi / 2])
+                f = R(nA, lA, nu, rm) * R(nB, lB, nu, rp) * rank(lA, lB, u, 0, tm, tp)
+                res.append((-1) ** ((lA - lB + u) // 2) / ((2 * u + 1) * redC(lA, u, lB)) * (w * f).sum())
+                ref.append((wk * k * k * spherical_jn(u, k * xi) * Pi(nA, lA, nu, k) * Pi(nB, lB, nu, k)).sum())
+            check(f"D^{u} from shifted functions, {nA}{lA} {nB}{lB}", res, ref, 1e-10)
+
+
+def coupled(j, L, l, S, J, M):
+    """components (ml, MS, ML) of |[(l S) j, L] J M>"""
+    out = {}
+    for ml in range(-l, l + 1):
+        for MS in range(-S, S + 1):
+            ML = M - ml - MS
+            if abs(ML) <= L and abs(ml + MS) <= j:
+                a = cg(l, ml, S, MS, j, ml + MS) * cg(j, ml + MS, L, ML, J, M)
+                if a:
+                    out[(ml, MS, ML)] = a
+    return out
+
+
+def elementC(l, m, u, mu, lp, mp):
+    return (-1) ** (l - m) * threej(l, u, lp, -m, mu, mp) * redC(l, u, lp)
+
+
+def test_angular():
+    val, ref = [], []
+    for (lA, jA, LA, lB, jB, LB, S, J, u) in [(1, 2, 1, 1, 1, 1, 1, 1, 2), (2, 1, 1, 0, 1, 1, 1, 2, 2), (2, 3, 2, 2, 2, 2, 1, 2, 2),
+                                              (1, 1, 2, 2, 2, 1, 1, 1, 1), (1, 1, 1, 1, 1, 1, 0, 2, 2), (2, 2, 3, 3, 2, 2, 1, 3, 3)]:
+        A, B = coupled(jA, LA, lA, S, J, J), coupled(jB, LB, lB, S, J, J)
+        ref.append(sum(a * b * sum((-1) ** mu * elementC(lA, ka[0], u, mu, lB, kb[0]) * elementC(LA, ka[2], u, -mu, LB, kb[2])
+                                   for mu in range(-u, u + 1))
+                       for (ka, a), (kb, b) in itertools.product(A.items(), B.items()) if ka[1] == kb[1]))
+        s = 0
+        for Lam in range(0, 8):
+            XA = (-1) ** (jA + Lam + S + LA) * math.sqrt((2 * Lam + 1) * (2 * jA + 1)) * safe6(jA, LA, J, Lam, S, lA)
+            XB = (-1) ** (jB + Lam + S + LB) * math.sqrt((2 * Lam + 1) * (2 * jB + 1)) * safe6(jB, LB, J, Lam, S, lB)
+            if XA * XB:
+                s += XA * XB * (-1) ** (lB + LA + Lam) * safe6(Lam, LA, lA, u, lB, LB)
+        val.append(s * redC(lA, u, lB) * redC(LA, u, LB))
+    check("angular factor of n(p)", val, ref, 1e-12)
+
+
+def safe6(a, b, c, d, e, f):
+    def tri(x, y, z):
+        return abs(x - y) <= z <= x + y
+    return sixj(a, b, c, d, e, f) if tri(a, b, c) and tri(a, e, f) and tri(d, b, f) and tri(d, e, c) else 0.0
+
+
+def test_wigner():
+    """relative and c.o.m. functions l = L = 1 (S = 0) and a function f(rho) on one side"""
+    nu, J = 0.5, 1
+    lA = lB = LA = LB = 1
+    f = lambda r: np.exp(-0.3 * r * r) * (1 + r * r)
+    x, y = 1.3, 0.9
+    xi, eta = x / math.sqrt(2), y / math.sqrt(2)
+    r, wr = leg(40, 0, 11)
+    c, wc = leg(36, -1, 1)
+    nph = 12
+    ph = 2 * np.pi * np.arange(nph) / nph
+    rg, cg_, pg = np.meshgrid(r, c, ph, indexing="ij")
+    w3 = (np.einsum("i,j->ij", wr * r * r, wc)[..., None] * np.ones(nph) * 2 * np.pi / nph).ravel()
+    st = np.sqrt(1 - cg_ ** 2)
+    rho = np.stack([rg * st * np.cos(pg), rg * st * np.sin(pg), rg * cg_], -1).reshape(-1, 3)
+    rm, tm, pm = angles(rho - [0, 0, xi / 2])
+    rp, tp, pp = angles(rho + [0, 0, xi / 2])
+
+    # direct: average over the direction of y (polar angle; the azimuth from rotational invariance about z after the average over M)
+    ce, we = leg(14, -1, 1)
+    direct = 0
+    states = [coupled(1, 1, 1, 0, J, M) for M in range(-J, J + 1)]
+    for t, wt in zip(ce, we):
+        phase = np.exp(1j * eta * (rho @ np.array([math.sqrt(1 - t * t), 0, t])))
+        rel, cm = {}, {}
+        for a, b in itertools.product((-1, 0, 1), repeat=2):
+            ang = np.conj(sph_harm_y(1, a, tm, pm)) * sph_harm_y(1, b, tp, pp) * R(0, 1, nu, rm) * R(0, 1, nu, rp) * phase * w3
+            cm[a, b] = ang.sum()
+            rel[a, b] = (ang * f(rm)).sum()
+        for A in states:
+            for (ka, a), (kb, b) in itertools.product(A.items(), A.items()):
+                direct += wt / 2 / (2 * J + 1) * a * b * rel[ka[0], kb[0]] * cm[ka[2], kb[2]]
+
+    # eq:Q and eq:wfinal
+    wm = 2 * np.pi * np.outer(wr * r * r, wc)
+    rr, cc = np.meshgrid(r, c, indexing="ij")
+    v = np.stack([rr * np.sqrt(1 - cc ** 2), 0 * rr, rr * cc], -1)
+    qm, um, _ = angles(v - [0, 0, xi / 2])
+    qp, up, _ = angles(v + [0, 0, xi / 2])
+    th = np.arccos(cc)
+    prod = R(0, 1, nu, qm) * R(0, 1, nu, qp)
+    funcs = [(t, q) for q in range(3) for t in range((2 - q) // 2 + 1)]
+    total = 0
+    for m in range(0, 3):
+        for K in range(m, 3):
+            SK = (-1) ** (1 + 1 + J) * sixj(J, 1, 1, K, 1, 1) / (2 * K + 1)
+            g = prod * rank(1, 1, K, m, um, up)
+            e = {(t, q): (wm * g * R(t, q, 2 * nu, rr) * sph_harm_y(q, m, th, 0).real).sum() for t, q in funcs if q >= m}
+            for (t, q), (k, b) in itertools.product(e, e):
+                chi = (wr * r * r * R(k, b, 2 * nu, r) * spherical_jn(b, eta * r)).sum()
+                integral = (wm * f(qm) * R(t, q, 2 * nu, rr) * sph_harm_y(q, m, th, 0).real * sph_harm_y(b, m, th, 0).real
+                            * spherical_jn(b, eta * rr)).sum()
+                total += 4 * np.pi * (2 - (m == 0)) * (-1) ** b * chi * SK * (-1) ** (LA + LB + K) * e[t, q] * e[k, b] * integral
+    check("Wigner distribution, F(x,y) for p waves", [total, 0], [direct.real, direct.imag], 1e-8)
+
+
+def test_vector():
+    nu = 0.7
+    r, wr = leg(200, 0, 16)
+    h = 1e-4
+    val, ref = [], []
+    for n, l in itertools.product(range(4), range(4)):
+        for npr in range(4):
+            val.append(math.sqrt(nu) * (wr * r ** 3 * R(npr, l + 1, nu, r) * R(n, l, nu, r)).sum())
+            ref.append(math.sqrt(n + l + 1.5) if npr == n else -math.sqrt(n) if npr == n - 1 else 0)
+    check("radial matrix elements of r", val, ref, 1e-11)
+    check("reduced elements of C_1", [redC(l + 1, 1, l) for l in range(5)] + [redC(l - 1, 1, l) for l in range(1, 5)],
+          [math.sqrt(l + 1) for l in range(5)] + [-math.sqrt(l) for l in range(1, 5)], 1e-13)
+    # gradient: d/dz of R_l Y_l0 on a three-dimensional grid
+    c, wc = leg(20, -1, 1)
+    rr, cc = np.meshgrid(r, c, indexing="ij")
+    w = 2 * np.pi * np.outer(wr * r * r, wc)
+    s = rr * np.sqrt(1 - cc ** 2)
+
+    def psi(n, l, z):
+        q = np.sqrt(s * s + z * z)
+        return R(n, l, nu, q) * sph_harm_y(l, 0, np.arccos(z / q), 0).real
+    val, ref = [], []
+    for n, l, npr, lp in [(0, 0, 1, 1), (1, 1, 0, 2), (1, 1, 1, 0), (2, 2, 1, 1), (0, 2, 0, 3)]:
+        z = rr * cc
+        dz = (8 * (psi(n, l, z + h) - psi(n, l, z - h)) - psi(n, l, z + 2 * h) + psi(n, l, z - 2 * h)) / (12 * h)
+        ref.append((w * psi(npr, lp, z) * dz).sum())
+        du = (8 * (R(n, l, nu, r + h) - R(n, l, nu, r - h)) - R(n, l, nu, r + 2 * h) + R(n, l, nu, r - 2 * h)) / (12 * h)
+        u, up = R(n, l, nu, r), R(npr, lp, nu, r)
+        red = math.sqrt(l + 1) * (wr * r * r * up * (du - l / r * u)).sum() if lp == l + 1 \
+            else -math.sqrt(l) * (wr * r * r * up * (du + (l + 1) / r * u)).sum()
+        val.append((-1) ** lp * threej(lp, 1, l, 0, 0, 0) * red)
+    check("gradient formula", val, ref, 1e-8)
+    # coupling of the vector on the relative motion with the spin
+    val, ref = [], []
+    for lA, jA, lB, jB, S in [(1, 1, 0, 1, 1), (1, 2, 2, 3, 1), (2, 2, 1, 1, 1), (1, 1, 2, 2, 0)]:
+        ref.append(sum(cg(lA, 0 - MS, S, MS, jA, 0) * cg(lB, 0 - MS, S, MS, jB, 0) * elementC(lA, -MS, 1, 0, lB, -MS)
+                       for MS in range(-S, S + 1) if abs(MS) <= min(lA, lB)))
+        ref.append(sum(cg(lA, 1 - MS, S, MS, jA, 1) * cg(lB, 1 - MS, S, MS, jB, 1) * elementC(lA, 1 - MS, 1, 0, lB, 1 - MS)
+                       for MS in range(-S, S + 1) if abs(1 - MS) <= min(lA, lB)))
+        red = (-1) ** (lA + S + jB + 1) * math.sqrt((2 * jA + 1) * (2 * jB + 1)) * sixj(lA, jA, S, jB, lB, 1) * redC(lA, 1, lB)
+        val += [(-1) ** (jA - m) * threej(jA, 1, jB, -m, 0, m) * red for m in (0, 1)]
+    check("coupling of a vector with the spin", val, ref, 1e-12)
+
+
+def test_twobody():
+    """Appendix on the two-body distributions: sum over the external states, integral over P, spin of nucleon 2."""
+    val, ref = [], []       # 3j symbols take half-integers here: doubled j as odd numbers
+    for ja, jc in [(1, 1), (1, 3), (3, 3), (3, 5)]:
+        a, c = Sym(ja) / 2, Sym(jc) / 2
+        for u, up, mu in [(1, 1, 0), (1, 1, 1), (2, 2, 1), (1, 2, 1)]:
+            tot = 0
+            for ma2 in range(-ja, ja + 1, 2):
+                ma = Sym(ma2) / 2
+                mc = ma - mu
+                if abs(mc) > c:
+                    continue
+                tot += ((-1) ** int(a - ma + c - mc) * float(wigner_3j(a, u, c, -ma, mu, mc))
+                        * float(wigner_3j(c, up, a, -mc, -mu, ma)))
+            triangle = abs(ja - jc) <= 2 * u <= ja + jc
+            val.append(tot)
+            ref.append(-(-1) ** (int(a + c) + mu) / (2 * u + 1) if u == up and triangle else 0.)
+    check("exchange term: sum over m_alpha, m_gamma", val, ref, 1e-12)
+
+    nu, k, x = 0.4, 0.8, 1.3
+    p, w = leg(120, 0., 7.)
+    c, wc = leg(60, -1., 1.)
+    P, C = np.meshgrid(p, c, indexing="ij")
+    val, ref = [], []       # integral over p3 at fixed k, p2 = p3 + 2k
+    for n, lam in [(0, 0), (1, 0), (0, 1), (0, 2), (1, 2)]:
+        rad = R(n, lam, 2. / nu, p)     # momentum-space function with parameter nu/2
+        p2 = np.sqrt(P ** 2 + 4 * k * k + 4 * P * k * C)
+        leg_l = np.polynomial.legendre.legval((P + 2 * k * C) / p2, [0] * lam + [1])
+        val.append(2 * math.pi * np.einsum("i,j,ij->", w * p ** 2 * rad, wc, spherical_jn(lam, p2 * x) * leg_l))
+        ref.append(4 * math.pi * spherical_jn(0, 2 * k * x) * np.sum(w * p ** 2 * rad * spherical_jn(lam, p * x)))
+    check("integral over P", val, ref, 1e-10)
+
+    h = Sym(1) / 2
+    val, ref = [], []       # <S||sigma(2)||S'> from <S m|sigma_z(2)|S' m>
+    for S in (0, 1):
+        for Sp in (0, 1):
+            red = (-1) ** S * math.sqrt(6 * (2 * S + 1) * (2 * Sp + 1)) * float(wigner_6j(h, S, h, Sp, h, 1))
+            for m in range(-min(S, Sp), min(S, Sp) + 1):
+                direct = sum(float(clebsch_gordan(h, h, S, m - s, s, m) * clebsch_gordan(h, h, Sp, m - s, s, m)) * float(2 * s)
+                             for s in (h, -h) if abs(m - s) <= h)
+                val.append((-1) ** (S - m) * threej(S, 1, Sp, -m, 0, m) * red)
+                ref.append(direct)
+    check("reduced element of sigma(2)", val, ref, 1e-12)
+
+
+def test_koltun():
+    """Two distinguishable particles, M = hbar = 1, H = P^2/4 + p^2 + w0^2 r^2/4 (r = r1 - r2). At rest the residual
+    nucleus is one particle with energy p^2/2: E = S = |E_0| (no potential energy left), recoil p^2/2."""
+    w0 = 1.3
+    E0 = 1.5 * w0           # relative oscillator: reduced mass 1/2, frequency w0
+    T = E0 / 2              # virial theorem: kinetic energy, sum over both particles
+    A = 2
+    removal = -E0           # E of eq:app_koltun: energy of the residual nucleus at rest minus E0, for each particle
+    check("energy sum rule, two particles", 0.5 * ((A - 2) / (A - 1) * T - A * removal), E0, 1e-14)
+
+
+if __name__ == "__main__":
+    test_shift()
+    test_angular()
+    test_wigner()
+    test_vector()
+    test_twobody()
+    test_koltun()
+    print("all checks passed" if not fails else f"{fails} checks FAILED")
+    sys.exit(bool(fails))

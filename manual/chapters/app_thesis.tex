@@ -1,0 +1,12 @@
+\section{Corrections to the thesis}
+\label{app:thesis}
+The derivations were compared with those in Ref.~\cite{VanhalstThesis}. The equation numbers below are those of the thesis.
+
+\paragraph{Eq.~(D.37), matrix element of the one-body momentum distribution.} The complete expression is Eq.~\eqref{eq:oldmaster}. Compared to it, (D.37) does not contain
+\begin{itemize}
+\item the sums over $l'_A$ and $l'_B$, the orbital momenta after the correlation operator. One term with $l$ and $l'$ is given, and these are in general not equal to $l_A$ and $l_B$;
+\item the sums over $t_2$ and $M_S$ with their $3j$ symbols, and a factor $\hat q^2$.
+\end{itemize}
+When the coupling of $l$ and $S$ is omitted on purpose, the phase $(-1)^{l_A+l_B+m_{j_A}+m_{j_B}}$ should not be present either, as it originates from the corresponding $3j$ symbols. The function $\Pi_{NL}(P_{12})$ is defined with an additional sign, which absorbs $(-1)^{N_A+N_B}$.
+
+\paragraph{Eq.~(C.6), radial integral in closed form.} The equation is correct, apart from the summation index: in the arguments of $\Gamma$ and ${}_1F_1$ it is written as $i$, and should be $j$ as in the other factors. It is equivalent to Eq.~\eqref{eq:kummer}. With this change it agrees with the numerical integral to 27 digits (\code{c6\_checks.py}).

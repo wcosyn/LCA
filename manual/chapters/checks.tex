@@ -1,0 +1,169 @@
+\section{Checks}
+\label{sec:checks}
+
+The calculations are validated in three ways: closed expressions for nuclei with filled shells, independent calculations with a different method, and exact relations between observables. All checks are part of the test suite, which is run for every change of the code. In addition, the scripts in \code{manual/checks/} verify the formulas of this manual independently of the C++ code.
+
+\subsection{Closed expressions for filled shells}
+\label{ssec:closed}
+For nuclei in which both $j=l\pm\frac12$ are filled for protons and neutrons (\nuc4{He}, \nuc{16}{O}, \nuc{40}{Ca}) spin and orbital motion separate. The momentum distributions can then be derived without pair coupling, Moshinsky brackets or $3j$ symbols. The derivations are given in Appendix~\ref{app:closed}.
+
+\paragraph{IPM} (Appendix~\ref{app:closedipm}). The density matrix of the filled shells follows from the addition theorem. With $y_i=p_i^2/\nu$ and $c=\vec p_1\cdot\vec p_2/\nu$,
+\begin{align}\label{eq:densmat}
+\rho(\vec p_1,\vec p_2)=(\pi\nu)^{-3/2}e^{-(y_1+y_2)/2}\,f(\vec p_1,\vec p_2)\,,\qquad f=\begin{cases}1&\text{\nuc4{He}}\\1+2c&\text{\nuc{16}{O}}\\\frac52+2c-(y_1+y_2)+2c^2&\text{\nuc{40}{Ca}}\, .\end{cases}
+\end{align}
+The one- and two-body distributions of a Slater determinant are
+\begin{align}\label{eq:slater}
+n(p)=16\pi\,\rho(\vec p,\vec p)\,,\qquad n_2(\vec p_1,\vec p_2)=8\,\rho(\vec p_1,\vec p_1)\,\rho(\vec p_2,\vec p_2)-2\,|\rho(\vec p_1,\vec p_2)|^2\, ,
+\end{align}
+where the second term of $n_2$ is the exchange term. It only occurs for nucleons with equal spin and isospin and is absent in np pairs. With $y=2k^2/\nu$ and $Y=P^2/2\nu$ this gives for example
+\begin{align}
+\text{\nuc4{He}:}\quad n_2(k,P)&=\frac{96}{\pi\nu^3}\,e^{-y-Y}\, ,\nonumber\\
+\text{\nuc{16}{O}:}\quad n_2(k,P)&=\frac{16}{\pi\nu^3}\,e^{-y-Y}\Big[6+20y+12Y+6y^2+6Y^2+\tfrac{28}3yY\Big]\, .
+\end{align}
+
+\paragraph{Correlated pairs.} For the two-body part the relative wave functions are replaced by the correlated ones (Appendix~\ref{app:closed2b}). As the spin projections are summed over complete shells, the tensor operator does not interfere with the others, and contributes with the weights $\sum_{l'}s_{ll'}=8$, $s_{ll'}=8(2l'+1)\threej{l,2,l',0,0,0}^2$. For \nuc4{He}
+\begin{align}\label{eq:he4}
+n_2^{\rm IPM+2b}(k,P)=\Pi_{00}^2(\tfrac P{\sqrt2})\Big\{6\big[\Pi_{00}-\chi^{c}_{00,0}-3\chi^{\sigma\tau}_{00,0}\big]^2+216\,\big[\chi^{t\tau}_{00,2}\big]^2\Big\}_{\kappa=\sqrt2k}\, ,
+\end{align}
+where $\chi^x$ is the integral in Eq.~\eqref{eq:phi} with $f_c=g_c$. With the parametrization \eqref{eq:fits} the integrals are finite sums of
+\begin{align}\label{eq:kummer}
+\int_0^\infty\!\dd r\,r^{m+2}e^{-\beta r^2}j_{l}(\kappa r)=\frac{\sqrt\pi}{2^{l+2}}\,\frac{\Gamma(\frac{m+l+3}2)}{\Gamma(l+\frac32)}\,\frac{\kappa^{l}}{\beta^{(m+l+3)/2}}\;{}_1F_1\Big(\tfrac{m+l+3}2;\,l+\tfrac32;\,-\tfrac{\kappa^2}{4\beta}\Big)\, .
+\end{align}
+
+\paragraph{From pairs to nucleons.} The other distributions of \nuc4{He} are convolutions with a Gaussian. With $\Delta(\kappa)$ the braces of Eq.~\eqref{eq:he4} minus their IPM value,
+\begin{align}\label{eq:he4conv}
+n(\vec s\,)\propto\int_0^\infty\!\dd\kappa\,\kappa^2\,\Delta(\kappa)\,\frac{4\pi}{(2\pi\sigma^2)^{3/2}}\,e^{-(s^2+\kappa_0^2)/2\sigma^2}\,\frac{\sinh z}z\,,\qquad z=\frac{s\,\kappa_0}{\sigma^2}\, ,
+\end{align}
+with
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+& $s$ & $\kappa_0$ & $\sigma^2$ & prefactor\\ \midrule
+one-body distribution $n^{\rm corr}(p)$ & $p$ & $\kappa/\sqrt2$ & $\nu/4$ & 2\\
+three-body part $n_2^{\rm 3b}(k)$ & $\sqrt2k$ & $\kappa/2$ & $3\nu/8$ & $8\sqrt2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For \nuc{16}{O} the pair states are written with Cartesian creation operators, and the one-body distribution becomes a two-dimensional integral (Appendix~\ref{app:o16}). For the three-body part the wave function of three nucleons in Cartesian orbitals is evaluated at a point in momentum space (Appendix~\ref{app:closed3b}). This has been extended to all filled $j$ shells up to $0f_{7/2}$, with different numbers of protons and neutrons.
+
+\subsection{Accuracy}
+Table~\ref{tab:checks} summarizes the main tests. The deviations are relative to the maximum of the distribution unless stated otherwise.
+
+\begin{table}[p]
+\centering\small
+\begin{tabular}{>{\raggedright}p{0.36\textwidth}>{\raggedright}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}}
+\toprule
+quantity (test) & compared with & agreement\\ \midrule
+$n(p)$, IPM (\code{test\_one\_body\_density}) & closed expression, \nuc{40}{Ca} up to $6\fmi$ & $10^{-15}$ of the value\\
+$n(p)$, correlated (\code{test\_obmd\_shape}) & closed-shell expressions, \nuc4{He}, \nuc{16}{O}, each operator & $3\times10^{-8}$\\
+$n(p)$, all terms (\code{test\_one\_body\_density}) & previous method, \nuc4{He}, \nuc7{Li}, \nuc{18}{O} & $2\times10^{-10}$\\
+$\rho(r)$ (\code{test\_density}) & norm and radius operators; $w(p,r)$ integrated over $p$ & $3\times10^{-12}$; $2\times10^{-7}$\\
+$w(p,r)$ (\code{test\_wigner\_density}) & previous method; $n(p)$ after integration & $10^{-9}$; $10^{-11}$\\
+$w(p,r)$, IPM & closed expression for filled HO shells & $10^{-13}$ of the value\\
+radii, kinetic energy, norm (\code{test\_projected\_operators}, \code{test\_legacy\_reference}) & sums over magnetic quantum numbers; stored results of the original code & $10^{-11}$; $10^{-9}$\\
+c.o.m.\ correction (\code{test\_cm}) & relative wave function of the deuteron & $4\times10^{-14}$\\
+$n_2$, IPM and two-body part (\code{test\_tbmd\_closed\_shells}) & Cartesian orbitals, \nuc{22}{O}, \nuc{32}{S}, all angles, incl.\ odd multipoles & $10^{-12}$\\
+$n_2$, three-body part (\code{test\_tbmd\_threebody}, \code{test\_tbmd\_closed\_shells}) & Cartesian orbitals, each combination of charges and of $S$, $T$ & $10^{-8}$ to $10^{-12}$\\
+$n_2(k)$, three-body part (\code{test\_state\_selection}) & three-nucleon states (\code{density\_rel}), \nuc7{Li} & 4 digits\\
+$n_2(k,P,\theta)\to n(p)$ (\code{test\_pair\_marginal}) & Eq.~\eqref{eq:marginalLCA}, \nuc4{He}, \nuc7{Li}, \nuc{12}{C} & $5\times10^{-10}$ (2b), $3\times10^{-6}$ (3b)\\
+two holes (\code{test\_two\_hole\_density}) & $n(p)$ per pair of shells; $n_2(k,P,\theta)$ without projection & $10^{-7}$; $5\times10^{-10}$\\
+$P(p,E)$ (\code{test\_spectral\_function}) & $n(p)$; mean energies & all momenta; 0.001 MeV\\
+Woods-Saxon functions (\code{test\_mean\_field}) & HO functions with another $\nu$, expanded; numerical solution of the radial equation & $5\times10^{-7}$; $3\times10^{-5}\,\mathrm{fm}^{-1/2}$\\
+\bottomrule
+\end{tabular}
+\caption{Main tests of the code.}
+\label{tab:checks}
+\end{table}
+
+\subsection{Exact relations}
+The following relations hold for any correlation functions, and each of them tests a different part of the calculation.
+\begin{itemize}
+\item Without correlation functions ($1+\hat l\to1$ and no subtraction of the IPM part) the three-body part equals $2(A-2)$ times the IPM distribution, for each $k$, $P$ and $\theta$. This tests all phases and recoupling coefficients.
+\item The norms of the two-body operators are fixed by those of the one-body operators and the number of spectators, Eqs.~\eqref{eq:norms} and \eqref{eq:pairnorm}.
+\item The contributions of the correlation operators, isospin channels, selected states and shells add up to the total.
+\item The interchange of protons and neutrons interchanges the pp and nn, and the $\npp$ and $\npn$ channels.
+\item At small $p$, the spectator term $S(p)$ in Eq.~\eqref{eq:marginalLCA} only contains the squares of the occupied orbitals, with coefficients that add up to the norm.
+\end{itemize}
+Not all errors are visible in every test. A wrong phase between the $T=0$ and $T=1$ states, for example, leaves all norms unchanged and only affects nuclei with $N\neq Z$. Errors in the coupling of $d$ shells are not seen in $p$-shell nuclei. In \nuc4{He} the interference of the tensor and spin-isospin operators vanishes. New tests should therefore include a nucleus with $N\neq Z$ (\nuc7{Li}) and a comparison of the shape of the distributions.
+
+\subsection{Comparison with the previous code}
+\label{ssec:previous}
+All parts of the original code that have been replaced were first compared with the new calculation. The previous methods for $n(p)$, $w(p,r)$, $n_2(k)$ and the one-body operators are kept in the library as references, and the comparison is repeated in the test suite (Table~\ref{tab:checks}): $2\times10^{-10}$ for $n(p)$, $10^{-9}$ for $w(p,r)$, and $10^{-9}$ for the norm, $r^2$ and the kinetic energy compared to stored values of the original classes. The original tables of norms are reproduced in all digits, and the kinetic energies and radii of Ref.~\cite{Cosyn:2021ber} within 0.1~MeV and in the printed digits.
+
+Several errors were found in this process and corrected. Table~\ref{tab:corrections} lists them with their effect on the results. For the one-body observables most corrections are small. For pp, nn and np pairs, for the nucleus as a whole, and for all nuclei with $N=Z$ the original momentum distributions agree with the present ones within the numerical accuracy of the original calculation, i.e.\ better than $5\times10^{-3}$ of the maximum for light nuclei (Table~\ref{tab:v1}). Three corrections are larger.
+\begin{itemize}
+\item The separation of the np pairs into protons and neutrons for $N\ne Z$. The linear correlation terms contained bra and ket in the wrong order, and the contributions to $\npp$ and $\npn$ from the interference of $T=0$ and $T=1$ had the wrong size. Norms and the sum of both are not affected.
+\item The numerical accuracy for heavy nuclei. The interpolation of $\chi$ in the c.o.m.\ momentum and the largest multipole each gave errors of 2 to 3\% of the maximum for \nuc{208}{Pb}.
+\item The two-body momentum distributions. The IPM and two-body parts had a wrong normalization factor of the HO functions, and the shape of the three-body part was incorrect for all nuclei heavier than \nuc4{He}. Results from before these corrections should not be used.
+\end{itemize}
+
+\begin{table}[tp]
+\centering\small
+\begin{tabular}{>{\raggedright}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.54\textwidth}}
+\toprule
+correction (pull request) & size of the effect\\ \midrule
+\multicolumn{2}{l}{\emph{errors in the formulas or their implementation, one body}}\\
+$n(p)$: order of bra and ket in the linear terms (21--23) & $\npp$ and $\npn$ for $N\ne Z$: 3--20\% of the maximum of the correlated part, 1--6\% of the total\\
+$w(p,r)$: order in the interference terms (66) & $\npp$ and $\npn$ for $N\ne Z$: up to 1\%; central--spin-isospin column interchanged\\
+radii: factor 2 in the np interference term (67) & $\le0.003$~fm for $r_p$, $r_n$ of \nuc{48}{Ca}; none for the nucleus\\
+radii: sign of the tensor--spin-isospin interference (106) & $\le1.6\times10^{-4}$~fm\\
+radii: Laguerre coefficients in $\vec R\cdot\vec r$ (107) & \nuc{48}{Ca}: $-0.005$ ($p$), $+0.003$~fm ($n$); \nuc{124}{Xe}: 0.011~fm\\
+fit of $a$, $b$: radius of \nuc{108}{Ag} (122) & $\hbar\omega$ larger by 0.1--0.5\%\\ \midrule
+\multicolumn{2}{l}{\emph{numerical accuracy, one body}}\\
+fixed quadrature rules (37--50) & typically $10^{-4}$, up to $4\times10^{-3}$ of the maximum of a column\\
+cut on small pair coefficients (109, 110) & \nuc{208}{Pb}: norm $1.7402\to1.7409$, radius $+0.0004$~fm, $n(p)$ $10^{-3}$\\
+interpolation of $\chi$ in $P$ (126) & 0.5\% (\nuc4{He}), 1\% (\nuc{12}{C}, \nuc{48}{Ca}), 2.8\% (\nuc{208}{Pb}) of the maximum\\
+largest multipole $q$ (129, 148, 149) & $10^{-4}$ (\nuc{48}{Ca}), 0.3\% (\nuc{108}{Ag}), 2.5\% (\nuc{208}{Pb})\\ \midrule
+\multicolumn{2}{l}{\emph{two-body distributions}}\\
+normalization of the HO functions & IPM and two-body part: factor $\nu^{9/2}$\\
+three-body part: signs and $3j$ symbols (137) & $k=0$: \nuc{12}{C} $537\to404$, \nuc{16}{O} $1243\to918\,\mathrm{fm}^3$; a few \% above $1.5\fmi$; norms unchanged\\
+interpolation of the wave functions (138) & $\le5\times10^{-3}$\\
+selections with different states in bra and ket (146) & large; e.g.\ $50\to0.19$ for \nuc7{Li}\\
+given $S$, $T$ of the measured pair (157) & 2--12\% at $0.7\fmi$\\
+norm: sign of the tensor--spin-isospin interference (112) & $2\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\caption{Corrections with respect to the original code, with the numbers of the pull requests in the repository. Percentages refer to the maximum of the distribution unless stated otherwise.}
+\label{tab:corrections}
+\end{table}
+
+To quantify the sum of all changes we ran the original code (tag \code{v1.0}) and the present one with the same parameters (hard core, $a=45$, $b=25$). Table~\ref{tab:v1} shows the largest differences. The norms agree in all six printed digits. For \nuc4{He} and \nuc{12}{C} all differences are due to the numerical accuracy. For \nuc7{Li} the same holds for pp, nn, np and the nucleus, and the corrected separation of the np pairs is visible in the proton and neutron distributions. In the columns of the separate operators it is the spin-isospin term of $n(p)$ (12 to 21\%) and the interference of central and spin-isospin operators in $w(p,r)$ (11 to 20\%) that change.
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|ccc|cc}
+\toprule
+& & \multicolumn{3}{c|}{$n(p)$} & \multicolumn{2}{c}{$w(p,r)$}\\
+& & total & correlated & total, $p\ge2\fmi$ & total & correlated\\ \midrule
+\nuc4{He} & pp, nn & 0.1\% & 0.1\% & 0.5\% & 0.2\% & 0.1\%\\
+& np & 0.1\% & 0.1\% & 0.1\% & 0.2\% & 0.1\%\\
+& nucleus & 0.1\% & 0.1\% & 0.1\% & 0.2\% & 0.1\%\\ \midrule
+\nuc7{Li} & pp, nn & 0.3\% & 0.1\% & 0.5\% & 0.5\% & 0.2\%\\
+& nucleus & 0.2\% & 0.1\% & 0.1\% & 0.4\% & 0.2\%\\
+& $\npp$, $\npn$ & 2\% & 9--12\% & 2\% & 0.2--0.8\% & 0.2--0.5\%\\
+& protons, neutrons & 1\% & 6\% & 1--2\% & 0.2--0.7\% & 0.1--0.4\%\\ \midrule
+\nuc{12}{C} & pp, nn & 0.5\% & 0.1\% & 0.5\% & & \\
+& np & 0.3\% & 0.1\% & 0.1\% & & \\
+& nucleus & 0.4\% & 0.1\% & 0.1\% & & \\
+\bottomrule
+\end{tabular}
+\caption{Largest difference between the original and the present code. Columns 1, 2, 4 and 5 are relative to the maximum of the distribution, column 3 to the value at the same momentum. The Wigner distribution of \nuc{12}{C} was not calculated with the original code.}
+\label{tab:v1}
+\end{table}
+
+\subsection{Scripts}
+\begin{center}
+\begin{tabular}{p{0.38\textwidth}p{0.55\textwidth}}
+\toprule
+script in \code{manual/checks/} & verifies\\ \midrule
+\code{isospin\_checks.py} & Tables~\ref{tab:isofactors} and \ref{tab:operators} with explicit matrices\\
+\code{msum\_checks.py} & projection on $J$, Section~\ref{ssec:strengths}\\
+\code{angular\_checks.py} & tensor matrix elements, angular factors of the previous method and of the radius\\
+\code{kinetic\_checks.py} & Eq.~\eqref{eq:kinint} and the gradient formulas\\
+\code{radial\_checks.py}, \code{c6\_checks.py} & HO functions, radial integrals and Eq.~\eqref{eq:kummer}\\
+\code{onebody\_checks.py}, \code{twobody\_checks.py} & closed expressions of Section~\ref{ssec:closed}\\
+\code{threebody\_checks.py} & Section~\ref{ssec:tb_3b}, with recoupling coefficients\\
+\code{zero\_distance\_checks.py} & Section~\ref{sec:estimates}\\
+\code{appendix\_checks.py} & Appendices~\ref{app:pairs}--\ref{app:twobody}, Eq.~\eqref{eq:app_koltun}\\
+\bottomrule
+\end{tabular}
+\end{center}

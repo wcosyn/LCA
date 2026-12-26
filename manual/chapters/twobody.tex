@@ -1,0 +1,143 @@
+\section{Two-body momentum distributions}
+\label{sec:twobody}
+
+We define the momentum distributions of pairs, and give the expressions for the contributions with two and three nucleons. The full derivations are given in Appendix~\ref{app:twobody}.
+
+\subsection{Definitions}
+\label{ssec:tb_def}
+The two-body momentum distribution $n_2(k,P,\theta)$ is the number of pairs per $k^2\dd k\,P^2\dd P\,\dd\cos\theta$, with $\theta$ the angle between $\vec k$ and $\vec P$. It is summed over spins and averaged over the orientation of the nucleus. Integrated quantities are
+\begin{align}
+n_2(k,P)=\int_{-1}^1\!\dd\cos\theta\;n_2(k,P,\theta)\,,\qquad n_2(k)=\int_0^\infty\!\dd P\,P^2\,n_2(k,P)\, ,
+\end{align}
+and $\int\dd k\,k^2\,n_2(k)$ is the number of pairs: $Z(Z-1)/2$, $N(N-1)/2$ and $NZ$ for pp, nn and np. The angular dependence can be expanded in multipoles,
+\begin{align}\label{eq:multipoles}
+n_2(k,P,\theta)=\frac12\sum_{\mathcal K}n_{\mathcal K}(k,P)\,P_{\mathcal K}(\cos\theta)\,,\qquad n_0(k,P)=n_2(k,P)\, .
+\end{align}
+According to Eq.~\eqref{eq:twobody_eff} the distribution is the sum of an IPM part, a two-body part and a three-body part.
+
+\subsection{IPM and two-body part}
+\label{ssec:tb_2b}
+In these parts the measured pair is the pair on which the correlation operators act, and $\kappa=\sqrt2\,k$ and $K=P/\sqrt2$ are the arguments of its wave functions. With the projected strengths, one obtains
+\begin{align}\label{eq:n2}
+n_{\mathcal K}(k,P)=(2\mathcal K+1)\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\sum_{l'_Al'_B}&i^{\,l'_A+L_A-l'_B-L_B}\,\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
+&\times\Pi_{N_AL_A}(\tfrac P{\sqrt2})\,\Pi_{N_BL_B}(\tfrac P{\sqrt2})\sum_Js_J^{ab}\,A_J\, ,\\
+A_J=\sum_\Lambda X^a_{\Lambda J}X^b_{\Lambda J}\,(-)^{l'_B+L_A+\Lambda}&\sixj{\Lambda,L_A,l'_A,\mathcal K,l'_B,L_B}\braket{l'_A||C_{\mathcal K}||l'_B}\braket{L_A||C_{\mathcal K}||L_B}\, .\nonumber
+\end{align}
+For uncorrelated functions $\phi$ this is the IPM part, and the difference with it is the two-body part. The angular factor is the one of the one-body momentum distribution, Eq.~\eqref{eq:angular}, see Appendix~\ref{app:multipoles}. The multipoles are limited by the triangle rules: $\mathcal K=0$ for \nuc4{He}, $\mathcal K\le2$ for the $p$ shell, $\mathcal K\le6$ for \nuc{48}{Ca} and $\mathcal K\le12$ for \nuc{208}{Pb}. For a relative $S$ wave the distribution is isotropic. The high-momentum tail of the two-body part is dominated by such pairs, and its angular dependence is weak.
+
+\paragraph{Odd multipoles of np pairs.} Averaged over the order of the two nucleons, only even $\mathcal K$ contribute. For np pairs we can define $\vec k=(\vec p_n-\vec p_p)/2$. As
+\begin{align}\label{eq:faster}
+p_n^2-p_p^2=2kP\cos\theta\, ,
+\end{align}
+the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_1(k,P)/3n_0(k,P)$. They follow from Eq.~\eqref{eq:n2} with $T_A\neq T_B$ and the difference of the $\npn$ and $\npp$ strengths (Appendix~\ref{app:multipoles}). Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
+\begin{align}
+\frac13\int\!\!\int k^2\dd k\,P^2\dd P\;kP\;n_1(k,P)=\frac{NZ}2\big(\braket{p^2}_n-\braket{p^2}_p\big)
+\end{align}
+for an exact wave function. The odd multipoles vanish if protons and neutrons occupy the same orbitals. Option \code{odd=yes}; results: \nb{two\_body}{5}.
+
+\subsection{Three-body part}
+\label{ssec:tb_3b}
+In the three-body part nucleons 1 and 2 are correlated, nucleon 3 is a spectator, and the pair 23 is measured. In terms of the momenta of the measured nucleons, $p_{2,3}^2=P^2/4+k^2\pm kP\cos\theta$.
+
+\paragraph{Reduction to pairs.} We define the operator that measures nucleon 2 in the correlated pair,
+\begin{align}\label{eq:X}
+\hat X_{t_2}(\vec p_2)=(1+\hat l_{12}^\dagger)\,\delta^{(3)}(\hat{\vec p}_2-\vec p_2)\,\mathcal P_{t_2}\,(1+\hat l_{12})-\delta^{(3)}(\hat{\vec p}_2-\vec p_2)\,\mathcal P_{t_2}\, ,
+\end{align}
+with $\mathcal P_{t_2}$ the projector on its charge. For a Slater determinant with orbitals $a,b,c$ the six permutations of the three nucleons reduce to a direct and an exchange term (Appendix~\ref{app:direx}),
+\begin{align}\label{eq:direx}
+n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\Big[&{}_{\rm a}\!\braket{ab|\hat X_{t_2}(\vec p_2)|ab}_{\rm a}\,\delta_{t_ct_3}\,\phi_c^\dagger\phi_c(\vec p_3)
+-2\;{}_{\rm a}\!\braket{ab|\hat X_{t_2}(\vec p_2)|cb}_{\rm a}\,\delta_{t_at_3}\delta_{t_ct_3}\,\phi_c^\dagger\phi_a(\vec p_3)\Big]\, ,
+\end{align}
+with $\ket{ab}_{\rm a}=(\ket{ab}-\ket{ba})/\sqrt2$. Only matrix elements between pair states occur, and no three-nucleon states have to be constructed. For open shells each term is multiplied by the probability $w(\alpha\beta\gamma)$ that the three orbits are occupied.
+
+\emph{Direct term.} This is the product of the correlated momentum distribution of nucleon 2 and the IPM distribution of nucleon 3,
+\begin{align}\label{eq:direct}
+n^{\rm dir}_{t_2t_3}(\vec p_2,\vec p_3)=\frac{\Delta n_{t_2}(p_2)}{4\pi}\,\frac{n^{\rm IPM}_{t_3}(p_3)}{4\pi}
+\end{align}
+for closed shells, with $\Delta n$ the correlated part of Section~\ref{ssec:obmd} before the division by the norm.
+
+\emph{Exchange term.} After summation over the magnetic quantum numbers (Appendix~\ref{app:exchange}) only the angle between $\vec p_2$ and $\vec p_3$ remains,
+\begin{align}\label{eq:exchange}
+n^{\rm ex}_{t_2t_3}(\vec p_2,\vec p_3)=-\frac2{(4\pi)^2}\sum_\lambda(2\lambda+1)P_\lambda(\cos\theta_{23})\sum_{\alpha\gamma}&\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}\nonumber\\
+&\times R_\alpha(p_3)R_\gamma(p_3)\sum_\beta w(\alpha\beta\gamma)\,G^\lambda_{\alpha\gamma,\beta}(p_2)\, ,
+\end{align}
+where $\alpha,\beta,\gamma$ are shells and $\lambda\le j_\alpha+j_\gamma$ is finite. The function $G$ is the trace over nucleon 1 of the pair matrix element of $\hat X$. As in Eq.~\eqref{eq:delta}, we write the $\delta$ function as a Fourier integral with $\vec x$ along the $z$ axis, and $e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}$ is again a product of a c.o.m.\ and a relative operator:
+\begin{align}\label{eq:G}
+G^\lambda_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\dd x\,x^2\,j_\lambda(px)\sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\Gamma_{\alpha\gamma,\beta}(m;x)\, ,\\
+\Gamma_{\alpha\gamma,\beta}(m;x)&=\sum_{m_\beta}{}_{\rm a}\!\braket{\alpha m,\beta m_\beta|e^{ixp_{2z}}|\gamma m,\beta m_\beta}_{\rm a}\Big|_{\rm corr-uncorr}\, .\nonumber
+\end{align}
+The matrix elements contain the integrals $D^u(x)$ and $E^v(x)$ of Eq.~\eqref{eq:DE}. The part without correlation functions, summed over all pair states and magnetic quantum numbers, is a polynomial in $x$ times $e^{-\nu x^2/8}$ and is only calculated at a few values of $x$ (2 to 14), see Eq.~\eqref{eq:app_DV}.
+
+\paragraph{Products of spectator functions.} The products $R_\alpha R_\gamma$ of all pairs of shells are expanded in HO functions $\bar R_{n\lambda}$ with parameter $\nu/2$. The full three-body part then takes the compact form
+\begin{align}\label{eq:n3b}
+n^{\rm 3b}(\vec p_2,\vec p_3)=\sum_{\lambda n}P_\lambda(\cos\theta_{23})\,\bar R_{n\lambda}(p_3)\,F_{\lambda n}(p_2)\,,\qquad F_{\lambda n}(p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_\lambda(px)\,F_{\lambda n}(x)\, ,
+\end{align}
+with 25 terms for \nuc{108}{Ag}. The distribution in the variables of the pair is
+\begin{align}\label{eq:tokP}
+n_2^{\rm 3b}(k,P,\theta)=8\pi^2\cdot\tfrac12\big[n^{\rm 3b}(\vec p_2,\vec p_3)+(\theta\to\pi-\theta)\big]\,,\qquad\cos\theta_{23}=\frac{P^2/4-k^2}{p_2p_3}\, .
+\end{align}
+The integral over $\vec P$ can be performed analytically (Appendix~\ref{app:spectator}), and $n_2(k)$ requires a single Fourier integral,
+\begin{align}\label{eq:n3brel}
+n_2^{\rm 3b}(k)&=4\pi\cdot64\int_0^\infty\!\dd x\,x^2\,j_0(2kx)\sum_{\lambda n}F_{\lambda n}(x)\,O_{\lambda n}(x)\,,\nonumber\\
+O_{\lambda n}(x)&=\int_0^\infty\!\dd p\,p^2\,\bar R_{n\lambda}(p)\,j_\lambda(px)\, .
+\end{align}
+
+\paragraph{Kinematics.} The three-body part is the combination of a fast nucleon from a correlated pair with a slow spectator. It is concentrated at $P\approx2k$ and $\theta\approx0$ or $\pi$, whereas the two-body part has the small $P$ of the IPM pairs. In \nuc{16}{O} at $k=2\fmi$ the ratio of the three- to the two-body part ranges from less than $10^{-2}$ at $P=0$ to more than $10^2$ at $P=2\fmi$ and $\theta=0$. In contrast to the sum over $\lambda$, the multipole expansion of the three-body part in $\theta$ converges slowly, and the output at given angles (option \code{angles=}) is preferred. Results: \nb{two\_body}{1, 4 and 5}.
+
+\paragraph{Comparison with the previous method.} The original code expanded antisymmetrized three-nucleon states in the relative and c.o.m.\ coordinates of the triplet. It provided $n_2(k)$ only, required 9~s for \nuc{12}{C}, and was limited to light nuclei. The present method provides the dependence on $k$, $P$ and $\theta$ for each type of pair, and takes 12~s for \nuc{208}{Pb}. The former calculation (\code{density\_rel}, driver \code{tbmd\_rel\_triplets}) is retained as an independent reference. The shape of the three-body part in the original code contained errors for nuclei heavier than \nuc4{He}, see Section~\ref{ssec:previous}.
+
+\subsection{Triplets and norms}
+\label{ssec:triplets}
+The correlation operators conserve the charge of the correlated pair, and the three-body part is a sum over the types of the correlated pair and the spectator, without interference. The norms of these terms follow from counting the spectators. With the correlated norms $C_{\pp}$, $C_{\nn}$, $C_{\np}$ of Eq.~\eqref{eq:C} per type of pair:
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+measured & correlated + spectator & triplet & norm\\ \midrule
+pp & pp + p & ppp & $2(Z-2)\,C_{\pp}$\\
+ & np + p & ppn & $(Z-1)\,C_{\np}$\\
+nn & nn + n & nnn & $2(N-2)\,C_{\nn}$\\
+ & np + n & pnn & $(N-1)\,C_{\np}$\\
+np & pp + n & ppn & $2N\,C_{\pp}$\\
+ & nn + p & pnn & $2Z\,C_{\nn}$\\
+ & np + p & ppn & $(Z-1)\,C_{\np}$\\
+ & np + n & pnn & $(N-1)\,C_{\np}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The norm of the pp pairs, for example, is
+\begin{align}\label{eq:pairnorm}
+\mathcal N_{\pp}=1+\frac{C_{\pp}+2(Z-2)C_{\pp}+(Z-1)C_{\np}}{Z(Z-1)/2}\, ,
+\end{align}
+and analogously for nn and np (Appendix~\ref{app:tbnorms}). Each type of pair is divided by its own norm. Alternatively, each type of triplet can be divided by its own norm, in analogy with the channels of the one-body distributions, where the partner nucleon defines the channel. In that case the IPM and two-body parts are divided over the possible third nucleons in proportion to their number $f_t$ (a fraction of $A-2$),
+\begin{align}\label{eq:tripletnorm}
+\mathcal N_t=1+\frac{f_t\,C+\mathcal N^{\rm 3b}_t}{f_t\,\mathcal N^{\rm IPM}}\,,\qquad n_2=\sum_t\frac{f_t\big(n_2^{\rm IPM}+n_2^{\rm 2b}\big)+n^{\rm 3b}_{2,t}}{\mathcal N_t}\, ,
+\end{align}
+with $\mathcal N^{\rm IPM}$ the number of measured pairs, $C$ the norm of their two-body part and $\mathcal N_t^{\rm 3b}$ that of the three-body part with third nucleon $t$. Both choices give the correct number of pairs and differ at second order in the correlations. The files contain the unnormalized distributions and both sets of norms, which are applied by \code{normalise("pair")} and \code{normalise("triplet")} in Python. Results: \nb{two\_body}{3}.
+
+\subsection{Spin and isospin}
+\label{ssec:tb_spin}
+Two different selections are available. The first (\code{S=}, \code{T=}, together with $n$ and $l$) refers to the \emph{correlated} pair before the action of the correlation operators, as in Section~\ref{ssec:selections}. The second (\code{mS=}, \code{mT=}) refers to the \emph{measured} pair, which can be compared to other calculations. In the IPM and two-body parts the two are identical. In the three-body part the measured pair 23 requires the projectors
+\begin{align}\label{eq:projectors}
+\mathcal P_{S=1}=\tfrac14(3+\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad\mathcal P_{S=0}=\tfrac14(1-\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad \mathcal P_{T=1,0}=\tfrac12(1\pm\mathcal E_{23})\ \ (\text{np})\, ,
+\end{align}
+with $\mathcal E_{23}$ the exchange of the charges. Neither $\vec\sigma_2\cdot\vec\sigma_3$ nor $\mathcal E_{23}$ contributes to the direct term, for which the pairs are distributed statistically over $S$ and $T$. In the exchange term the operator $\vec\sigma_2\cdot\vec\sigma_3$ is recoupled with the multipole operators,
+\begin{align}
+\big(C_\lambda(2)\cdot C_\lambda(3)\big)\big(\vec\sigma_2\cdot\vec\sigma_3\big)=\sum_\kappa(-)^{\lambda+1-\kappa}\,[C_\lambda\otimes\sigma]_\kappa(2)\cdot[C_\lambda\otimes\sigma]_\kappa(3)\, .
+\end{align}
+The factor $\braket{\alpha||C_\lambda||\gamma}G^\lambda$ in Eq.~\eqref{eq:exchange} is replaced by a sum over $\kappa$ of $\braket{\alpha||[C_\lambda\sigma]_\kappa||\gamma}G^{\lambda\kappa}$, where $G^{\lambda\kappa}$ contains the additional spin operator $\sigma_q(2)$ in the pair matrix element. This operator connects $S=0$ and $S=1$ states of the correlated pair. Its matrix elements and the charge factors are given in Appendix~\ref{app:measured}. The exchange of the charges connects a like pair with an np pair, and the split into correlated pair and spectator is then no longer unique: half of the interference is assigned to each. All combinations of $S$ and $T$ are linear combinations of four quantities, which are calculated in one pass (\code{mS=each mT=each}).
+
+\paragraph{Number of pairs.} For a nucleus with isospin 0 the total number of $T=1$ pairs is $\frac38A(A-2)$, independent of the correlations. The LCA fulfills this within 0.8\% for \nuc4{He} and 0.4\% for \nuc{12}{C} and \nuc{16}{O}. The deviation can be attributed to the measured pairs that do not contain a correlated nucleon, which are not included in the expansion. For \nuc4{He} this term equals the two-body part, and with it the sum rule is satisfied exactly (Table~\ref{tab:he4T}). In \nuc4{He} the tensor correlations shift 0.24 pairs from $(S,T)=(0,1)$ to $(1,1)$ (hard core). Results: \nb{two\_body}{8}.
+
+\subsection{Connection to the one-body distribution}
+\label{ssec:marginal}
+The integral of $n_2(k,P,\theta)$ over one of the nucleons yields the distribution of the other one,
+\begin{align}\label{eq:marginal}
+M(p)=\int_0^\infty\!\dd q\,q^2\int_{-1}^1\!\dd\cos\theta_{12}\;n_2(k,P,\theta)=\frac2p\int\!\!\int_{2|k-p|\le P\le2(k+p)}\hspace{-14mm}\dd k\,\dd P\;kP\,n_2(k,P,\theta)\, ,
+\end{align}
+with $\cos\theta=(p^2-k^2-P^2/4)/kP$ in the second expression. All three variables are necessary for this. From $n_2(k,P)$ only the second moment, i.e.\ the kinetic energy, can be recovered.
+
+For an exact wave function $\frac2{A-1}M(p)$ equals $n(p)$. In the LCA the one- and two-body operators are truncated separately, and before the division by the norms one finds
+\begin{align}\label{eq:marginalLCA}
+\frac2{A-1}M(p)=n^{\rm IPM}(p)+\Delta n(p)+\frac{S(p)}{A-1}\, ,
+\end{align}
+where $S(p)$ is the momentum distribution of the spectators. It is derived in Appendix~\ref{app:marginal}. It consists of IPM orbitals only and falls off as $e^{-p^2/\nu}$. The one-body distribution is thus recovered at large $p$. At small $p$ the additional term is not small: for \nuc{12}{C} the integrals of the three terms are 12, 5.2 and 4.8. It is the origin of the difference between the norms in Eq.~\eqref{eq:norms}, and after the division by the norms the high-momentum tails differ by a factor $\mathcal N^{[1]}/\mathcal N^{[2]}$, 0.78 for \nuc{12}{C}. This is a measure of the terms that are neglected in the LCA. The relation \eqref{eq:marginalLCA} is an important check of the code, as it connects two independent calculations for each combination of charges. Results: \nb{two\_body}{7}.

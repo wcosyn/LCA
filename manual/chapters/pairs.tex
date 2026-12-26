@@ -1,0 +1,67 @@
+\section{Pair states and strengths}
+\label{sec:pairs}
+
+In this section the pairs of the Slater determinant are expanded in states of relative and c.o.m.\ motion, and the action of the correlation operators on these states is given. The derivations are given in Appendix~\ref{app:pairs}.
+
+\subsection{Expansion in relative and c.o.m.\ states}
+The correlation operators act on the relative motion of a pair. The normalized antisymmetric (nas) state of two nucleons in the orbits $\alpha_1$, $\alpha_2$ is therefore expanded in the coupled states
+\begin{align}\label{eq:pairstate}
+\ket A=\ket{\,[n(lS)j,\,NL]\,JM;\,TM_T}\,,\qquad l+S+T\ \text{odd}\, ,
+\end{align}
+where $n,l$ ($N,L$) are the HO quantum numbers of the relative (c.o.m.) motion. For orbits coupled to $J$ the expansion coefficients are
+\begin{multline}\label{eq:RJ}
+R_J^{a}(\alpha_1\alpha_2)=\sqrt2\,\braket{\tfrac12t_1\tfrac12t_2|TM_T}\sum_\Lambda(-1)^{j+\Lambda+S+L}\,\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\,\hat\Lambda\hat\jmath\\
+\times\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, ,
+\end{multline}
+with $a=(n(lS)j,NL,T)$ and the Moshinsky bracket as last factor (Appendix~\ref{app:overlap}). For HO orbitals this expansion is finite, as $2n+l+2N+L=2n_1+l_1+2n_2+l_2$.
+
+\subsection{Action of the correlation operators}
+\label{ssec:operators}
+The operators in Eq.~\eqref{eq:l} are scalars in spin-orbital space and in isospin space, and leave the c.o.m.\ motion unaffected. They conserve $S$, $T$, $j$, $N$ and $L$. For a pair with given $S$ and $T$ one has $\vec\sigma_1\cdot\vec\sigma_2\to4S-3$ and $\vec\tau_1\cdot\vec\tau_2\to4T-3$, and the factors of the three correlation functions are given in Table~\ref{tab:operators} (see also Appendix~\ref{app:isospin}). The tensor operator vanishes for $S=0$. For $S=1$ it changes the relative orbital angular momentum by 0 or 2, with the matrix elements $\braket{(l'1)j|\widehat S_{12}|(l1)j}$
+\begin{center}
+\begin{tabular}{c|ccc}
+\toprule
+& $l=j-1$ & $l=j$ & $l=j+1$\\ \midrule
+$l'=j-1$ & $-\frac{2(j-1)}{2j+1}$ & 0 & $\frac{6\sqrt{j(j+1)}}{2j+1}$\\[1mm]
+$l'=j$ & 0 & 2 & 0\\[1mm]
+$l'=j+1$ & $\frac{6\sqrt{j(j+1)}}{2j+1}$ & 0 & $-\frac{2(j+2)}{2j+1}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cccc}
+\toprule
+$(S,T)$ & $(1,0)$ & $(0,1)$ & $(0,0)$ & $(1,1)$\\ \midrule
+$l$ & even & even & odd & odd\\
+central, $-g_c$ & 1 & 1 & 1 & 1\\
+spin-isospin, $(4S-3)(4T-3)$ & $-3$ & $-3$ & 9 & 1\\
+tensor, $(4T-3)$ times $\widehat S_{12}$ & $-3$ & 0 & 0 & 1\\
+\bottomrule
+\end{tabular}
+\caption{Factors of the correlation functions for the four spin-isospin channels of a pair.}
+\label{tab:operators}
+\end{table}
+
+The relative wave function of the state $a$ after the action of $1+\hat l$ has the components $l'=l,\,l\pm2$. In momentum space they are
+\begin{align}\label{eq:phi}
+\phi_{a,l'}(\kappa)=\delta_{l'l}\,\Pi_{nl}(\kappa)+\sum_{x=c,t,s}O^x_{l'l}\,\chi^x_{nl,l'}(\kappa)\,,\qquad
+\chi^x_{nl,l'}(\kappa)=\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^2f_x(r)R_{nl}(r)\,j_{l'}(\kappa r)\, ,
+\end{align}
+with $\Pi_{nl}$ the HO function in momentum space (Appendix~\ref{app:ho}) and $O^x_{l'l}$ the matrix elements of the operators, including the sign of the central term. With the parametrization \eqref{eq:fits}, the $\chi$ are finite sums of Kummer functions (Section~\ref{ssec:closed}).
+
+\subsection{Projected strengths}
+\label{ssec:strengths}
+All observables considered here are averaged over directions and summed over the spin, or can be reduced to such quantities. The corresponding operators are rotational scalars, whose matrix elements are diagonal in $J$ and independent of $M$. Hence any one- or two-body expectation value has the form
+\begin{align}\label{eq:master}
+\sum_{\rm pairs}\braket{\alpha_1\alpha_2|\widehat O|\alpha_1\alpha_2}_{\rm nas}=\sum_{ab}\sum_Js_J^{ab}\,\braket{a;J|\widehat O|b;J}\, ,
+\end{align}
+with the projected strengths
+\begin{align}\label{eq:sJ}
+\boxed{\;s_J^{ab}=(2J+1)\sum_{\alpha_1\alpha_2}w(\alpha_1\alpha_2)\,R_J^{a}(\alpha_1\alpha_2)\,R_J^{b}(\alpha_1\alpha_2)\;}
+\end{align}
+that contain all information about the nucleus. The sums over the magnetic quantum numbers that lead to this result are performed in Appendix~\ref{app:projection}. The sum runs over pairs of shells. The weight $w$ is the probability that both orbits are occupied: $1$ for filled shells, $N_s/(2j+1)$ for each partially filled shell $s$ with $N_s$ nucleons, and $N_s(N_s-1)/[(2j+1)2j]$ for two like nucleons in the same shell, with an additional factor $\frac12$ for like nucleons in equal shells to avoid double counting. The strengths exist for pp, nn and np pairs separately. For np pairs, those with $T_A\neq T_B$ carry the difference between proton and neutron (Table~\ref{tab:isofactors}).
+
+Equation~\eqref{eq:sJ} holds for open shells as long as $w$ is independent of the magnetic quantum numbers. Nucleons in a partially filled shell that are coupled to a definite $J$ would require a different expression. As the strengths are additive in the pairs of shells, the contribution of selected shells to any observable is obtained by restricting the sum.
+
+\paragraph{Comparison with the previous method.} In the original code the expansion included all magnetic quantum numbers, $\ket{n(lS)jm_j,NLM_L}$, and the full matrix element (with its sums over $3j$ symbols) was evaluated for each linked pair of such states. The projection on $J$ gives the same result with far fewer evaluations: for \nuc{48}{Ca} the 116\,000 pairs of states reduce to 3\,400. The strengths are now obtained directly from the shells, without the products of coefficients with magnetic quantum numbers and without the cuts on small coefficients that were necessary before (coefficients below $0.007$ and links below $10^{-5}$). The IPM norm of \nuc{208}{Pb} is now 1 to $10^{-14}$, compared to 0.9995, and the time for the pair setup is reduced from 7~min to 0.03~s. The sums over all magnetic quantum numbers remain available for the tests (\code{fill\_direct}, \code{sum\_me\_*\_direct}).
