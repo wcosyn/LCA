@@ -157,7 +157,7 @@ class TestCore(unittest.TestCase):
             x, y = a[pairs], b[pairs]
             self.assertGreater(x["mf"][0, 0], 1.2 * y["mf"][0, 0])
             for column in ("mf", "corr", "3b", "total"):
-                np.testing.assert_allclose(np.trapezoid(x[column] * P[:, None] ** 2, P, axis=0), np.trapezoid(y[column] * P[:, None] ** 2, P, axis=0), rtol=1e-4)
+                np.testing.assert_allclose((x[column] * P[:, None] ** 2).sum(axis=0), (y[column] * P[:, None] ** 2).sum(axis=0), rtol=1e-4)  # equal steps
             np.testing.assert_allclose(n.tbmd_rel(k=k)[pairs]["total"], free.tbmd_rel(k=k)[pairs]["total"], rtol=1e-10)
             self.assertEqual(x.pair_norm, y.pair_norm)
         self.assertIn("centre of mass", a["np"].provenance)
