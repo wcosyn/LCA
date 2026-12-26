@@ -42,6 +42,8 @@ Pairs of nucleons with the Norfolk interactions, paper [2]:
 | `he4_ias.qST` | 4He | NV2+3-Ia* | pairs with spin S and isospin T, function of q | 25-Jun-19 |
 | `he4_iibs.qST` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
 
+These interactions have a short-range cutoff 2/R_S of about 2.5 fm^-1 (Ia*) and 2.9 fm^-1 (IIb*), arXiv:1606.06335: do not use them as a reference for the tail above it.
+
 The header of `c12_ias.momenta2` says AV18+UX. The page lists it as NV2+3-Ia*, and it is: it equals the table `c12_ias.tabtot.table` (header NV2+3-Ia*) of the same page, integrated over Q, to four digits, and differs from
 the AV18+UX table `c12_qNN.table` by a factor of 2 to 3 at 2 to 3 fm^-1.
 
