@@ -180,15 +180,15 @@ so a Gauss--Hermite rule does the integral over $\vec K$ exactly. The densities 
 \sum_{m_q}
 \begin{pmatrix}l_{123}^A&l_b&q\\m_{123}^A&m_b&m_q\end{pmatrix}
 \begin{pmatrix}l_{123}^B&l_a&q\\m_{123}^B&m_a&m_q\end{pmatrix}
-\begin{pmatrix}k_A&l_a&k\\m_{k_A}&m_a&m_k\end{pmatrix}
-\begin{pmatrix}k_B&l_b&k\\m_{k_B}&m_b&m_k\end{pmatrix} ,
+\begin{pmatrix}l'_A&l_a&k\\m_{l'_A}&m_a&m_k\end{pmatrix}
+\begin{pmatrix}l'_B&l_b&k\\m_{l'_B}&m_b&m_k\end{pmatrix} ,
 \end{align}
-where $k_{A,B}$ is the orbital momentum after the correlation operator. It conserves $m_{123}+m_{k_{A,B}}$: the sum is the same for $A$ and $B$. In the code $l_b$ is \texttt{l} and $l_a$ is \texttt{la}.
+where $l'_{A,B}$ is the orbital momentum after the correlation operator. It conserves $m_{123}+m_{l'_{A,B}}$: the sum is the same for $A$ and $B$. In the code $l_b$ is \texttt{l} and $l_a$ is \texttt{la}.
 
 Three errors in this part were found with the calculation of Sec.~\ref{sec:twobody_pshell}. They leave the norms unchanged and are absent in $^4$He:
 \begin{itemize}
 \item \texttt{Threebodycoef::stb}, the bracket from $(\vec R_{12},\vec r_3)$ to $(\vec r_{123},\vec R_{123})$, used the wrong sign of the rotation angle. This is a factor $(-)^{L_{12}+l_{123}}$ on every bracket. $(-)^{l_{123}}$ is a phase convention, but $(-)^{L_{12}}$ differs between the permutations of $abc$ in which nucleon 3 has another parity. The states were not antisymmetric in 3 and the pair. These permutations are orthogonal, so norms do not see it.
-\item $l_a$ and $l_b$ were interchanged in the first two symbols of Eq.~\eqref{eq:tbc_3jcode}, which then conserves the difference $m_{123}-m_{k_{A,B}}$.
+\item $l_a$ and $l_b$ were interchanged in the first two symbols of Eq.~\eqref{eq:tbc_3jcode}, which then conserves the difference $m_{123}-m_{l'_{A,B}}$.
 \item In the linear terms and in the tensor--spin-isospin interference the correlation functions belonged to the other state than the matrix elements of the operator. This matters for the tensor operator, which changes $l$, and only if a shell is not saturated in spin ($^{12}$C, not $^{16}$O).
 \end{itemize}
 Effect at $k=0$: the three-body part of $^{12}$C goes from 537 to 404\,fm$^3$, of $^{16}$O from 1243 to 918\,fm$^3$; above 1.5\,fm$^{-1}$ it changes by a few \%.

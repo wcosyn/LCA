@@ -78,7 +78,9 @@ Used for the approach of ROADMAP section 4 (steps 1 to 3: `lca::HoleStrength`,
   energy) and of two holes as the folding of two single ones.
 - Banerjee, McKean (2026), arXiv:2612.14266: mean-field part per shell with
   Gaussian widths plus a correlated part (convolution of Ciofi degli Atti and
-  Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar.
+  Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar. Compared
+  with our two-hole part in the manual (`new_spectral.tex`, "Comparison with a
+  convolution model").
 - Energies and widths of the shells in `data/energies`: Jiang et al., PRD 105,
   112002 (2022), arXiv:2203.01748 (40Ar(e,e'p)); Ankowski, Sobczyk, PRC 77,
   044311 (2008), arXiv:0711.2031 (40Ca, 16O); McKean et al., PRD 112, 032009

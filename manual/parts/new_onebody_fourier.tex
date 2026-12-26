@@ -2,7 +2,7 @@
 \label{sec:ob_fourier}
 A second derivation of the one-body momentum distribution, without the infinite sum over $q$ of Eq.~\eqref{eq:ob_master}. \texttt{obmd} uses it (\texttt{lca::OneBodyDensity}). The density $\rho(r)$ is the same formula in coordinate space (\texttt{obdens}). The last part does the same for the Wigner distribution, with a further step that makes it fast enough for \texttt{obwd} (\texttt{lca::WignerDensity}). Sec.~\ref{ssec:obf_products} uses that step for $n(p)$ and $\rho(r)$ too.
 
-The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]\mathcal JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{\mathcal J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
+The matrix elements are the same as before: $\braket{A|\hat L^\dagger\,\delta^{(3)}(\hat{\vec p}_1-\vec p)\,\hat L|B}$ between coupled pair states $A=[n(lS)j,NL]JM;T$, with $\hat L$ the correlation operator on the pair, multiplied by the link strengths $s^{ab}_{J}$ of Eq.~\eqref{eq:msum_s}. Only the evaluation differs.
 
 \subsection{Where the sum over $q$ comes from}
 Relative and c.m.\ momentum are $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ and $\vec K=(\vec p_1+\vec p_2)/\sqrt2$ (oscillator coordinates, so $\vec K=\vec P_{12}$ of Sec.~\ref{sec:ob_mom_distr_derivation}). At fixed $\vec p_1=\vec p$ they are not independent,
@@ -11,9 +11,9 @@ Relative and c.m.\ momentum are $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ and $\ve
 \end{align}
 The old derivation keeps $\vec p$ fixed and integrates over $\vec K$. The relative wave functions of bra and ket then depend on $|\sqrt2\vec p-\vec K|$, thus on the angle between $\vec p$ and $\vec K$, and are expanded in it:
 \begin{align}
-\phi(|\sqrt2\vec p-\vec K|)\quad\to\quad\chi(p,K)=\int\mathrm dr\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2pr)\,j_{l_a}(Kr)\,,\qquad k,\;l_a=0,1,2,\dots
+\phi(|\sqrt2\vec p-\vec K|)\quad\to\quad\chi^{kl_a}(p,K)=\int\mathrm dr\,r^2f(r)R_{nl}(r)\,j_k(\sqrt2pr)\,j_{l_a}(Kr)\,,\qquad k,\;l_a=0,1,2,\dots
 \end{align}
-A shifted function has all multipoles. The 3j symbols connect them: $l_a$ and $l$ (the same on the other side) lie within $L$ of $q$, and $k$ within $l'$ of $l_a$, but nothing limits $q$. That sum is cut at \texttt{qmax}. How many $q$ are needed depends on the overlap in $K$, in practice on $p$ and on the size of the nucleus: 10 was good to $10^{-4}$ for $^{48}$Ca and wrong by 2.5\% for $^{208}$Pb.
+A shifted function has all multipoles. The 3j symbols connect them: $l_a$ and $l_b$ (the same on the other side) lie within $L$ of $q$, and $k$ within $l'$ of $l_a$, but nothing limits $q$. That sum is cut at \texttt{qmax}. How many $q$ are needed depends on the overlap in $K$, in practice on $p$ and on the size of the nucleus: 10 was good to $10^{-4}$ for $^{48}$Ca and wrong by 2.5\% for $^{208}$Pb.
 
 \subsection{Factorisation}
 Write the $\delta$ function as a Fourier integral over a vector $\vec x$,
@@ -27,11 +27,11 @@ The distribution is averaged over the direction of $\vec p$, which gives $j_0(px
 \begin{align}\label{eq:obf_average}
 \int\frac{\mathrm d\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}=\sum_{u=0}^\infty(-)^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\,P_u(\cos\theta_{\kappa K})\,,\qquad P_u=C_u(\hat\kappa)\cdot C_u(\hat K)\, .
 \end{align}
-This is the addition theorem of $j_0(|\vec K+\vec\kappa|x/\sqrt2)$. The difference with $\chi$: here a multipole operator $C_u$ acts between two states with definite orbital angular momentum, $\braket{l'_a||C_u||l'_b}$ and $\braket{L_a||C_u||L_b}$. The triangle rules end the sum,
+This is the addition theorem of $j_0(|\vec K+\vec\kappa|x/\sqrt2)$. The difference with $\chi$: here a multipole operator $C_u$ acts between two states with definite orbital angular momentum, $\braket{l'_A||C_u||l'_B}$ and $\braket{L_A||C_u||L_B}$. The triangle rules end the sum,
 \begin{align}\label{eq:obf_rules}
-\boxed{\;\max(|l'_a-l'_b|,|L_a-L_b|)\;\le\;u\;\le\;\min(l'_a+l'_b,\;L_a+L_b,\;j_a+j_b)\;}
+\boxed{\;\max(|l'_A-l'_B|,|L_A-L_B|)\;\le\;u\;\le\;\min(l'_A+l'_B,\;L_A+L_B,\;j_A+j_B)\;}
 \end{align}
-with $u+l'_a+l'_b$ and $u+L_a+L_b$ even.
+with $u+l'_A+l'_B$ and $u+L_A+L_B$ even.
 For $^4$He only $u=0$ is left. For $^{12}$C $u\le2$, for $^{48}$Ca $u\le6$, for $^{208}$Pb $u\le12$.
 
 \subsection{Result}
@@ -41,32 +41,32 @@ With the radial functions $\Pi_{NL}(K)$ and the relative functions after the cor
 \end{align}
 define two one-dimensional integrals:
 \begin{align}\label{eq:obf_DE}
-D^u_{al'_a,bl'_b}(x)&=\int_0^\infty\mathrm d\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\big[\phi_{a,l'_a}\phi_{b,l'_b}-\delta_{l'_al_a}\delta_{l'_bl_b}\Pi_{n_al_a}\Pi_{n_bl_b}\big](\kappa)\, ,\nonumber\\
-E^u_{ab}(x)&=\int_0^\infty\mathrm dK\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_aL_a}(K)\Pi_{N_bL_b}(K)\, .
+D^u_{al'_A,bl'_B}(x)&=\int_0^\infty\mathrm d\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\big[\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}\big](\kappa)\, ,\nonumber\\
+E^u_{ab}(x)&=\int_0^\infty\mathrm dK\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_AL_A}(K)\Pi_{N_BL_B}(K)\, .
 \end{align}
 Then the correlated part, normalised as in the output files ($\int p^2\mathrm dp\,n(p)$ is a number of nucleons) but not yet divided by the norm, is
 \begin{align}\label{eq:obf_result}
 &\boxed{\;n^{\mathrm{corr}}(p)=2\cdot\frac2\pi\int_0^\infty\mathrm dx\,x^2\,j_0(px)\,F(x)\;}\nonumber\\
-&F(x)=\sum_{ab}\sum_{l'_al'_b}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\mathcal A^{u\mathcal J}_{al'_a,bl'_b}\Big]D^u_{al'_a,bl'_b}(x)\,E^u_{ab}(x)\, ,
+&F(x)=\sum_{ab}\sum_{l'_Al'_B}\sum_u(-)^u\Big[\sum_{J}s^{ab}_{J}\,\mathcal A^{uJ}_{al'_A,bl'_B}\Big]D^u_{al'_A,bl'_B}(x)\,E^u_{ab}(x)\, ,
 \end{align}
 \begin{align}\label{eq:obf_angular}
-\mathcal A^{u\mathcal J}=(2u+1)\,i^{\,l'_a+L_a-l'_b-L_b}\braket{l'_a||C_u||l'_b}\braket{L_a||C_u||L_b}\sum_\Lambda(-)^{l'_b+L_a+\Lambda}X^a_{\Lambda\mathcal J}X^b_{\Lambda\mathcal J}\sixj{\Lambda,L_a,l'_a,u,l'_b,L_b}\, .
+\mathcal A^{uJ}=(2u+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\, .
 \end{align}
-The first factor 2 is $\hat O(1)+\hat O(2)$, both nucleons contribute the same. $X$ is the recoupling coefficient of Eq.~\eqref{eq:msum_g}. $\mathcal A$ is the angular factor of the two-body distribution $n_2(k,P,\theta)$ (Sec.~\ref{sec:twobody_angle}), the code uses the same function (\texttt{lca::angular}). $S_a=S_b$. The mean field is Eq.~\eqref{eq:obf_result} with the subtracted product only, divided by $A-1$: every nucleon is in $A-1$ pairs.
+The first factor 2 is $\hat O(1)+\hat O(2)$, both nucleons contribute the same. $X$ is the recoupling coefficient of Eq.~\eqref{eq:msum_g}. $\mathcal A$ is the angular factor of the two-body distribution $n_2(k,P,\theta)$ (Sec.~\ref{sec:twobody_angle}), the code uses the same function (\texttt{lca::angular}). $S_A=S_B$. The mean field is Eq.~\eqref{eq:obf_result} with the subtracted product only, divided by $A-1$: every nucleon is in $A-1$ pairs.
 
 \emph{Norm.} $\int p^2\mathrm dp$ of Eq.~\eqref{eq:obf_result} is $2F(0)$, where only $u=0$ and equal quantum numbers survive: the norm integrals.
 
-\emph{Isospin.} pp, nn, np$_p$ and np$_n$ have their own $s^{ab}_{\mathcal J}$. For $T_a=T_b$ antisymmetry ($l+S+T$ odd) makes $l'_a-l'_b$ and hence $u$ even. For np pairs there are also links between $T=0$ and $T=1$. They have odd $u$ and opposite signs for the proton and the neutron: with nucleon 2 instead of 1, $\vec p_2=(\vec K-\vec\kappa)/\sqrt2$ and the factor $(-)^u$ in Eq.~\eqref{eq:obf_average} is absent. So the only difference between proton and neutron distributions of np pairs sits in odd $u$, and vanishes at $x=0$: it changes the shape, not the norm.
+\emph{Isospin.} pp, nn, np$_p$ and np$_n$ have their own $s^{ab}_{J}$. For $T_A=T_B$ antisymmetry ($l+S+T$ odd) makes $l'_A-l'_B$ and hence $u$ even. For np pairs there are also links between $T=0$ and $T=1$. They have odd $u$ and opposite signs for the proton and the neutron: with nucleon 2 instead of 1, $\vec p_2=(\vec K-\vec\kappa)/\sqrt2$ and the factor $(-)^u$ in Eq.~\eqref{eq:obf_average} is absent. So the only difference between proton and neutron distributions of np pairs sits in odd $u$, and vanishes at $x=0$: it changes the shape, not the norm.
 
 \emph{Terms per correlation function.} $\phi\phi$ minus $\Pi\Pi$ is a sum of products of the four parts of Eq.~\eqref{eq:obf_phi}. The columns central, tensor, spin-isospin and their interference are these products in $D^u$. Everything else is shared.
 
 \emph{Selections.} \texttt{nA= lA= nB= lB= S= T=} keep the terms of the sum over $a,b$ with these quantum numbers ($a$ bra, $b$ ket, before the correlation operator, as in Sec.~\ref{ssec:tbs_selection}). $l'$ and $u$ are summed. For $a\ne b$ the average of $(a,b)$ and $(b,a)$ is taken. The parts with $S=0$ and $S=1$ add up to the total. Those with $T=0$ and $T=1$ do in the sum np$_p$+np$_n$, but not in each of them, because of the interference.
 
-\emph{Pairs of shells.} The $s^{ab}_{\mathcal J}$ are sums over the pairs of shells $(\alpha_1\alpha_2)$, Eq.~\eqref{eq:msum_shells}, so $F(x)$ and $n(p)$ are too:
+\emph{Pairs of shells.} The $s^{ab}_{J}$ are sums over the pairs of shells $(\alpha_1\alpha_2)$, Eq.~\eqref{eq:msum_shells}, so $F(x)$ and $n(p)$ are too:
 \begin{align}\label{eq:obf_shells}
-n(p)=\sum_{\alpha_1\alpha_2}n_{\alpha_1\alpha_2}(p)\, ,\qquad s^{ab}_{\mathcal J}(\alpha_1\alpha_2)=(2\mathcal J+1)\,w(\alpha_1\alpha_2)\,R^a_{\mathcal J}(\alpha_1\alpha_2)\,R^b_{\mathcal J}(\alpha_1\alpha_2)\, .
+n(p)=\sum_{\alpha_1\alpha_2}n_{\alpha_1\alpha_2}(p)\, ,\qquad s^{ab}_{J}(\alpha_1\alpha_2)=(2J+1)\,w(\alpha_1\alpha_2)\,R^a_{J}(\alpha_1\alpha_2)\,R^b_{J}(\alpha_1\alpha_2)\, .
 \end{align}
-$\alpha_1,\alpha_2$ are the shells before the correlation operator. $D^u$ and $E^u$ do not depend on them and are calculated once (\texttt{ShellPairDensity}, \texttt{obmd shells=yes}). For given functions $a$, $b$ and $u$, the spin $S$ fixes $T_a$ and $T_b$ ($l+S+T$ odd), so a strength is two numbers per pair of shells. The isospin factors do the rest: 1 for pp and nn ($T=1$), and for np
+$\alpha_1,\alpha_2$ are the shells before the correlation operator. $D^u$ and $E^u$ do not depend on them and are calculated once (\texttt{ShellPairDensity}, \texttt{obmd shells=yes}). For given functions $a$, $b$ and $u$, the spin $S$ fixes $T_A$ and $T_B$ ($l+S+T$ odd), so a strength is two numbers per pair of shells. The isospin factors do the rest: 1 for pp and nn ($T=1$), and for np
 \begin{align}
 n_{\mathrm{np}_p,\mathrm{np}_n}=w\left[\tfrac14(T{=}1)+\tfrac14(T{=}0)\mp\tfrac14(T{=}0\leftrightarrow1)\right]\quad\text{(neutron in }\alpha_1\text{, proton in }\alpha_2)\, ,
 \end{align}
@@ -83,7 +83,7 @@ with the opposite sign of the last term for the neutron in $\alpha_2$ and the pr
 held fixed & $\vec p$; integral over $K$ & $x$; integral over $x$ at the end\\
 relative functions & bra and ket separately, shifted: $\chi^{l'\!,k,l_a}(p,K)$ & product of bra and ket, not shifted: $D^u(x)$\\
 c.m.\ functions & inside the integral over $K$ with two $\chi$ & own integral $E^u(x)$\\
-sums over multipoles & $q$ (infinite), $l$, $l_a$, $k$ & $u$ (finite)\\
+sums over multipoles & $q$ (infinite), $l_a$, $l_b$, $k$ & $u$ (finite)\\
 grid in $p$ & all integrals again for every $p$ & only $j_0(px)$: more points cost nothing\\
 columns per correlation function & a table of strengths per pair of functions & six products, one loop over $\kappa$\\
 parameter & \texttt{qmax} & none
@@ -132,11 +132,11 @@ with $\tilde F(y)$ the sum \eqref{eq:obf_result} with two changes:
 \begin{itemize}
 \item the radial functions are those in coordinate space, so no Bessel transform of a correlation function is left:
 \begin{align}
-\tilde D^u(y)&=\int_0^\infty\mathrm d\rho\,\rho^2\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\big[\phi_{a,l'_a}\phi_{b,l'_b}-\delta_{l'_al_a}\delta_{l'_bl_b}R_{n_al_a}R_{n_bl_b}\big](\rho)\, ,\nonumber\\
-\tilde E^u(y)&=\int_0^\infty\mathrm dR\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_aL_a}(R)\,R_{N_bL_b}(R)\, ,\nonumber\\
+\tilde D^u(y)&=\int_0^\infty\mathrm d\rho\,\rho^2\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\big[\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}R_{n_Al_A}R_{n_Bl_B}\big](\rho)\, ,\nonumber\\
+\tilde E^u(y)&=\int_0^\infty\mathrm dR\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_AL_A}(R)\,R_{N_BL_B}(R)\, ,\nonumber\\
 \phi_{a,l'}(\rho)&=\Big[\delta_{l'l}+\sum_{f=c,t,s}\braket{(l'S)j|\hat O_f|(lS)j}\,f(\rho)\Big]R_{nl}(\rho)\, ;
 \end{align}
-\item the phase $i^{\,l'_a+L_a-l'_b-L_b}$ of Eq.~\eqref{eq:obf_angular} is absent. It belongs to the Fourier transforms of the wave functions.
+\item the phase $i^{\,l'_A+L_A-l'_B-L_B}$ of Eq.~\eqref{eq:obf_angular} is absent. It belongs to the Fourier transforms of the wave functions.
 \end{itemize}
 The rules of integration are those of the momentum distribution with $\nu\to1/\nu$, and the mean field is projected on oscillator functions in the same way. \texttt{lca::OneBodyDensity} does both cases (\texttt{lca::Space}). The normalisation is that of $n(p)$: $\int r^2\mathrm dr\,\rho(r)$ is the number of nucleons, so $\rho/4\pi$ is the density in nucleons per fm$^3$. Every isospin channel is divided by its own norm. Norm and radius follow from $\tilde F$ at small $y$:
 \begin{align}
@@ -199,28 +199,28 @@ The Gaussian does not depend on the angle between $\vec\xi$ and $\vec\eta$. A po
 \begin{align}
 \bar F(x,y)=s\;e^{-(\nu x^2+y^2/\nu)/8}\int_0^\infty\!\!\mathrm d\rho\,\rho^2\,j_0\Big(\frac{y\rho}{\sqrt2}\Big)\,\frac12\int_{-1}^1\!\!\mathrm dc\;\phi_a\big(|\vec\rho-\tfrac{\vec\xi}2|\big)\,\phi_b\big(|\vec\rho+\tfrac{\vec\xi}2|\big)\,P_{l'}(\cos\gamma)\, ,
 \end{align}
-$c=\cos\theta_{\rho\xi}$, $\gamma$ the angle between the two arguments, $l'_a=l'_b=l'$. For the pp pair of $^4$He with the central correlation ($l'=0$) this double Fourier integral agrees with \texttt{obwd} at 16 points $(p,r)$ up to 3\,fm$^{-1}$, 3\,fm to $10^{-7}$ of the largest value (\texttt{test\_wigner\_fourier}).
+$c=\cos\theta_{\rho\xi}$, $\gamma$ the angle between the two arguments, $l'_A=l'_B=l'$. For the pp pair of $^4$He with the central correlation ($l'=0$) this double Fourier integral agrees with \texttt{obwd} at 16 points $(p,r)$ up to 3\,fm$^{-1}$, 3\,fm to $10^{-7}$ of the largest value (\texttt{test\_wigner\_fourier}).
 
 \emph{Products of shifted oscillator functions.} Eq.~\eqref{eq:obf_poly} holds for the relative motion as well, apart from the correlation functions. Take $\vec\xi$ along the $z$ axis and write $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$ for the arguments of bra and ket. For the relative coordinate the operator $e^{i(\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho})}$ gives
 \begin{align}\label{eq:obf_shifted}
-R_{n_al_a}(\rho_-)\,R_{n_bl_b}(\rho_+)\,\big[Y^*_{l'_a}(\hat\rho_-)\,Y_{l'_b}(\hat\rho_+)\big]_{Km}\;\times\;f_i(\rho_-)f_j(\rho_+)\,e^{i\vec\eta\cdot\vec\rho}\, ,\qquad f_i\in\{1,\,f_c,\,f_t/\rho^2,\,f_s\}\, ,
+R_{n_Al_A}(\rho_-)\,R_{n_Bl_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)\,Y_{l'_B}(\hat\rho_+)\big]_{Km}\;\times\;f_i(\rho_-)f_j(\rho_+)\,e^{i\vec\eta\cdot\vec\rho}\, ,\qquad f_i\in\{1,\,g_c,\,f_{t\tau}/\rho^2,\,f_{\sigma\tau}\}\, ,
 \end{align}
 with a factor $\rho_\mp^2$ next to $R$ on the side of a tensor operator, so that this factor times $Y_{l'}$ with $l'=l,l\pm2$ is a polynomial. $[\dots]_{Km}$ is
 \begin{align}
-\big[Y^*_{l'_a}Y_{l'_b}\big]_{Km}=(2K+1)\sum_{m_a-m_b=m}(-)^{l'_a-m_a}\begin{pmatrix}l'_a&K&l'_b\\-m_a&m&m_b\end{pmatrix}Y^*_{l'_am_a}Y_{l'_bm_b}\, .
+\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}=(2K+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\begin{pmatrix}l'_A&K&l'_B\\-m_A&m&m_B\end{pmatrix}Y^*_{l'_Am_A}Y_{l'_Bm_B}\, .
 \end{align}
 Everything in Eq.~\eqref{eq:obf_shifted} except $f_if_je^{i\vec\eta\cdot\vec\rho}$ is a polynomial in $\vec\rho$, $\vec\xi$ times $e^{-\nu\rho^2-\nu\xi^2/4}$. It is therefore a finite sum of oscillator functions $\chi_{tq}$ with the parameter $2\nu$ in the coordinate $\vec\rho$:
 \begin{align}\label{eq:obf_expand}
-\boxed{\;R_{n_al_a}(\rho_-)R_{n_bl_b}(\rho_+)\big[Y^*_{l'_a}Y_{l'_b}\big]_{Km}=\sum_{q+2t\le\mathcal N}e_{tq}(\xi)\,\chi_{tq}(\rho)\,Y_{qm}(\hat\rho)\;}
+\boxed{\;R_{n_Al_A}(\rho_-)R_{n_Bl_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}=\sum_{q+2t\le\mathcal N}e_{tq}(\xi)\,\chi_{tq}(\rho)\,Y_{qm}(\hat\rho)\;}
 \end{align}
-The c.m.\ motion has the same expansion with $R_{N_aL_a}R_{N_bL_b}$, coefficients $e_{kb}$ and no correlation functions. The $e(\xi)$ are overlaps, exact with a Gauss rule of $\mathcal N/2+2$ nodes in $\rho$ (zeros of an oscillator function) and $\mathcal N+2$ in $\cos\theta$.
+The c.m.\ motion has the same expansion with $R_{N_AL_A}R_{N_BL_B}$, coefficients $e_{kb}$ and no correlation functions. The $e(\xi)$ are overlaps, exact with a Gauss rule of $\mathcal N/2+2$ nodes in $\rho$ (zeros of an oscillator function) and $\mathcal N+2$ in $\cos\theta$.
 
 \emph{Sum over the pair states.} With $x$ along $z$ the average over the direction of $\vec y$ gives $j_0(\eta|\vec\rho+\vec R|)=\sum_b(-)^b(2b+1)j_b(\eta\rho)j_b(\eta R)P_b(\hat\rho\cdot\hat R)$. The pair states occur in one table only,
 \begin{align}\label{eq:obf_Q}
-Q^{ij}_{m}(tq;kb;x)&=\sum_{ab}\sum_K S^{ab}_K\;(-)^{L_a+L_b+K}\;e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
-S^{ab}_K=\sum_{\mathcal J}s^{ab}_{\mathcal J}\,\frac{\braket{(j_aL_a)\mathcal J|T^K\cdot U^K|(j_bL_b)\mathcal J}}{2K+1}\, ,\nonumber
+Q^{ij}_{m}(tq;kb;x)&=\sum_{ab}\sum_K S^{ab}_K\;(-)^{L_A+L_B+K}\;e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
+S^{ab}_K=\sum_{J}s^{ab}_{J}\,\frac{\braket{(j_AL_A)J|T^K\cdot U^K|(j_BL_B)J}}{2K+1}\, ,\nonumber
 \end{align}
-where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $l'_a,l'_b$ and $L_a,L_b$. $i$, $j$ is the type of the operator on both sides (none or central, tensor, spin-isospin), whose spin-isospin factors are included in $S$. $K+l'_a+l'_b$ may be odd here for $m>0$, if $K+L_a+L_b$ is odd too: there are two vectors, so an axial one exists. As a function of $x$ every $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$. It is calculated at a few values of $x$ (at most $\mathcal N/2+1$, 15 for $^{208}$Pb) and is then known for every $x$. The polynomial is shorter for the higher functions: a product of two oscillator functions has the total degree $\mathcal N$ in the coordinate and $\xi$, so the coefficient of $\chi_{tq}\chi_{kb}$ contains at most the power $\mathcal N-(q+2t)-(b+2k)$ of $x$. Most coefficients have a high degree and need only a few points; the points are ordered such that the first $n$ of them serve every polynomial with $n$ terms (a Leja sequence). This reduces time and memory by a factor of about five.
+where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $l'_A,l'_B$ and $L_A,L_B$. $i$, $j$ is the type of the operator on both sides (none or central, tensor, spin-isospin), whose spin-isospin factors are included in $S$. $K+l'_A+l'_B$ may be odd here for $m>0$, if $K+L_A+L_B$ is odd too: there are two vectors, so an axial one exists. As a function of $x$ every $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$. It is calculated at a few values of $x$ (at most $\mathcal N/2+1$, 15 for $^{208}$Pb) and is then known for every $x$. The polynomial is shorter for the higher functions: a product of two oscillator functions has the total degree $\mathcal N$ in the coordinate and $\xi$, so the coefficient of $\chi_{tq}\chi_{kb}$ contains at most the power $\mathcal N-(q+2t)-(b+2k)$ of $x$. Most coefficients have a high degree and need only a few points; the points are ordered such that the first $n$ of them serve every polynomial with $n$ terms (a Leja sequence). This reduces time and memory by a factor of about five.
 
 \emph{Fewer functions and pairs.} The function after a tensor operator is $\rho^2R_{nl}(\rho)=\rho^{l'}\times$ a polynomial in $\rho^2$ times $e^{-\nu\rho^2/2}$ for $l'=l,l\pm2$, so
 \begin{align}\label{eq:obf_merge}
@@ -228,7 +228,7 @@ where $T^K$, $U^K$ are tensor operators with reduced matrix elements 1 between $
 \end{align}
 All operators and all $l$ with the same $l'$ share these functions. With them the strengths $S^{ab}_K$ are added before anything is projected. The coordinate inversion $\vec\rho\to-\vec\rho$ interchanges $\rho_-$ and $\rho_+$, which gives
 \begin{align}\label{eq:obf_mirror}
-e^{ba}_{tq}(\xi)=(-)^{K+l'_a+l'_b+q}\,e^{ab}_{tq}(\xi)\, ,\qquad e^{ba}_{kb}(\xi)=(-)^{K+L_a+L_b+b}\,e^{ab}_{kb}(\xi)\, .
+e^{ba}_{tq}(\xi)=(-)^{K+l'_A+l'_B+q}\,e^{ab}_{tq}(\xi)\, ,\qquad e^{ba}_{kb}(\xi)=(-)^{K+L_A+L_B+b}\,e^{ab}_{kb}(\xi)\, .
 \end{align}
 The product has the sign $(-)^{q+b}$, because the parities of the two pair states are equal. This is the sign that relates the integrals with $f_i(\rho_-)f_j(\rho_+)$ and $f_j(\rho_-)f_i(\rho_+)$. So only pairs $a\le b$ are kept, and of the types only the combinations $Q^{ij}+(-)^{q+b}Q^{ji}$: six for even $q+b$, three for odd $q+b$, where the integrals with $i=j$ vanish. The second relation is used for the c.m.\ pairs by themselves too. For $^{48}$Ca in a Woods--Saxon well 84\,000 pairs of relative functions become 11\,000.
 
@@ -237,10 +237,10 @@ The product has the sign $(-)^{q+b}$, because the parities of the two pair state
 \bar F(x,y)=\;&4\pi\sum_{m\ge0}(2-\delta_{m0})\sum_{ij}\sum_{bk}(-)^b\,\tilde\chi_{kb}(\eta)\sum_{tq}Q^{ij}_m(tq;kb;x)\nonumber\\
 &\times\int\!\mathrm d^3\rho\;f_i(\rho_-)f_j(\rho_+)\,\chi_{tq}(\rho)\Theta_{qm}(\hat\rho)\Theta_{bm}(\hat\rho)\,j_b(\eta\rho)\, ,
 \end{align}
-with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of $\chi$, again an oscillator function. For the first type $f_i$ is $1$ or $f_c$, and both are included. These integrals contain the correlation functions and no quantum numbers of the nucleus. Some details of the program:
+with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of $\chi$, again an oscillator function. For the first type $f_i$ is $1$ or $g_c$, and both are included. These integrals contain the correlation functions and no quantum numbers of the nucleus. Some details of the program:
 \begin{itemize}
 \item For given $\rho$ the integral over $\cos\theta$ of $f_if_j\Theta_{qm}\Theta_{bm}$ does not contain $t$, $k$ or the nucleus. It is done first, then the sum over $t$; a sum of all functions at every point of a two-dimensional grid would take ten times longer.
-\item The variable of the angular integral is the smaller distance $u=\rho_-$ ($\cos\theta>0$), $2u\,\mathrm du=-\rho\xi\,\mathrm d\cos\theta$. The factor $u$ removes the $1/\rho_-$ of $f_t/\rho_-^2$, and the odd powers of a correlation function are smooth in $u$, not in $\cos\theta$. The result has a kink at $\rho=\xi/2$, where $u$ can vanish, so the rule in $\rho$ is split there.
+\item The variable of the angular integral is the smaller distance $u=\rho_-$ ($\cos\theta>0$), $2u\,\mathrm du=-\rho\xi\,\mathrm d\cos\theta$. The factor $u$ removes the $1/\rho_-$ of $f_{t\tau}/\rho_-^2$, and the odd powers of a correlation function are smooth in $u$, not in $\cos\theta$. The result has a kink at $\rho=\xi/2$, where $u$ can vanish, so the rule in $\rho$ is split there.
 \item One of the distances is always in a correlation function, at most 6\,fm. The half $\cos\theta<0$ is the mirror image, $\rho_-$ and $\rho_+$ interchanged and a factor $(-)^{q+b}$; the same factor relates the terms $f_i(\rho_-)$ and $f_i(\rho_+)$, so eight different integrals are enough for the six columns.
 \item The integral over $y$, $\int y^2j_0(ry)\,j_b(y\rho/\sqrt2)\,\tilde\chi_{kb}(y/\sqrt2)\,\mathrm dy$, does not depend on $x$ or on the pair states. It is tabulated once in $\rho$ and $r$.
 \item Mean field: $f_i=f_j=1$, the $\chi_{tq}$ are orthogonal, and $w$ is a finite sum of oscillator functions in $p$ and $r$. No numerical integral is left.
@@ -251,7 +251,7 @@ with $Y_{lm}=\Theta_{lm}e^{im\varphi}$ and $\tilde\chi$ the Hankel transform of 
 \begin{tabular}{p{0.27\linewidth}|p{0.31\linewidth}|p{0.31\linewidth}}
  & old, Eq.~\eqref{eq:wigner_master} & new, Eq.~\eqref{eq:obf_wigner_final}\\ \hline
 separated & bra and ket & relative and c.m.\ motion\\
-multipoles & $q\le$ \texttt{qmax} & finite, $m\le K\le l'_a+l'_b$, $b+2k\le\mathcal N$\\
+multipoles & $q\le$ \texttt{qmax} & finite, $m\le K\le l'_A+l'_B$, $b+2k\le\mathcal N$\\
 correlation functions & in $\chi(p,K)$, for every $nl$, $k$, $l_a$ & in products $f_if_j$, the same for all nuclei\\
 pair states & bilinear form of radial integrals at every $(p,r)$ & summed at up to $\mathcal N/2+1$ values of $x$\\
 $p$, $r$ & inside all integrals & only in the last Fourier integrals
@@ -277,11 +277,11 @@ Eq.~\eqref{eq:obf_result} needs $D^u$ for every pair of relative functions at ev
 
 \emph{Momentum distribution.} This is the Wigner case with $\vec y=0$. For $\vec\xi=\vec x/\sqrt2$ along $z$ only $m=0$ is left, and with $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$
 \begin{align}\label{eq:obf_Dshift}
-D^u_{al'_a,bl'_b}(x)=\frac{(-)^{(l'_a-l'_b+u)/2}}{(2u+1)\braket{l'_a||C_u||l'_b}}\int\mathrm d^3\rho\;\phi_{a,l'_a}(\rho_-)\,\phi_{b,l'_b}(\rho_+)\,\big[Y^*_{l'_a}(\hat\rho_-)Y_{l'_b}(\hat\rho_+)\big]_{u0}\, ,
+D^u_{al'_A,bl'_B}(x)=\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\int\mathrm d^3\rho\;\phi_{a,l'_A}(\rho_-)\,\phi_{b,l'_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{u0}\, ,
 \end{align}
-minus the same with the uncorrelated functions. The reduced matrix element cancels the one in $\mathcal A^{u\mathcal J}$. The integrand without correlation functions is a sum of $e_{tq}(\xi)\chi_{tq}(\rho)Y_{q0}(\hat\rho)$, so all links can be added first,
+minus the same with the uncorrelated functions. The reduced matrix element cancels the one in $\mathcal A^{uJ}$. The integrand without correlation functions is a sum of $e_{tq}(\xi)\chi_{tq}(\rho)Y_{q0}(\hat\rho)$, so all links can be added first,
 \begin{align}\label{eq:obf_Qx}
-Q^{ij}(tq;x)=\sum_{ab}\sum_u(-)^u\Big[\sum_{\mathcal J}s^{ab}_{\mathcal J}\mathcal A^{u\mathcal J}\Big]E^u_{ab}(x)\,\frac{(-)^{(l'_a-l'_b+u)/2}}{(2u+1)\braket{l'_a||C_u||l'_b}}\,e_{tq}(\xi)\, ,
+Q^{ij}(tq;x)=\sum_{ab}\sum_u(-)^u\Big[\sum_{J}s^{ab}_{J}\mathcal A^{uJ}\Big]E^u_{ab}(x)\,\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\,e_{tq}(\xi)\, ,
 \end{align}
 where the matrix elements of the operators $i$, $j$ are included in $s$. $Q$ is again a polynomial times $e^{-\nu x^2/4}$ and is calculated at at most $\mathcal N/2+1$ values of $x$, nested as for \texttt{obwd}. Eqs.~\eqref{eq:obf_merge} and \eqref{eq:obf_mirror} are used in the same way. Then for every $x$
 \begin{align}
@@ -291,7 +291,7 @@ one two-dimensional integral with some hundred coefficients, whatever the number
 
 \emph{Density.} $e^{i\vec y\cdot\hat{\vec r}_1}$ is local, so nothing is shifted: bra and ket have the same argument, and
 \begin{align}
-R_{n_al'_a}(\rho)R_{n_bl'_b}(\rho)=\sum_tc_t\,\chi_{tu}(\rho)\, ,\qquad
+R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)=\sum_tc_t\,\chi_{tu}(\rho)\, ,\qquad
 \tilde F(y)=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int\mathrm d\rho\,\rho^2\,[f_if_j](\rho)\,\chi_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, .
 \end{align}
 $P$ contains the strengths, $\tilde E^u$ and $c_t$. Only $\tilde E^u$ depends on $y$, a polynomial times $e^{-y^2/8\nu}$.

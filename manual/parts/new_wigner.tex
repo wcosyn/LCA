@@ -13,17 +13,17 @@ For a single-particle wave function $\psi$,
 with the Fourier convention $\psi(\vec{p}) = (2\pi)^{-3/2} \int \mathrm{d}\vec{r}\, e^{-i\vec{p}\cdot\vec{r}} \psi(\vec{r})$.
 Write both wave functions in momentum space,
 \begin{align*}
-	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^6} \int \mathrm{d}\vec{s}\, e^{i\vec{p}\cdot\vec{s}} \int \mathrm{d}\vec{A}\, e^{i\vec{A}\cdot(\vec{r}-\vec{s}/2)} \psi(\vec{A}) \int \mathrm{d}\vec{B}\, e^{-i\vec{B}\cdot(\vec{r}+\vec{s}/2)} \psi^*(\vec{B}) \, .
+	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^6} \int \mathrm{d}\vec{s}\, e^{i\vec{p}\cdot\vec{s}} \int \mathrm{d}\vec{p}_a\, e^{i\vec{p}_a\cdot(\vec{r}-\vec{s}/2)} \psi(\vec{p}_a) \int \mathrm{d}\vec{p}_b\, e^{-i\vec{p}_b\cdot(\vec{r}+\vec{s}/2)} \psi^*(\vec{p}_b) \, .
 \end{align*}
 The $\vec{s}$ integral gives
 \begin{align*}
-	\frac{1}{(2\pi)^3} \int \mathrm{d}\vec{s}\, e^{i\vec{s}\cdot(\vec{p}-\vec{A}/2-\vec{B}/2)} = 2^3 \delta(2\vec{p}-\vec{A}-\vec{B}) \quad \Rightarrow \quad \vec{B} = 2\vec{p}-\vec{A} \, ,
+	\frac{1}{(2\pi)^3} \int \mathrm{d}\vec{s}\, e^{i\vec{s}\cdot(\vec{p}-\vec{p}_a/2-\vec{p}_b/2)} = 2^3 \delta(2\vec{p}-\vec{p}_a-\vec{p}_b) \quad \Rightarrow \quad \vec{p}_b = 2\vec{p}-\vec{p}_a \, ,
 \end{align*}
 so
 \begin{align*}
-	W(\vec{p},\vec{r}) = \frac{2^3}{(2\pi)^3} \int \mathrm{d}\vec{A}\, e^{2i(\vec{A}-\vec{p})\cdot\vec{r}} \psi(\vec{A}) \psi^*(2\vec{p}-\vec{A}) \, .
+	W(\vec{p},\vec{r}) = \frac{2^3}{(2\pi)^3} \int \mathrm{d}\vec{p}_a\, e^{2i(\vec{p}_a-\vec{p})\cdot\vec{r}} \psi(\vec{p}_a) \psi^*(2\vec{p}-\vec{p}_a) \, .
 \end{align*}
-With $\vec{K} = 2(\vec{A}-\vec{p})$, $\vec{A} = \vec{p}+\vec{K}/2$ and $\vec{B} = \vec{p}-\vec{K}/2$,
+With $\vec{K} = 2(\vec{p}_a-\vec{p})$, $\vec{p}_a = \vec{p}+\vec{K}/2$ and $\vec{p}_b = \vec{p}-\vec{K}/2$,
 \begin{align}
 	W(\vec{p},\vec{r}) = \frac{1}{(2\pi)^3} \int \mathrm{d}\vec{K}\, e^{i\vec{K}\cdot\vec{r}} \psi(\vec{p}+\tfrac{\vec{K}}{2}) \psi^*(\vec{p}-\tfrac{\vec{K}}{2}) \, .
 	\label{eq:wigner_def_p}
@@ -31,16 +31,16 @@ With $\vec{K} = 2(\vec{A}-\vec{p})$, $\vec{A} = \vec{p}+\vec{K}/2$ and $\vec{B} 
 The note also writes the form with $\vec{K}\to-\vec{K}$, $e^{-i\vec{K}\cdot\vec{r}}\psi(\vec{p}-\vec{K}/2)\psi^*(\vec{p}+\vec{K}/2)$, which is the same thing and is the one used below.
 
 \subsection{Matrix element between coupled pair states}
-In the LCA the one-body operator becomes a two-body operator, so the one-body $\psi\psi^*$ is replaced by the matrix element of $\hat{O}^{\dagger}_p\hat{f}^{\dagger}_p \ldots \hat{f}_q \hat{O}^{q}$ between two pair states $\ket{A}$, $\ket{A'}$ (same notation as in the section on the one-body momentum distribution, $p$ and $q$ label the correlation operators acting on the bra and on the ket). For particle 1 with spin and isospin $s_1,t_1$ and the spectator 2,
+In the LCA the one-body operator becomes a two-body operator, so the one-body $\psi\psi^*$ is replaced by the matrix element of $\hat{O}^{\dagger}_x\hat{f}^{\dagger}_x \ldots \hat{f}_y \hat{O}^{y}$ between two pair states $\ket{A}$, $\ket{B}$ (same notation as in the section on the one-body momentum distribution, $x$ and $y$ label the correlation operators acting on the bra and on the ket). For particle 1 with spin and isospin $s_1,t_1$ and the spectator 2,
 \begin{multline*}
 W^{s_1 t_1}(\vec{p}_1,\vec{r}) = \sum_{s_2 t_2} \int \mathrm{d}\vec{p}_2 \frac{1}{(2\pi)^3} \int \mathrm{d}\vec{K}\, e^{-i\vec{K}\cdot\vec{r}} \\
-\braket{A | \hat{O}^{p\dagger}\hat{f}^{\dagger}_p | (\vec{p}_1+\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2} \braket{(\vec{p}_1-\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2 | \hat{f}_q \hat{O}^{q} | A'} \, .
+\braket{A | \hat{O}^{x\dagger}\hat{f}^{\dagger}_x | (\vec{p}_1+\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2} \braket{(\vec{p}_1-\tfrac{\vec{K}}{2}) s_1 t_1, \vec{p}_2 s_2 t_2 | \hat{f}_y \hat{O}^{y} | B} \, .
 \end{multline*}
 Go to position space with plane waves in the four vectors $\vec{r}_1,\vec{r}_2,\vec{r}_1',\vec{r}_2'$. This gives $(2\pi)^{-6}$ and the phases
 \begin{align*}
 	e^{-i\vec{K}\cdot\vec{r}}\; e^{i\vec{r}_1\cdot(\vec{p}_1+\vec{K}/2)}\; e^{i\vec{r}_2\cdot\vec{p}_2}\; e^{-i\vec{r}_1'\cdot(\vec{p}_1-\vec{K}/2)}\; e^{-i\vec{r}_2'\cdot\vec{p}_2}
 \end{align*}
-multiplying $\braket{A | \hat{O}^{p\dagger}\hat{f}^{\dagger}_p | \vec{r}_1 s_1 t_1, \vec{r}_2 s_2 t_2} \braket{\vec{r}_1' s_1 t_1, \vec{r}_2' s_2 t_2 | \hat{f}_q \hat{O}^{q} | A'}$.
+multiplying $\braket{A | \hat{O}^{x\dagger}\hat{f}^{\dagger}_x | \vec{r}_1 s_1 t_1, \vec{r}_2 s_2 t_2} \braket{\vec{r}_1' s_1 t_1, \vec{r}_2' s_2 t_2 | \hat{f}_y \hat{O}^{y} | B}$.
 Now the relative and c.m.\ coordinates,
 \begin{align*}
 	\vec{r}_{12} = \frac{\vec{r}_1-\vec{r}_2}{\sqrt{2}} \, , \qquad \vec{R}_{12} = \frac{\vec{r}_1+\vec{r}_2}{\sqrt{2}} \, .
@@ -55,58 +55,58 @@ We use them to eliminate $\mathrm{d}\vec{R}_{12}$ and $\mathrm{d}\vec{R}_{12}'$:
 	\vec{R}_{12}' = \vec{R}_{12}-\vec{r}_{12}+\vec{r}_{12}' \, , \qquad \vec{R}_{12} = \sqrt{2}\vec{r}-\vec{r}_{12}' \, , \qquad \vec{R}_{12}' = \sqrt{2}\vec{r}-\vec{r}_{12} \, .
 \end{align*}
 The two Jacobians give $\sqrt{8}\sqrt{8} = 2^3$, the remaining prefactor is $2^3/(2\pi)^3$, and the phase of the particle-1 plane waves is $e^{i\vec{p}_1\cdot(\vec{r}_1-\vec{r}_1')} = e^{i\sqrt{2}\vec{p}_1\cdot(\vec{r}_{12}-\vec{r}_{12}')}$.
-With the coupled states written as in Eq.~(\ref{eq:def_M}) (the matrix element $\mathcal{M}^{pq,l_pl_q'}_{AA'}$ collects spin, isospin and the $LS$ coupling),
+With the coupled states written as in Eq.~(\ref{eq:def_M}) (the matrix element $\mathcal{M}^{x y,l'_Al'_B}_{AB}$ collects spin, isospin and the $LS$ coupling),
 \begin{multline}
-W^{s_1t_1}(\vec{p}_1,\vec{r}) = \sum_{s_2t_2}\sum_{l_pl_q'} \frac{2^3}{(2\pi)^3} \mathcal{M}^{pq,l_pl_q'}_{AA'}(s_1t_1,s_2t_2) \int \mathrm{d}\vec{r}_{12}\mathrm{d}\vec{r}_{12}'\, e^{i\sqrt{2}(\vec{r}_{12}-\vec{r}_{12}')\cdot\vec{p}_1} \\
-f_p^{\dagger}(r_{12})R_{nl}(r_{12})Y^*_{l_pm_{l_p}}(\Omega_{r_{12}})\; f_q(r_{12}')R_{n'l'}(r_{12}')Y_{l_q'm_{l_q'}}(\Omega_{r_{12}'}) \\
-\phi^{\dagger}_{NLM_L}(\vec{R}_{12})\,\phi_{N'L'M_{L'}}(\vec{R}_{12}') \, ,
+W^{s_1t_1}(\vec{p}_1,\vec{r}) = \sum_{s_2t_2}\sum_{l'_Al'_B} \frac{2^3}{(2\pi)^3} \mathcal{M}^{x y,l'_Al'_B}_{AB}(s_1t_1,s_2t_2) \int \mathrm{d}\vec{r}_{12}\mathrm{d}\vec{r}_{12}'\, e^{i\sqrt{2}(\vec{r}_{12}-\vec{r}_{12}')\cdot\vec{p}_1} \\
+f_{x}^{\dagger}(r_{12})R_{n_Al_A}(r_{12})Y^*_{l'_Am_{l'_A}}(\Omega_{r_{12}})\; f_{y}(r_{12}')R_{n_Bl_B}(r_{12}')Y_{l'_Bm_{l'_B}}(\Omega_{r_{12}'}) \\
+\phi^{\dagger}_{N_AL_AM_{L_A}}(\vec{R}_{12})\,\phi_{N_BL_BM_{L_B}}(\vec{R}_{12}') \, ,
 \label{eq:wigner_pos}
 \end{multline}
 with $\vec{R}_{12}=\sqrt{2}\vec{r}-\vec{r}_{12}'$ and $\vec{R}_{12}'=\sqrt{2}\vec{r}-\vec{r}_{12}$.
 The c.m.\ wave functions are written in momentum space,
 \begin{align*}
-	\frac{1}{(2\pi)^3}\int\mathrm{d}\vec{P}_{12}\mathrm{d}\vec{P}_{12}'\, e^{-i\vec{P}_{12}\cdot(\sqrt{2}\vec{r}-\vec{r}_{12}')} e^{i\vec{P}_{12}'\cdot(\sqrt{2}\vec{r}-\vec{r}_{12})} \phi^{\dagger}_{NLM_L}(\vec{P}_{12})\phi_{N'L'M_{L'}}(\vec{P}_{12}') \, .
+	\frac{1}{(2\pi)^3}\int\mathrm{d}\vec{P}_{12}\mathrm{d}\vec{P}_{12}'\, e^{-i\vec{P}_{12}\cdot(\sqrt{2}\vec{r}-\vec{r}_{12}')} e^{i\vec{P}_{12}'\cdot(\sqrt{2}\vec{r}-\vec{r}_{12})} \phi^{\dagger}_{N_AL_AM_{L_A}}(\vec{P}_{12})\phi_{N_BL_BM_{L_B}}(\vec{P}_{12}') \, .
 \end{align*}
 The note says that the integral over $\vec{r}$ of this expression is the one-body momentum distribution of Eq.~(\ref{eq:factorize}); this is the check on the prefactor.
 
 \subsection{Partial wave expansion}
-All plane waves are expanded in spherical harmonics, the indices are: $k$ for $e^{i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}}$, $k'$ for $e^{-i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}'}$, $A$ for $e^{i\vec{P}_{12}'\cdot\vec{r}_{12}}$, $B$ for $e^{i\vec{P}_{12}\cdot\vec{r}_{12}'}$, and $C$, $D$ for the two plane waves in $\sqrt{2}\vec{r}$ (with $\vec{P}_{12}$ and $\vec{P}_{12}'$).
-The phase is $i^{L-L'+k-A-k'+B-C+D}$ (the powers of $i$ of the expansions, together with the $i^{L-L'}$ and $(-1)^{N+N'}$ of the c.m.\ wave functions). The radial integrals are
+All plane waves are expanded in spherical harmonics, the indices are: $k$ for $e^{i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}}$, $k'$ for $e^{-i\sqrt{2}\vec{p}_1\cdot\vec{r}_{12}'}$, $l_a$ for $e^{i\vec{P}_{12}'\cdot\vec{r}_{12}}$, $l_b$ for $e^{i\vec{P}_{12}\cdot\vec{r}_{12}'}$, and $q$, $q'$ for the two plane waves in $\sqrt{2}\vec{r}$ (with $\vec{P}_{12}$ and $\vec{P}_{12}'$).
+The phase is $i^{L_A-L_B+k-l_a-k'+l_b-q+q'}$ (the powers of $i$ of the expansions, together with the $i^{L_A-L_B}$ and $(-1)^{N_A+N_B}$ of the c.m.\ wave functions). The radial integrals are
 \begin{align*}
-	X^{kA}_{p,nl}(p_1,P_{12}') &= \int\mathrm{d}r_{12}\, r_{12}^2 f_p^{\dagger}(r_{12})R_{nl}(r_{12})\, j_k(\sqrt{2}p_1r_{12})\, j_A(P_{12}'r_{12}) \, , \\
-	X^{k'B}_{q,n'l'}(p_1,P_{12}) &= \int\mathrm{d}r_{12}'\, r_{12}'^2 f_q(r_{12}')R_{n'l'}(r_{12}')\, j_{k'}(\sqrt{2}p_1r_{12}')\, j_B(P_{12}r_{12}') \, ,
+	\chi^{kl_a}_{x,n_Al_A}(p_1,P_{12}') &= \int\mathrm{d}r_{12}\, r_{12}^2 f_{x}^{\dagger}(r_{12})R_{n_Al_A}(r_{12})\, j_k(\sqrt{2}p_1r_{12})\, j_{l_a}(P_{12}'r_{12}) \, , \\
+	\chi^{k'l_b}_{y,n_Bl_B}(p_1,P_{12}) &= \int\mathrm{d}r_{12}'\, r_{12}'^2 f_{y}(r_{12}')R_{n_Bl_B}(r_{12}')\, j_{k'}(\sqrt{2}p_1r_{12}')\, j_{l_b}(P_{12}r_{12}') \, ,
 \end{align*}
 the same functions as $\chi$ in Eq.~(\ref{eq:chi}), and the c.m.\ integrals
 \begin{align*}
-	(-1)^N\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{NL}(P_{12})\, j_C(\sqrt{2}P_{12}r) \, , \qquad (-1)^{N'}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N'L'}(P_{12}')\, j_D(\sqrt{2}P_{12}'r) \, ,
+	(-1)^{N_A}\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{N_AL_A}(P_{12})\, j_{q}(\sqrt{2}P_{12}r) \, , \qquad (-1)^{N_B}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N_BL_B}(P_{12}')\, j_{q'}(\sqrt{2}P_{12}'r) \, ,
 \end{align*}
-where $\Pi_{NL}$ is the radial c.m.\ function in momentum space as in the one-body case.
-There are six angular integrals: over $\Omega_{r_{12}}$ ($Y^*_{l_pm_{l_p}}Y_{km_k}Y_{Am_A}$), over $\Omega_{r_{12}'}$ ($Y_{l_qm_{l_q}}Y^*_{k'm_{k'}}Y^*_{Bm_B}$), over $\Omega_{\vec{P}_{12}}$ ($Y^*_{LM_L}Y_{Bm_B}Y_{Cm_C}$) and $\Omega_{\vec{P}_{12}'}$ ($Y_{L'M_{L'}}Y^*_{Am_A}Y^*_{Dm_D}$), and over the directions of $\vec{p}_1$ and $\vec{r}$.
-The last two give $\delta_{kk'}\delta_{m_km_{k'}}$ and $\delta_{CD}\delta_{m_Cm_D}$: the distribution is integrated over the directions of $\vec{p}_1$ and of $\vec{r}$, so it only depends on $p_1=|\vec{p}_1|$ and $r$, and the result is $(4\pi)^2$ times the isotropic $W$ (the same convention as the one-body momentum distribution, where the angular integral over $\vec{p}_1$ is also done).
+where $\Pi_{N_AL_A}$ is the radial c.m.\ function in momentum space as in the one-body case.
+There are six angular integrals: over $\Omega_{r_{12}}$ ($Y^*_{l'_Am_{l'_A}}Y_{km_k}Y_{l_am_{l_a}}$), over $\Omega_{r_{12}'}$ ($Y_{l'_Bm_{l'_B}}Y^*_{k'm_{k'}}Y^*_{l_bm_{l_b}}$), over $\Omega_{\vec{P}_{12}}$ ($Y^*_{L_AM_{L_A}}Y_{l_bm_{l_b}}Y_{qm_q}$) and $\Omega_{\vec{P}_{12}'}$ ($Y_{L_BM_{L_B}}Y^*_{l_am_{l_a}}Y^*_{q'm_{q'}}$), and over the directions of $\vec{p}_1$ and $\vec{r}$.
+The last two give $\delta_{kk'}\delta_{m_km_{k'}}$ and $\delta_{qq'}\delta_{m_qm_{q'}}$: the distribution is integrated over the directions of $\vec{p}_1$ and of $\vec{r}$, so it only depends on $p_1=|\vec{p}_1|$ and $r$, and the result is $(4\pi)^2$ times the isotropic $W$ (the same convention as the one-body momentum distribution, where the angular integral over $\vec{p}_1$ is also done).
 The other four are products of three spherical harmonics and give Clebsch-Gordan coefficients (the identity for the integral of three spherical harmonics from the one-body section, with $\sqrt{(2l+1)(2l'+1)/4\pi(2l''+1)}$). Each of them also has a $\braket{.\,0\,.\,0|.\,0}$ factor.
 
 \subsection{Result}
 After writing the Clebsch-Gordan coefficients as $3j$ symbols ($\braket{j_1m_1j_2m_2|JM} = (-1)^{j_1-j_2+M}\hat{J}\threej{j_1,j_2,J,m_1,m_2,-M}$) the note ends with
 \begin{multline}
-W^{s_1t_1}(p_1,r) = \sum_{s_2t_2}\sum_{l_pl_q'} \frac{2^5}{\pi^2}\, \mathcal{M}^{pq,l_pl_q'}_{AA'}(s_1t_1,s_2t_2) \sum_{k m_k}\sum_{A m_A}\sum_{B m_B}\sum_{C m_C} i^{L-L'-A+B} \\
-\hat{l}_p\hat{l}_q'\hat{L}\hat{L}'\hat{A}^2\hat{B}^2\hat{C}^2\hat{k}^2\;
-\threej{k,A,l_p,m_k,m_A,-m_{l_p}}\threej{l_p,A,k,0,0,0}\threej{l_q',B,k,m_{l_q'},-m_B,-m_k}\threej{l_q',B,k,0,0,0} \\
-\threej{L,B,C,-M_L,m_B,m_C}\threej{L,B,C,0,0,0}\threej{L',A,C,-M_{L'},m_A,m_C}\threej{L',A,C,0,0,0} \\
-(-1)^N\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{NL}(P_{12})\,j_C(\sqrt{2}P_{12}r)\,X^{kB}_{q,n'l'}(p_1,P_{12}) \\
-(-1)^{N'}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N'L'}(P_{12}')\,j_C(\sqrt{2}P_{12}'r)\,X^{kA}_{p,nl}(p_1,P_{12}') \, .
+W^{s_1t_1}(p_1,r) = \sum_{s_2t_2}\sum_{l'_Al'_B} \frac{2^5}{\pi^2}\, \mathcal{M}^{x y,l'_Al'_B}_{AB}(s_1t_1,s_2t_2) \sum_{k m_k}\sum_{l_a m_{l_a}}\sum_{l_b m_{l_b}}\sum_{q m_q} i^{L_A-L_B-l_a+l_b} \\
+\hat{l}'_A\hat{l}'_B\hat{L}_A\hat{L}_B\hat{l}_a^2\hat{l}_b^2\hat{q}^2\hat{k}^2\;
+\threej{k,l_a,l'_A,m_k,m_{l_a},-m_{l'_A}}\threej{l'_A,l_a,k,0,0,0}\threej{l'_B,l_b,k,m_{l'_B},-m_{l_b},-m_k}\threej{l'_B,l_b,k,0,0,0} \\
+\threej{L_A,l_b,q,-M_{L_A},m_{l_b},m_q}\threej{L_A,l_b,q,0,0,0}\threej{L_B,l_a,q,-M_{L_B},m_{l_a},m_q}\threej{L_B,l_a,q,0,0,0} \\
+(-1)^{N_A}\int\mathrm{d}P_{12}\,P_{12}^2\,\Pi_{N_AL_A}(P_{12})\,j_{q}(\sqrt{2}P_{12}r)\,\chi^{kl_b}_{y,n_Bl_B}(p_1,P_{12}) \\
+(-1)^{N_B}\int\mathrm{d}P_{12}'\,P_{12}'^2\,\Pi_{N_BL_B}(P_{12}')\,j_{q}(\sqrt{2}P_{12}'r)\,\chi^{kl_a}_{x,n_Al_A}(p_1,P_{12}') \, .
 \label{eq:wigner_master}
 \end{multline}
-The hats on $A,B,C$ are squared and the $m$ arguments of the last three pairs of $3j$ symbols have the signs written here, they follow from the angular integrals (the first version of this section had $\hat{A}\hat{B}\hat{C}$ and the $m$ arguments as read from the note, which do not add up to zero; see the checks below). The rest (the sum of the two terms of $\hat{O}(1)+\hat{O}(2)$, the isospin, the correlation functions and the sum over the pairs, the factor $1/(A-1)$) is identical to the one-body momentum distribution.
+The hats on $l_a,l_b,q$ are squared and the $m$ arguments of the last three pairs of $3j$ symbols have the signs written here, they follow from the angular integrals (the first version of this section had $\hat{l}_a\hat{l}_b\hat{q}$ and the $m$ arguments as read from the note, which do not add up to zero; see the checks below). The rest (the sum of the two terms of $\hat{O}(1)+\hat{O}(2)$, the isospin, the correlation functions and the sum over the pairs, the factor $1/(A-1)$) is identical to the one-body momentum distribution.
 
 \subsection{Checks against the code}
 The script \texttt{manual/checks/angular\_checks.py} (sympy, 5 s) compares, for random quantum numbers, the angular part of the code with the angular integrals of the partial wave expansion (the four integrals of three spherical harmonics, with the conjugations as in the list above, summed over all magnetic quantum numbers and over $M_S$ with the $LS$ Clebsch-Gordan coefficients):
 \begin{itemize}
-\item \texttt{wigner\_iso\_ob3::get\_me} (the sum over $M_S$ and $m_q$ for fixed $q,l,l_a,k$, transcribed from the source) equals these integrals times one constant, $16\pi^2$, for all configurations tried, including the signs. So the code has exactly the structure of the derivation. The index names of the code are: $l=B$, $l_a=A$, $q=C$, $k=k$, $k_A=l_p$, $k_B=l_q'$ (no correlation functions in the mean-field term), bra $L,M_L$ = \texttt{LA, MLA}, ket $L',M_{L'}$ = \texttt{LB, MLB}. Note that the code pairs $L$ with $l\,(=B)$ and $L'$ with $l_a\,(=A)$, as in Eq.~(\ref{eq:wigner_master}).
-\item Eq.~(\ref{eq:wigner_master}) with the corrections above equals the same integrals times the same constant; with the original reading of the note it does not (some cases vanish, the others differ by $\hat{A}\hat{B}\hat{C}$).
+\item \texttt{wigner\_iso\_ob3::get\_me} (the sum over $M_S$ and $m_q$ for fixed $q,l_a,l_b,k$, transcribed from the source) equals these integrals times one constant, $16\pi^2$, for all configurations tried, including the signs. So the code has exactly the structure of the derivation. The names are those of the code: $l_a$, $l_b$ = \texttt{la}, \texttt{lb} ($A$, $B$ in the note), $q$ = \texttt{q} ($C$ in the note), $l'_A$, $l'_B$ = \texttt{lpA}, \texttt{lpB}, bra $L_A,M_{L_A}$ = \texttt{LA, MLA}, ket $L_B,M_{L_B}$ = \texttt{LB, MLB}. Note that $L_A$ is paired with $l_b$ and $L_B$ with $l_a$, as in Eq.~(\ref{eq:wigner_master}).
+\item Eq.~(\ref{eq:wigner_master}) with the corrections above equals the same integrals times the same constant; with the original reading of the note it does not (some cases vanish, the others differ by $\hat{l}_a\hat{l}_b\hat{q}$).
 \item The overall constant: the six plane wave expansions give $(4\pi)^6$, with the Jacobians $2^3/(2\pi)^3$ and the c.m.\ Fourier transforms $1/(2\pi)^3$ this is $512$ times the integrals, and $2^5/\pi^2\times16\pi^2=512$: the prefactor $2^5/\pi^2$ of the $3j$ form agrees with that of the code (\texttt{32./M\_PI/M\_PI} in \texttt{wigner\_iso\_ob3::write}).
-\item The phase $i^{L-L'-A+B}[1+(-1)^{a}]$ with $a=L-L'+B-A$ is \texttt{get\_me12\_factor(LA-LB+l-la)}, the phase $(-1)^{N+N'}$ is the \texttt{phase} in \texttt{wigner\_iso\_ob\_integrand3::add}, and the radial functions $j_q(\sqrt{2}rX)$ are the $j_C(\sqrt{2}P_{12}r)$ here.
-\item \textbf{Correlated terms} (\texttt{get\_me\_corr\_*}, all of $l_p$, $l_q'$, the radial parts): not done term by term but through the other two operators, which are coded separately. \texttt{test\_obwd\_corr} (7Li, $N\neq Z$, and 12C) compares with the one-body momentum distribution of \texttt{density\_iso\_ob3}: $\int d^3r\,W(k,\vec r)=n(k)$ for the correlated column and for each of the six columns (central, tensor, spin-isospin and the three interference terms), channel by channel (pp, nn, p(n), n(p)). They agree to $2\times10^{-3}$ of the column maximum or better. This found two things in \texttt{wigner\_iso\_ob3::write}: the radial correlation functions of the interference terms $c\,t$, $c\,s$ and $s\,t$ were passed to \texttt{wigner\_iso\_ob\_integrand3::get} in the order of the momentum distribution, but \texttt{get} has the opposite convention (the first function goes with the $B$ side, the integrals of the interference terms are added with the first factor on the $A$ side). For $c\,s$ with $N\neq Z$ this interchanged the proton and neutron channels of the np part of that column (4.5\% of the column, 1\% of the np channels at $k=0$; the same for the other nuclei with $N\neq Z$), for $c\,t$ and $s\,t$ and for $N=Z$ the effect is $10^{-3}$ of the column. Fixed (the arguments are interchanged); the Wigner files of nuclei with $N\neq Z$ written before this fix have the wrong np.p / np.n split of the central/spin-isospin interference term.
+\item The phase $i^{L_A-L_B-l_a+l_b}[1+(-1)^{a}]$ with $a=L_A-L_B+l_b-l_a$ is \texttt{get\_me12\_factor(LA-LB+lb-la)}, the phase $(-1)^{N_A+N_B}$ is the \texttt{phase} in \texttt{wigner\_iso\_ob\_integrand3::add}, and the radial functions $j_q(\sqrt{2}rX)$ are the $j_{q}(\sqrt{2}P_{12}r)$ here.
+\item \textbf{Correlated terms} (\texttt{get\_me\_corr\_*}, all of $l'_A$, $l'_B$, the radial parts): not done term by term but through the other two operators, which are coded separately. \texttt{test\_obwd\_corr} (7Li, $N\neq Z$, and 12C) compares with the one-body momentum distribution of \texttt{density\_iso\_ob3}: $\int d^3r\,W(k,\vec r)=n(k)$ for the correlated column and for each of the six columns (central, tensor, spin-isospin and the three interference terms), channel by channel (pp, nn, np$_p$, np$_n$). They agree to $2\times10^{-3}$ of the column maximum or better. This found two things in \texttt{wigner\_iso\_ob3::write}: the radial correlation functions of the interference terms $c\,t$, $c\,s$ and $s\,t$ were passed to \texttt{wigner\_iso\_ob\_integrand3::get} in the order of the momentum distribution, but \texttt{get} has the opposite convention (the first function goes with the $B$ side, the integrals of the interference terms are added with the first factor on the $A$ side). For $c\,s$ with $N\neq Z$ this interchanged the proton and neutron channels of the np part of that column (4.5\% of the column, 1\% of the np channels at $k=0$; the same for the other nuclei with $N\neq Z$), for $c\,t$ and $s\,t$ and for $N=Z$ the effect is $10^{-3}$ of the column. Fixed (the arguments are interchanged); the Wigner files of nuclei with $N\neq Z$ written before this fix have the wrong np.p / np.n split of the central/spin-isospin interference term.
 \item The $r^2$ moment of $W$ for each channel and for central, tensor and spin-isospin correlations on their own agrees with \texttt{rms\_iso\_ob} (same test). On the grid of the code ($k<4.9$\,fm$^{-1}$) the agreement is $10^{-3}$ for tensor and spin-isospin and $3\times10^{-3}$ for the central term, which is the $k$ truncation: on a grid twice as large in $k$ and $r$ every channel agrees to $10^{-4}$. This found a second bug, in \texttt{rms\_iso\_ob::get\_me\_corr\_left}: in the branch $T_A\neq T_B$ (the cross term $2\vec R\cdot\vec r$ of the np channels) the factor 2 for left $=$ right was missing (for the diagonal selection \texttt{get\_me\_corr\_right} returns 0 and left stands for both, which the $T_A=T_B$ branch does). So the linear central part of the cross term was counted once instead of twice; it only matters for $N\neq Z$ (for $N=Z$ the cross terms of the np channels cancel in the sum) and only for central correlations (the tensor and spin-isospin parts of this branch vanish). The np.p / np.n split of the central $r^2$ differed by $1.5\times10^{-3}$ from the Wigner result; after the fix both agree to $3\times10^{-5}$, and the proton and neutron $r^2$ of the legacy pair-based \texttt{rms\_ob} (an independent code) agree with \texttt{rms\_iso\_ob} to $4\times10^{-4}$ ($^7$Li, central correlations; before the fix $1.7\times10^{-3}$). The effect on the radii is small: the species radii of $^9$Be change by $\le10^{-3}$\,fm, the all-nucleon radii not at the printed digits.
-\item \textbf{Not covered by the script}: the radial parts and the $i$ powers other than the one above (they are checked numerically through \texttt{test\_obwd}: the $r$ integral of $W$ is the momentum distribution, the $r^2$ moment agrees with \texttt{rms\_iso\_ob}, and all files agree with the 2018 results), and the correlated terms (\texttt{get\_me\_corr\_*}, other $l_p,l_q'$).
-\item The assignment of the indices $A,B$ and the signs of the $i$ powers were confirmed by the owner.
+\item \textbf{Not covered by the script}: the radial parts and the $i$ powers other than the one above (they are checked numerically through \texttt{test\_obwd}: the $r$ integral of $W$ is the momentum distribution, the $r^2$ moment agrees with \texttt{rms\_iso\_ob}, and all files agree with the 2018 results), and the correlated terms (\texttt{get\_me\_corr\_*}, other $l'_A,l'_B$).
+\item The assignment of the indices $l_a,l_b$ ($A,B$ in the note) and the signs of the $i$ powers were confirmed by the owner.
 \end{itemize}

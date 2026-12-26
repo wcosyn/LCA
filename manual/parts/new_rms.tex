@@ -11,46 +11,46 @@ With $\vec{r}_{12}=(\vec{r}_1-\vec{r}_2)/\sqrt{2}$ and $\vec{R}_{12}=(\vec{r}_1+
 so $r_1^2=\frac{1}{2}(R^2+r^2)+\vec{R}\cdot\vec{r}$ and $r_2^2=\frac{1}{2}(R^2+r^2)-\vec{R}\cdot\vec{r}$. The sum $r_1^2+r_2^2=R^2+r^2$ is symmetric in the two particles; the cross term $2\vec{R}\cdot\vec{r}=2Rr\cos\theta$ changes sign when 1 and 2 are exchanged. The note has no factor $\frac{1}{2}$ in front of $R^2+r^2$ and has $2Rr\cos\theta$ for the cross term, so its operator is $r_1^2+r_2^2$ (the $\hat{O}(1)+\hat{O}(2)$ of the LCA, which also explains the factor 2 in the result below), and not $r_1^2$ alone. In the code, \texttt{rms\_iso\_ob} uses $\frac{1}{2}(R^2+r^2)$ for particle 1. How the two are related in the isospin sums I did not work out.
 The note writes the matrix element ("$\braket{A|r_1^2|B}$") as
 \begin{align*}
-	\braket{A|r_1^2|B} = \braket{A|\hat{O}^{p\dagger}\hat{f}_p^{\dagger}\Big(\delta_{T_AT_B}(R^2+r^2) + \delta_{T_A,-T_B}\, 2Rr\,\frac{4\pi}{3}\sum_{m=-1}^{1}(-1)^mY_{1m}(\Omega_R)Y_{1,-m}(\Omega_r)\Big)\hat{f}_q\hat{O}^{q}|B} \, ,
+	\braket{A|r_1^2|B} = \braket{A|\hat{O}^{x\dagger}\hat{f}_x^{\dagger}\Big(\delta_{T_AT_B}(R^2+r^2) + \delta_{T_A,-T_B}\, 2Rr\,\frac{4\pi}{3}\sum_{m=-1}^{1}(-1)^mY_{1m}(\Omega_R)Y_{1,-m}(\Omega_r)\Big)\hat{f}_y\hat{O}^{y}|B} \, ,
 \end{align*}
 where $\vec{R}\cdot\vec{r}=Rr\frac{4\pi}{3}\sum_m(-1)^mY_{1m}(\Omega_R)Y_{1,-m}(\Omega_r)$.
 The first term is diagonal in the pair isospin $T$ and is the same for every nucleon in the pair; the second term connects $T_A\neq T_B$ (the comment in \texttt{rms\_iso\_ob.cpp} says ``$T_A\neq T_B\to2Rr\cos\theta$ contribution''; I read $\delta_{T_A,-T_B}$ of the note as that). It matters only in the np channels, where particle 1 is a proton or a neutron. The note only works out the second term (``focus on the $\delta_{T_A,-T_B}$ term'').
 
 \subsection{The cross term}
-The pair states are expanded as in the one-body case (with $\mathcal{M}^{pq,l_pl_q}_{AB}$ the matrix element of spin and $LS$ coupling, $m_{l_p}=m_j-m_s$, $m_{l_q}=m_j'-m_s$):
+The pair states are expanded as in the one-body case (with $\mathcal{M}^{x y,l'_Al'_B}_{AB}$ the matrix element of spin and $LS$ coupling, $m_{l'_A}=m_{j_A}-M_S$, $m_{l'_B}=m_{j_B}-M_S$):
 \begin{multline*}
-\braket{A|r_1^2|B}_{T_A\neq T_B} = \sum_{m=-1}^{1}(-1)^m\sum_{l_pl_q}\mathcal{M}^{pq,l_pl_q}_{AB}\; \frac{8\pi}{3} \int\mathrm{d}R_{12}\,R_{12}^2\,R_{NL}(R_{12})\,R\,R_{N'L'}(R_{12}) \\
-\int\mathrm{d}r_{12}\,r_{12}^2\,f_p^{\dagger}f_q(r_{12})\,R_{nl}(r_{12})\,r\,R_{n'l'}(r_{12}) \\
-\int\mathrm{d}\Omega_R\,Y^*_{LM_L}Y_{1m}Y_{L'M_{L'}} \int\mathrm{d}\Omega_r\,Y^*_{l_pm_{l_p}}Y_{1,-m}Y_{l_qm_{l_q}} \, .
+\braket{A|r_1^2|B}_{T_A\neq T_B} = \sum_{m=-1}^{1}(-1)^m\sum_{l'_Al'_B}\mathcal{M}^{x y,l'_Al'_B}_{AB}\; \frac{8\pi}{3} \int\mathrm{d}R_{12}\,R_{12}^2\,R_{N_AL_A}(R_{12})\,R\,R_{N_BL_B}(R_{12}) \\
+\int\mathrm{d}r_{12}\,r_{12}^2\,f_{x}^{\dagger}f_{y}(r_{12})\,R_{n_Al_A}(r_{12})\,r\,R_{n_Bl_B}(r_{12}) \\
+\int\mathrm{d}\Omega_R\,Y^*_{L_AM_{L_A}}Y_{1m}Y_{L_BM_{L_B}} \int\mathrm{d}\Omega_r\,Y^*_{l'_Am_{l'_A}}Y_{1,-m}Y_{l'_Bm_{l'_B}} \, .
 \end{multline*}
 The factor $8\pi/3$ is $2\cdot4\pi/3$ of the cross term. The two angular integrals are
 \begin{align*}
-	\int\mathrm{d}\Omega_R\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{L}'}{\hat{L}}\braket{L'M_{L'}\,1\,m|LM_L}\braket{L'\,0\,1\,0|L\,0} \, , \\
-	\int\mathrm{d}\Omega_r\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{l}_q}{\hat{l}_p}\braket{l_qm_{l_q}\,1\,{-m}|l_pm_{l_p}}\braket{l_q\,0\,1\,0|l_p\,0} \, ,
+	\int\mathrm{d}\Omega_R\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{L}_B}{\hat{L}_A}\braket{L_BM_{L_B}\,1\,m|L_AM_{L_A}}\braket{L_B\,0\,1\,0|L_A\,0} \, , \\
+	\int\mathrm{d}\Omega_r\ldots &= \sqrt{\frac{3}{4\pi}}\frac{\hat{l}'_B}{\hat{l}'_A}\braket{l'_Bm_{l'_B}\,1\,{-m}|l'_Am_{l'_A}}\braket{l'_B\,0\,1\,0|l'_A\,0} \, ,
 \end{align*}
-and $\sqrt{3/4\pi}^{\,2}\cdot 8\pi/3=2$. Define the radial integrals $\langle R\rangle_{NLN'L'}$ and $\langle rf_p^{\dagger}f_q\rangle_{nln'l'}$ as the two radial integrals above (with the one power of $R$ and $r$). Then
+and $\sqrt{3/4\pi}^{\,2}\cdot 8\pi/3=2$. Define the radial integrals $\langle R\rangle_{N_AL_AN_BL_B}$ and $\langle rf_{x}^{\dagger}f_{y}\rangle_{n_Al_An_Bl_B}$ as the two radial integrals above (with the one power of $R$ and $r$). Then
 \begin{multline*}
-\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{NLN'L'}\langle rf_p^{\dagger}f_q\rangle_{nln'l'}\sum_m(-1)^m\sum_{l_pl_q}\sum_{m_S}\braket{l_pm_{l_p}Sm_S|jm_j}\braket{l_qm_{l_q}Sm_S|j'm_j'}\,\mathrm{O}^{p\dagger}\mathrm{O}^{q} \\
-\frac{\hat{L}'\hat{l}_q}{\hat{L}\hat{l}_p}\braket{L'M_{L'}\,1\,m|LM_L}\braket{L'\,0\,1\,0|L\,0}\braket{l_qm_{l_q}\,1\,{-m}|l_pm_{l_p}}\braket{l_q\,0\,1\,0|l_p\,0} \, ,
+\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{N_AL_AN_BL_B}\langle rf_{x}^{\dagger}f_{y}\rangle_{n_Al_An_Bl_B}\sum_m(-1)^m\sum_{l'_Al'_B}\sum_{M_S}\braket{l'_Am_{l'_A}SM_S|j_Am_{j_A}}\braket{l'_Bm_{l'_B}SM_S|j_Bm_{j_B}}\,\mathrm{O}^{x\dagger}\mathrm{O}^{y} \\
+\frac{\hat{L}_B\hat{l}'_B}{\hat{L}_A\hat{l}'_A}\braket{L_BM_{L_B}\,1\,m|L_AM_{L_A}}\braket{L_B\,0\,1\,0|L_A\,0}\braket{l'_Bm_{l'_B}\,1\,{-m}|l'_Am_{l'_A}}\braket{l'_B\,0\,1\,0|l'_A\,0} \, ,
 \end{multline*}
 and in $3j$ symbols
 \begin{multline}
-\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{NLN'L'}\langle rf_p^{\dagger}f_q\rangle_{nln'l'}\sum_m(-1)^m\sum_{l_pl_q}(-1)^{l_p+l_q+m_j+m_j'} \\
-\hat{j}\hat{j}'\sum_{m_S}\threej{l_p,S,j,m_{l_p},m_S,-m_j}\threej{l_q,S,j',m_{l_q},m_S,-m_j'} \\
-(-1)^{M_L+m_{l_p}}\hat{L}'\hat{L}\hat{l}_q\hat{l}_p\threej{L',1,L,M_{L'},m,-M_L}\threej{L',1,L,0,0,0}\threej{l_q,1,l_p,m_{l_q},-m,-m_{l_p}}\threej{l_q,1,l_p,0,0,0}\,\mathrm{O}^{p\dagger}\mathrm{O}^{q} \, ,
+\braket{A|r_1^2|B}_{T_A\neq T_B} = 2\langle R\rangle_{N_AL_AN_BL_B}\langle rf_{x}^{\dagger}f_{y}\rangle_{n_Al_An_Bl_B}\sum_m(-1)^m\sum_{l'_Al'_B}(-1)^{l'_A+l'_B+m_{j_A}+m_{j_B}} \\
+\hat{j}_A\hat{j}_B\sum_{M_S}\threej{l'_A,S,j_A,m_{l'_A},M_S,-m_{j_A}}\threej{l'_B,S,j_B,m_{l'_B},M_S,-m_{j_B}} \\
+(-1)^{M_{L_A}+m_{l'_A}}\hat{L}_B\hat{L}_A\hat{l}'_B\hat{l}'_A\threej{L_B,1,L_A,M_{L_B},m,-M_{L_A}}\threej{L_B,1,L_A,0,0,0}\threej{l'_B,1,l'_A,m_{l'_B},-m,-m_{l'_A}}\threej{l'_B,1,l'_A,0,0,0}\,\mathrm{O}^{x\dagger}\mathrm{O}^{y} \, ,
 \label{eq:rms_cross}
 \end{multline}
-with $M_{L'}+m=M_L$ and $m_{l_q}-m=m_{l_p}$ (so $M_L-M_{L'}=m_{l_q}-m_{l_p}$).
+with $M_{L_B}+m=M_{L_A}$ and $m_{l'_B}-m=m_{l'_A}$ (so $M_{L_A}-M_{L_B}=m_{l'_B}-m_{l'_A}$).
 
 \subsection{Normalisation variants in \texttt{rms\_calc}}
 \label{sec:rms_variants}
-The operator \texttt{rms\_iso\_ob} returns four channels (pp, nn, p(n), n(p)), each divided by its own norm (mean field plus correlated part of that channel, which contains the pair fraction). The channels add up to $r^2$ in fm$^2$, a single channel is not the radius of that pair type. $\mathrm{x}_c$ is the unnormalised channel contribution (the result times \texttt{norm}), $n_c$ its norm, and $n_{p}=n_{pp}+n_{p(n)}$, $n_{n}=n_{nn}+n_{n(p)}$, $n=n_p+n_n$ (\texttt{IsoMatrixElement::norm\_p, norm\_n, norm}, which carry the pair counts $Z(Z-1)$, $N(N-1)$, $NZ$ over $A(A-1)$). Three all-nucleon radii are built:
+The operator \texttt{rms\_iso\_ob} returns four channels (pp, nn, np$_p$, np$_n$), each divided by its own norm (mean field plus correlated part of that channel, which contains the pair fraction). The channels add up to $r^2$ in fm$^2$, a single channel is not the radius of that pair type. $\mathrm{x}_c$ is the unnormalised channel contribution (the result times \texttt{norm}), $n_c$ its norm, and $n_{p}=n_{pp}+n_{np_p}$, $n_{n}=n_{nn}+n_{np_n}$, $n=n_p+n_n$ (\texttt{IsoMatrixElement::norm\_p, norm\_n, norm}, which carry the pair counts $Z(Z-1)$, $N(N-1)$, $NZ$ over $A(A-1)$). Three all-nucleon radii are built:
 \begin{align}
-r^2_{\rm LCA}  &= \frac{1}{A}\Big[Z\,\frac{x_{pp}+x_{p(n)}}{n_p}+N\,\frac{x_{nn}+x_{n(p)}}{n_n}\Big] \, ,\\
+r^2_{\rm LCA}  &= \frac{1}{A}\Big[Z\,\frac{x_{pp}+x_{np_p}}{n_p}+N\,\frac{x_{nn}+x_{np_n}}{n_n}\Big] \, ,\\
 r^2_{\rm LCA2} &= \frac{\sum_c x_c}{n} \, ,\\
 r^2_{\rm LCA3} &= \sum_c \frac{x_c}{n_c} \, .
 \end{align}
-LCA3 is what \texttt{getValue(6)} returns directly, LCA2 is the normalisation of the pre-\texttt{\_iso\_} code (one global denominator). In LCA3 every isospin channel is normalised with its own norm: the pair fractions carry meaning there, they are fixed by the total pair counts ($Z(Z-1)/2$, $N(N-1)/2$, $NZ$). \textbf{LCA3 is the definition to use} (owner's decision); LCA and LCA2 are kept for comparison. In LCA the proton and neutron parts are normalised on their own (pp and p(n) share one norm), in LCA2 everything is divided by one global norm. For $N=Z$ LCA and LCA2 coincide, LCA3 differs from them by up to $2\times10^{-3}$\,fm ($^{16}$O: 2.4556 and 2.4574 fm, hard-core). The proton radius is $\sqrt{(x_{pp}+x_{p(n)})/n_p}$ (p1), the neutron one the same with $n$ (n1); p2/n2 divide by the total norm $n$ and multiply by $A/Z$, $A/N$, p3/n3 (the species radii to use) are $\sum x_c/n_c$ over the proton (neutron) channels times $A/Z$ ($A/N$).
+LCA3 is what \texttt{getValue(6)} returns directly, LCA2 is the normalisation of the pre-\texttt{\_iso\_} code (one global denominator). In LCA3 every isospin channel is normalised with its own norm: the pair fractions carry meaning there, they are fixed by the total pair counts ($Z(Z-1)/2$, $N(N-1)/2$, $NZ$). \textbf{LCA3 is the definition to use} (owner's decision); LCA and LCA2 are kept for comparison. In LCA the proton and neutron parts are normalised on their own (pp and np$_p$ share one norm), in LCA2 everything is divided by one global norm. For $N=Z$ LCA and LCA2 coincide, LCA3 differs from them by up to $2\times10^{-3}$\,fm ($^{16}$O: 2.4556 and 2.4574 fm, hard-core). The proton radius is $\sqrt{(x_{pp}+x_{np_p})/n_p}$ (p1), the neutron one the same with $n$ (n1); p2/n2 divide by the total norm $n$ and multiply by $A/Z$, $A/N$, p3/n3 (the species radii to use) are $\sum x_c/n_c$ over the proton (neutron) channels times $A/Z$ ($A/N$).
 
 Typical differences (hard-core correlations, \texttt{rms4.txt}, fm):
 \begin{center}
@@ -66,9 +66,9 @@ so the all-nucleon variants differ by up to $4\times10^{-3}$\,fm ($^{48}$Ca), mu
 
 \subsection{What to check}
 \begin{itemize}
-\item The red corrections on $L$ and $M_L$ (marked with a star in the note) are plain $L$, $M_L$ for the bra and $L'$, $M_{L'}$ for the ket, as read here (confirmed by the owner).
+\item The red corrections on $L_A$ and $M_{L_A}$ (marked with a star in the note) are plain $L_A$, $M_{L_A}$ for the bra and $L_B$, $M_{L_B}$ for the ket, as read here (confirmed by the owner).
 \item The diagonal term $\delta_{T_AT_B}(R^2+r^2)$ is not worked out in the note; it is trivial (the same steps with the $R^2$ and $r^2$ radial integrals and no $Y_{1m}$).
-\item Term by term: the angular factor of Eq.~(\ref{eq:rms_cross}) is the one in \texttt{rms\_iso\_ob::get\_me} (np branch), with the same $3j$ symbols, the same phases $(-1)^{m}$, $(-1)^{M_L+m_{l_p}}$ and $(-1)^{l_p+l_q+m_j+m_j'}$, and all six hats. In addition \texttt{manual/checks/angular\_checks.py} compares the angular factor of the code with the integrals of three spherical harmonics, summed over all magnetic quantum numbers: they agree for every configuration tried up to the constant $3/(4\pi)$, and $\frac{8\pi}{3}\cdot\frac{3}{4\pi}=2$ is the factor 2 of the formula.
+\item Term by term: the angular factor of Eq.~(\ref{eq:rms_cross}) is the one in \texttt{rms\_iso\_ob::get\_me} (np branch), with the same $3j$ symbols, the same phases $(-1)^{m}$, $(-1)^{M_{L_A}+m_{l'_A}}$ and $(-1)^{l'_A+l'_B+m_{j_A}+m_{j_B}}$, and all six hats. In addition \texttt{manual/checks/angular\_checks.py} compares the angular factor of the code with the integrals of three spherical harmonics, summed over all magnetic quantum numbers: they agree for every configuration tried up to the constant $3/(4\pi)$, and $\frac{8\pi}{3}\cdot\frac{3}{4\pi}=2$ is the factor 2 of the formula.
 \item The radial parts of the code (\texttt{me\_r}, \texttt{me\_R}, Laguerre coefficients and \texttt{hiGamma}) are not compared here; the mean-field proton and neutron radii of $^{18}$O, $^{27}$Al and $^{48}$Ca are checked against the closed-form oscillator values (\texttt{test\_rms}), and the proton/neutron parts of the np channels against the $r^2$ moment of the Wigner distribution (\texttt{test\_obwd}, and the \texttt{rms\_calc} note about the LCA/LCA2/LCA3 variants in Part~III).
 \item The first line of the note is cut off at the right edge. The bra and ket of the first line have the same structure as the one-body momentum distribution.
 \end{itemize}

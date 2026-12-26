@@ -1,9 +1,9 @@
-\section{Sums over the projections: term by term and projected on $\mathcal{J}$}
+\section{Sums over the projections: term by term and projected on $J$}
 \label{sec:msum}
 This section concerns only how the angular sums of the one-body momentum distribution are organised (\texttt{density\_iso\_ob3}). The physics, the radial integrals and the pair coefficients are the same in both forms. The term by term sum of Sec.~\ref{sec:msum_now} is \texttt{fill\_direct()}, used up to PR \#103 and kept as reference for the tests. The code uses the projected sum of Sec.~\ref{sec:msum_new}, \texttt{fill\_projected()}.
 
 \subsection{Notation}
-The code names are used. In terms of Eq.~\eqref{eq:factorize} and Eq.~\eqref{eq:chi}: $k_A=l_p$, $k_B=l_q'$ (the orbital momenta after the correlation operators), $k=l_1$ (multipole of the one-body momentum), $l$ and $l_a$ (multipoles of the c.m.\ momentum, $l$ on the side of $B$ and $l_a$ on the side of $A$), and $q$ the momentum to which $(L_A,l)$ and $(L_B,l_a)$ couple. A coupled pair state is split into a part without and a part with projections,
+The names are those of Eq.~\eqref{eq:ob_master} and of the code: $l'_A$, $l'_B$ (\texttt{lpA}, \texttt{lpB}) are the orbital momenta after the correlation operators, $k$ is the multipole of the one-body momentum, $l_a$ and $l_b$ those of the c.m.\ momentum on the side of $A$ and of $B$, and $q$ the momentum to which $(L_A,l_b)$ and $(L_B,l_a)$ couple. A coupled pair state is split into a part without and a part with projections,
 \begin{align}
 A=(a;\,m_A,M_A)\,,\qquad a=(n_Al_AS\,j_A\,T_A\,N_AL_A)\,,\qquad m_A\equiv m_{j_A}\,,\; M_A\equiv M_{L_A}\, ,
 \end{align}
@@ -13,69 +13,69 @@ and the same for $B$. The spin $S$ is the same in $A$ and $B$. $V_{AB}$ is the l
 \label{sec:msum_now}
 Every contribution to the momentum distribution has the form
 \begin{align}\label{eq:msum_n}
-n(p)=\sum_{ab}\;\sum_{l\,l_a\,k}\;W_{ab}^{l\,l_a\,k}\;\mathcal{R}_{ab}^{l\,l_a\,k}(p)\, ,
+n(p)=\sum_{ab}\;\sum_{l_b\,l_a\,k}\;W_{ab}^{l_b\,l_a\,k}\;\mathcal{R}_{ab}^{l_b\,l_a\,k}(p)\, ,
 \end{align}
 where $\mathcal{R}$ is the radial integral, Eq.~\eqref{eq:cm_mom_integral}, and $W$ is the number accumulated in the tables by \texttt{add()}. $\mathcal{R}$ does not depend on any projection. The term by term sum is
 \begin{align}\label{eq:msum_now}
-W_{ab}^{l\,l_a\,k}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\sum_{q\,k_Ak_B}O_{k_A}^{a}\,O_{k_B}^{b}\;\mathcal{F}^{\,q\,l\,l_a\,k_Ak_B\,k}_{ab}(m_AM_A;m_BM_B)\, .
+W_{ab}^{l_b\,l_a\,k}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\sum_{q\,l'_Al'_B}O_{l'_A}^{a}\,O_{l'_B}^{b}\;\mathcal{F}^{\,q\,l_b\,l_a\,l'_Al'_B\,k}_{ab}(m_AM_A;m_BM_B)\, .
 \end{align}
-$O_{k_A}^{a}$ and $O_{k_B}^{b}$ are the matrix elements of the correlation operators (\texttt{mec}, \texttt{met}, \texttt{mes}; $\delta_{k_Al_A}$ for the side without correlation), independent of the projections. The angular factor is
+$O_{l'_A}^{a}$ and $O_{l'_B}^{b}$ are the matrix elements of the correlation operators (\texttt{mec}, \texttt{met}, \texttt{mes}; $\delta_{l'_Al_A}$ for the side without correlation), independent of the projections. The angular factor is
 \begin{align}\label{eq:msum_F}
-\mathcal{F}={}&\Phi\sum_{M_S}(-1)^{m_A+m_B+k_A+k_B}
-\threej{k_A,S,j_A,m_A-M_S,M_S,-m_A}\threej{k_B,S,j_B,m_B-M_S,M_S,-m_B}\nonumber\\
-&\times\sum_{m_q}\threej{L_A,l,q,-M_A,-m_l,-m_q}\threej{L_B,l_a,q,M_B,m_{l_a},m_q}\nonumber\\
-&\times\threej{k_B,l,k,m_B-M_S,m_l,m_k}\threej{k_A,l_a,k,M_S-m_A,-m_{l_a},-m_k}\, ,
+\mathcal{F}={}&\Phi\sum_{M_S}(-1)^{m_A+m_B+l'_A+l'_B}
+\threej{l'_A,S,j_A,m_A-M_S,M_S,-m_A}\threej{l'_B,S,j_B,m_B-M_S,M_S,-m_B}\nonumber\\
+&\times\sum_{m_q}\threej{L_A,l_b,q,-M_A,-m_{l_b},-m_q}\threej{L_B,l_a,q,M_B,m_{l_a},m_q}\nonumber\\
+&\times\threej{l'_B,l_b,k,m_B-M_S,m_{l_b},m_k}\threej{l'_A,l_a,k,M_S-m_A,-m_{l_a},-m_k}\, ,
 \end{align}
-with $m_l=-m_q-M_A$, $m_{l_a}=-m_q-M_B$, $m_k=-m_l-m_B+M_S$. It is non-zero only if
+with $m_{l_b}=-m_q-M_A$, $m_{l_a}=-m_q-M_B$, $m_k=-m_{l_b}-m_B+M_S$. It is non-zero only if
 \begin{align}
 m_A+M_A=m_B+M_B\equiv M\, .
 \end{align}
 $\Phi$ collects everything without projections,
 \begin{align}
-\Phi={}&f_{L_A-L_B+l-l_a}\,\hat{j}_A\hat{j}_B\hat{L}_A\hat{L}_B\hat{k}_A\hat{k}_B\,\hat{l}^2\hat{l}_a^2\hat{q}^2\hat{k}^2
-\threej{L_A,l,q,0,0,0}\threej{L_B,l_a,q,0,0,0}\threej{k_B,l,k,0,0,0}\threej{k_A,l_a,k,0,0,0}\, ,
+\Phi={}&f_{L_A-L_B+l_b-l_a}\,\hat{j}_A\hat{j}_B\hat{L}_A\hat{L}_B\hat{l}'_A\hat{l}'_B\,\hat{l}_b^2\hat{l}_a^2\hat{q}^2\hat{k}^2
+\threej{L_A,l_b,q,0,0,0}\threej{L_B,l_a,q,0,0,0}\threej{l'_B,l_b,k,0,0,0}\threej{l'_A,l_a,k,0,0,0}\, ,
 \end{align}
 $\hat{x}=\sqrt{2x+1}$ and $f$ is \texttt{get\_me12\_factor} ($2$, $0$, $-2$, $0$ for $0,1,2,3$ mod 4).
 
-The order of the loops is the point: the sum over $(m_AM_Am_BM_B)$ in Eq.~\eqref{eq:msum_now} is the \emph{outermost} one (the loop over pair states and their links). For each set of projections \texttt{fill\_direct()} recomputes all $\mathcal{F}$, with the sums over $M_S$ and $m_q$, for all $(q,l,l_a,k_A,k_B,k)$, and adds each result to the same table entry $W_{ab}^{l\,l_a\,k}$.
+The order of the loops is the point: the sum over $(m_AM_Am_BM_B)$ in Eq.~\eqref{eq:msum_now} is the \emph{outermost} one (the loop over pair states and their links). For each set of projections \texttt{fill\_direct()} recomputes all $\mathcal{F}$, with the sums over $M_S$ and $m_q$, for all $(q,l_b,l_a,l'_A,l'_B,k)$, and adds each result to the same table entry $W_{ab}^{l_b\,l_a\,k}$.
 
 \subsection{Projected sum}
 \label{sec:msum_new}
-In Eq.~\eqref{eq:msum_F} all internal projections ($M_S,m_q,m_l,m_{l_a},m_k$) are summed over, so $\mathcal{F}$ is the matrix element of a rotational scalar between $\ket{j_Am_A}\ket{L_AM_A}$ and $\ket{j_Bm_B}\ket{L_BM_B}$: $n(p)$ is averaged over the direction of $\vec{p}$ and summed over spin. Couple $j$ and $L$ to a total $\mathcal{J}$. A scalar is diagonal in $\mathcal{J}M$ and does not depend on $M$ (Wigner-Eckart), so
+In Eq.~\eqref{eq:msum_F} all internal projections ($M_S,m_q,m_{l_b},m_{l_a},m_k$) are summed over, so $\mathcal{F}$ is the matrix element of a rotational scalar between $\ket{j_Am_A}\ket{L_AM_A}$ and $\ket{j_Bm_B}\ket{L_BM_B}$: $n(p)$ is averaged over the direction of $\vec{p}$ and summed over spin. Couple $j$ and $L$ to a total $J$. A scalar is diagonal in $JM$ and does not depend on $M$ (Wigner-Eckart), so
 \begin{align}\label{eq:msum_scalar}
-\boxed{\;\mathcal{F}(m_AM_A;m_BM_B)=\sum_{\mathcal{J}}c_{\mathcal{J}}\,
-\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;}
+\boxed{\;\mathcal{F}(m_AM_A;m_BM_B)=\sum_{J}c_{J}\,
+\braket{j_Am_A\,L_AM_A|JM}\braket{j_Bm_B\,L_BM_B|JM}\;}
 \end{align}
-with $\max(|j_A-L_A|,|j_B-L_B|)\le\mathcal{J}\le\min(j_A+L_A,j_B+L_B)$. The orthogonality of the Clebsch-Gordan coefficients gives $c_{\mathcal{J}}$ from Eq.~\eqref{eq:msum_F} at \emph{one} value of $M$, e.g.\ $M=\mathcal{J}$, where the fewest terms contribute:
+with $\max(|j_A-L_A|,|j_B-L_B|)\le J\le\min(j_A+L_A,j_B+L_B)$. The orthogonality of the Clebsch-Gordan coefficients gives $c_{J}$ from Eq.~\eqref{eq:msum_F} at \emph{one} value of $M$, e.g.\ $M=J$, where the fewest terms contribute:
 \begin{align}\label{eq:msum_c}
-c_{\mathcal{J}}^{\,q\,l\,l_a\,k_Ak_B\,k}=\sum_{m_A+M_A=M}\;\sum_{m_B+M_B=M}\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;\mathcal{F}(m_AM_A;m_BM_B)\, .
+c_{J}^{\,q\,l_b\,l_a\,l'_Al'_B\,k}=\sum_{m_A+M_A=M}\;\sum_{m_B+M_B=M}\braket{j_Am_A\,L_AM_A|JM}\braket{j_Bm_B\,L_BM_B|JM}\;\mathcal{F}(m_AM_A;m_BM_B)\, .
 \end{align}
 Insert Eq.~\eqref{eq:msum_scalar} in Eq.~\eqref{eq:msum_now}. The projections now occur only in the link strengths and the Clebsch-Gordan coefficients, and can be summed first:
 \begin{align}\label{eq:msum_s}
-\boxed{\;s_{\mathcal{J}}^{ab}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\,\braket{j_Am_A\,L_AM_A|\mathcal{J}M}\braket{j_Bm_B\,L_BM_B|\mathcal{J}M}\;}
+\boxed{\;s_{J}^{ab}=\sum_{m_AM_A}\sum_{m_BM_B}V_{AB}\,\braket{j_Am_A\,L_AM_A|JM}\braket{j_Bm_B\,L_BM_B|JM}\;}
 \end{align}
 \begin{align}\label{eq:msum_new}
-\boxed{\;W_{ab}^{l\,l_a\,k}=\sum_{\mathcal{J}}s_{\mathcal{J}}^{ab}\sum_{q\,k_Ak_B}O_{k_A}^{a}\,O_{k_B}^{b}\;c_{\mathcal{J}}^{\,q\,l\,l_a\,k_Ak_B\,k}\;}
+\boxed{\;W_{ab}^{l_b\,l_a\,k}=\sum_{J}s_{J}^{ab}\sum_{q\,l'_Al'_B}O_{l'_A}^{a}\,O_{l'_B}^{b}\;c_{J}^{\,q\,l_b\,l_a\,l'_Al'_B\,k}\;}
 \end{align}
 This is the same $W$: nothing is neglected or averaged. In particular the nucleus does not have to be a closed-shell one. The $V_{AB}$ of an open shell may depend on the projections in any way. Eq.~\eqref{eq:msum_s} keeps the only part of them that a scalar operator can see.
 
 The calculation is then (\texttt{projected\_links.h}):
 \begin{enumerate}
-\item One pass over all pair states and links for the $s_{\mathcal{J}}^{ab}$: two Clebsch-Gordan coefficients per link and $\mathcal{J}$, no other angular sums.
-\item For each $(a,b)$ without projections: Eq.~\eqref{eq:msum_new} and one \texttt{add()} per $(l,l_a,k)$ with the summed value. The $c_{\mathcal{J}}$ are built from tables that are shared between the $(a,b)$, see below.
+\item One pass over all pair states and links for the $s_{J}^{ab}$: two Clebsch-Gordan coefficients per link and $J$, no other angular sums.
+\item For each $(a,b)$ without projections: Eq.~\eqref{eq:msum_new} and one \texttt{add()} per $(l_b,l_a,k)$ with the summed value. The $c_{J}$ are built from tables that are shared between the $(a,b)$, see below.
 \item The radial integrals and the loop over $p$: unchanged.
 \end{enumerate}
 
 \subsection{The spin outside the angular sums}
-$c_{\mathcal{J}}$ is not evaluated with Eq.~\eqref{eq:msum_c}, because the spin can be separated once more. The two 3j symbols with $S$ in Eq.~\eqref{eq:msum_F} are, with $\hat{j}_A\hat{j}_B$ and the phase, the coefficients $\braket{k_Am_{k_A}\,SM_S|j_Am_A}\braket{k_Bm_{k_B}\,SM_S|j_Bm_B}$. What is left in $\mathcal{F}$, summed over $m_q$ and multiplied by $\Phi/(\hat{j}_A\hat{j}_B)$, is by itself a scalar between $\ket{k_Am_{k_A}}\ket{L_AM_A}$ and $\ket{k_Bm_{k_B}}\ket{L_BM_B}$, with coefficients $g_\Lambda$ defined as in Eq.~\eqref{eq:msum_scalar} with $k_A,k_B,\Lambda$ for $j_A,j_B,\mathcal{J}$. Hence
+$c_{J}$ is not evaluated with Eq.~\eqref{eq:msum_c}, because the spin can be separated once more. The two 3j symbols with $S$ in Eq.~\eqref{eq:msum_F} are, with $\hat{j}_A\hat{j}_B$ and the phase, the coefficients $\braket{l'_Am_{l'_A}\,SM_S|j_Am_A}\braket{l'_Bm_{l'_B}\,SM_S|j_Bm_B}$. What is left in $\mathcal{F}$, summed over $m_q$ and multiplied by $\Phi/(\hat{j}_A\hat{j}_B)$, is by itself a scalar between $\ket{l'_Am_{l'_A}}\ket{L_AM_A}$ and $\ket{l'_Bm_{l'_B}}\ket{L_BM_B}$, with coefficients $g_\Lambda$ defined as in Eq.~\eqref{eq:msum_scalar} with $l'_A,l'_B,\Lambda$ for $j_A,j_B,J$. Hence
 \begin{align}\label{eq:msum_g}
-\sum_q c_{\mathcal{J}}^{\,q\,l\,l_a\,k_Ak_B\,k}=\sum_\Lambda X^{A}_{\Lambda\mathcal{J}}X^{B}_{\Lambda\mathcal{J}}\;g_\Lambda^{\,l\,l_a\,k}(k_AL_A,k_BL_B)\,,\qquad
-X^{A}_{\Lambda\mathcal{J}}=\braket{((k_AS)j_AL_A)\mathcal{J}|((k_AL_A)\Lambda S)\mathcal{J}}\, .
+\sum_q c_{J}^{\,q\,l_b\,l_a\,l'_Al'_B\,k}=\sum_\Lambda X^{A}_{\Lambda J}X^{B}_{\Lambda J}\;g_\Lambda^{\,l_b\,l_a\,k}(l'_AL_A,l'_BL_B)\,,\qquad
+X^{A}_{\Lambda J}=\braket{((l'_AS)j_AL_A)J|((l'_AL_A)\Lambda S)J}\, .
 \end{align}
-The expensive 3j sums are in $g_\Lambda$ (\texttt{OrbitalTable}), which depends only on the four orbital angular momenta and is computed once for all $S,j,T,n,N$. $X$ is \texttt{recoupling()}. Only $a\le b$ is evaluated: the operator is symmetric, $W_{ba}^{l_a\,l\,k}=W_{ab}^{l\,l_a\,k}$ with the correlation operators on $a$ and $b$ interchanged.
+The expensive 3j sums are in $g_\Lambda$ (\texttt{OrbitalTable}), which depends only on the four orbital angular momenta and is computed once for all $S,j,T,n,N$. $X$ is \texttt{recoupling()}. Only $a\le b$ is evaluated: the operator is symmetric, $W_{ba}^{l_a\,l_b\,k}=W_{ab}^{l_b\,l_a\,k}$ with the correlation operators on $a$ and $b$ interchanged.
 
 \subsection{Example}
-Take $j_A=L_A=j_B=L_B=1$. There are $9\times9=81$ sets of projections, of which $1+4+9+4+1=19$ have equal $M$ on both sides. In the term by term sum $\mathcal{F}$ is evaluated for each of these that is linked, up to 19 times for each $(q,l,l_a,k_A,k_B,k)$. By Eq.~\eqref{eq:msum_scalar} the 19 numbers are fixed by three, $c_0$, $c_1$, $c_2$. The projected sum needs these three once, multiplied by $s_0$, $s_1$, $s_2$.
+Take $j_A=L_A=j_B=L_B=1$. There are $9\times9=81$ sets of projections, of which $1+4+9+4+1=19$ have equal $M$ on both sides. In the term by term sum $\mathcal{F}$ is evaluated for each of these that is linked, up to 19 times for each $(q,l_b,l_a,l'_A,l'_B,k)$. By Eq.~\eqref{eq:msum_scalar} the 19 numbers are fixed by three, $c_0$, $c_1$, $c_2$. The projected sum needs these three once, multiplied by $s_0$, $s_1$, $s_2$.
 
 \subsection{Number of evaluations}
 \label{sec:msum_cost}
@@ -89,11 +89,11 @@ $^{48}$Ca & 116\,335 & 3\,385 & 34.4\\
 $^{84}$Kr & 1\,074\,091 & 22\,111 & 48.6
 \end{tabular}
 \end{center}
-The first column is the number of times the loops over $(q,l,l_a,k_A,k_B,k)$ are run term by term, the second the number of $(a,b)$ in both orders. \texttt{obmd} with 4 threads, pair setup included: $^{40}$Ca 1.6 $\to$ 0.9 s, $^{48}$Ca 19.9 $\to$ 2.7 s. What remains is mostly the loop over $p$.
+The first column is the number of times the loops over $(q,l_b,l_a,l'_A,l'_B,k)$ are run term by term, the second the number of $(a,b)$ in both orders. \texttt{obmd} with 4 threads, pair setup included: $^{40}$Ca 1.6 $\to$ 0.9 s, $^{48}$Ca 19.9 $\to$ 2.7 s. What remains is mostly the loop over $p$.
 
 \subsection{The strengths from pairs of shells}
 \label{sec:msum_shells}
-The $s_{\mathcal{J}}^{ab}$ of Eq.~\eqref{eq:msum_s} do not need the $V_{AB}$. Couple the two nucleons to $J$: with the transformation coefficients of a pair
+The $s_{J}^{ab}$ of Eq.~\eqref{eq:msum_s} do not need the $V_{AB}$. Couple the two nucleons to $J$: with the transformation coefficients of a pair
 \begin{equation}
 C_A(m_1m_2)=\sum_{J}\braket{j_1m_1\,j_2m_2|JM}\braket{j_Am_A\,L_AM_A|JM}\,R_J^{a}(\alpha_1\alpha_2)\, ,
 \end{equation}
@@ -111,14 +111,14 @@ with a factor $\frac12$ in $w$ for like nucleons in the same shell. $R_J$ does n
 The setup with projections drops coefficients $|C_A|<0.007$ and links below $10^{-5}$; Eq.~\eqref{eq:msum_shells} does not. The mean-field norm and radii are now exact to $10^{-14}$ ($^{208}$Pb: norm 0.9995 before). The norm with hard-core correlations changes from 1.7402 to 1.7409 for $^{208}$Pb, for $A\le56$ by less than $10^{-4}$. Setup time for $^{208}$Pb: 7 min $\to$ 0.03 s.
 
 \subsection{Norm, radii and kinetic energy}
-The same projected strengths $s_{\mathcal{J}}(a,b)$ give the norm, $r^2$ and the kinetic energy (\texttt{operator\_virtual\_iso\_ob::sum\_projected}). No angular tables are needed:
+The same projected strengths $s_{J}(a,b)$ give the norm, $r^2$ and the kinetic energy (\texttt{operator\_virtual\_iso\_ob::sum\_projected}). No angular tables are needed:
 \begin{itemize}
-\item For $T_a=T_b$ the matrix element is diagonal in $j$, $m_j$, $L$, $M_L$ and does not depend on $m_j$, $M_L$. It is evaluated once and multiplied by $\sum_{\mathcal{J}}s_{\mathcal{J}}(a,b)$.
-\item For $T_a\neq T_b$ the operators $\vec{R}\cdot\vec{r}$ and $\vec{P}\cdot\vec{p}$ are scalar products of a vector on the c.m.\ and one on the relative coordinate (with its spin). By the Wigner--Eckart theorem all matrix elements are $R(a,b)\,G$ with
+\item For $T_A=T_B$ the matrix element is diagonal in $j$, $m_j$, $L$, $M_L$ and does not depend on $m_j$, $M_L$. It is evaluated once and multiplied by $\sum_{J}s_{J}(a,b)$.
+\item For $T_A\neq T_B$ the operators $\vec{R}\cdot\vec{r}$ and $\vec{P}\cdot\vec{p}$ are scalar products of a vector on the c.m.\ and one on the relative coordinate (with its spin). By the Wigner--Eckart theorem all matrix elements are $R(a,b)\,G$ with
 \begin{equation}
 G=\sum_q(-1)^q\braket{j_Bm_{j_B}\,1\,q|j_Am_{j_A}}\braket{L_BM_{L_B}\,1\,{-q}|L_AM_{L_A}} \, .
 \end{equation}
-One matrix element, at the projections where $|G|$ is largest, fixes $R(a,b)$. It is multiplied by $\sum_{\mathcal{J}}s_{\mathcal{J}}(a,b)\,G_{\mathcal{J}}/G$, where $G_{\mathcal{J}}$ is $G$ between the coupled states $\ket{(j_AL_A)\mathcal{J}M}$ and $\ket{(j_BL_B)\mathcal{J}M}$. The correlation operators are scalars in the relative coordinate and do not change this.
+One matrix element, at the projections where $|G|$ is largest, fixes $R(a,b)$. It is multiplied by $\sum_{J}s_{J}(a,b)\,G_{J}/G$, where $G_{J}$ is $G$ between the coupled states $\ket{(j_AL_A)JM}$ and $\ket{(j_BL_B)JM}$. The correlation operators are scalars in the relative coordinate and do not change this.
 \end{itemize}
 $^{84}$Kr with 4 threads: radii 1.8 $\to$ 0.07 s, kinetic energy 9.9 $\to$ 0.3 s.
 
@@ -127,16 +127,16 @@ $W(r,p)$ is integrated over the directions of $\vec{r}$ and $\vec{p}$. Its stren
 
 For every $(p,r)$ the radial integral of a term is a product of one integral with the quantum numbers of $B$ and one with those of $A$, so
 \begin{equation}
-W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=(n_B,l_B,l,k,q,i),\quad \beta=(n_A,l_A,l_a,k,q,j),
+W=\sum_{\alpha\beta} L_\alpha(p,r)\,V_{\alpha\beta}\,R_\beta(p,r),\qquad \alpha=(n_B,l_B,l_b,k,q,i),\quad \beta=(n_A,l_A,l_a,k,q,j),
 \end{equation}
 with $i$ and $j$ the powers of the c.m.\ momentum from the expansion of the c.m.\ functions of $A$ and $B$ (the relative function of $B$ and the c.m.\ function of $A$ are in the same integral). Only the strengths that occur are stored. The sparse matrix $V$ does not depend on $p$ and $r$ and is built once (\texttt{wigner\_iso\_ob\_integrand3::merge()}); every different $L_\alpha$, $R_\beta$ is computed once per $(p,r)$. $q$ is the same on both sides, so $V$ is block diagonal in $q$ and $W$ a sum over $q$: for heavier nuclei the code builds and evaluates $V$ for a few $q$, for $A>100$ one $q$, at a time (\texttt{wigner\_iso\_ob3::compute()}), which limits the memory.
 
-The momentum distribution is summed over $q$ and cannot be split that way, but the order of the Bessel function with $p$ ($l_1$ in Eq.~\eqref{eq:ob_master}, \texttt{k} in the code) is also the same on both sides. \texttt{density\_iso\_ob3::compute()} does four orders at a time. A $\chi$ integral has one order, so none is computed twice.
+The momentum distribution is summed over $q$ and cannot be split that way, but the order of the Bessel function with $p$ ($k$ in Eq.~\eqref{eq:ob_master}) is also the same on both sides. \texttt{density\_iso\_ob3::compute()} does four orders at a time. A $\chi$ integral has one order, so none is computed twice.
 
 \subsection{What is checked}
-\texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $k_A,k_B$ general:
+\texttt{checks/msum\_checks.py} evaluates Eq.~\eqref{eq:msum_F} directly, without $\Phi$, for a sample of quantum numbers with $S=0,1$ and $j,L\le2$, and $l'_A,l'_B$ general:
 \begin{itemize}
-\item Eq.~\eqref{eq:msum_scalar} for every set of projections, and the independence of $c_{\mathcal{J}}$ of $M$;
+\item Eq.~\eqref{eq:msum_scalar} for every set of projections, and the independence of $c_{J}$ of $M$;
 \item Eq.~\eqref{eq:msum_now} against Eq.~\eqref{eq:msum_new} for random $V_{AB}$ (no symmetry assumed);
 \item the first 3j symbol with the opposite signs, as written in \texttt{get\_me} (mean field), gives the same $\mathcal{F}$ for all allowed terms.
 \end{itemize}

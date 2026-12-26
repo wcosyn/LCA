@@ -103,118 +103,118 @@ Here we look at the file \texttt{density\_ob\_integrand3}. See section
 \ref{ssec:cm_mom_integral} for more information. The following integral is 
 calculated,
 \begin{align*}
-\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
-\chi_{p,nl}^{l_1 k}(p_1,P_{12}) \chi_{q,n'l'}^{l_1 k'}(p_1,P_{12}) 
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) 
+\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k l_b}(p_1,P_{12}) 
 \end{align*}
-The symbols $\chi_{p,nl}^{l_1 k}(p_1,P_{12})$, $\chi_{q,n'l'}^{l_1 
-k'}(p_1,P_{12})$ are calculated in \texttt{density\_ob\_integrand\_cf}. Hence 
+The symbols $\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12})$, $\chi_{y,n_Bl_B}^{k 
+l_b}(p_1,P_{12})$ are calculated in \texttt{density\_ob\_integrand\_cf}. Hence 
 this integrand takes two \texttt{density\_ob\_integrand\_cf*} pointers. 
 Additionally it takes the parameters, 
-$n,l_p,k,n',l_q',k',p_1,\nu,\texttt{index}$ 
-(\texttt{nA,lA,la,nB,lB,l,k,nu,index} in the code). \texttt{index} corresponds 
-to the power of $P_{12}$ in the integrand. This is because the $\Pi^{*}_{N 
-L}(P_{12}) \Pi_{N' L'}(P_{12})$ are expanded in powers of $P_{12}$, again see 
+$n_A,l_A,l_a,n_B,l_B,l_b,k,\nu,\texttt{index}$ 
+(\texttt{nA,lA,la,nB,lB,lb,k,nu,index} in the code). \texttt{index} corresponds 
+to the power of $P_{12}$ in the integrand. This is because the $\Pi^{*}_{N_A 
+L_A}(P_{12}) \Pi_{N_B L_B}(P_{12})$ are expanded in powers of $P_{12}$, again see 
 \ref{ssec:cm_mom_integral} for more details.
 
 \subsubsection{Alternative approach}
 Here we will investigate an alternative approach of calculating the following 
 integral,
 \begin{align}
-\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
-\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) 
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) 
+\chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) 
 \label{eq:alt_approach_start}
 \end{align}
 We will try to perform the integral over $P_{12}$ instead of keeping it last.
 The $\chi$ symbols are defined as,
 \begin{align*}
-	\chi_{p,nl}^{kK}(p_1,P) = \int \text{d} r\, r^{2} f_{p}(r) R_{n l}(r) 
-j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) = \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) 
+j_{k}( \sqrt{2} p_1 r)  j_{l_a}(P r)
 \end{align*}
 Eq.~(\ref{eq:alt_approach_start}) then becomes,
 \begin{multline*}
-\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
-\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
- \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) \\
- \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
-j_{K}(P_{12} r) 
- \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
-r')  j_{K'}(P_{12} r') \, .
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) 
+\chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) = \\
+ \int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) \\
+ \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) j_{k}( \sqrt{2} p_1 r)  
+j_{l_a}(P_{12} r) 
+ \int \text{d} r' \, r^{\prime 2} f_{y}(r') R_{n_B l_B}(r') j_{k'}( \sqrt{2} p_1 
+r')  j_{l_b}(P_{12} r') \, .
 \end{multline*}
 Expanding $\Pi_{NL}(P) = N_{NL} P^{L} e^{-\frac{\nu' P^{2}}{2}} \sum_{i=0}^{N} 
 a_{NL,i} P^{i}$ and isolating the integral over $P_{12}$ results in,
 \begin{multline*}
-\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
-\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
- \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
- \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) 
+\chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) = \\
+ \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{y}(r') R_{n_B l_B}(r') j_{k'}( \sqrt{2} p_1 
 r')   \\
-  N_{NL} N_{N'L'} \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  a_{N'L',j} 
- \int \text{d} P_{12} \, P_{12}^{2+L+L'+i+j} e^{-\nu' P_{12}^{2}} j_{K}(P_{12} 
-r) j_{K'}(P_{12} r')
+  N_{N_AL_A} N_{N_BL_B} \sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i}  a_{N_BL_B,j} 
+ \int \text{d} P_{12} \, P_{12}^{2+L_A+L_B+i+j} e^{-\nu' P_{12}^{2}} j_{l_a}(P_{12} 
+r) j_{l_b}(P_{12} r')
 \end{multline*}
 With $j_{l}(x) = \frac{\sqrt{\pi}}{2} \sum_{k=0}^{\infty} \frac{(-1)^{k}}{k! 
 \Gamma(k+l+3/2)} \left( \frac{x}{2} \right)^{2k+l}$ this results in,
 \begin{multline*}
-\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N L}(P_{12}) \Pi_{N' L'}(P_{12}) 
-\chi_{p,nl}^{kK}(p_1,P_{12}) \chi_{q,n'l'}^{k'K'}(p_1,P_{12}) = \\
- \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
- \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+\int \text{d} P_{12} \, P_{12}^{2} \Pi_{N_A L_A}(P_{12}) \Pi_{N_B L_B}(P_{12}) 
+\chi_{x,n_Al_A}^{kl_a}(p_1,P_{12}) \chi_{y,n_Bl_B}^{k'l_b}(p_1,P_{12}) = \\
+ \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{y}(r') R_{n_B l_B}(r') j_{k'}( \sqrt{2} p_1 
 r')   \\
-  N_{NL} N_{N'L'} \frac{ \pi}{4}  \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  
-a_{N'L',j} 
- \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+K+3/2) \Gamma(s'+K'+3/2)}  
-\left( \frac{r}{2} \right)^{2s+K} \left( \frac{r'}{2} \right)^{2s'+K'} \\
-  \int \text{d} P_{12} \, P_{12}^{2+L+L'+i+j+2s+2s'+K+K'} e^{-\nu' P^{2}} \\
-  = \int \text{d} r\, r^{2} f_{p}(r) R_{n l_p}(r) j_{k}( \sqrt{2} p_1 r)  
- \int \text{d} r' \, r^{\prime 2} f_{q}(r') R_{n l_q}(r') j_{k'}( \sqrt{2} p_1 
+  N_{N_AL_A} N_{N_BL_B} \frac{ \pi}{4}  \sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i}  
+a_{N_BL_B,j} 
+ \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+l_a+3/2) \Gamma(s'+l_b+3/2)}  
+\left( \frac{r}{2} \right)^{2s+l_a} \left( \frac{r'}{2} \right)^{2s'+l_b} \\
+  \int \text{d} P_{12} \, P_{12}^{2+L_A+L_B+i+j+2s+2s'+l_a+l_b} e^{-\nu' P^{2}} \\
+  = \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) j_{k}( \sqrt{2} p_1 r)  
+ \int \text{d} r' \, r^{\prime 2} f_{y}(r') R_{n_B l_B}(r') j_{k'}( \sqrt{2} p_1 
 r')   \\
-  N_{NL} N_{N'L'} \frac{ \pi}{4}  \sum_{i=0}^{N} \sum_{j=0}^{N'} a_{NL,i}  
-a_{N'L',j} 
- \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+K+3/2) \Gamma(s'+K'+3/2)}  
-\left( \frac{r}{2} \right)^{2s+K} \left( \frac{r'}{2} \right)^{2s'+K'} \\
-  \frac{1}{2} \Gamma \left( \frac{3+L+L'+i+j+2s+2s'+K+K'}{2} \right) 
-\nu^{\prime \, \frac{3+L+L'+i+j+2s+2s'+K+K'}{2} }
+  N_{N_AL_A} N_{N_BL_B} \frac{ \pi}{4}  \sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i}  
+a_{N_BL_B,j} 
+ \sum_{s,s'} \frac{(-1)^{s+s'}}{s! s'! \Gamma(s+l_a+3/2) \Gamma(s'+l_b+3/2)}  
+\left( \frac{r}{2} \right)^{2s+l_a} \left( \frac{r'}{2} \right)^{2s'+l_b} \\
+  \frac{1}{2} \Gamma \left( \frac{3+L_A+L_B+i+j+2s+2s'+l_a+l_b}{2} \right) 
+\nu^{\prime \, \frac{3+L_A+L_B+i+j+2s+2s'+l_a+l_b}{2} }
 \end{multline*}
 \subsection{ density\_ob\_integrand\_cf }
 cf probably stands for correlation function. This class calculates integrals of 
 the form
 \begin{align*}
-F_{p_1}(P) = \int dr r^{i+2} j_l(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r 
+\int dr r^{i+2} j_{l_a}(\frac{rP}{\sqrt{\nu}})  j_k(\frac{r 
 p_1\sqrt{2}}{\sqrt{\nu}} )  f(\frac{r}{\sqrt{\nu}})  e^{\frac{-r^2}{2}}
 \end{align*}
-Where $p$ is the one-body momentum and $P$ is the c.m. momentum. This 
+Where $p_1$ is the one-body momentum and $P$ is the c.m. momentum. This 
 corresponds with the $\chi$ symbols defined below in Eq.~(\ref{eq:chi}).
 \begin{align*}
-	\chi_{p,nl}^{kK}(p_1,P) = \int \text{d} r\, r^{2} f_{p}(r) R_{n l}(r) 
-j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) = \int \text{d} r\, r^{2} f_{x}(r) R_{n_A l_A}(r) 
+j_{k}( \sqrt{2} p_1 r)  j_{l_a}(P r)
 \end{align*}
-With  $R_{nl}(r) = N_{nl} \nu^{\frac{l + 3/2}{2}} r^{l} e^{-\nu r^{2} /2} 
-L_{n}^{l+1/2}(\nu r^{2})$ and $ \nu = M_N \omega / \hbar $,
+With  $R_{n_Al_A}(r) = N_{n_Al_A} \nu^{\frac{l_A + 3/2}{2}} r^{l_A} e^{-\nu r^{2} /2} 
+L_{n_A}^{l_A+1/2}(\nu r^{2})$ and $ \nu = M_N \omega / \hbar $,
 \begin{align*}
-	\chi_{p,nl}^{kK}(p_1,P) = N_{nl} \nu^{\frac{l + 3/2}{2}} \int \text{d} 
-r\, r^{2+l} f_{p}(r)  e^{-\nu r^{2} /2} L_{n}^{l+1/2}(\nu r^{2}) j_{k}( 
-\sqrt{2} p_1 r)  j_{K}(P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) = N_{n_Al_A} \nu^{\frac{l_A + 3/2}{2}} \int \text{d} 
+r\, r^{2+l_A} f_{x}(r)  e^{-\nu r^{2} /2} L_{n_A}^{l_A+1/2}(\nu r^{2}) j_{k}( 
+\sqrt{2} p_1 r)  j_{l_a}(P r)
 \end{align*}
 Expanding the Generalized-Laguerre polynomials gives,
 \begin{align*}
-	\chi_{p,nl}^{kK}(p_1,P) = N_{nl} \nu^{\frac{l + 3/2}{2}} \sum_{i=0}^{n} 
-a_{nl,i} \int \text{d} r\, r^{2+l} f_{p}(r)  e^{-\nu r^{2} /2}  (\nu r^{2})^{i} 
-j_{k}( \sqrt{2} p_1 r)  j_{K}(P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) = N_{n_Al_A} \nu^{\frac{l_A + 3/2}{2}} \sum_{i=0}^{n_A} 
+a_{n_Al_A,i} \int \text{d} r\, r^{2+l_A} f_{x}(r)  e^{-\nu r^{2} /2}  (\nu r^{2})^{i} 
+j_{k}( \sqrt{2} p_1 r)  j_{l_a}(P r)
 \end{align*}
 Changing variables $ r \rightarrow r/\sqrt{\nu}$ gives,
 \begin{align*}
-	\chi_{p,nl}^{kK}(p_1,P) =  N_{nl} \nu^{-\frac{3}{4}} \sum_{i=0}^{n} 
-a_{nl,i} \int \text{d} r\, r^{2+l+2i} f_{p}( \nu^{-\frac{1}{2}} r)  e^{-r^{2} 
-/2} j_{k}( \nu^{-\frac{1}{2}} \sqrt{2} p_1 r)  j_{K}(\nu^{-\frac{1}{2}} P r)
+	\chi_{x,n_Al_A}^{kl_a}(p_1,P) =  N_{n_Al_A} \nu^{-\frac{3}{4}} \sum_{i=0}^{n_A} 
+a_{n_Al_A,i} \int \text{d} r\, r^{2+l_A+2i} f_{x}( \nu^{-\frac{1}{2}} r)  e^{-r^{2} 
+/2} j_{k}( \nu^{-\frac{1}{2}} \sqrt{2} p_1 r)  j_{l_a}(\nu^{-\frac{1}{2}} P r)
 \end{align*}
 This is exactly what is found in \texttt{density\_ob\_integrand\_cf::integrand} 
 and \\ \texttt{density\_ob\_integrand\_cf::get\_value}.
 The integrals are stored in a map where the key field contains the order of the 
-spherical Bessel functions $k,K$ and is calculated as $100k+K$. It is necessary 
-to assume that $ K < 100$.
+spherical Bessel functions $k,l_a$ and is calculated as $100k+l_a$. It is necessary 
+to assume that $ l_a < 100$.
 The value field contains a two dimensional vector 
 (\texttt{std::vector<std::vector<double>>}).
 The first dimension (index) corresponds with the power of $r$ in the integrand 
-and ranges from $0$ to $2n+l+2$.
+and ranges from $0$ to $2n_A+l_A+2$.
 The second dimension (index) corresponds with the different discretized values 
 of $P$.
