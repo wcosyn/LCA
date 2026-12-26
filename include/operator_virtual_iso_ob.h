@@ -225,6 +225,12 @@ protected:
      */
     int get_spinisospin_me( int lp, int l, int S, int T, double& result );
 
+    /**
+     * \brief Mean-field value of the pp (nn) channel of a nucleus with one proton (neutron), which has no such pairs.
+     * \return 0; the norm returns 1 as a placeholder, because the other operators are divided by it
+     */
+    virtual double channel_without_pairs() const { return 0.; }
+
 private:
     /// <pcA|O|pcB>: the mean-field matrix element, or (corr) the sum of the three correlated ones
     double get_me_part( const IsoPaircoef& pcA, const IsoPaircoef& pcB, const Params& params, const Isolinkstrength& link, bool corr );
@@ -232,7 +238,7 @@ private:
     IsoMatrixElement sum_direct( const Params& params, bool corr );
     /// the same sum with one matrix element per pair of states without projections, see projects_on_J()
     IsoMatrixElement sum_projected( const Params& params, bool corr );
-    /// division by the norm (and A-1 for the mean field), placeholders for channels without pairs
+    /// division by the norm (and A-1 for the mean field); channels without pairs: channel_without_pairs()
     IsoMatrixElement normalised( const IsoMatrixElement& sum, bool corr ) const;
 };
 

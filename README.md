@@ -66,7 +66,10 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 
 (`hardcore`/`vmc` may also be written `hard`/`soft` or `1`/`0`. The legacy positional `a b` pair still works.
 `b` may be negative; hbar omega = a A^(-1/3) - b A^(-2/3) must be positive for the nucleus, otherwise the program stops with an error.
-`fitcode [set=all|MFfit|MFfitcorr|hardfit|hardfitcorr|softfit|softfitcorr]` fits the oscillator parameters a, b to charge radii (about a minute per LCA set, seconds for the mean field; results in section 8).
+`fitcode [set=all|MFfit|MFfitcorr|hardfit|hardfitcorr|softfit|softfitcorr] [nuclei=eleven] [cm=no|yes] [nz=no|yes|both] [weights=measured|equal] [Amin=3] [Amax=] [radii=file] [list=no|yes]` fits the oscillator parameters a, b to charge radii (results in section 8).
+`nuclei=eleven` (default, a few seconds for all sets) has the 11 nuclei and the weights of the published fits; one or more of `all`, `light` (A <= 40), `heavy` (A > 40), `elements` (most abundant isotope of every element), e.g. `nuclei=all,light`, take the
+measured radii from `data/radii/charge_radii.txt` (Angeli and Marinova 2013, 908 nuclei, 846 of them with 3 or more nucleons and at most 126 neutrons) with equal weights; all sets of all nuclei take 6 minutes. `radii=` reads another table (`Z A radius error`, or the file `charge_radii.csv` of the IAEA).
+`cm=yes` gives parameters for calculations with `cm=yes`. `nz=yes` adds a term c (N-Z)/A to hbar omega; the other programs do not have this term: use a and b that give the same hbar omega for the nucleus.
 
 Also: `rms_calc N` (rms table `rms4.txt` + provenance in the cwd, N = 1-11 nuclei, under a second for the light ones); the table has the mean-field and the **LCA3** radii (the definition: each isospin channel normalised with its own norm; columns all/p/n and the n-p difference s). `variants=all` also writes the LCA1 (proton and neutron normalised separately) and LCA2 (one global norm) columns, 16 columns in total; they differ by up to 4e-3 fm for the all-nucleon radius, and the p/n LCA2 columns are off by up to 0.06 fm for 48Ca (see the manual).)
 
@@ -447,6 +450,7 @@ Results written before these fixes are slightly off. The code version of an outp
 | #148 | `obmd`: new calculation without the sum over multipoles | mean field of `obmd` for heavy nuclei | 208Pb 3e-4 of the maximum (error of `qmax` = 18), 108Ag 6e-7; the correlated columns of 4He, 12C, 48Ca, 108Ag and 208Pb are the same in all printed digits. The reference results need no rerun |
 | #149 | `obwd`: new calculation without the sum over multipoles | mean field of `obwd` for heavy nuclei | fraction of the maximum: 208Pb 5e-6 (error of `qmax` = 18), 48Ca and 108Ag 2e-7; correlated columns below 1e-7. Light nuclei: last printed digit. The reference results need no rerun |
 | #157 | `density_rel` with a selection of S or T of the measured pair left out terms of the three-body part (interference of states of the correlated pair with opposite parity) | `tbmd_rel_triplets` with `S=` or `T=` (and `tbmd_rel` before #147), not 4He | three-body part of 7Li and 12C (np triplets): 2-12% at k = 0.7 fm^-1, 0.5-6% at 2.5 fm^-1; integrals and norms unchanged. Reference results not affected |
+| #213 | nuclei with one proton or one neutron: the placeholder 1 for the norm of the missing pp or nn channel was also added to the radii and kinetic energies | `radius`, `kinenergy`, `charge` radii and `lca.Nucleus.radius/kinenergy` of d, 3H and 3He only (not in the reference results) | mean field, a = 45, b = 25: radius of d 2.26 -> 1.77 fm, of 3H and 3He 2.06 -> 1.80 fm; kinetic energy per nucleon 35.7 -> 15.0 and 21.3 -> 14.4 MeV |
 
 Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fitcode` (charge radii of 11 nuclei from 4He to 208Pb; `corr`: with the corrections for the size of the nucleons, r_ch^2 = r_p^2 + 0.769 - 0.116 N/Z + 0.033 fm^2). The `corr` sets before #122 are those of Table 1 of PLB 820, 136526 (2021):
 
@@ -460,6 +464,19 @@ Fitted oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV, from `fi
 | `softfitcorr` | LCA, VMC | 36.4 +- 1.0 | -0.4 +- 4.6 | 36.5, 0.0 |
 
 The errors are scaled with sqrt(chi^2/dof) (chi^2/dof ~ 500-800: two parameters do not describe the radii within the experimental errors; largest deviations 9Be -0.25 fm, 4He +0.15 fm). a and b are strongly correlated. The published errors of `softfitcorr` (0.4 and 1.0) were too small: the numerical derivative with respect to b failed at b ~ 0.
+
+Fits without the motion of the centre of mass, `fitcode cm=yes nuclei=all,elements,light,heavy nz=both` (#213), for calculations with `cm=yes`. Radii with the corrections for the size of the nucleons, all nuclei with the same weight; deviation = root mean square of calculated - measured radius:
+
+| nuclei | number | hard core: a | b | deviation [fm] | VMC: a | b | deviation [fm] | mean field: a | b | deviation [fm] |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `all` | 846 | 39.1 +- 0.2 | 18.8 +- 0.7 | 0.060 | 38.9 +- 0.2 | 14.8 +- 0.8 | 0.059 | 42.7 +- 0.2 | 19.1 +- 0.8 | 0.059 |
+| `elements` | 80 | 39.2 +- 0.5 | 18.5 +- 2.1 | 0.071 | 38.9 +- 0.5 | 14.4 +- 2.2 | 0.070 | 42.8 +- 0.5 | 18.7 +- 2.4 | 0.070 |
+| `light` | 75 | 44.9 +- 1.0 | 36.4 +- 2.7 | 0.090 | 45.7 +- 1.1 | 35.8 +- 3.1 | 0.090 | 50.5 +- 1.2 | 42.3 +- 3.1 | 0.088 |
+| `heavy` | 771 | 37.0 +- 0.2 | 7.6 +- 1.0 | 0.049 | 36.8 +- 0.2 | 3.9 +- 1.0 | 0.048 | 40.1 +- 0.2 | 5.2 +- 1.1 | 0.046 |
+
+Use the values of `all`: the most abundant isotopes alone give the same ones, so the long chains of isotopes have no influence. With them the deviation is 0.11 fm for A <= 40 (largest for halo and cluster nuclei: Li, Be, He isotopes) and 0.05 fm for A > 40.
+The fit to light nuclei is determined by these exceptional nuclei; the 15 most abundant isotopes with A = 12 to 40 alone give a = 39.0 +- 2.6, b = 18.5 +- 7.8 (hard core), as all nuclei.
+The term c (N-Z)/A improves the deviation for all nuclei from 0.060 to 0.059 fm, and c is not a stable number: -0.8 +- 0.1 (`all`), -2.7 +- 0.5 (`elements`), +1.4 +- 0.7 (`light`), -0.2 +- 0.1 MeV (`heavy`; hard core). For the most abundant isotopes N-Z follows from A, so that c is correlated with a and b.
 
 Not affected: the pp, nn, np and all-nucleon `obmd` channels (up to the quadrature difference above), the norms, the kinetic energy, and any nucleus with N = Z
 for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca, 56Fe) should be re-run with the current code.

@@ -216,12 +216,11 @@ IsoMatrixElement operator_virtual_iso_ob<Params>::normalised( const IsoMatrixEle
     if( !corr ) {
         result= result/(A-1.);
     }
-    // For Z=1 (N=1) nuclei there are no pp (nn) pairs: the pair weight in `norm` is 0 and this channel is 0/0.
-    // Give it a finite placeholder AFTER the division (it used to be set before, which divided 1 by 0 -> inf,
-    // and inf*0 -> NaN in e.g. (mf+corr)*prenorm for the deuteron). Convention: mean-field part 1, correlated part 0,
-    // so the channel's total norm is 1 and density/norm = 0 stays finite.
-    if(nucleus->getZ()==1) result.pp_res= corr? 0. : 1.;
-    if(nucleus->getN()==1) result.nn_res= corr? 0. : 1.;
+    // For Z=1 (N=1) nuclei there are no pp (nn) pairs: the pair weight in `norm` can be 0 and this channel 0/0.
+    // Its value is set AFTER the division (it used to be set before, which divided 1 by 0 -> inf,
+    // and inf*0 -> NaN in e.g. (mf+corr)*prenorm for the deuteron): 0, but 1 for the mean-field part of the norm.
+    if(nucleus->getZ()==1) result.pp_res= corr? 0. : channel_without_pairs();
+    if(nucleus->getN()==1) result.nn_res= corr? 0. : channel_without_pairs();
     return result;
 }
 
