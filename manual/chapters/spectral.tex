@@ -57,15 +57,15 @@ with $S_1$ the separation energy of the nucleon and $S_2$ that of the pair (pp, 
 
 \paragraph{Width.} The default is a Breit-Wigner form with an energy-dependent half width \cite{Jeukenne:1983,Ryckebusch:1994},
 \begin{align}\label{eq:sf_width}
-S_h(x)\propto\frac{W(x)}{(x-x_h)^2+W(x)^2}\,,\qquad W(x)=\frac{9\,x^4}{x^4+(13.27)^4}\ \text{MeV}\,,\qquad 0<x<100\ \text{MeV}\, .
+S_h(x)\propto\frac{W(x)\,g(x)}{(x-x_h)^2+W(x)^2}\,,\qquad W(x)=\frac{9\,x^4}{x^4+(13.27)^4}\ \text{MeV}\, .
 \end{align}
-A hole at the Fermi energy is a line with 84\% of the strength and a background with the other 16\%.
+The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to large excitation energies has no physical basis. The factor $g(x)$ gives the distribution a smooth end: it equals 1 up to 60~MeV, decreases as $\cos^2\!\big[\pi(x-60\,\text{MeV})/80\,\text{MeV}\big]$ and vanishes above 100~MeV. All shells of the default prescription lie below $x_h=35$~MeV, so that only the tails are affected. The factor also applies to Breit-Wigner forms with a constant width. A sharp cutoff at 100~MeV, which was used before, creates an edge in $P(p,E)$ and yields mean removal energies that are 0.5 to 0.8~MeV higher. A hole at the Fermi energy is a line with 84\% of the strength and a background with the other 16\%.
 
 \paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum.
 
 \paragraph{Limitations.} The spectral function is available for the HO mean field, without the correction for the c.o.m.\ motion of the nucleus. The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
 
-\paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-7.0$ and $-8.8$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
+\paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-6.6$ and $-8.5$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
 
 \noindent Results: \nb{spectral}{1--7}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~8 and Appendix~\ref{app:genie}.
 
@@ -73,7 +73,7 @@ A hole at the Fermi energy is a line with 84\% of the strength and a background 
 \label{ssec:sf_convolution}
 Banerjee and McKean \cite{Banerjee:2026} constructed a correlated spectral function based on the model of Ciofi degli Atti and Simula \cite{CiofidegliAtti:1995qe}, in which an np pair has a relative momentum distribution given by the sum of a narrow and a broad Gaussian, and a Gaussian c.o.m.\ distribution. The residual $A-2$ system remains in its ground state, $S_{hc}(x)=\delta(x)$. The strength is fixed by the depletion of the shells in their analysis.
 
-The two calculations can only be compared directly if the same assumptions are made. We therefore place all holes at the separation energy, adopt the np threshold of the paper, and select neutron partners. Table~\ref{tab:sfconv} shows that the mean removal energies then agree within 13~MeV at $2\fmi$ and 6~MeV at 3 and $4\fmi$. With the default energies the LCA values above $2\fmi$ are 25 to 45~MeV higher, which reflects the holes in the deeper shells.
+The two calculations can only be compared directly if the same assumptions are made. We therefore place all holes at the separation energy, adopt the np threshold of the paper, and select neutron partners. Table~\ref{tab:sfconv} shows that the mean removal energies then agree within 13~MeV at $2\fmi$ and 6~MeV at 3 and $4\fmi$. With the default energies the LCA values above $2\fmi$ are 20 to 45~MeV higher, which reflects the holes in the deeper shells.
 
 \begin{table}[htb]
 \centering

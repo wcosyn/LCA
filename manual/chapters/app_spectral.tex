@@ -104,7 +104,7 @@ For the spectral functions of the LCA (hard core, default energies, $p\le4.9\fmi
 \begin{tabular}{l|ccccc}
 \toprule
 $E_0/A$ [MeV] & \nuc4{He} & \nuc{12}{C} & \nuc{16}{O} & \nuc{40}{Ar} & \nuc{40}{Ca}\\ \midrule
-Eq.~\eqref{eq:app_koltun} & $-8.8$ & $-8.3$ & $-7.6$ & $-8.0$ & $-7.0$\\
+Eq.~\eqref{eq:app_koltun} & $-8.5$ & $-8.0$ & $-7.3$ & $-7.6$ & $-6.6$\\
 measured & $-7.1$ & $-7.7$ & $-8.0$ & $-8.6$ & $-8.6$\\
 \bottomrule
 \end{tabular}
@@ -113,18 +113,18 @@ The values are of the correct size, but the comparison does not constitute a tes
 
 \subsection{Comparison with the tables in GENIE}
 \label{app:genie}
-Table~\ref{tab:genie} compares the proton spectral functions with those of Ref.~\cite{Benhar:1994hw} that are distributed with GENIE. They combine data from $(e,e'p)$ for the shells with a correlated part from nuclear matter in the local density approximation. No parameter of the LCA was adjusted. The strength above 200~MeV and that above 400~MeV/$c$ agree within 20\%. Between 80 and 200~MeV the table for \nuc{16}{O} contains about twice the strength of the LCA, mainly at momenta between 200 and 400~MeV/$c$. The choice of the energies of the shells changes $\braket E$ by 1~MeV and does not affect the high-energy part.
+Table~\ref{tab:genie} compares the proton spectral functions with those of Ref.~\cite{Benhar:1994hw} that are distributed with GENIE. They combine data from $(e,e'p)$ for the shells with a correlated part from nuclear matter in the local density approximation. No parameter of the LCA was adjusted. The strength above 200~MeV and that above 400~MeV/$c$ agree within 20\%. Between 80 and 200~MeV the table for \nuc{16}{O} contains about twice the strength of the LCA, mainly at momenta between 200 and 400~MeV/$c$. The choice of the energies of the shells changes $\braket E$ by 1.5~MeV and does not affect the high-energy part.
 \begin{table}[htb]
 \centering
 \begin{tabular}{ll|cccc}
 \toprule
 & & $\braket E$ [MeV] & $E>80$~MeV & $E>200$~MeV & $p>400$~MeV/$c$\\ \midrule
 \nuc{12}{C} & table & 40.9 & 10.0\% & 2.5\% & 5.8\%\\
-& LCA, hard core & 38.6 / 39.6 & 8.6 / 7.7\% & 2.8 / 2.9\% & 5.1\%\\
-& LCA, VMC & 38.4 / 39.4 & 9.1 / 8.2\% & 2.5 / 2.5\% & 5.4\%\\ \midrule
+& LCA, hard core & 38.0 / 39.3 & 7.8 / 7.3\% & 2.8 / 2.8\% & 5.1\%\\
+& LCA, VMC & 37.8 / 39.1 & 8.3 / 7.9\% & 2.4 / 2.5\% & 5.4\%\\ \midrule
 \nuc{16}{O} & table & 42.2 & 13.3\% & 2.5\% & 6.4\%\\
-& LCA, hard core & 37.6 / 38.7 & 8.7 / 8.1\% & 3.0 / 3.0\% & 5.4\%\\
-& LCA, VMC & 37.5 / 38.6 & 9.3 / 8.8\% & 2.6 / 2.7\% & 5.7\%\\
+& LCA, hard core & 36.9 / 38.4 & 7.9 / 7.7\% & 2.9 / 3.0\% & 5.4\%\\
+& LCA, VMC & 36.8 / 38.3 & 8.5 / 8.3\% & 2.6 / 2.7\% & 5.7\%\\
 \bottomrule
 \end{tabular}
 \caption{Proton spectral functions for $p<800$~MeV/$c$ and $E<400$~MeV, relative to the strength in this range. Two values correspond to the default energies and to those from the literature in \code{data/energies}.}

@@ -19,7 +19,7 @@ struct HoleEnergy {
     /// Form of the distribution
     enum Shape {
         AUTO,         ///< Breit-Wigner with the half width W(x) = 9 x^4/(x^4+13.27^4) MeV, x = excitation energy (Jeukenne and Mahaux, as in PRC 49, 2704).
-                      ///< W grows with x, so there is a background above the peak: for a hole at x = 0 a line with 84% and 16% up to 100 MeV
+                      ///< W grows with x, so there is a background above the peak: for a hole at x = 0 a line with 84% and 16% up to 100 MeV, see tail_factor()
         BREIT_WIGNER, ///< Breit-Wigner with a fixed width
         GAUSS         ///< Gaussian
     };
@@ -30,6 +30,13 @@ struct HoleEnergy {
 
 /// @param x [MeV] excitation energy of the nucleus with a hole @return [MeV] half width of a hole state
 double spreading_width(double x);
+
+/**
+ * @brief Smooth end of the Breit-Wigner distributions, whose tails decrease only as 1/x^2: 1 up to 60 MeV, cos^2(pi (x-60)/80) from 60 to 100 MeV, 0 above.
+ * @param x [MeV] excitation energy of the nucleus with a hole
+ * @return the factor
+ */
+double tail_factor(double x);
 
 /**
  * @brief The energies of all holes of a nucleus.
@@ -68,7 +75,7 @@ struct HoleEnergies {
     static HoleEnergies from_text(int A, int Z, double nu, const std::string& changes, const std::string& origin = "the energies", const WoodsSaxon& w = WoodsSaxon());
 
     /**
-     * @brief Distribution of the excitation energy x of one hole, x = E - separation energy, in bins.
+     * @brief Distribution of the excitation energy x of one hole, x = E - separation energy, in bins. The Breit-Wigner shapes are multiplied by tail_factor().
      * @param species 0 proton, 1 neutron
      * @param shell index in Shell::shells
      * @param step [MeV] width of a bin

@@ -94,15 +94,20 @@ void energies() {
         CHECK(worst < 1e-4);
     };
     const double x0 = c.shells[0][0].mean - c.separation[0];
-    check(c.excitation(0, 0, step, bins), [&](double x) { const double w = 9. * std::pow(x, 4) / (std::pow(x, 4) + std::pow(13.27, 4)); return w / ((x - x0) * (x - x0) + w * w); });
-    check(mine.excitation(1, 0, step, bins), [](double x) { return 3. / ((x - 20.) * (x - 20.) + 9.); });
+    const auto end = [](double x) { return x < 60. ? 1. : 0.5 * (1. + std::cos(M_PI * (x - 60.) / 40.)); }; // the smooth end of the Breit-Wigner shapes
+    check(c.excitation(0, 0, step, bins), [&](double x) { const double w = 9. * std::pow(x, 4) / (std::pow(x, 4) + std::pow(13.27, 4)); return end(x) * w / ((x - x0) * (x - x0) + w * w); });
+    check(mine.excitation(1, 0, step, bins), [&](double x) { return end(x) * 3. / ((x - 20.) * (x - 20.) + 9.); });
     check(mine.excitation(0, 0, step, bins), [](double x) { return std::exp(-0.5 * std::pow((x - (38. - 15.957)) * 2.3548200450309493 / 8., 2)); });
     const lca::HoleEnergies line = changed(40, 20, 0.3, "1s1/2 p mean=9.5 width=0\n");
     CHECK_NEAR(mean(line.excitation(0, 4, 0.2, 500), 0.2), 9.5 - ca.separation[0], 1e-9);
     // a hole at the Fermi energy: a line and the background W/(pi (x^2+W^2)), also as the limit of a hole just above it
-    const lca::Nodes x = lca::gauss_legendre(200, 0., 100.);
+    const lca::Nodes x = lca::gauss_legendre(400, 0., 100.);
     double background = 0.;
-    for (size_t k = 0; k < x.x.size(); k++) background += x.w[k] * lca::spreading_width(x.x[k]) / (M_PI * (x.x[k] * x.x[k] + std::pow(lca::spreading_width(x.x[k]), 2)));
+    for (size_t k = 0; k < x.x.size(); k++) background += x.w[k] * end(x.x[k]) * lca::spreading_width(x.x[k]) / (M_PI * (x.x[k] * x.x[k] + std::pow(lca::spreading_width(x.x[k]), 2)));
+    // no edge: the last bins go to zero as (100-x)^2, and no step is larger than those of the smooth function
+    const std::vector<double> broad = c.excitation(0, 0, step, bins);
+    CHECK(broad[bins - 1] < 1e-3 * broad[bins - 81]);
+    CHECK(std::fabs(broad[120] - broad[119]) < 0.03 * broad[119]);
     const std::vector<double> last = c.excitation(0, 1, step, bins), near = changed(12, 6, 0.4, "0p3/2 p mean=17.0\n").excitation(0, 1, step, bins);
     std::printf("hole at the Fermi energy: background %.4f, line %.4f\n", background / (1. + background), last[0]);
     CHECK_NEAR(last[0], 1. / (1. + background), 1e-4);

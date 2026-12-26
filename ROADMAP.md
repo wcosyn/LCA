@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #209 (#210 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #210 (#211 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,8 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
-- **Spectral function: smooth end of the one-hole part** (owner's request). The energy distribution of a hole is cut at an excitation energy of 100 MeV (`SpectralFunction::EXCITATION`), which shows as an edge at E = S + 100 MeV (116 MeV for the protons of 12C). The Breit-Wigner tail that is cut off is about 3% of a shell. Replace the edge by a smooth fall-off (for example between 60 and 100 MeV), normalised to 1 as now, so that n(p) does not change; the mean energies, the Koltun sum rule and the default spectral functions change slightly: compare them, update the numbers in the manual (`eq:sf_width`), `spectral.ipynb` and `test_spectral_function`, and note that `lca_reference.zip` has the sharp edge.
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: Woods-Saxon mean field, a test in an event generator, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180, #209: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
@@ -226,6 +225,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #208 | `regenerate.py` for other users: no personal directories in the script; all options also in a settings file (`~/.config/lca/regenerate.ini`, example `tools/regenerate/regenerate.ini.example`), new `--protect`, `--mosh-dir`, `--cache-dir`, `--config`, `--wigner none`; `--only` takes nuclei outside the default list |
 | #209 | n2(k, P, theta) without the motion of the centre of mass (`tbmd_td cm=yes`, `lca.Nucleus(..., cm=True).tbmd_td`), all parts, options and selections, exact for the oscillator, A >= 3; 208Pb 10% more time. `test_pair_cm` (folded numerically with the motion of the nucleus = result without the option, 1e-11, 3H to 18O; closed form of 4He; 3H vs `obmd`), manual ssec:tb_cm and app:tb_cm. `two_body.ipynb` section 8: pairs at rest of 4He vs VMC 0.4 -> 1.0 at P = 0; for 12C the np pairs at rest stay 2 to 4 times too few above 2 fm^-1 |
 | #210 | docs: new series are added to `lca_reference.zip` together, near the end (to-do list) |
+| #211 | spectral function: smooth end of the one-hole part. The Breit-Wigner shapes are multiplied by 1 up to an excitation energy of 60 MeV and cos^2 from 60 to 100 MeV (`lca::tail_factor`), before they had an edge at 100 MeV. n(p) does not change; mean removal energies 0.5 to 0.8 MeV lower, energy sum rule 0.3 to 0.4 MeV per nucleon; Gaussian shapes are not affected (with a file of `data/energies` only the shells that are not in it change). The series `spectral_2026-12-26` in the archive has the edge |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
