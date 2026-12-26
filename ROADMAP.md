@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #191 (#192 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #192 (#193 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -211,6 +211,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #190 | `notebooks/requirements.txt` and the README on how to run the notebooks (virtual environment `.venv`, kernel in VS Code) |
 | #191 | notebook `spectral.ipynb`: section 7, comparison with the correlated part of arXiv:2612.14266, with the residual nucleus in its ground state in both; the size of the tail there follows from the spectroscopic factors (manual, notebook) |
 | #192 | CI: the sanitizer job split into three parallel ones (25 -> about 14 min), without tests in a pull request that only changes documentation |
+| #193 | formulas in the texts of the notebooks for VS Code: no letter or digit directly outside a `$` (`$\mathrm{fm}^{-1}$`, `$^{12}\mathrm{C}$`); checked by `python/tests/test_notebooks.py` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
