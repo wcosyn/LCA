@@ -171,6 +171,10 @@ $V$ contains the pair states, the c.m.\ matrix and the sums over $m$, $m_\beta$,
 
 \emph{Woods--Saxon functions.} The pair states have all energies of one parity, so for given $S$ and $m_j$ the products are those of nearly full matrices and are done as such. The table of the $D_r(x)$ is larger than the cache (hundreds of MB for $^{208}$Pb), and reading it takes longer than the arithmetic. The coefficients of several pairs $\alpha\gamma$ are therefore collected and summed in one pass.
 
+The products are $\sum_{\beta}\sum_{NL,N'L'}\phi^{\alpha\beta}_{a,NL}\,\epsilon_{NL,N'L'}(x)\,\phi^{\gamma\beta}_{b,N'L'}$, with $\phi$ the components of a pair state and $\epsilon$ the c.m.\ matrix. The second product, $\epsilon\phi^{\gamma\beta}$, does not depend on the bra: it is made once for $S=0,1$ of the bra and for all projections $q$ of the spin operator. The first one is a sum over the c.m.\ states and the shells $\beta$ together, one long sum for several pair states. Two like nucleons only have $T=1$, so half of the relative states of $\alpha\beta$ or $\gamma\beta$ drop out when the charges are equal.
+
+With the spin operator, $\mathcal D$ depends on the projections through $\braket{u0\,1q}{kq}$ and a $3j$ symbol only. Both are put into the sum over $m_j$ and $q$, so the numbers that are stored carry the ranks $u$, $k$ but no projection, and the integrals with the same radial functions $R_{n'l'}$ but other correlation functions (c, s, cs without $f_{\rm t}$; t, ct, ts with it once) share the same $V$.
+
 \emph{Products of spectator functions.} $R_\alpha(p)R_\gamma(p)$ is $p^{l_\alpha+l_\gamma}$ times a polynomial in $p^2$ times $e^{-p^2/\nu}$. With $l_\alpha+l_\gamma-\lambda$ even and not negative it is a finite sum of oscillator functions of angular momentum $\lambda$ with $\nu/2$,
 \begin{align}\label{eq:tbs_product}
 R_\alpha(p)R_\gamma(p)=\sum_{n}c^{\alpha\gamma\lambda}_{n}\,\bar R_{n\lambda}(p)\, ,\qquad c^{\alpha\gamma\lambda}_{n}=\int\mathrm{d}p\,p^2\,\bar R_{n\lambda}R_\alpha R_\gamma\, ,\qquad 2n+\lambda\leq E_\alpha+E_\gamma\, .
