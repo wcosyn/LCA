@@ -335,7 +335,7 @@ arXiv:2106.01249 with the present code, and the same with Woods-Saxon functions 
 distribution at large momentum, a comparison with variational Monte Carlo, and Woods-Saxon functions (about a minute).
 
 `notebooks/spectral.ipynb`: spectral functions P(p, E): one hole and two holes, the energy of the high-momentum nucleons, the energies of the shells as input, hard core against VMC function, and a comparison with the tables of
-the event generator GENIE (a few minutes). These tables are downloaded once into `notebooks/genie_tables/`; they are not part of this repository, cite their papers.
+the event generator GENIE, and with the correlated part of the convolution model of arXiv:2612.14266 (a few minutes). The GENIE tables are downloaded once into `notebooks/genie_tables/`; they are not part of this repository, cite their papers.
 
 ### Running the drivers
 
