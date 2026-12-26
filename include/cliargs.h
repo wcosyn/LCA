@@ -188,6 +188,12 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
     if ((it = m.find("quanta")) != m.end()) r.quanta = parse_int(it->second, "quanta", 1, 30);
     if (r.quanta > 0 && r.mean_field == options::MeanField::Oscillator) throw Error("quanta= is the size of the expansion of the Woods-Saxon functions, it needs meanfield=ws");
     if (r.mean_field == options::MeanField::WoodsSaxon && r.layout == options::Layout::Legacy) throw Error("meanfield=ws needs layout=tree, the old file names have no place for it");
+    if ((it = m.find("cm")) != m.end()) {
+        parse_choice(it->second, "cm", {"no", "yes"});
+        r.cm = it->second == "yes";
+    }
+    if (r.cm && r.mean_field != options::MeanField::Oscillator) throw Error("cm=yes is only there for meanfield=ho: the motion of the centre of mass does not factorise for other functions");
+    if (r.cm && r.layout == options::Layout::Legacy) throw Error("cm=yes needs layout=tree, the old file names have no place for it");
     if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("rmax")) != m.end()) r.grid.rmax = parse_double(it->second, "rmax", 1e-3, options::Grid::R_LIMIT);
@@ -230,7 +236,7 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
         r.b = parse_double(argv[first + 1], "b", -1e3, 1e3);
         return r;
     }
-    std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout", "meanfield", "quanta"};
+    std::vector<std::string> allowed = {"a", "b", "qmax", "correlations", "layout", "meanfield", "quanta", "cm"};
     allowed.insert(allowed.end(), grid_keys.begin(), grid_keys.end());
     if (selection) allowed.insert(allowed.end(), {"nA", "lA", "nB", "lB", "S", "T"});
     if (shells)
@@ -245,6 +251,7 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     }
     if (selection) {
         apply_selection(m, *selection);
+        if (r.cm && selection->any()) throw Error("cm=yes: the correction is known for the sum over all pair states only, not for a selection");
         if (r.layout == options::Layout::Legacy && (selection->S >= 0 || selection->T >= 0)) throw Error("the file names of layout=legacy have no place for a selection of S and T, use layout=tree");
     }
     return r;
@@ -305,6 +312,34 @@ inline bool take_central_key(int argc, char** argv, int slot) {
     for (int i = last; i > slot; --i) argv[i] = argv[i - 1];      // make room at the slot
     argv[slot] = value;
     return true;
+}
+
+/**
+ * @brief Take an option yes|no that only one driver has out of the command line.
+ * @param argc number of command-line arguments, one less if the option is there
+ * @param argv command-line argument vector (the pointers are rearranged)
+ * @param key name of the option, written key=yes or --key=yes
+ * @return true for yes, false for no or without the option
+ * @throws Error if the option is given twice or has another value
+ */
+inline bool take_switch(int& argc, char** argv, const std::string& key) {
+    int found = 0;
+    bool on = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string t = argv[i];
+        for (const std::string& start : {key + "=", "--" + key + "="}) {
+            if (t.compare(0, start.size(), start) != 0) continue;
+            if (++found > 1) throw Error("option '" + key + "' given twice");
+            const std::string value = t.substr(start.size());
+            parse_choice(value, key, {"no", "yes"});
+            on = value == "yes";
+            for (int j = i; j + 1 < argc; ++j) argv[j] = argv[j + 1];
+            --argc;
+            --i;
+            break;
+        }
+    }
+    return on;
 }
 
 /**

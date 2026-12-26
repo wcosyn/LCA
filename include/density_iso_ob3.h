@@ -82,6 +82,8 @@ private:
     void one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
     /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
+    /// Remove the motion of the centre of mass (not in compute_multipoles())
+    bool cm;
 };
 
 #endif // DENS_ISO_OB3

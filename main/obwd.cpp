@@ -32,6 +32,7 @@ int main(int argc,char* argv[]){
         spec = driver::parse_nucleus(argv, 1);
         central = cli::parse_central(argv[4]);
         run = cli::parse_run_options(argv, 5, argc, {"kmax", "kstep", "rmax", "rstep"}, &selection); run.central = central;
+        if (run.cm) throw cli::Error("cm=yes is not there for the Wigner distribution");
         cli::check_grid(run.grid, spec.A, true);
         cli::check_data_dir();
     });

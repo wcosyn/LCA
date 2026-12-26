@@ -1,12 +1,13 @@
 #include "density_iso_ob3.h"
 
+#include "lca_error.h"
 #include "one_body_density.h"
 #include "projected_links.h"
 
 #include <cmath>
 
 density_iso_ob3::density_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
-    : distribution_iso_ob(nucleus, norm, s) {
+    : distribution_iso_ob(nucleus, norm, s), cm(s.cm) {
 }
 
 lca::ObDistribution density_iso_ob3::compute(const std::vector<double>& k, int nA, int lA, int nB, int lB) {
@@ -31,7 +32,8 @@ void density_iso_ob3::one_body(lca::ObDistribution& result, const std::vector<do
     options::Settings s;
     s.central = central_type;
     s.corr = options::Correlations(bcentral, tensor, spinisospin);
-    const lca::OneBodyDensity density(links(), s, nu, points, selected, 1., space);
+    if (cm && (selected.any() || selection.any())) throw lca::Error("the motion of the centre of mass cannot be removed from a selection of pair states");
+    const lca::OneBodyDensity density(links(), s, nu, points, selected, 1., space, cm ? A : 0);
     // The mean field of all states from the occupied functions, if there are links that are left out: they matter where it is very small
     const bool functions = nucleus->mean_field_from_functions() && !selected_links && !selected.any();
     const auto mean_field = [&](size_t i) {

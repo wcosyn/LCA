@@ -182,6 +182,20 @@ public:
         }));
     }
 
+    /// @return {"values": the columns, "radius": rms charge radius (mean field, with correlations) [fm]}
+    py::dict charge(const options::Settings& s, int threads, const std::vector<double>& r) {
+        check(s);
+        check_momenta(r, "r", options::Grid::R_LIMIT);
+        if (nucleus->getZ() == 0) throw py::value_error("there is no charge density without protons");
+        const driver::ChargeDensity c = run(threads, [&] { prepare(s); return driver::compute_charge(*nucleus, s, driver::compute_norms(*nucleus, s), r); });
+        py::list values;
+        for (const std::vector<double>& column : c.values) values.append(py::array_t<double>(column.size(), column.data()));
+        py::dict d;
+        d["values"] = values;
+        d["radius"] = py::make_tuple(c.ipm, c.lca);
+        return d;
+    }
+
     /// @return the density, see to_dict() (k is empty)
     py::dict obdens(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<double>& r) {
         check(s);
@@ -443,6 +457,7 @@ PYBIND11_MODULE(_core, m) {
                  s.quanta = quanta;
                  if (quanta > 0 && s.mean_field == options::MeanField::Oscillator) throw py::value_error("quanta needs the Woods-Saxon mean field");
              }, py::arg("mean_field"), py::arg("quanta"), "ho or ws; quanta = 0: chosen by the code")
+        .def_readwrite("cm", &options::Settings::cm, "Remove the motion of the centre of mass (oscillator only)")
         .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
         .def("tag", &options::Settings::tag, "Directory name of the tree layout")
         .def_property_readonly("hard", &options::Settings::hard)
@@ -461,6 +476,7 @@ PYBIND11_MODULE(_core, m) {
         .def("kinenergy", &PyNucleus::kinenergy, py::arg("settings"), py::arg("threads") = 0)
         .def("obmd", &PyNucleus::obmd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("obdens", &PyNucleus::obdens, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("r"))
+        .def("charge", &PyNucleus::charge, py::arg("settings"), py::arg("threads") = 0, py::arg("r"))
         .def("obmd_shells", &PyNucleus::obmd_shells, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("cut"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
         .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));

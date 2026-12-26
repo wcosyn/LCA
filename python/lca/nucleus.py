@@ -34,17 +34,22 @@ class Nucleus:
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
     with it: ``obmd_shells`` with a selection of pair states.
 
+    ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens`` and ``charge`` (exact for the
+    oscillator, not available with ``meanfield="ws"``, a selection of pair states, ``obmd_shells``, ``obwd`` and n2(k, P); n2(k) does not depend on it).
+
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
 
-    def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None):
+    def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None, cm=False):
         if _core is None:
             raise ImportError("the compiled module lca._core is missing or was built for another Python version: build with "
                               "`cmake -DNMD_PYTHON=ON ..`, `make install` (%s)" % _import_error)
         self.A, self.Z = int(A), int(Z)
         self.name = name or "A%d_Z%d" % (self.A, self.Z)
         self.threads = int(threads or 0)
-        self.meanfield, self.quanta = meanfield, int(quanta or 0)
+        self.meanfield, self.quanta, self.cm = meanfield, int(quanta or 0), bool(cm)
+        if self.cm and meanfield != "ho":
+            raise ValueError("cm: the motion of the centre of mass can be removed for the oscillator only")
         self._settings()  # checks the mean field
         self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or _core.MOSH_DIR,
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
@@ -58,6 +63,7 @@ class Nucleus:
                 raise ValueError("%s must be positive (None: default)" % name)
         s.set_grid(kmax, kstep, rmax or 0., rstep or 0.)
         s.set_mean_field(self.meanfield, self.quanta)
+        s.cm = self.cm
         return s
 
     def _header(self, s, norms=None):
@@ -69,6 +75,8 @@ class Nucleus:
                 "a": "%g" % s.a, "b": "%g" % s.b, "qmax": str(s.qmax), "code": _core.version()}
         if self.meanfield != "ho":
             prov["mean field"] = "Woods-Saxon"
+        if self.cm:
+            prov["centre of mass"] = "motion of the nucleus removed"
         return {"norms": norms or {}, "provenance": prov, "params": params, "timestamp": None}
 
     def _meta(self, s, channel=None):
@@ -143,6 +151,16 @@ class Nucleus:
         r = np.arange(151) * 0.1 if r is None else np.atleast_1d(np.asarray(r, dtype=float))
         result = self._nucleus.obdens(s, self.threads, self._selection(selection), list(r))
         return self._distributions(result, s, selection, lambda cols, header, meta: lio.Density(result["r"], cols, header, meta))
+
+    def charge(self, central="hardcore", correlations="all", a=45., b=25., r=None):
+        """Charge density in e fm^-3 as a ``Density``, ``r`` as in ``obdens``: the densities of protons and neutrons folded with the charge distributions of the
+        nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term). int r^2 rho dr = Z. ``meta["charge_radius"]``: rms charge
+        radius in fm, {"IPM", "LCA3"}. To compare with electron scattering use ``Nucleus(..., cm=True)``."""
+        s = self._settings(central, correlations, a, b)
+        r = np.arange(151) * 0.1 if r is None else np.atleast_1d(np.asarray(r, dtype=float))
+        result = self._nucleus.charge(s, self.threads, list(r))
+        meta = dict(self._meta(s, "charge"), charge_radius=dict(zip(("IPM", "LCA3"), result["radius"])))
+        return lio.Density(r, dict(zip(lio.COLUMNS, result["values"])), self._header(s, self._norms(s)["total"]), meta)
 
     def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
         """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one

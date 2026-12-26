@@ -143,9 +143,10 @@ IsoMatrixElement to_matrix_element(const double* v) {
 struct Rules {
     Nodes x, kappa, K; ///< Fourier variable, relative and c.m. momentum (or positions)
     /// @param nu oscillator parameter in the space of kappa, K @param quanta of a pair @param p momenta (positions) @param refine as in OneBodyDensity
-    Rules(double nu, int quanta, const std::vector<double>& p, double refine) {
+    /// @param stretch factor for the range of x
+    Rules(double nu, int quanta, const std::vector<double>& p, double refine, double stretch = 1.) {
         const double root = std::sqrt(nu), pmax = *std::max_element(p.begin(), p.end()), size = std::sqrt(2. * quanta + 3.);
-        const double xmax = refine * (16. + 0.5 * quanta) / root;
+        const double xmax = stretch * refine * (16. + 0.5 * quanta) / root;
         const double kappamax = M_SQRT2 * pmax + refine * root * (size + 6.) + 2., Kmax = refine * root * (size + 7.);
         const auto count = [&](double phase, int least) { return (int)(refine * (0.6 * phase + least)); };
         x = gauss_legendre(count(xmax * (pmax + (kappamax + Kmax) * M_SQRT1_2), 40), 0., xmax);
@@ -312,7 +313,7 @@ void Basis::centre_integrals(int ix, int umax, std::vector<std::vector<double>>&
         centre_integrals(u, jcm[u], &E[u * pairs.size()]);
 }
 
-/// Basis::transform() for given nodes x, oscillator parameter nu and largest number of quanta of a pair
+/// Basis::transform() for given nodes x, largest number of quanta of a pair and oscillator parameter nu of the mean field: its F(x) is a polynomial times exp(-nu x^2/4)
 template <class Store>
 void fourier_transform(const Nodes& x, double nu, int quanta, const std::vector<double>& p, const std::vector<double>& F, size_t M, Store store) {
     const int nx = x.x.size();
@@ -672,7 +673,7 @@ void density_integrals(const options::Settings& s, double nu, const std::vector<
 
 } // namespace
 
-OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection, double refine, Space space)
+OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection, double refine, Space space, int A)
     : mf(p.size()), corr(p.size()) {
     if (p.empty())
         return;
@@ -743,7 +744,9 @@ OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Setti
     const double gauss = momentum ? nu : 0.5 * variable_nu;
     const int nfew = (momentum ? degree : centre_degree) / 2 + 1;
     const Interpolation nested(oscillator_rule(nfew + 1, 0.5 * gauss).x, nfew, gauss);
-    const Rules rules(variable_nu, quanta, p, refine);
+    // without the motion of the nucleus exp(-nu x^2/8 (1-2/A)) limits x; for A = 2 only the relative wave function does
+    const double stretch = A > 0 ? std::min(4., 1. / std::sqrt(std::max(1. - 2. / A, 1e-3))) : 1.;
+    const Rules rules(variable_nu, quanta, p, refine, stretch);
     const size_t nc = centres.size(), nK = rules.K.x.size();
     std::vector<std::vector<double>> centre_waves(nc);
     {
@@ -858,7 +861,13 @@ OneBodyDensity::OneBodyDensity(const ProjectedLinks& links, const options::Setti
     logger::debug() << "[OneBodyDensity] " << terms.size() << " relative pairs (from " << unmerged << "), " << nc << " c.m. functions, u <= " << umax << ", nodes " << nfew << " / " << nx
                     << " (x), strengths " << t1 - start << " s, integrals " << omp_get_wtime() - t1 << " s" << std::endl;
 
-    fourier_transform(rules.x, variable_nu, quanta, p, F, CHANNELS, [&](size_t ip, const std::vector<double>& sum) {
+    if (A > 0)
+        for (int ix = 0; ix < nx; ix++) {
+            const double factor = std::exp(variable_nu * rules.x.x[ix] * rules.x.x[ix] / (4. * A));
+            for (int i = 0; i < PARTS * CHANNELS; i++)
+                F[ix * PARTS * CHANNELS + i] *= factor;
+        }
+    fourier_transform(rules.x, A > 0 ? variable_nu * (1. - 1. / A) : variable_nu, quanta, p, F, CHANNELS, [&](size_t ip, const std::vector<double>& sum) {
         mf[ip] = to_matrix_element(&sum[0]);
         for (int part = 0; part < TERMS; part++)
             corr[ip][part] = to_matrix_element(&sum[(part + 1) * CHANNELS]);

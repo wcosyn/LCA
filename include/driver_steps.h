@@ -11,6 +11,7 @@
 #include "driver.h"
 #include "isomatrixelement.h"
 #include "nucleus_iso.h"
+#include "ob_distribution.h"
 #include "one_body_density.h"
 #include "options.h"
 #include "pair_density.h"
@@ -98,6 +99,27 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
  * @param norms from compute_norms() with the same settings @param outputdir output directory @param selection only these pair states
  */
 void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection = lca::StateSelection());
+
+/** @brief The charge density of a nucleus: protons and neutrons folded with their charge distributions (form_factors.h). */
+struct ChargeDensity {
+    std::vector<double> r;                                                      ///< [fm] distances
+    std::array<std::vector<double>, lca::ObDistribution::COLUMNS> values;       ///< [column][r] [fm^-3] mean field, correlated part, ..., as in lca::ObDistribution; the integral of r^2 rho is Z
+    double ipm;                                                                 ///< [fm] rms charge radius of the mean field
+    double lca;                                                                 ///< [fm] the same with correlations
+};
+
+/**
+ * @brief The charge density.
+ * @param nuc the nucleus, Z > 0
+ * @param s settings
+ * @param norms from compute_norms()
+ * @param r [fm] distances
+ * @return the density and the radii
+ */
+ChargeDensity compute_charge(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& r);
+
+/** @brief Charge density (`obdens.charge.dat`, tree layout) on the radii of the grid; arguments as write_radius(). */
+void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir);
 
 /** @brief The momentum distribution split by pairs of shells, normalised like `obmd`: every channel divided by its own norm. */
 struct ShellSplit {

@@ -1,5 +1,6 @@
 #include "driver_steps.h"
 #include "density_iso_ob3.h"
+#include "form_factors.h"
 #include "integration_params.h"
 #include "kinenergy_iso_ob.h"
 #include "lca_error.h"
@@ -7,9 +8,11 @@
 #include "norm_iso_ob.h"
 #include "output_layout.h"
 #include "provenance.h"
+#include "pair_waves.h"
 #include "paths.h"
 #include "rms_iso_ob.h"
 #include "shell.h"
+#include "sphbessel.h"
 #include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <cmath>
@@ -46,11 +49,12 @@ Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& no
     rms_iso_ob rms(&nuc, norm, s);
     lca::RelativeSelection rp = {-1, -1, -1, -1};
     const IsoMatrixElement ra = rms.sum_me_coefs(rp), rca = rms.sum_me_corr(rp);
+    const double centre = 3. * s.centre_of_mass(A);
     // nucleons: number of nucleons of the species, A for all; index: see IsoMatrixElement::getValue
     auto radius = [&](int index, int nucleons) {
         if (nucleons == 0) return Radii::Species{NAN, NAN};
         const double weight = double(A) / nucleons;
-        return Radii::Species{std::sqrt((ra * norm).getValue(index) * weight), std::sqrt((ra + rca).getValue(index) * weight)};
+        return Radii::Species{std::sqrt((ra * norm).getValue(index) * weight - centre), std::sqrt((ra + rca).getValue(index) * weight - centre)};
     };
     return {radius(6, A), radius(4, Z), radius(5, N)};
 }
@@ -69,6 +73,14 @@ std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::S
         rows[i].ipm = (mf * norms.total).getValue(i) * hb2m / per[i];
         rows[i].mf = mf.getValue(i) * hb2m / per[i];
         rows[i].corr = co.getValue(i) * hb2m / per[i];
+        if (s.cm) { // the same <p^2> of the c.m. for every nucleon, divided over the channels and over the two parts as the norm
+            const double centre = 3. * s.nu(A) * s.nu(A) * s.centre_of_mass(A) * hb2m;
+            IsoMatrixElement nucleons(Z * (Z - 1.), N * (N - 1.), double(N) * Z, double(N) * Z);
+            nucleons = nucleons * (1. / (A - 1));
+            rows[i].ipm -= centre * nucleons.getValue(i) / per[i];
+            rows[i].mf -= centre * (nucleons * norms.mf / norms.total).getValue(i) / per[i];
+            rows[i].corr -= centre * (nucleons * norms.corr / norms.total).getValue(i) / per[i];
+        }
         rows[i].lca = rows[i].mf + rows[i].corr;
     }
     return rows;
@@ -164,6 +176,7 @@ void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
 ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     nuc.check(s);
+    if (s.cm) throw lca::Error("the motion of the centre of mass cannot be removed from the split by shells");
     const bool oscillator = nuc.mean_field().oscillator();
     if (!oscillator && selection.any()) throw lca::Error("the split by pairs of shells with a selection of pair states is only there for the oscillator mean field");
     ShellSplit result;
@@ -212,6 +225,61 @@ void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     density.write_density_files(layout::tree_files("obdens", outputdir, spec.name, s, selection));
     provenance::write_json(layout::json_stem("obdens", outputdir, spec.name, s, selection));
     lca::logger::info() << "[obdens] densities of " << spec.name << " written to " << outputdir << std::endl;
+}
+
+ChargeDensity compute_charge(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& r) {
+    typedef lca::ObDistribution D;
+    // Fourier transform of the densities, times the form factors, and back
+    const lca::Nodes x = lca::gauss_legendre(240, 0., options::Grid::R_LIMIT), q = lca::gauss_legendre(240, 0., 15.);
+    density_iso_ob3 density(&nuc, norms.total, s);
+    const D rho = density.compute_density(x.x);
+    ChargeDensity result;
+    result.r = r;
+    for (int c = 0; c < D::COLUMNS; c++) {
+        std::vector<double> F(q.x.size(), 0.);
+        for (size_t iq = 0; iq < q.x.size(); iq++) {
+            const double proton = lca::charge_form_factor(true, q.x[iq]), neutron = lca::charge_form_factor(false, q.x[iq]);
+            for (size_t i = 0; i < x.x.size(); i++)
+                F[iq] += x.w[i] * x.x[i] * x.x[i] * lca::sph_bessel_jl(0, q.x[iq] * x.x[i]) * (proton * rho.values[4][c][i] + neutron * rho.values[5][c][i]);
+        }
+        result.values[c].assign(r.size(), 0.);
+        for (size_t ir = 0; ir < r.size(); ir++)
+            for (size_t iq = 0; iq < q.x.size(); iq++)
+                result.values[c][ir] += 2. / M_PI * q.w[iq] * q.x[iq] * q.x[iq] * lca::sph_bessel_jl(0, q.x[iq] * r[ir]) * F[iq];
+    }
+    const Radii radii = compute_radii(nuc, s, norms);
+    const double nucleons = lca::charge_radius_squared(true) + double(nuc.getN()) / nuc.getZ() * lca::charge_radius_squared(false);
+    result.ipm = std::sqrt(radii.p.ipm * radii.p.ipm + nucleons);
+    result.lca = std::sqrt(radii.p.lca * radii.p.lca + nucleons);
+    return result;
+}
+
+void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir) {
+    if (spec.Z == 0) throw lca::Error("there is no charge density without protons");
+    const std::vector<double> r = s.grid.density_r();
+    const ChargeDensity charge = compute_charge(nuc, s, norms, r);
+    const std::string file = layout::run_dir(outputdir, spec.name, s) + "/obdens.charge.dat";
+    std::ofstream out;
+    lca::open_out(out, file);
+    out << provenance::header() << std::setprecision(6)
+        << "# A = " << spec.A << "  Z = " << spec.Z << "\n"
+        << "# norm = ";
+    for (int i = 0; i < 4; i++) out << norms.total.getValue(i) << " ";
+    out << norms.total.norm_p(spec.A, spec.Z) << " " << norms.total.norm_n(spec.A, spec.Z) << " " << norms.total.norm(spec.A, spec.Z) << "\n"
+        << "# charge density: densities of the protons and neutrons (obdens.all_p.dat, obdens.all_n.dat) folded with the charge distributions of the nucleons\n"
+        << "# (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy factor; without spin-orbit and meson-exchange currents)\n"
+        << "# rms charge radius [fm]: IPM " << charge.ipm << "  LCA " << charge.lca << "\n"
+        << "# the integral of r^2 rho(r) dr is Z: divide by 4 pi for the charge in units of e per fm^3\n"
+        << "# r[fm] mf corr total central tensor spin/iso ce/te ce/si te/si\n"
+        << std::scientific;
+    const int digits = options::grid_precision(r);
+    for (size_t i = 0; i < r.size(); i++) {
+        out << std::setprecision(digits) << r[i] << std::setprecision(3);
+        for (const std::vector<double>& column : charge.values) out << "   " << std::setw(10) << column[i];
+        out << "\n";
+    }
+    lca::close_out(out, file);
+    lca::logger::info() << "[obdens] charge density written to " << file << ", rms charge radius IPM " << charge.ipm << "  LCA " << charge.lca << " fm" << std::endl;
 }
 
 void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, bool pair_columns, const lca::StateSelection& selection) {
@@ -433,6 +501,7 @@ std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairR
 }
 
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative) {
+    if (run.settings.cm && !P.empty()) throw lca::Error("the motion of the centre of mass is not removed from n2(k, P) yet; n2(k) does not depend on it");
     std::vector<lca::SpectatorDensity> spectators;
     const double pmax = std::max(k.back() + 0.5 * P.back(), k_relative.empty() ? 0. : 2. * k_relative.back());
     if (run.three_body)
