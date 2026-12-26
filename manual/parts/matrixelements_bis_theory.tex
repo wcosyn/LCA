@@ -1,9 +1,10 @@
 \section{Matrix elements bis}
+\label{sec:me_bis}
 
 Let us take a look at
 \begin{align*}
 	\braket{ S | \hat{ \vec{\sigma}}_{1} \cdot \hat{ \vec{\sigma}}_{2} | 
-S'} = 2 \braket{ S | \hat{ \vec{s}}_{1} \cdot \hat{ \vec{s}}_{2} | S'} = 4 
+S'} = 4 \braket{ S | \hat{ \vec{s}}_{1} \cdot \hat{ \vec{s}}_{2} | S'} = 2 
 \braket{ S | \hat{\vec{S}}^{\, 2} - \hat{\vec{s}}_{1}^{\,2} - 
 \hat{\vec{s}}_{2}^{\,2} | S'} = 2 ( S(S+1) - \frac{3}{4} - \frac{3}{4} ) 
 \delta_{SS'} = \delta_{SS'} (2 S(S+1) - 3)
@@ -11,8 +12,8 @@ S'} = 2 \braket{ S | \hat{ \vec{s}}_{1} \cdot \hat{ \vec{s}}_{2} | S'} = 4
 As we have 2 spin $1/2$ particles S can be either $0,1$ resulting in $\braket{ 
 1 | \hat{ \vec{\sigma}}_{1} \cdot \hat{ \vec{\sigma}}_{2} | 1} = 1$, $\braket{ 0 
 | \hat{ \vec{\sigma}}_{1} \cdot \hat{ \vec{\sigma}}_{2} | 0} = -3$.
-\todo[inline]{ Note that in the Maartens code the expression is modified to 
-$4S-3$, which is equivalent for $S \in \{0,1\} $.} As this is independent of 
+The code uses 
+$4S-3$, which is the same for $S \in \{0,1\} $. As this is independent of 
 the spin projection $M_S$ we have,
 \begin{align*}
 	\braket{ S M_S | \hat{ \vec{\sigma}}_{1} \cdot \hat{ \vec{\sigma}}_{2} 
@@ -49,7 +50,7 @@ we get
 \end{align*}
 
 Defining the isospin-projection operator acting on particle ``$i$'' of the 
-nucleon pair $ \hat{\delta}_{m_t}^{[i]} = ( 1 + (2 m_t) \hat{t}_{i,0})/2$ we 
+nucleon pair $ \hat{\delta}_{m_t}^{[i]} = ( 1 + (2 m_t) \hat{\tau}_{i,0})/2$ we 
 get,
 \begin{multicols}{2}
 \noindent
@@ -67,7 +68,7 @@ get,
 	\hat{\delta}_{m_t}^{[2]} \ket{ 1,0} &= \frac{1}{\sqrt{2}} \ket{ 
 \frac{1}{2}, -m_t} \otimes \ket{ \frac{1}{2}, m_t} \\
 	\hat{\delta}_{m_t}^{[2]} \ket{ 0,0} &= \frac{1}{\sqrt{2}} (-2 m_t) 
-\ket{ \frac{1}{2}, m_t} \otimes \ket{ \frac{1}{2}, -m_t}
+\ket{ \frac{1}{2}, -m_t} \otimes \ket{ \frac{1}{2}, m_t}
 \end{align*}
 \end{multicols}
 Note that sgn$(m_t) \equiv 2m_t$ as $m_t = \pm 1/2$.
@@ -92,3 +93,23 @@ It is straightforward to show that,
 \end{align*}
 \end{multicols}
 
+Together, for a pair with total spin $S$ and isospin $T$ and with the correlation functions of the LCA,
+\begin{align}
+	1 - g_c(r) + f_{\sigma\tau}(r)\, \hat{\vec{\sigma}}_{1} \cdot \hat{\vec{\sigma}}_{2}\, \hat{\vec{\tau}}_{1} \cdot \hat{\vec{\tau}}_{2}
+	+ f_{t\tau}(r)\, \hat{S}_{12}\, \hat{\vec{\tau}}_{1} \cdot \hat{\vec{\tau}}_{2}
+	\;\to\; 1 - g_c(r) + (4S-3)(4T-3)\, f_{\sigma\tau}(r) + (4T-3)\, f_{t\tau}(r)\, \hat{S}_{12} \, .
+	\label{eq:corr_factors}
+\end{align}
+The factors of the central and the spin-isospin function are thus
+
+\begin{center}
+\begin{tabular}{c|cccc}
+$S,T$ & $1,0$ & $0,1$ & $0,0$ & $1,1$ \\ \hline
+$l$ & even & even & odd & odd \\
+central & 1 & 1 & 1 & 1 \\
+spin-isospin, $(4S-3)(4T-3)$ & $-3$ & $-3$ & $9$ & $1$ \\
+tensor, $(4T-3)$ times $S_{12}$ & $-3$ & 0 & 0 & 1
+\end{tabular}
+\end{center}
+with $\hat{S}_{12}=0$ for $S=0$. All three are scalars in spin and in isospin space, so $S$, $T$ and $M_T$ of the pair do not change. These numbers and the tables below are checked
+with explicit matrices in \texttt{manual/checks/isospin\_checks.py}.

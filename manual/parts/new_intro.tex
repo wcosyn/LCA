@@ -1,6 +1,7 @@
 \section*{About this version}
 This is the same manual, cut into pieces and put in a different order. The original (\texttt{manual.tex}) is still there and is not changed.
 The text of the old sections is copied as it was (files in \texttt{parts/}, one per old section), so the notation is still Maartens and Camille's and some of it is rough.
+The notes on the first version of the code that were between the derivations of the one-body momentum distribution are now in the code guide.
 Only the files \texttt{parts/new\_*.tex} are new.
 
 The manual is now in three parts.
@@ -11,6 +12,7 @@ The manual is now in three parts.
 \end{itemize}
 
 The derivations of the Wigner distribution (Sec.~\ref{sec:wigner}) and of the rms radius (Sec.~\ref{sec:rms}) are typed out from the handwritten notes (\texttt{Wigner\_LCA\_derivation.pdf}, \texttt{LCA\_rms\_derivation.pdf} in \texttt{\textasciitilde/writings/Notes/wigner}); each of them has a list of what is checked against the code and what is not.
+How the pp, nn and np contributions are separated is in Sec.~\ref{sec:isospin}.
 The kinetic energy (Sec.~\ref{sec:kinetic}) has no handwritten note; its section is derived from the code and checked symbolically (\texttt{checks/kinetic\_checks.py}).
 The dependence of the two-body distribution on the angle between relative and pair momentum is in Sec.~\ref{sec:twobody_angle}. Its three-body part, per type of the measured pair, is in Sec.~\ref{sec:twobody_spectator}.
 The one-body distributions as a Fourier integral, the form that \texttt{obmd} and \texttt{obwd} use now, with a comparison to the older derivations, are in Sec.~\ref{sec:ob_fourier}.

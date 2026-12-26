@@ -1,0 +1,323 @@
+% code notes that were between the derivations of onebody_momdistr.tex
+The following notes are about the first version of the code, with the classes \texttt{density\_ob3}, \texttt{density\_ob\_integrand3} and
+\texttt{density\_ob\_integrand\_cf} (the first two are in the git tag \texttt{legacy-final}). The same steps are in \texttt{density\_iso\_ob3::compute\_multipoles()}, which
+is now only a reference for the calculation of Sec.~\ref{sec:ob_fourier}.
+
+\subsection{Matrix elements of the correlation operators}
+\label{ssec:code_me}
+The factors $\text{O}^x(S,T,j,l,l')$ of the one-body momentum distribution are calculated by
+\begin{verbatim}
+operator_virtual::get_central_me
+operator_virtual::get_tensor_me
+operator_virtual::get_spinisospin_me
+\end{verbatim}
+
+\subsection{Phase factor}
+\label{ssec:code_phase}
+Let us take a look how this is, \textbf{IN A VERY OBFUSCATED WAY}, dealt with 
+in Maarten's code.
+The powers of $i$, namely $i^{L_A-L_B+l_b-l_a}$ and $i^{L_A-L_B+l_a-l_b}$, are denoted 
+\texttt{ipower1} and \texttt{ipower2} in Maarten's code.
+\begin{verbatim}
+                int ipower1= (LA-LB+l-la)%4;
+                int ipower2= (LA-LB+la-l)%4;
+                double ifactor= preifactor;
+                if( TA == TB ) {
+                    if( GSL_IS_ODD( ipower1 ) ) {
+                        if( (ipower1+ipower2)%4 == 0 ) continue;
+                        else
+                            cerr << __FILE__ << __LINE__ << "IMAG" << endl;
+                    }
+                    if( fabs( ipower1) != fabs(ipower2) ) continue;
+                    if( ipower1 == 0 )
+                        ifactor *= 2;
+                    else
+                        ifactor*= -2;
+                }
+                if( TA != TB ) {
+                    if( GSL_IS_ODD( ipower1 ) ) {
+                        if( fabs((ipower1+ipower2)%4) == 2 ) continue;
+                        else
+                            cerr << __FILE__ << __LINE__ << "IMAG" << endl;
+
+                    }
+                    if( fabs( ipower1) == fabs(ipower2) ) continue;
+                    if( ipower1 == 0 )
+                        ifactor *= 2;
+                    else
+                        ifactor*= -2;
+                }
+\end{verbatim}
+First of all the modulo 4's you see appearing is because $n$ in $i^n$ can be 
+changed by multiples of four for free. The variables \texttt{LA,LB,l,la} 
+correspond to our $L_A,L_B,l_b,l_a$ (\texttt{l} is \texttt{lb} in the present code). Secondly note that as \texttt{ipower1} and 
+\texttt{ipower2} are of the form $a+b$,$a-b$ with $a,b \in \mathds{Z}$ we have 
+that they both have the same parity (even or odd) (The modulo 4 does not change 
+this fact).
+\begin{itemize}
+	\item $T_A=T_B$ (\texttt{TA==TB}) \\
+		As we already have $S_A=S_B$ and $ l + S + T = $ odd, we have that 
+$l_A \pm l_B$ or equivalently $L_A \pm L_B$ (\texttt{LA,LB}) is even,
+		\begin{align}
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B+l_b-l_a} \left[ 1 + 
+(-1)^{l_a-l_b} \right]
+			\label{eq:phase_id_equalisospin}
+		\end{align}
+		\begin{itemize}
+		\item \texttt{ipower1} is odd \\
+			As $L_A \pm L_B$ is even, this implies $l_a-l_b$ is odd, from 
+Eq.~(\ref{eq:phase_id_equalisospin}) it follows that the matrix element is zero.
+			The check \texttt{(ipower1+ipower2) \% 4 == 0} is 
+automatically valid and not necessary,
+			\begin{align}
+				\texttt{ipower1 + ipower2} = 2 ( L_A - L_B)
+			\end{align}
+			As $L_A-L_B$ is even, this is always a multiple of 4.
+		\item \texttt{ipower1} is even \\
+			As $L_A \pm L_B$ is even, this implies $l_a-l_b$ is even as 
+well. Eq.~(\ref{eq:phase_id_equalisospin}) then becomes,
+			\begin{align}
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} 2 i^{L_A-L_B+l_b-l_a} \, ,
+			\end{align}				
+			where it ensured that $L_A-L_B+l_b-l_a$ is even, leading to a 
+real result. If $L_A-L_B+l_b-l_a$ is a multiple of 4 a positive sign appears, 
+otherwise a negative sign will survive.
+			Additionally both \texttt{ipower1} and \texttt{ipower2} 
+are even. Through the modulo 4 they can only equal $-2$,$0$, or $2$.
+			Next we have the check
+			\begin{verbatim}
+			 if( fabs( ipower1) != fabs(ipower2) ) continue;
+			 \end{verbatim}
+			 We will show that this is unnecessary as well. Without 
+loss of generality we can assume
+			 \begin{align*}
+			 	\texttt{ipower1} &= (2n + 2m) \% 4 \\
+			 	\texttt{ipower2} &= (2n - 2m) \% 4
+			 \end{align*}
+			 With $n,m \in [-1,0,1]$. Larger ranges will be mapped 
+back to $[-1,0,1]$ by the modulo \%4 operator. $|\texttt{ipower1}| \neq 
+|\texttt{ipower2}|$ implies that $\texttt{ipower1} = 0, \texttt{ipower2} = \pm 
+2$, or $\texttt{ipower1} = \pm 2, \texttt{ipower2} = 0$. It is straightforward 
+to see that $\texttt{ipower1} = 0 \Leftrightarrow \texttt{ipower2} = 0$.
+			 \begin{itemize}
+			 	\item \texttt{ipower1 == 0} \\
+			 		As we have just argued, this implies 
+\texttt{ipower2 == 0} as well. $i^{\texttt{ipower1}} + i^{\texttt{ipower2}} = 1 
++ 1 = 2$, justifying the \texttt{ifactor *= 2;}
+			 	\item \texttt{ipower1 != 0} (corresponding to 
+the \texttt{else} statement) \\
+			 		We now have $\texttt{ipower1} = \pm 2$, 
+$\texttt{ipower2} = \pm 2$, where the signs of \texttt{ipower1} and 
+\texttt{ipower2} do not have to be the same. $i^{\texttt{ipower1}} + 
+i^{\texttt{ipower2}} = (-1)^{\pm 1} + (-1)^{\pm 1} = -1 -1 = -2$, hence the 
+\texttt{ifactor *=-2;}
+			 \end{itemize}
+		\end{itemize}
+	\item $ T_A \neq T_B$, (\texttt{TA != TB}) \\
+		Again using the argument that $l+S+T=$ odd, $S_A=S_B$ and the fact 
+that $T_A,T_B \in [0,1]$ it is easy to see that this time $l_A \pm l_B$ or $L_A \pm L_B$ 
+are odd.
+		\begin{align}
+			\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | B}_{l_a,l_b} = 
+\braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} i^{L_A-L_B+l_b-l_a} \left[ 1 - 
+(-1)^{l_a-l_b} \right] \, .
+			\label{eq:phase_id_oppositeisospin}
+		\end{align}			
+		\begin{itemize}
+			\item \texttt{ipower1} is odd \\
+				As $L_A \pm L_B$ is odd, this implies that $l_b-l_a$ 
+and $l_a-l_b$ (\texttt{l-la} and \texttt{la-l}) are even. 
+Eq.~(\ref{eq:phase_id_oppositeisospin}) is zero in this case.
+				As we have that 
+\texttt{ipower1},\texttt{ipower2} $\in [-3,-1,1,3]$, we can, without loss of 
+generality, assume that $L_A-L_B (\texttt{LA-LB}) = m \; , \; m \in [-1,1]$, $l_b-l_a 
+(\texttt{l-la}) = 2n \; , \; n \in [-1,0,1]$. Hence \texttt{ipower1 + ipower2}= 
+$2m$, $m \in [-1,1]$. Hence,
+				\begin{verbatim}
+					if ( fabs((ipower1+ipower2)%4) == 2 )
+				\end{verbatim}
+				is always true here. $i^{\texttt{ipower1}} - 
+i^{\texttt{ipower2}} = i^{\texttt{ipower1}} - i^{2m - \texttt{ipower1}} = 
+i^{\texttt{ipower1}} - i^{\texttt{ipower1}}= 0$.  Again the iteration is 
+skipped in this case through the \texttt{continue} statement.
+				\item \texttt{ipower1} is even \\
+				In this case $l_a-l_b$ is odd and 
+Eq.~(\ref{eq:phase_id_oppositeisospin}) becomes
+				\begin{align}
+					\braket{ A | \hat{n}_{t_1}^{[1]}(p_1) | 
+B}_{l_a,l_b} = \braket{ A | \hat{n}_{t_1}^{[1],1}(p_1) | B}_{l_a,l_b} 2 
+i^{L_A-L_B+l_b-l_a} \, ,
+				\end{align}
+				here it ensured that $L_A-L_B+l_b-l_a$ is even, 
+leading to a real result. If $L_A-L_B+l_b-l_a$ is a multiple of 4 a positive sign 
+appears, otherwise a negative sign will survive.
+				Here we have \texttt{power1}, \texttt{power2} 
+$\in [-2,0,2]$.
+			Next we have the check
+			\begin{verbatim}
+			 if( fabs( ipower1) == fabs(ipower2) ) continue;
+			 \end{verbatim}
+			 Without loss of generality we can write
+			 \begin{align*}
+			 	\texttt{ipower1} &= (2n+1 + 2m+1) \% 4 \\
+			 	\texttt{ipower2} &= (2n+1 - 2m-1) \% 4
+			 \end{align*}
+			 With $n,m \in [-1,0,1]$. It is an easy exercise to 
+show that $\texttt{ipower1} = \pm \texttt{ipower2}$ implies that either $n$ or 
+$m$ is equal to $-1/2$ which contradicts our starting point. This proves that $ 
+| \texttt{ipower1} | = | \texttt{ipower2} |$ is never true in this case.
+			 \begin{itemize}
+			 	\item \texttt{ipower1 == 0} \\
+			 		As we have just argued, this implies 
+$\texttt{ipower2} == \pm 2$. $i^{\texttt{ipower1}} - i^{\texttt{ipower2}} = 1 + 
+1 = 2$, justifying the \texttt{ifactor *= 2;}
+			 	\item \texttt{ipower1 != 0} (corresponding to 
+the \texttt{else} statement) \\
+			 		We now have $\texttt{ipower1} = \pm 2$, 
+$\texttt{ipower2} = 0$. $i^{\texttt{ipower1}} - i^{\texttt{ipower2}} = 
+(-1)^{\pm 1} -1 = -2$, hence the \texttt{ifactor *=-2;}
+			 \end{itemize}
+		\end{itemize}
+\end{itemize}
+\textbf{THE MAIN MESSAGE:}
+
+
+All this spaghetti code above of Maarten is equivalent with the simple 
+one-liner:
+\begin{align*}
+\texttt{ifactor} *= i^{L_A-L_B+l_b-l_a} & \left[ 1 + (-1)^{T_A+T_B+l_a-l_b} \right] \\
+& \text{or} \\
+\texttt{ifactor} *= i^{L_A-L_B+l_b-l_a} & \left[ 1 + (-1)^{L_A-L_B+l_b-l_a} \right]  
+\end{align*}
+\textbf{ALL of the if-statements} can be replaced by checking the antisymmetry 
+$(-1)^{l_A+S_A+T_A} = (-1)^{l_B+S_B+T_B} = -1$ , the total spin-conservation $S_A=S_B$ and 
+the parity conservation $(-1)^{l_A+L_A}=(-1)^{l_B+L_B}$.
+The implementation is now straightforward, with $a=L_A-L_B+l_b-l_a$ we have
+\begin{itemize}
+	\item if $a$ is odd then the result is 0 
+	\item if $a$ is even and multiple of 4 then result if 2
+	\item if $a$ is even and not a multiple of 4 then the result is -2
+\end{itemize}
+as those are the only things used to make the above derivation.
+This factor is now implemented in the code 
+\texttt{density\_ob3::get\_me12\_factor}, the implementation reads,
+\begin{verbatim}
+	int get_me12_factor(int a){
+        if (a & 0b01) { // odd
+        	    return 0;
+        	} else if (a & 0b10) { // multiple of 2 but not of 4
+        	    return -2;
+        	} else { //multiple of 4
+        	    return 2; 
+        	}
+    }
+\end{verbatim}
+
+\subsection{C.m.\ momentum integral}
+\label{ssec:code_cm}
+Eq.~(\ref{eq:cm_mom_integral}) is calculated in the code. As defined in Eq.~(\ref{eq:chi}), the symbols 
+$\chi_{x,n_Al_A}^{k l_a}(p_1,P_{12})$ are calculated in 
+\texttt{density\_ob\_integrand\_cf}. The calculation of the c.m. momentum 
+integral (Eq.~(\ref{eq:cm_mom_integral})) is done in 
+\texttt{density\_ob\_integrand3}. The integrand of (\ref{eq:cm_mom_integral}) 
+can be found in \texttt{density\_ob\_integrand3::integrand}.
+\begin{align*}
+	X^{\text{index}+2} e^{-X^2}  
+\chi_{x,n_Al_A}^{k l_a}(p_1,X\sqrt{\nu}) \chi_{y,n_Bl_B}^{k l_b}(p_1,X\sqrt{\nu}) 
+\end{align*}
+Where the ``index'' (see code) is the power of the c.m. momentum (not including 
+the powers of the Jacobian) $L_A+L_B+2i+2j$.
+\todo[inline]{ERROR: Maarten has extra summations, binomial coefficients, 
+pochhammer symbols etc, of which I have no clue where they are coming from (see 
+\texttt{density\_ob\_integrand3::add} @ line 34). If I read the code correctly 
+it calculates the equation below, but I have no idea where it comes from...
+I was NOT able to derive this formula from the expression in appendix C.2 of 
+Maartens thesis
+} 
+\texttt{Maarten's expression in the c++ code:}
+\begin{multline}
+	N_{N_AL_A} N_{N_BL_B} \nu^{ - \frac{L_A+L_B+3}{2}} 
+	\sum_{i=0}^{N_A} \sum_{j=0}^{N_B} a_{N_AL_A,i} a_{N_BL_B,j} 
+\textcolor{red}{2^{i+j}} \\
+	\textcolor{red}{
+	\sum_{i'=0}^{i} \sum_{j'=0}^{j}
+	(-2 \nu)^{-i'-j'}	
+	\left( \begin{array}{c} i \\ i' \end{array} \right)
+	\left( \begin{array}{c} j \\ j' \end{array} \right)
+	(L_A+i'+\frac{3}{2})^{(i-i')}
+	(L_B+j'+\frac{3}{2})^{(j-j')} } \\
+	\int \text{d} P_{12} \, P_{12}^{2+L_A+L_B+\textcolor{red}{2i'+2j'}}  e^{- 
+\frac{P_{12}^{2}}{ \nu}}  \chi_{x,n_Al_A}^{k l_a}(p_1,P_{12}) 
+\chi_{y,n_Bl_B}^{k l_b}(p_1,P_{12})
+	\label{eq:cm_mom_integral_code_maarten}
+\end{multline}
+We introduced the notation $a^{(n)} = \Gamma(a+n)/\Gamma(a)$ for the rising 
+factorial or Pochhammer function. 
+
+It is easy to see that eqs.~(\ref{eq:cm_mom_integral}) and 
+(\ref{eq:cm_mom_integral_code_maarten}) are equivalent if we can show that,
+\begin{align*}
+(-1)^{N} \Pi_{NL}(P_{12}) = 
+(-1)^{N} \sum_{i=0}^{N}  a_{NL,i}  \nu^{-i} P_{12}^{2i} = \sum_{i=0}^{N} 
+a_{NL,i}  2^{i} 
+	\sum_{i'=0}^{i}  (-2 \nu)^{-i'}	
+	\left( \begin{array}{c} i \\ i' \end{array} \right)
+	(L+i'+\frac{3}{2})^{(i-i')}
+	 P_{12}^{2i'} 
+\end{align*}
+The proof goes as follows:
+\begin{multline*}
+\sum_{i=0}^{N} a_{NL,i}  2^{i} \sum_{i'=0}^{i}  (-2 \nu)^{-i'}\left( 
+\begin{array}{c} i \\ i' \end{array} \right) (L+i'+\frac{3}{2})^{(i-i')} 
+P_{12}^{2i'} \\
+=  \sum_{i=0}^{N} \frac{(-1)^{i}}{i! (N-i)!} \frac{ \Gamma(N+L+3/2) }{ \Gamma(i 
++ L + 3/2)} 2^{i} \sum_{i'=0}^{i}  (-2 \nu)^{-i'} \frac{ i!}{ i'! (i-i')!} 
+\frac{\Gamma(L+i+3/2)}{ \Gamma( L + i' + 3/2)} P_{12}^{2i'} \\
+= \sum_{i=0}^{N} \sum_{i'=0}^{i} \frac{(-1)^{i}}{ (N-i)! i'! (i-i')!} \frac{ 
+\Gamma(N+L+3/2) }{ \Gamma( L + i' + 3/2) } 2^{i}   (-2 \nu)^{-i'} P_{12}^{2i'} 
+\\
+\end{multline*}
+Changing the summation order to $ i' \in [0,N], i \in [i',N]$ gives,
+\begin{multline*}
+\sum_{i'=0}^{N} \frac{(-1)^{i'}}{ i'! (N-i')!} \frac{ \Gamma(N+L+3/2) }{ 
+\Gamma( L + i' + 3/2) } \nu^{-i'} P_{12}^{2i'} \sum_{i=i'}^{N} (-1)^{i} 
+\frac{(N-i')!}{(N-i)! (i-i')!} 2^{i-i'}\\
+= (-1)^{N} \sum_{i'=0}^{N} a_{NL,i'} \nu^{-i'} P_{12}^{2i'} \sum_{i=i'}^{N} 
+(-1)^{N-i} \frac{(N-i')!}{(N-i)! (i-i')!} 2^{i-i'}
+\end{multline*}
+All we have to do now is to prove that 
+\begin{align*}
+	\sum_{i=i'}^{N} (-1)^{N-i} \frac{(N-i')!}{(N-i)! (i-i')!} 2^{i-i'} = 1
+\end{align*}
+to get the equivalence of Eqs.~(\ref{eq:cm_mom_integral}) and 
+(\ref{eq:cm_mom_integral_code_maarten}). Defining $j=N-i$, $j'=N-i'$ gives,
+\begin{align*}
+	\sum_{j=j'}^{0}  \frac{j'!}{j! (j'-j)!} (-1)^{j} 2^{j'-j} = 
+\sum_{j=0}^{j'} \left( \begin{array}{c} j' \\ j \end{array} \right) (-1)^{j} 
+2^{j'-j} = ( -1 + 2 )^{j'} = 1^{N-i} = 1
+\end{align*}
+This equivalence was checked in the code and found to be correct. 
+Eq.~(\ref{eq:cm_mom_integral_code_maarten}) has been replaced with 
+Eq.~(\ref{eq:cm_mom_integral}) in the \texttt{c++} code, reducing the number of 
+lines from 30 to 10 and removing the two extra (summation) nested for loops.
+
+\subsection{Isospin factors}
+\label{ssec:code_isospin}
+In the first version one isospin was selected, and the sums of Sec.~\ref{ssec:isospin_projection} were
+\begin{verbatim}
+            if( t != 0 ) {
+                if( t == -MT  )
+                    continue;
+                if( MT == 0 ) {
+                    preifactor*= 0.5;
+                    if( TA != TB ) preifactor *= t;
+                }
+            }
+            if( t == 0 && TA != TB ) {
+                continue;
+            }
+\end{verbatim}
+\texttt{t} is equal to $2 t_1$. A value of \texttt{t=0} means summing over $t_1$ resulting in $\delta_{T_A T_B}\delta_{M_{T_A} M_{T_B}}$.
+The iso version calculates all pair types at the same time, see Sec.~\ref{sec:isospin}.
