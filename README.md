@@ -576,6 +576,25 @@ For 10% in hbar omega T/A changes by 9 to 10% and the tail by 9 to 13%. The para
 
 So these pairs alone give most of the tail of light nuclei, but only half of it for 208Pb. With VMC the parts in `obmd` are 0.03 to 0.04 smaller (A >= 12), those in n2(k) 0.01 to 0.02. Selecting only one of bra and ket gives nearly the same.
 
+**The same tail by n and l of the correlated pair** (`obmd`, all 35 nuclei; `~/Git/LCA_runs/selection_l0_2026-12-26`, 70 MB, 770 runs in 3 minutes, commit `b8a0309`). Parts of int k^2 n(k) dk between 2 and 4.9 fm^-1, all protons and neutrons, the same selection in bra and ket. The columns l = 0, 1, 2 contain all n and the interference between different n (`lA= lB=`), the columns n l one n only (`nA= lA= nB= lB=`):
+
+| nucleus | l = 0 | l = 1 | l = 2 | 0 0 | 1 0 | 2 0 | 3 0 | 4 0 | l = 0, VMC | 0 0, VMC |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4He | 1.000 | 0 | 0 | 1.000 | 0 | 0 | 0 | 0 | 1.000 | 1.000 |
+| 9Be | 0.937 | 0.055 | 0.010 | 0.907 | 0.031 | 0 | 0 | 0 | 0.902 | 0.874 |
+| 12C | 0.930 | 0.058 | 0.014 | 0.878 | 0.053 | 0 | 0 | 0 | 0.889 | 0.842 |
+| 16O | 0.938 | 0.054 | 0.011 | 0.867 | 0.073 | 0 | 0 | 0 | 0.899 | 0.831 |
+| 27Al | 0.912 | 0.070 | 0.020 | 0.776 | 0.136 | 0.004 | 0 | 0 | 0.863 | 0.738 |
+| 40Ca | 0.911 | 0.072 | 0.019 | 0.730 | 0.169 | 0.015 | 0 | 0 | 0.861 | 0.692 |
+| 48Ca | 0.902 | 0.078 | 0.022 | 0.697 | 0.189 | 0.020 | 0 | 0 | 0.850 | 0.660 |
+| 56Fe | 0.898 | 0.079 | 0.024 | 0.668 | 0.203 | 0.029 | 0 | 0 | 0.844 | 0.632 |
+| 108Ag | 0.891 | 0.083 | 0.026 | 0.572 | 0.245 | 0.069 | 0.009 | 0 | 0.836 | 0.541 |
+| 132Xe | 0.886 | 0.087 | 0.027 | 0.540 | 0.252 | 0.083 | 0.015 | 0 | 0.829 | 0.510 |
+| 184W | 0.881 | 0.091 | 0.029 | 0.490 | 0.253 | 0.103 | 0.031 | 0.005 | 0.822 | 0.462 |
+| 208Pb | 0.879 | 0.091 | 0.029 | 0.473 | 0.258 | 0.110 | 0.034 | 0.006 | 0.820 | 0.446 |
+
+The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take over: all l = 0 pairs together give 0.88 to 0.94 of the tail for every nucleus above 4He (VMC 0.82 to 0.91). Interference between different n is at most 0.004; l >= 3 and the interference between different l together at most 0.003. This agrees with Fig. 7 of arXiv:1405.3814 (4He, 9Be, 16O, 27Al, 48Ca, 108Ag: n = 0, l = 0 dominates above 2 fm^-1, l = 0 with n > 0 gains with A), which gives no numbers. Checks: the runs without selection equal the reference results and those with n = 0, l = 0 the series above, in all printed digits.
+
 ### Kinetic energies: comparison with the Wigner paper
 
 Table 2 of Cosyn, Ryckebusch, PLB 820, 136526 (2021), arXiv:2106.01249, lists kinetic energies per nucleon and point radii of 12C, 40Ca and 48Ca. The paper integrates

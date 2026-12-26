@@ -43,7 +43,7 @@ ANGLES = "tbmd_angles"                               # optional step: tbmd_td at
 ANGLE_OPTIONS = ["angles=0,30,60,90", "kmax=4.9", "kstep=0.1", "Pmax=4.9", "Pstep=0.1"]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 REFERENCE = os.path.expanduser("~/Calculations/Momdistr/regen_tree_2026-12-23")   # the reference results
-PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_ws_2026-12-24", "regen_tree_extra_2026-12-24", "regen_tree_q18", "regen_tree", "results")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-25") for d in ("scan_hbaromega", "angles", "selection_s00", "ws_spin_isospin")]   # --force refuses these (Woods-Saxon and further quantities, older results)
+PROTECTED = [REFERENCE] + [os.path.expanduser("~/Calculations/Momdistr/" + d) for d in ("regen_tree_ws_2026-12-24", "regen_tree_extra_2026-12-24", "regen_tree_q18", "regen_tree", "results")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-25") for d in ("scan_hbaromega", "angles", "selection_s00", "ws_spin_isospin")] + [os.path.expanduser("~/Git/LCA_runs/" + d + "_2026-12-26") for d in ("selection_l0", "ws_heavy")]   # --force refuses these (Woods-Saxon and further quantities, older results)
 
 # (name, A, Z): nuclei with results in ~/Calculations/Momdistr/results plus the list requested for the new run
 NUCLEI = [
