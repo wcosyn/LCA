@@ -1,0 +1,88 @@
+\section{Spectral function: one and two holes}
+\label{sec:spectral}
+
+The spectral function $P(p,E)$ needs the energy that is left in the $(A-1)$ system. In the LCA the correlated part of $n(p)$ comes from pairs $\alpha\beta$ on which
+$\widehat{l}(1,2)$ acts, and there are two possibilities for the second nucleon: it stays in its shell (one hole, the energy of the hole), or it is in the continuum (two holes and a
+nucleon, the energy of the two holes plus the kinetic energy of the nucleon and of the $(A-2)$ system). This section is the separation of the two (class \texttt{lca::HoleStrength}). Energies are not
+in it yet.
+
+\subsection{Separation}
+With $\Psi_{hc}=(1+\widehat{l})\,|hc\rangle$ and the second nucleon in shell $c$, the amplitude for a nucleon of momentum $p$ is
+\begin{equation}
+\langle p,c\,|\,\Psi_{hc}\rangle = \phi_h(p)+X_{hc}(p),\qquad X_{hc}(p)=\langle p,c\,|\,\widehat{l}\,|hc\rangle ,
+\label{eq:sf_amplitude}
+\end{equation}
+\begin{equation}
+|\phi_h+X_{hc}|^2 = \underbrace{\phi_h^2}_{\text{mean field}}+\underbrace{2\phi_h X_{hc}}_{\text{linear}}+\underbrace{X_{hc}^2}_{\text{bound}} .
+\label{eq:sf_parts}
+\end{equation}
+\begin{itemize}
+\item \emph{Linear.} The terms of $n(p)$ with one operator have the uncorrelated pair on the other side, in which the second nucleon is in its shell. So all of them belong to one hole. They have a factor
+$\phi_h(p)$ and vanish at large $p$.
+\item \emph{Bound.} The part of the quadratic terms with the second nucleon in its shell.
+\item \emph{Two holes.} The rest, $n^{\rm corr}(p)-\text{linear}-\text{bound}$, with $n^{\rm corr}$ from \texttt{lca::ShellPairDensity}. The sum of all parts is therefore the momentum distribution of the LCA by
+construction.
+\end{itemize}
+The LCA has the sum over $c$ of $X_{hc}^2$, not the square of $\sum_c X_{hc}$ (the cross terms involve three nucleons). So $\sum_c$ of eq.~\eqref{eq:sf_parts}, with $\phi_h^2$ counted once, is not a square and could be
+negative where $\phi_h+X$ is small. With central correlations only this happens for $^4$He above 2~fm$^{-1}$ ($-2\%$ of $n(p)$, VMC); with all correlations no shell of the nuclei from $^4$He to
+$^{48}$Ca that were tried has a negative value.
+
+\subsection{Second nucleon in another occupied shell}
+After $\widehat{l}$ has acted the two nucleons are not in shells any more. What counts is the projection of the new pair state on products of single-particle states,
+$\widehat{l}\,|hc\rangle=\sum_{xy}|x\,y\rangle\langle x\,y|\,\widehat{l}\,|hc\rangle$, and the states $y$ of the second nucleon are a complete set. There are three cases:
+\begin{enumerate}
+\item $y=c$: one hole ($h$), eq.~\eqref{eq:sf_parts};
+\item $y$ not occupied in the Slater determinant: two holes ($h$, $c$);
+\item $y=c'$, a shell of the spectators.
+\end{enumerate}
+$\widehat{l}$ depends on the relative coordinate, spin and isospin only, so nothing makes $\widehat{l}\,|hc\rangle$ orthogonal to the occupied shells and the third case is not zero. It has no place in the correlated wave function: with
+$\widehat{l}(1,2)$ acting on the complete Slater determinant, the antisymmetrisation with the spectator in the same state removes it. For $|\Psi|^2$ this cancellation is in the exchange terms between the pair and a third nucleon, and the LCA, with
+operators and exchange within one pair, does not have them. (In Brueckner theory it is the Pauli operator $Q$.) So these terms are in every correlated momentum distribution of the LCA. Here they are part of ``two holes'', because $c$ is empty; the option
+\texttt{Occupation} of \texttt{lca::HoleStrength} calculates them separately (\texttt{blocked}), with the matrix elements of eq.~\eqref{eq:sf_me} and $c'$ in the final state:
+\begin{center}
+\begin{tabular}{l|cc|cc|cc}
+ & \multicolumn{2}{c|}{\% of all nucleons} & \multicolumn{2}{c|}{\% of two holes} & \multicolumn{2}{c}{\% of $n(p)$ at 2~fm$^{-1}$} \\
+ & hard & VMC & hard & VMC & hard & VMC \\ \hline
+$^4$He & 0 & 0 & 0 & 0 & 0 & 0 \\
+$^{12}$C & 0.21 & 0.17 & 2.4 & 1.9 & 3.2 & 2.7 \\
+$^{16}$O & 0.43 & 0.33 & 4.4 & 3.5 & 5.1 & 4.1 \\
+$^{40}$Ca & 0.72 & 0.57 & 6.6 & 5.5 & 8.6 & 6.9 \\
+$^{48}$Ca & 0.69 & 0.53 & 6.4 & 5.2 & 8.7 & 6.9 \\
+\end{tabular}
+\end{center}
+The share of $n(p)$ is largest near 2~fm$^{-1}$, where the mean field ends; at 3~fm$^{-1}$ it is below 0.4\%, since at large $p$ the second nucleon has a large momentum too. The norm of the opposite case, the \emph{measured} nucleon in an occupied shell and the
+second one outside, is at most as large again (interchange of the two nucleons); it is not in the table and stays at the momenta of the shells. A smaller effect of the same kind is in the bound part: the second nucleon can stay in the shell $c$ with another projection $m$, which is
+occupied in a closed shell.
+
+\subsection{Matrix elements}
+For two nucleons coupled to $J$, with $R_J(a;s_1s_2)$ the overlap of the pair state $a=(nlSjT,NL)$ with the shells $s_1s_2$ (section on the projected links),
+\begin{equation}
+\langle x\,c;J|\,\widehat{l}\,|h\,c;J\rangle \propto \sum_{a'a}\delta_{NN'}\delta_{LL'}\delta_{SS'}\delta_{jj'}\delta_{TT'}\,R_J(a';xc)\,\langle n'l'|\,l_{SjT}\,|nl\rangle\,R_J(a;hc) ,
+\label{eq:sf_me}
+\end{equation}
+\begin{equation}
+X(p)=\sum_{n_x}\langle (n_xl_xj_x)\,c;J|\,\widehat{l}\,|hc;J\rangle\,(-1)^{n_x}R_{n_xl_x}(p),\qquad \text{weight }(2J+1)\text{ per pair}.
+\end{equation}
+Factors: 1 for pp and nn ($\tfrac12$ from the overlap with a product state, 2 nucleons), $\tfrac14$ for np (both overlaps have $\sqrt2$); np pairs contain $T=0$ and 1, pp and nn only $T=1$. The only cut is the number of
+quanta of $a'$: 12 above the pair are enough for the norms, 32 for the two-hole part at $p=0$ (0.3\%).
+
+\subsection{Checks and size}
+\begin{itemize}
+\item Mean field per channel: $10^{-15}$. Integral of the linear part: equal to $2\langle\widehat{l}\rangle$ from the projected links ($10^{-8}$; $^7$Li, $^{12}$C, $^{18}$O, tensor force and open shells). $^4$He, central correlations: $X(p)$
+equal to the integral over the momentum of the second nucleon.
+\item Sum of $X^2$ over \emph{all} shells $c$, occupied or not, plus the linear part $=n^{\rm corr}(p)$: for $^4$He at $p\le1$~fm$^{-1}$ to $10^{-4}$ of $n^{\rm corr}$, with 12 quanta for $c$ and 32 for the pair.
+\item The second nucleon in any of the 22 shells of the table (up to 6 quanta), occupied or not: at 0.3~fm$^{-1}$ in $^{12}$C this gives the two-hole part to 0.4\% for pp and to 15\% (from below) for np.
+\item The two-hole part is positive at every momentum.
+\end{itemize}
+\begin{center}
+\begin{tabular}{l|cccc|c|c}
+hard core & linear & bound & two holes & norm & two holes/norm & same, VMC \\ \hline
+$^4$He & 0.220 & 0.006 & 0.101 & 1.327 & 7.6\% & 7.2\% \\
+$^{12}$C & 0.299 & 0.005 & 0.131 & 1.435 & 9.1\% & 8.8\% \\
+$^{16}$O & 0.370 & 0.006 & 0.150 & 1.527 & 9.8\% & 9.5\% \\
+$^{40}$Ca & 0.454 & 0.005 & 0.178 & 1.637 & 10.9\% & \\
+$^{48}$Ca & 0.450 & 0.004 & 0.175 & 1.629 & 10.7\% & 10.2\% \\
+\end{tabular}
+\end{center}
+(per nucleon, mean field 1). For $^{12}$C the two-hole part is 83\% of $n(p)$ at 2~fm$^{-1}$ and more than 99\% above 2.8~fm$^{-1}$. The strength of a single shell relative to the mean field is not a spectroscopic factor in the usual sense: the linear
+part is larger for the deep shells, and with the common norm $0s_{1/2}$ of $^{48}$Ca gets 1.03, $0f_{7/2}$ of the neutrons 0.80 (hard core).
