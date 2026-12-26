@@ -8,7 +8,7 @@ We use the potential of Ref.~\cite{Schwierz:2007ve},
 \begin{align}\label{eq:ws}
 V(r)=-V_0f(r;R)+\frac{\lambda V}2\Big(\frac\hbar{\mu c}\Big)^2\frac1r\frac{\dd f(r;R_{so})}{\dd r}\,\vec l\cdot\vec s+V_C(r)\,,\qquad f(r;R)=\frac1{1+e^{(r-R)/a_0}}\, ,
 \end{align}
-with $V=52.06$~MeV, $a_0=0.662$~fm, $R=1.26A^{1/3}$~fm, $R_{so}=1.16A^{1/3}$~fm, $\lambda=24.1$, the Coulomb potential $V_C$ of a homogeneous sphere for the protons, and an isospin-dependent depth $V_0$. The eigenfunctions are obtained by diagonalization in HO functions with the same $l$ and $j$,
+with $V=52.06$~MeV, $a_0=0.662$~fm, $R=1.26A^{1/3}$~fm, $R_{so}=1.16A^{1/3}$~fm, $\lambda=24.1$, the Coulomb potential $V_C$ of a homogeneous sphere for the protons, and an isospin-dependent depth $V_0$ (Appendix~\ref{app:ws}). The eigenfunctions are obtained by diagonalization in HO functions with the same $l$ and $j$,
 \begin{align}\label{eq:wsexp}
 R^\tau_\alpha(r)=\sum_nc_n^{\tau\alpha}R_{nl}(r)\,,\qquad 2n+l\le Q\, .
 \end{align}
@@ -23,13 +23,14 @@ All matrix elements between the states $a$ and $b$ are unchanged. There are two 
 
 The IPM part of the one-body observables is sensitive to this cut in its tail, and is calculated directly from the single-particle functions. With $S_\tau$ the sum of the single-particle matrix elements for species $\tau$, the pair sums of the four channels are
 \begin{align}
-\pp:\ (Z-1)S_p\,,\qquad\nn:\ (N-1)S_n\,,\qquad\npp:\ N\,S_p\,,\qquad\npn:\ Z\,S_n\, .
+\pp:\ (Z-1)S_p\,,\qquad\nn:\ (N-1)S_n\,,\qquad\npp:\ N\,S_p\,,\qquad\npn:\ Z\,S_n\, ,
 \end{align}
+as shown in Appendix~\ref{app:ws}.
 
 \subsection{Three-body part and split by shells}
-These quantities use the pair states themselves (Section~\ref{ssec:tb_3b}). States with more than $q$ quanta above two nucleons in the last shell are left out, with $q=8$ for $A\le60$ and $q=4$ for heavier nuclei (option \code{quanta} of \code{Accuracy}). For \nuc{48}{Ca} the error is $10^{-3}$ or less for $q=8$, and up to 1\% for $q=4$. As the functions of protons and neutrons are not orthogonal to each other, their overlap enters the norm of the terms with charge exchange, Eq.~\eqref{eq:projectors}.
+These quantities use the pair states themselves (Section~\ref{ssec:tb_3b}). States with more than $q$ quanta above two nucleons in the last shell are left out, with $q=8$ for $A\le60$ and $q=4$ for heavier nuclei (option \code{quanta} of \code{Accuracy}). For \nuc{48}{Ca} the error is $10^{-3}$ or less for $q=8$, and up to 1\% for $q=4$ (Table~\ref{tab:wsq}). As the functions of protons and neutrons are not orthogonal to each other, their overlap enters the norm of the terms with charge exchange, Eq.~\eqref{eq:projectors}.
 
 \subsection{Size of the effect}
-For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape. The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
+For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
 \paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the spectral function, the c.o.m.\ correction, and the split by shells in combination with a selection of pair states.

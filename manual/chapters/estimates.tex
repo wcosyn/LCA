@@ -1,7 +1,7 @@
 \section{Simple estimates of the high-momentum tail}
 \label{sec:estimates}
 
-The correlation functions act at short distances. This suggests that the size of the high-momentum tail can be estimated from the IPM wave function alone, by counting pairs of nucleons that are close together. In this section we show that such estimates reproduce the LCA results to a good approximation, and discuss what they teach about the shells that contribute. The corresponding results are in \nb{one\_body}{2 and 8}. The corresponding tables are collected in Appendices~\ref{app:zero} and \ref{app:absorption}.
+The correlation functions act at short distances. This suggests that the size of the high-momentum tail can be estimated from the IPM wave function alone, by counting pairs of nucleons that are close together. In this section we show that such estimates reproduce the LCA results to a good approximation, and discuss what they teach about the shells that contribute. The corresponding results are in \nb{one\_body}{2 and 8}.
 
 \subsection{Pairs at zero distance}
 \label{ssec:zero}
@@ -13,11 +13,11 @@ The counting thus omits the pairs with nodes, which have an even larger probabil
 \begin{align}\label{eq:zd_np}
 \frac1{4\pi}\sum_nN_n\,|R_{n0}(0)|^2=2^{3/2}\int\dd^3r\,\rho_p(r)\,\rho_n(r)\, ,
 \end{align}
-with $\rho$ the IPM densities in fm$^{-3}$. For pp pairs the Pauli principle removes the $S=1$ half. This leads to the estimate
+with $\rho$ the IPM densities in fm$^{-3}$ (Appendix~\ref{app:zero}). For pp pairs the Pauli principle removes the $S=1$ half. This leads to the estimate
 \begin{align}\label{eq:zd_estimate}
 \text{protons in the tail}\;\approx\;\frac{c_{\np}}{\mathcal N_{\np}}\int\dd^3r\,\rho_p\rho_n+\frac{c_{\pp}}{\mathcal N_{\pp}}\,\frac12\int\dd^3r\,\rho_p^2\, ,
 \end{align}
-with constants $c$ that are the same for all nuclei and $c_{\np}/c_{\pp}\approx2.9$. Between 1.9 and $3.5\fmi$ the estimate agrees with the LCA within 8\% for both types of pairs from \nuc9{Be} to \nuc{197}{Au} (HO, hard core). The number of pairs at zero distance is a property of the uncorrelated wave function, to which the strength of the correlated pairs is assumed to be proportional.
+with constants $c$ that are the same for all nuclei and $c_{\np}/c_{\pp}\approx2.9$. Between 1.9 and $3.5\fmi$ the estimate agrees with the LCA within 8\% for both types of pairs from \nuc9{Be} to \nuc{197}{Au} (HO, hard core), see Table~\ref{tab:zdA}. The number of pairs at zero distance is a property of the uncorrelated wave function, to which the strength of the correlated pairs is assumed to be proportional.
 
 \subsection{Range of the correlations}
 \label{ssec:range}
@@ -29,7 +29,7 @@ where the momentum of the nucleons equals $k$ if the pair is at rest. The sum ov
 \begin{align}
 \text{protons in }\Delta\;\approx\;\int_\Delta\dd k\,k^2\Big[\frac{n_2^{\np,{\rm 2b}}(k)}{\mathcal N_{\np}}+2\,\frac{n_2^{\pp,{\rm 2b}}(k)}{\mathcal N_{\pp}}\Big]\, .
 \end{align}
-Between 1.9 and $3.5\fmi$ this agrees with the full result within 3\% for the np contribution and 8\% for the pp contribution, without a systematic dependence on $A$. Between 3 and $4.9\fmi$ it is lower by 6 to 18\% for the np pairs. This can be attributed to the c.o.m.\ motion of the pairs, which moves nucleons to higher momenta.
+Between 1.9 and $3.5\fmi$ this agrees with the full result within 3\% for the np contribution and 8\% for the pp contribution, without a systematic dependence on $A$. Between 3 and $4.9\fmi$ it is lower by 6 to 18\% for the np pairs. The ratios are listed in Table~\ref{tab:zdrange}. The deficit can be attributed to the c.o.m.\ motion of the pairs, which moves nucleons to higher momenta.
 
 \subsection{Contributions of the shells}
 \label{ssec:shells}
@@ -45,4 +45,4 @@ In $A(e,e'p)$ experiments protons from the inner shells have a larger probabilit
 \begin{align}
 T_{\alpha\beta}=\frac{\int\dd^3r\,\rho_\alpha\rho_\beta\,T(r)}{\int\dd^3r\,\rho_\alpha\rho_\beta}\,,\qquad T(r)=\int\frac{\dd\Omega_{\hat u}}{4\pi}\exp\Big[-\sigma\int_0^\infty\!\dd s\,\tfrac{A-1}A\,\rho(|\vec r+s\hat u|)\Big]\, .
 \end{align}
-For the nuclei of the CaFe experiment \cite{Nguyen:2026} the effect per pair of shells is large, but it nearly cancels in the ratio \nuc{54}{Fe}/\nuc{48}{Ca}, which changes from 1.20 to 1.21--1.22 for $\sigma$ between 15 and 40~mb, compared to the measured 1.49(3). An enhanced weight for pairs in the same shell raises this ratio to at most 1.27, and lowers \nuc{48}{Ca}/\nuc{40}{Ca} to 0.93, compared to the measured 1.10(2). The origin of the measured \nuc{54}{Fe}/\nuc{48}{Ca} ratio is thus not explained by these effects. A quantitative study requires a full Glauber calculation.
+For the nuclei of the CaFe experiment \cite{Nguyen:2026} the effect per pair of shells is large, but it nearly cancels in the ratio \nuc{54}{Fe}/\nuc{48}{Ca}, which changes from 1.20 to 1.21--1.22 for $\sigma$ between 15 and 40~mb, compared to the measured 1.49(3) (Table~\ref{tab:cafe}, Appendix~\ref{app:absorption}). An enhanced weight for pairs in the same shell raises this ratio to at most 1.27, and lowers \nuc{48}{Ca}/\nuc{40}{Ca} to 0.93, compared to the measured 1.10(2). The origin of the measured \nuc{54}{Fe}/\nuc{48}{Ca} ratio is thus not explained by these effects. A quantitative study requires a full Glauber calculation.
