@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #217 (#218 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #218 (#219 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -19,7 +19,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187, `cm=yes` in #218). Left: Woods-Saxon mean field, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set, with and without `cm=yes` (`regenerate.py --steps spectral`, `--cm yes`) (in `lca_reference`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
-  - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
+  - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation (in 16O the occupations are practically those of the oscillator, nucl-th/9804067);
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: none yet.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
@@ -240,6 +240,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #216 | easier installation: `pip install git+https://github.com/wcosyn/LCA` gives the Python package with library, drivers (command `lca`) and data, the repository is not needed; `lca.def` for Apptainer; name of the container in the provenance; workflow to publish the Docker image (by hand, not used yet); portable builds use AVX2 (`NMD_ARCH=x86-64-v3`, `obwd` 4-5 times faster); CI jobs `package`, `apptainer` |
 | #217 | archive of the results: a folder with one zip file per series (at most 250 MB) in place of one file of 1.7 GB, whose upload never finished; `archive.py add` only makes new zip files, `SHA256SUMS`; all 42933 files compared with the single file |
 | #218 | `spectral cm=yes`: spectral function without the motion of the centre of mass, exact for the oscillator, with the strength that moves to other shells (`lca::PairsAtRest`, `TwoHoleDensity`); also in Python and `regenerate.py --cm yes`; derivation and sizes in the manual (ssec:sf_cm, app:sf_cm) |
+| #219 | c.m. correction of the spectral function compared with Dieperink and de Forest (1974): occupations of the shells of 40Ca in the test, both references in the manual and in `docs/LITERATURE.md` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
