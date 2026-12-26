@@ -5,6 +5,7 @@ C++17 code that computes nuclear short-range-correlation observables of closed- 
 spin-isospin correlation operators, expanded to low order. Per isospin channel (pp, nn, np; protons, neutrons, all) it gives
 
 - one-body **momentum distributions** n(k) (`obmd`), **densities** rho(r) (`obdens`) and **Wigner distributions** W(k, r) (`obwd`),
+- the **spectral function** P(p, E) of protons and neutrons (`spectral`),
 - **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
 - two-body **momentum distributions** of the relative and pair momentum, n2(k), n2(k, P) and with the angle between them (`tbmd_rel`, `tbmd_td`), per type of the measured pair and with the three-body part split by triplet (ppp, ppn, ...).
 
@@ -55,6 +56,7 @@ The optional `key=value` parameters can also be written `--key=value` (`--a=40 -
 | `kinenergy` | `kinenergy A Z name hardcore\|vmc outputdir [a=45] [b=25] [meanfield=ho\|ws] [quanta=] [correlations=...] [layout=tree\|legacy] [cm=no\|yes]` | kinetic energy per nucleon (MeV), IPM and LCA, per isospin channel: `<outputdir>/<name>/<tag>/kinenergy.dat` (legacy: `<outputdir>/kinenergy_iso.<name>.<tag>.dat`) with the `# provenance:` header, plus `kinenergy.provenance.json`; rows pp, nn, np_p, np_n (contributions to the per-nucleon total), all_p / all_n / all (per proton / neutron / nucleon); columns T_IPM, T_LCA, T_mf, T_corr. Every channel is divided by its own norm (LCA3, as for the radii); the integral over the momentum is analytic (no k grid, `qmax` unused) |
 | `radius` | `radius A Z name hardcore\|vmc outputdir [a=45] [b=25] [meanfield=ho\|ws] [quanta=] [correlations=...] [layout=tree\|legacy] [cm=no\|yes]` | norms and rms radii of one nucleus (any A, Z; `rms_calc` and `normob_iso` have fixed nucleus lists): `<outputdir>/<name>/<tag>/radius.dat` (legacy: `<outputdir>/radius.<name>.<tag>.dat`) with the `# provenance:` header; rows `norm_all/p/n` (mean field, correlated, total), `norm_pp/nn/np_p/np_n` (pair channels, weights included) and `rms_all/p/n` (r_IPM, r_LCA3 in fm; LCA3 = every channel divided by its own norm, the definition) |
 | `lca_all` | `lca_all A Z name hardcore\|vmc outputdir [a=45] [b=25] [meanfield=ho\|ws] [quanta=] [qmax=18] [correlations=...] [layout=...] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [cm=no\|yes] [steps=radius,kinenergy,obmd,obdens,charge,obwd]` | several quantities of one nucleus in one run: the nucleus (pairs, Moshinsky brackets) is built and the norm computed once, then every step writes the files of the driver of the same name (default steps radius, kinenergy, obmd; same numbers as the single drivers). Prints `[timing] <phase> <seconds>` after the setup and after each step, plus the total |
+| `spectral` | `spectral A Z name hardcore\|vmc outputdir [a=45] [b=25] [correlations=...] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file]` | spectral function P(p, E) [fm^3/MeV] of protons and neutrons, A >= 3: `<outputdir>/<name>/<tag>/spectral.p.dat` and `spectral.n.dat`, see "Spectral function" below |
 | `tbmd_rel` | `tbmd_rel A Z name [pairs=each\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [meanfield=ho\|ws] [quanta=] [correlations=...] [normalised=no\|yes] [kmax=4.9] [kstep=0.1] [parts=all\|2b\|3b] [triplets=yes\|no] [terms=yes\|no] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [mS=0\|1\|each] [mT=0\|1\|each]` | relative two-nucleon momentum distribution n2(k) per type of the measured pair, `dens_rel.*` in the cwd: columns `k mf corr 3b total`, then `3b[...]` (`triplets`) and the correlated part per correlation function, `central tensor spiniso ce/te ce/si te/si` (`terms`). It is `tbmd_td` integrated over P and the angle |
 | `tbmd_rel_triplets` | `tbmd_rel_triplets A Z name [pairs=all\|pp\|nn\|np] [nA=] ... [T=0\|1] [qmax=10] [normalised=no\|yes] ...` | the former `tbmd_rel` with three-nucleon states, slow (12C 9 s, 16O 29 s), kept as reference. Differences: `S`, `T` select the *measured* pair, also in the three-body part; there `pairs=` selects the triplets (`pp`: ppp, `np`: ppn and pnn); one file `dens_rel.00.*` for all pairs with one norm |
 | `tbmd_td` | `tbmd_td A Z name [pairs=each\|pp\|nn\|np] [central=hardcore\|vmc] [a=45] [b=25] [meanfield=ho\|ws] [quanta=] [correlations=...] [normalised=no\|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no\|yes] [angles=0,30,90] [parts=all\|2b\|3b] [triplets=yes\|no] [terms=yes\|no] [nA=] [lA=] [nB=] [lB=] [S=0\|1] [T=0\|1] [mS=0\|1\|each] [mT=0\|1\|each] [relative=no\|yes]` | the same as a function of the relative momentum k and the pair momentum P, and of the angle between them, `dens_td.*` in the cwd; columns `P k mf corr 3b total` and the others as in `tbmd_rel`. `relative=yes` also writes the `dens_rel.*` files of `tbmd_rel` from the same calculation, with hardly any extra time (`kmax=`, `kstep=` then hold for both) |
@@ -160,6 +162,23 @@ that is not bound gives an error. Compared with the oscillator (A >= 12): radii 
 of pair states, `shells=`, `obwd` and `tbmd_td`. The fitted parameters in section 8 were obtained without it. Manual, section "Motion of the centre of mass and charge density".
 
 **Charge density.** `obdens charge=yes` folds the densities of protons and neutrons with the charge distributions of the nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term; no spin-orbit term, no meson-exchange currents). Use it with `cm=yes` to compare with electron scattering.
+
+**Spectral function.** `spectral` writes P(p, E): the momentum distribution of `obmd` divided over the removal energy E (separation energy plus excitation energy of the A-1 system, without its recoil), so int p^2 dp dE P = Z or N and the integral over E is
+the `total` column of `all_p` / `all_n`. Columns: `p`, `E` (centre of the bin), `total`, `1h` (one hole: the second nucleon of the correlated pair stays in its shell, mean field included), `2h` (two holes and a nucleon in the continuum, with its kinetic energy), then `1h` by shell of the hole and `2h` by species of the second nucleon.
+Rows sorted in p, then E. The header gives the energies that were used and the part of n(p) above `Emax` (at most 12% for 12C, at p = 4.9 fm^-1). 4 threads: 12C 0.4 s, 40Ar 6 s, 2.6 MB per file.
+
+The energies of the holes are by default the eigenvalues of the Woods-Saxon potential, shifted so that the least bound shell is at the measured separation energy (AME2020, a table of 39 nuclei is in the code), with a Breit-Wigner form whose width grows with the excitation energy. The deep shells are probably too weakly bound in this way,
+so put in measured values where you have them: `energies=file` with one change per line,
+
+```
+# [MeV]; width = full width at half maximum
+0s1/2 p mean=38 width=12 shape=gauss     # shape=auto (default, no width), bw (Breit-Wigner) or gauss; width=0 is a line
+0s1/2 n mean=41                          # what is not given keeps its default
+separation p 15.957                      # one nucleon: p, n
+threshold np 27.411                      # two nucleons: pp, nn, np (needed for nuclei that are not in the table)
+```
+
+The directory name does not contain the energies: use another `outputdir` for another file. Oscillator mean field only, no `cm=yes`. Theory, checks and limits: manual, section "Spectral function".
 
 **Grids of the one-body distributions.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
