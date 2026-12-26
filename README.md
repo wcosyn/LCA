@@ -326,7 +326,7 @@ VS Code: open the notebook, "Select Kernel" > "Python Environments" > `.venv`. F
 install again: a module older than the Python files gives errors like `'Settings' object has no attribute ...`; `import lca` that finds no module means that it was built for another Python version.
 
 `notebooks/one_body.ipynb`: one-body momentum distributions of the nuclei of the CaFe analysis (high-momentum protons, pair counting, entropy), the contributions of the correlation functions and of the pair types, and a comparison
-with variational Monte Carlo. Also which relative states make the tail, Woods-Saxon functions, the motion of the centre of mass, densities and charge radii. It calculates everything with `lca.Nucleus` (two to three minutes); GitHub shows it with its figures. The tables of the other calculation are in `notebooks/vmc_tables/`, with the papers to cite.
+with variational Monte Carlo. Also which relative states make the tail, Woods-Saxon functions, the motion of the centre of mass, the deuteron against AV18, CD-Bonn and Paris (`notebooks/deuteron.table`), densities and charge radii. It calculates everything with `lca.Nucleus` (two to three minutes); GitHub shows it with its figures. The tables of the other calculation are in `notebooks/vmc_tables/`, with the papers to cite.
 
 `notebooks/wigner.ipynb`: Wigner distributions of 12C, 40Ca and 48Ca: where the high-momentum nucleons are, kinetic energy as a function of r, radius as a function of k, neutron skin. The figures and Table 2 of
 arXiv:2106.01249 with the present code, and the same with Woods-Saxon functions (about a minute, no input files).
