@@ -239,9 +239,32 @@ $n-S\,n_{\rm mf}$, $p<300$~MeV$/c$ [\%] & 7.4 & 5.0 & 9.0 & 8.7 & 6.6 & 3.5 \\
 $n-S\,n_{\rm mf}$, $300<p<800$~MeV$/c$ [\%] & 5.4 & 7.3 & 7.9 & 7.7 & 6.1 & 8.5 \\
 \end{tabular}
 \end{center}
-The energies above 2~fm$^{-1}$ now agree to 13~MeV or better, at 3 and 4~fm$^{-1}$ to 6~MeV: the difference in the first table was the energy of the holes. What is left at 1~fm$^{-1}$ is real: there the partner of the model is slow, in the LCA it is outside the occupied shells. With the definition
+The energies above 2~fm$^{-1}$ now agree to 13~MeV or better, at 3 and 4~fm$^{-1}$ to 6~MeV: the difference in the first table was the energy of the holes. What is left at 1~fm$^{-1}$ is explained below. With the definition
 of the paper the strength at small momenta is similar for $^{16}$O and smaller in the LCA for the others. These two rows depend on the mean field: they are a small difference of large numbers, and for $^{40}$Ar the difference is negative below 0.5~fm$^{-1}$, so one factor $S$ for all shells does not fit the LCA there. The regions in $p$ and $E$ are the
 safer comparison.
+
+\emph{The difference at 1~fm$^{-1}$.} With the $A-2$ others in their ground state $\langle E\rangle$ measures the momentum $q$ of the partner only: its median is 0.9~fm$^{-1}$ in the paper and 1.6~fm$^{-1}$ in the LCA ($^{12}$C). Going from one calculation to the other in steps:
+\begin{center}
+\begin{tabular}{l|ccc}
+$\langle E\rangle$ at $p=1$~fm$^{-1}$, np [MeV] & $^{12}$C & $^{16}$O & $^{40}$Ar \\ \hline
+paper & 53 & 49 & 46 \\
+paper, broad Gaussian of the relative distribution only & 74 & 65 & 67 \\
+the same with the relative distribution of the LCA & 81 & 71 & 74 \\
+LCA, $\widehat{l}\,|h_1h_2\rangle$ without projection & 87 & 81 & 81 \\
+LCA, two holes (second nucleon not in the shells of the pair) & 95 & 87 & 85 \\ \hline
+LCA, second nucleon in none of the full shells & 98 & 95 & 96 \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{Narrow Gaussian} (width 0.4 to 0.5~fm$^{-1}$), the largest step, 16 to 21~MeV. It is 76 to 82\% of the correlated strength of the paper at 1~fm$^{-1}$, at most 10\% at 2~fm$^{-1}$. The correlated part of the paper has to contain everything that the spectroscopic factors take out of the shells, mostly at small momenta, and gets the energy of a
+back-to-back pair. The convolution is justified for large relative momenta; here it is extrapolated.
+\item \emph{Relative distribution}, 6 to 7~MeV. The tensor operator makes a D wave (68\% of the norm for a pair in 0s), which vanishes for $k\to0$; a Gaussian is largest there. Below 1~fm$^{-1}$ the LCA has 0.5 to 0.6 of the broad Gaussian, if both are equal at 2~fm$^{-1}$. For this step: pair in 0s, $^3$S$_1$ and $^1$S$_0$ with weights 3:1, motion of the pair as in the
+paper.
+\item \emph{Pair states of the shells}, 6 to 10~MeV: what remains, the motion of the pair and relative states other than 0s. Not separated further.
+\item \emph{Projection on the shells of the pair} (Pauli principle and definition of one hole), 4 to 8~MeV.
+\end{itemize}
+The last row is not what the code gives: the two-hole part contains the terms with the second nucleon in an occupied shell of the spectators (see above), at 1~fm$^{-1}$ 8, 17 and 22\% of the np part. Without them $\langle E\rangle$ is 4 to 11~MeV larger. At 3~fm$^{-1}$ none of the steps changes $\langle E\rangle$ by more than 4~MeV. Neither model
+is complete below the Fermi momentum: long-range correlations, which move strength out of the shells to moderate $E$, are not in the LCA (its one-hole part is about 0.9, measured spectroscopic factors are 0.6 to 0.7), and the paper gives this strength the energies of short-range pairs.
 
 \emph{Energy sum rule.} For two-body forces only, $E_0/A=\frac{1}{2A}\big(\frac{A-2}{A-1}\langle T\rangle-\langle E\rangle\big)$ (Koltun), sums over all nucleons. The tables give $-8.8$, $-8.3$, $-7.6$, $-8.0$, $-7.0$~MeV for the nuclei above, measured $-7.1$, $-7.7$, $-8.0$, $-8.6$, $-8.6$. This is
 not a test: the ranges of $p$ and $E$ are finite and cut $\langle T\rangle$ and $\langle E\rangle$ (which nearly cancel at large $p$), three-body forces are missing, and the energies are partly measured ones.
