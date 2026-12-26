@@ -3,6 +3,7 @@
 //  - exact values without any cutoff: mean-field norm of every isospin channel and the mean-field p and n radii (closed form), up to 208Pb,
 //  - the split by shell pair: the strengths of the single shell pairs give the number of nucleon pairs in these shells (with the occupation
 //    weights of an open shell), and norm, radius and kinetic energy of the parts add up to those of the nucleus.
+#include "driver_steps.h"
 #include "check.h"
 #include "isomatrixelement.h"
 #include "kinenergy_iso_ob.h"
@@ -89,6 +90,23 @@ void exact(int A, int Z) {
     CHECK_NEAR(std::sqrt(r2.getValue(5) * A / N), std::sqrt(ho_r2(N, s.nu(A))), 1e-12);
 }
 
+/// d, 3H, 3He: a species with one nucleon has no pp (nn) pairs, this channel must not contribute; all nucleons are in the 0s shell
+void few_nucleons(int A, int Z) {
+    NucleusIso nuc(DATA_MOSH_DIR, "/tmp", A, Z);
+    const options::Settings s;
+    const driver::Norms norms = driver::compute_norms(nuc, s);
+    const driver::Radii radii = driver::compute_radii(nuc, s, norms);
+    const auto kinetic = driver::compute_kinenergy(nuc, s, norms);
+    const double r = std::sqrt(1.5 / s.nu(A)), T = 1.5 * s.nu(A) * 20.7498;
+    for (const driver::Radii::Species* x : {&radii.all, &radii.p, &radii.n}) {
+        CHECK_NEAR(x->ipm, r, 1e-12);
+        CHECK(x->lca < r && x->lca > 0.9 * r); // the correlations of 0s pairs make the nucleus smaller, 4He: 4%
+    }
+    for (int i = 4; i < 7; i++) CHECK_NEAR(kinetic[i].ipm, T, 1e-10); // all_p, all_n, all
+    if (Z == 1) CHECK(kinetic[0].ipm == 0. && kinetic[0].lca == 0.);
+    if (A - Z == 1) CHECK(kinetic[1].ipm == 0. && kinetic[1].lca == 0.);
+}
+
 /// norm, r^2, kinetic energy: mean field and correlated, not normalised
 std::vector<IsoMatrixElement> observables(NucleusIso& nuc) {
     const options::Settings s;
@@ -127,6 +145,9 @@ void split(int A, int Z) {
 } // namespace
 
 int main() {
+    few_nucleons(2, 1);
+    few_nucleons(3, 1);
+    few_nucleons(3, 2);
     const int light[][2] = {{4, 2}, {9, 4}, {12, 6}, {18, 8}, {27, 13}};
     for (const auto& nz : light) compare(nz[0], nz[1]);
     const int all[][2] = {{4, 2}, {9, 4}, {18, 8}, {40, 20}, {48, 20}, {56, 26}, {108, 47}, {184, 74}, {208, 82}};

@@ -69,6 +69,8 @@ private:
 protected:
     /// The operator is scalar in the pair states (see the base class): the sums over the projections are done first
     virtual bool projects_on_J() const override { return true; }
+    /// placeholder of a channel without pairs: other quantities are divided by the norm
+    virtual double channel_without_pairs() const override { return 1.; }
     /// 1/A
     virtual bool one_nucleon( const lca::MeanField::Expansion& /*c*/, int /*l*/, double& value ) const override
     {

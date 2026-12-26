@@ -282,6 +282,11 @@ cli_bad_arg_test(tbmd_td_bad_spin tbmd_td 4 2 He4 S=2)
 cli_bad_arg_test(normtb_extra_arg normtb 12)
 cli_bad_arg_test(fitcode_extra_arg fitcode 1)
 cli_bad_arg_test(fitcode_bad_set fitcode set=foo)
+cli_bad_arg_test(fitcode_bad_nuclei fitcode nuclei=foo)
+cli_bad_arg_test(fitcode_mixed_nuclei fitcode nuclei=all,eleven)
+cli_bad_arg_test(fitcode_bad_nz fitcode nz=1)
+cli_bad_arg_test(fitcode_radii_eleven fitcode radii=x.txt)
+cli_bad_arg_test(fitcode_bad_range fitcode nuclei=all Amin=50 Amax=40)
 cli_bad_arg_test(normob_iso_noargs normob_iso)
 cli_bad_arg_test(normob_iso_bad_n normob_iso 20 1)
 cli_bad_arg_test(normob_iso_bad_hard normob_iso 3 7)
@@ -358,6 +363,13 @@ add_test(NAME fitcode_mean_field
                  LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results $<TARGET_FILE:fitcode> set=MFfitcorr
          WORKING_DIRECTORY /tmp)
 set_tests_properties(fitcode_mean_field PROPERTIES PASS_REGULAR_EXPRESSION "MFfitcorr a = 40.046[0-9] .* b = 2.66[0-9][0-9] ")
+# the same with the table of radii, without the motion of the c.m.: two groups, without and with the term c (N-Z)/A (1 s)
+add_test(NAME fitcode_table
+         COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache
+                 LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results $<TARGET_FILE:fitcode> set=hardfitcorr cm=yes nuclei=light,elements nz=both Amax=60
+         WORKING_DIRECTORY /tmp)
+set_tests_properties(fitcode_table PROPERTIES PASS_REGULAR_EXPRESSION
+    "a = 44.890[0-9] .* b = 36.432[0-9] .*a = 44.700[0-9] .* c = 1.367[0-9] .*a = 43.288[0-9] .* b = 30.717[0-9] .*a = 44.071[0-9] .* c = -1.89[89][0-9] ")
 # without -v the library is silent
 add_test(NAME driver_quiet
          COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
