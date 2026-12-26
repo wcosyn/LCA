@@ -474,7 +474,7 @@ Two more series, outside the repository, with the same nuclei, correlations, `a`
 
 - `~/Calculations/Momdistr/regen_tree_ws_2026-12-24` (471 MB): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
 - `~/Calculations/Momdistr/regen_tree_extra_2026-12-24` (2.0 GB): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
-  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB).
+  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179).
 
 Commit `adfffac` (#176), except the hard-core Woods-Saxon results of 4He to 84Kr and the one-body ones of 86Kr (commit `196fdd4`, #169). Checks, all files that exist:
 
@@ -521,6 +521,8 @@ Wall times in seconds (VMC, 4 threads, low priority) and peak memory. "S, T" = a
 | 184W | 10.5 | 5.2 | 65.5 | 106.5 | 13.2 | 111.0 | 35.0 | 1302.6 | 41.0 | 2294 | 4072 |
 | 196Pt | 16.5 | 6.9 | 76.9 | 268.0 | 19.9 | 262.0 | 56.8 | - | 117.7 | 3131 | > 7500 |
 | 208Pb | 17.8 | 8.8 | 108.8 | 228.1 | 19.7 | 229.4 | 63.5 | 2780.6 | 75.9 | 3587 | 6593 |
+
+The column S, T is from before #179. Since then, with the same results: 48Ca 43 s and 1.6 GB, 108Ag 95 s and 1.3 GB, 208Pb 25 minutes and 4.0 GB, 196Pt 44 minutes and 4.2 GB (the last two while other jobs were running).
 
 The Woods-Saxon series took 48 minutes for the 35 nuclei with VMC, the S, T of the measured pair 2 h 21 min (31 nuclei and the part of 196Pt before it was stopped); the oscillator S, T of all 35 nuclei took 12 minutes.
 
