@@ -1,0 +1,41 @@
+\section{Motion of the centre of mass and charge density}
+\label{sec:cm}
+
+The mean field is centred at a fixed point, so the centre of mass of the nucleus moves, and all one-body quantities contain this motion. The option \texttt{cm=yes} (\texttt{options::Settings::cm}) removes it from \texttt{radius}, \texttt{kinenergy}, \texttt{obmd} and \texttt{obdens}.
+
+\subsection{Why it is exact for the oscillator}
+With $\vec R=\frac1A\sum_i\vec r_i$ and $\vec P=\sum_i\vec p_i$ the oscillator Hamiltonian of $A$ nucleons is that of the relative coordinates plus that of the c.m., an oscillator with the mass $Am$ and the same $\omega$. The operators that lower the c.m.\ excitation, $\sum_i\vec a_i$, take one quantum from the whole nucleus. The code fills the shells in the order of $2n+l$, so there is no state with fewer quanta that obeys the Pauli principle, these operators give zero, and the c.m.\ is in the state $0s$:
+\begin{align}\label{eq:cm_factor}
+\Phi(\vec r_1,\dots,\vec r_A)=\phi_{0s}(\vec R)\,\Phi_{\rm int},\qquad
+|\phi_{0s}(\vec R)|^2\propto e^{-A\nu R^2},\qquad |\phi_{0s}(\vec P)|^2\propto e^{-P^2/(A\nu)}.
+\end{align}
+This holds for every occupation of the last oscillator shell, so also for open shells. The correlation operators depend on relative coordinates, spins and isospins only. They do not change $\phi_{0s}$, and Eq.~\eqref{eq:cm_factor} holds for every term of the LCA separately.
+
+\subsection{One-body quantities}
+Measured from the c.m.\ a nucleon has $\vec r_1'=\vec r_1-\vec R$ and $\vec p_1'=\vec p_1-\vec P/A$, and these are independent of $\vec R$ and $\vec P$. So $\braket{e^{i\vec x\cdot\vec p_1}}=\braket{e^{i\vec x\cdot\vec p_1'}}\braket{e^{i\vec x\cdot\vec P/A}}$, and the last factor follows from Eq.~\eqref{eq:cm_factor}. In the notation of Section~\ref{sec:ob_fourier}
+\begin{align}
+F_{\rm int}(x)&=F(x)\,e^{+\nu x^2/(4A)}\quad\text{(momentum distribution)},&
+F_{\rm int}(y)&=F(y)\,e^{+y^2/(4A\nu)}\quad\text{(density)},\label{eq:cm_F}
+\end{align}
+for the mean field and for each correlated term. The norms $F(0)$ do not change. The terms of second order in $x$ and $y$ give
+\begin{align}\label{eq:cm_moments}
+\braket{r^2}_{\rm int}&=\braket{r^2}-\frac{3}{2A\nu},&
+\braket{p^2}_{\rm int}&=\braket{p^2}-\frac{3\nu}{2A},
+\end{align}
+per nucleon, the same for protons and neutrons; for the whole nucleus the kinetic energy is smaller by $\frac34\hbar\omega$. The code uses Eq.~\eqref{eq:cm_moments} for the radii and the kinetic energy, where the correction is divided over the isospin channels, the mean field and the correlated part as the norm. In the correlated terms the factor $E^u(x)$ of the c.m.\ of the pair contains $e^{-\nu x^2/8}$, so $F_{\rm int}$ still falls off as $e^{-\nu x^2(1-2/A)/8}$ or faster, and the range of $x$ is increased accordingly. For $A=2$ only the relative wave function is left. Its correlation functions have a kink at $r=0$, so $\rho(r)$ of the deuteron converges slowly (deviation up to $2\cdot10^{-3}$ of the maximum, at $r=0$); there is no such problem for $n(p)$ or for $A\geq3$.
+
+The relative momentum of a pair and $n_2(k)$ do not contain $\vec P$. In $n_2(k,P)$ the pair momentum does; this is not implemented, and neither are selections of pair states and the split by shells, for which Eq.~\eqref{eq:cm_factor} does not hold. For Woods--Saxon functions the state does not factorise, and the option is refused.
+
+\subsection{Charge density}
+\texttt{obdens charge=yes} folds the densities of protons and neutrons with the charge distributions of the nucleons,
+\begin{align}\label{eq:charge}
+\rho_{\rm ch}(r)=\frac2\pi\int dq\,q^2j_0(qr)\sum_{t={\rm p,n}}\frac{G_{E}^{t}(q^2)}{\sqrt{1+\tau}}\int dr'\,r'^2j_0(qr')\rho_t(r'),\qquad \tau=\frac{q^2}{4M^2},
+\end{align}
+with the fits of $G_E$ by Kelly (Phys.\ Rev.\ C 70, 068202). $1/\sqrt{1+\tau}$ is the Darwin--Foldy factor. The spin-orbit term and meson-exchange currents are left out. The integral of $r^2\rho_{\rm ch}$ is $Z$, and
+\begin{align}
+\braket{r^2}_{\rm ch}=\braket{r^2}_{\rm p}+r_{E{\rm p}}^2+\frac NZr_{E{\rm n}}^2+\frac{3}{4M^2},
+\end{align}
+with $r_{E{\rm p}}^2=0.744$~fm$^2$ and $r_{E{\rm n}}^2=-0.113$~fm$^2$ of these fits. The rms charge radius is in the header of \texttt{obdens.charge.dat}.
+
+\subsection{Checks}
+\texttt{test\_cm}: for the deuteron $n(p)$ and $\rho(r)$ without c.m.\ motion are the squares of the correlated relative wave function, $2\sqrt2\,|\varphi(\sqrt2p)|^2$ and the same with $r$, which need no integral over the c.m.\ or over $x$: $n(p)$ agrees to $4\cdot10^{-14}$ for both central functions. The mean field of $^4$He is a Gaussian with $\nu(1-1/A)$. The moments of $n(p)$ and $\rho(r)$ of $^7$Li and $^{18}$O equal the operators with Eq.~\eqref{eq:cm_moments} for every channel.
