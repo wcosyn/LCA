@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #181 (#182, #183 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #183 (#184 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,7 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, step 1 done in #183). Left: the two-hole part with the momentum of the second nucleon, energies per shell and tables, sum rules.
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 and 2 done in #183, #184). Left: energies per shell and tables, sum rules.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
 - **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
@@ -203,6 +203,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #181 | README section 8: series of 2026-12-25 in `~/Git/LCA_runs/` (scan of hbar omega with and without the motion of the centre of mass, angles for the other 30 nuclei, pairs with n = 0, l = 0, S and T of the measured pair of 196Pt to 202Hg with Woods-Saxon), checks and results; `regenerate.py --force` protects them |
 | #182 | README section 8: tail of n(k) by n and l of the correlated pair, 35 nuclei (`selection_l0_2026-12-26`): all l = 0 pairs give 0.88 to 0.94 of it above 4He with the hard core, 0.82 to 0.91 with VMC. Woods-Saxon density, split by shells and angles of 197Au, 200Hg, 202Hg (`ws_heavy_2026-12-26`) |
 | #183 | first step of the spectral function: `lca::HoleStrength` splits n(p) per shell in a one-hole part (second nucleon of the pair still in its shell) and a two-hole part; their sum is the `obmd` result. Two holes: 7.6% (4He) to 10.9% (40Ca) of the nucleons with the hard core, more than 99% of n(p) of 12C above 2.8 fm^-1. The part with the second nucleon in a shell of the spectators (removed by exchange terms with a third nucleon that the LCA leaves out) is given separately: 0.2% (12C) to 0.7% (40Ca) of the nucleons, 3 to 9% of n(p) at 2 fm^-1. Manual section, `test_hole_strength` |
+| #184 | second step of the spectral function: `lca::TwoHoleDensity`, the two-hole part per pair of shells as a function of p and the momentum of the second nucleon relative to the A-2 others, from the pair wave function with the shells projected out (positive by construction; 40Ca 2 s). Mean recoil energy in the (A-1) system of 12C 45 MeV at p = 0, 97 at 2 and 274 at 4 fm^-1. Checks: `PairDensity` at every pair of momenta to 5e-10, step 1, 4He written out |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
@@ -342,7 +343,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 Approach agreed with the owner (2026-12-26), after Ryckebusch et al. PRC 49, 2704 (nucl-th/9310027) and Banerjee, McKean (arXiv:2612.14266), see `docs/LITERATURE.md`:
 P(p, E) = sum_h n_h(p) S_h(E) + sum_hh' int d^3q rho_hh'(p, q) S_hh'(E - E_thr - T_(A-1)), with S_hh' always the folding of S_h and S_h'.
 - [x] **Step 1 (#183):** one-hole and two-hole parts of n(p) per shell, `lca::HoleStrength`, manual section "Spectral function: one and two holes".
-- [ ] **Step 2:** the two-hole part per pair of shells as a function of p and of the momentum of the second nucleon relative to the A-2 system, which gives T_(A-1). Independent of the energies. Only the two-body part of n2 is needed.
+- [x] **Step 2 (#184):** the two-hole part per pair of shells as a function of p and of the momentum q of the second nucleon relative to the A-2 system, T_(A-1) = q^2/(2 mu): `lca::TwoHoleDensity`. Independent of the energies. For step 3: take the one-hole part as `obmd` minus the integral over q (`HoleStrength` converges slowly at p = 0).
 - [ ] **Step 3:** one table of energies per nucleus (mean, width, shape per shell of protons and neutrons), used by both parts. Defaults: Woods-Saxon eigenvalues shifted so that the last occupied shell is at the measured separation energy, widths W(E) = 9 E^4/(E^4 + 13.27^4) MeV around the Fermi energy, Breit-Wigner; Gaussian as option; thresholds from measured binding energies; every value can be changed per shell in a file or from Python. Output tables in p and E, also in a form for event generators. First nuclei 12C, 16O, 40Ar, 40Ca.
 - [ ] **Step 4, tests:** integral over E = `obmd` per channel, Gaussian input against the closed formula of arXiv:2612.14266, position of the ridge at large p, energy-weighted (Koltun) sum rule as a diagnostic.
 - [ ] Woods-Saxon mean field in `HoleStrength` (only oscillator functions now).

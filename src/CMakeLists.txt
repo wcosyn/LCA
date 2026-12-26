@@ -4,6 +4,7 @@ set( SRC
 	driver_steps.cpp
 	density_iso_ob3.cpp
 	hole_strength.cpp
+	two_hole_density.cpp
 	one_body_density.cpp
 	wigner_density.cpp
 	shifted_products.cpp
