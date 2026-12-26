@@ -474,7 +474,7 @@ Two more series, outside the repository, with the same nuclei, correlations, `a`
 
 - `~/Calculations/Momdistr/regen_tree_ws_2026-12-24` (471 MB): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
 - `~/Calculations/Momdistr/regen_tree_extra_2026-12-24` (2.0 GB): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
-  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179).
+  Not there: all Woods-Saxon files of 197Au, 200Hg and 202Hg, and S, T of the measured pair for 196Pt with Woods-Saxon (stopped by the watchdog at 7.5 GB, before #179); S and T of the measured pair for these four nuclei are in the series of 2026-12-25 below.
 
 Commit `adfffac` (#176), except the hard-core Woods-Saxon results of 4He to 84Kr and the one-body ones of 86Kr (commit `196fdd4`, #169). Checks, all files that exist:
 
@@ -525,6 +525,56 @@ Wall times in seconds (VMC, 4 threads, low priority) and peak memory. "S, T" = a
 The column S, T is from before #179. Since then, with the same results: 48Ca 43 s and 1.6 GB, 108Ag 95 s and 1.3 GB, 208Pb 25 minutes and 4.0 GB, 196Pt 44 minutes and 4.2 GB (the last two while other jobs were running).
 
 The Woods-Saxon series took 48 minutes for the 35 nuclei with VMC, the S, T of the measured pair 2 h 21 min (31 nuclei and the part of 196Pt before it was stopped); the oscillator S, T of all 35 nuclei took 12 minutes.
+
+### Oscillator parameter scan, angles, selected pairs and heavy nuclei (2026-12-25)
+
+Four series in `~/Git/LCA_runs/` (outside the repository), hard-core and VMC. The last three: a = 45, b = 25, commit `19c6c12` (#179); the scan: commit `b8a0309` (#180).
+
+| directory | content |
+|---|---|
+| `scan_hbaromega_2026-12-25` (253 MB) | radii, kinetic energy, `obmd`, density and charge density of all 35 nuclei, oscillator, with `a` and `b` both multiplied by 0.85, 0.9, 0.95, 1, 1.05, 1.1 (hbar omega scales with them), with and without `cm=yes`: 840 runs, 47 minutes |
+| `angles_2026-12-25` (184 MB) | `tbmd_td` at 0, 30, 60 and 90 degrees, oscillator, the 30 nuclei that are not in the reference results; 16 s for the heaviest |
+| `selection_s00_2026-12-25` (598 MB) | `obmd`, `tbmd_td`, `tbmd_rel` of all 35 nuclei, oscillator, from correlated pairs with n = 0, l = 0 before the correlation operator: `nA0_lA0_nB0_lB0` (bra and ket) and `nA0_lA0` (one of them, with the interference). Norms are those of all states |
+| `ws_spin_isospin_2026-12-25` (134 MB) | S and T of the measured pair (`mS=each mT=each relative=yes`) with the Woods-Saxon mean field for 196Pt, 197Au, 200Hg, 202Hg (and 208Pb with VMC, as a check): completes `regen_tree_extra_2026-12-24` for this quantity. 27 to 44 minutes and at most 4.2 GB per run |
+
+Checks: every run ended without error and all values are finite. The four S, T add up to the total of `regen_tree_ws_2026-12-24` to 5e-6 of the maximum (n2(k) and n2(k, P), pp, nn, np); a repeated angle run of 12C equals the reference.
+
+**Change of hbar omega that gives the measured charge radius**, motion of the centre of mass removed (interpolated in the scan; the radius includes the nucleon form factors and the Darwin-Foldy term; `<` and `>`: outside of the scan), and the charge radius with the standard parameters:
+
+| nucleus | measured [fm] | hard core [fm] | VMC [fm] | change, hard core | change, VMC |
+|---|---|---|---|---|---|
+| 4He | 1.675 | 1.714 | 1.767 | +6.0% | > +10% |
+| 9Be | 2.519 | 2.226 | 2.283 | < -15% | < -15% |
+| 12C | 2.470 | 2.408 | 2.464 | -5.3% | -0.6% |
+| 16O | 2.699 | 2.534 | 2.589 | -12.2% | -8.7% |
+| 27Al | 3.061 | 2.971 | 3.020 | -5.8% | -2.8% |
+| 40Ca | 3.478 | 3.255 | 3.307 | -12.1% | -9.8% |
+| 48Ca | 3.477 | 3.344 | 3.388 | -7.3% | -5.1% |
+| 56Fe | 3.738 | 3.596 | 3.642 | -7.2% | -5.1% |
+| 108Ag | 4.564 | 4.304 | 4.345 | -10.6% | -9.1% |
+| 197Au | 5.437 | 5.077 | 5.118 | -12.1% | -10.9% |
+| 208Pb | 5.501 | 5.165 | 5.203 | -11.2% | -10.2% |
+
+**Sensitivity to hbar omega** (values for -10 / 0 / +10%, centre of mass removed; tail = part of int k^2 n(k) dk above 2 fm^-1, on the default grid up to 4.9 fm^-1):
+
+| nucleus | T/A hard core [MeV] | T/A VMC [MeV] | tail hard core [%] | tail VMC [%] |
+|---|---|---|---|---|
+| 4He | 21.79 / 24.30 / 26.79 | 17.70 / 19.75 / 21.78 | 4.92 / 5.50 / 6.08 | 4.37 / 4.94 / 5.52 |
+| 12C | 27.45 / 30.58 / 33.68 | 23.49 / 26.25 / 29.00 | 5.59 / 6.25 / 6.92 | 5.22 / 5.94 / 6.69 |
+| 40Ca | 30.40 / 33.71 / 36.96 | 26.15 / 29.14 / 32.11 | 6.32 / 6.98 / 7.63 | 5.96 / 6.71 / 7.47 |
+| 208Pb | 32.21 / 35.64 / 39.00 | 27.90 / 31.02 / 34.11 | 6.57 / 7.22 / 7.85 | 6.17 / 6.90 / 7.62 |
+
+For 10% in hbar omega T/A changes by 9 to 10% and the tail by 9 to 13%. The parameters that reproduce the charge radii of A >= 12 therefore lower both by roughly the change of hbar omega in the table above.
+
+**Part of the high-momentum tail (k > 2 fm^-1) from pairs with n = 0, l = 0** (bra and ket, hard core):
+
+| | 4He | 12C | 16O | 40Ca | 48Ca | 56Fe | 108Ag | 208Pb |
+|---|---|---|---|---|---|---|---|---|
+| `obmd` | 1.00 | 0.88 | 0.87 | 0.73 | 0.70 | 0.67 | 0.57 | 0.47 |
+| n2(k), np | 1.00 | 0.89 | 0.87 | 0.72 | 0.69 | 0.66 | 0.56 | 0.46 |
+| n2(k), pp | 1.00 | 0.88 | 0.86 | 0.72 | 0.71 | 0.67 | 0.57 | 0.48 |
+
+So these pairs alone give most of the tail of light nuclei, but only half of it for 208Pb. With VMC the parts in `obmd` are 0.03 to 0.04 smaller (A >= 12), those in n2(k) 0.01 to 0.02. Selecting only one of bra and ket gives nearly the same.
 
 ### Kinetic energies: comparison with the Wigner paper
 

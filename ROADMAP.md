@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #178 (#179, #180 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #178 (#179, #180, #181 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -21,7 +21,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
   - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
-  - refit of `a`, `b` with the option on (the fitted values contain part of the effect).
+  - refit of `a`, `b` with the option on (the fitted values contain part of the effect; the scan in README section 8 says that hbar omega must be 0.6 to 12% lower for A >= 12).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
@@ -199,12 +199,13 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #178 | README section 8: series with the Woods-Saxon mean field (`regen_tree_ws_2026-12-24`) and further quantities (density, split by shells, S and T of the measured pair, angles; `regen_tree_extra_2026-12-24`), checks, comparison with the oscillator, timings; `regenerate.py --force` protects both |
 | #179 | S and T of the measured pair with a Woods-Saxon mean field: less memory and time. Reduced elements without projections, one set of sums over the pair states for all correlation terms, products with the c.m. matrix shared by all bras, pair states made when they are needed, only T = 1 for like nucleons. 48Ca 76 -> 43 s and 2.5 -> 1.6 GB, 108Ag 239 -> 95 s and 1.8 -> 1.3 GB, 208Pb 46 -> 25 min and 6.6 -> 4.0 GB, 196Pt more than 7.5 GB -> 44 min and 4.2 GB (the last two with other jobs on the machine); same results (208Pb 2e-13, 108Ag 3e-10 of the maximum) |
 | #180 | motion of the centre of mass removed (`cm=yes`; `lca.Nucleus(..., cm=True)`) from radii, kinetic energy, `obmd`, `obdens`, for the oscillator, where it is exact; charge density (`obdens charge=yes`, step `charge` of `lca_all`, `Nucleus.charge()`) with the form factors of Kelly and the Darwin-Foldy term. `test_cm`: deuteron vs its relative wave function (n(p) 4e-14), moments vs operators per channel. Manual section "Motion of the centre of mass and charge density" |
+| #181 | README section 8: series of 2026-12-25 in `~/Git/LCA_runs/` (scan of hbar omega with and without the motion of the centre of mass, angles for the other 30 nuclei, pairs with n = 0, l = 0, S and T of the measured pair of 196Pt to 202Hg with Woods-Saxon), checks and results; `regenerate.py --force` protects them |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
 - Origin: the items of the old root files `TODO` and `pending_issues.txt` were merged into the list (marked `TODO #n`); the files were deleted in #80 and stay in the git history. The two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, the legacy `density_ob3` with the old signature was removed in #119.
 - Reference results: 35 nuclei, hard-core and VMC, one-body and two-body distributions, commit `0ae67ed` (2026-12-23, `~/Calculations/Momdistr/regen_tree_2026-12-23/`; checks and timings in README section 8). The former references `regen_tree_q18` (commit `2b430cb`, one-body only) and `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
-- Woods-Saxon results of the 35 nuclei and further quantities for both mean fields (2026-12-24, `~/Calculations/Momdistr/regen_tree_ws_2026-12-24/`, `regen_tree_extra_2026-12-24/`, README section 8). Missing: S, T of the measured pair for 196Pt with Woods-Saxon (more than 7.5 GB then; possible since #179).
+- Woods-Saxon results of the 35 nuclei and further quantities for both mean fields (2026-12-24, `~/Calculations/Momdistr/regen_tree_ws_2026-12-24/`, `regen_tree_extra_2026-12-24/`, README section 8). S, T of the measured pair for 196Pt, 197Au, 200Hg, 202Hg with Woods-Saxon: `~/Git/LCA_runs/ws_spin_isospin_2026-12-25/`. Still missing with Woods-Saxon for 197Au, 200Hg, 202Hg: density, split by shells, angles.
 - `RecMosh`: the loss of unitarity above pair energy 12 (guarded by a warning in #94) was not a loss of accuracy but two brackets with the same key in the cache, fixed in #163.
 - Woods-Saxon branch: the pairs are correct since #135.
 - Woods-Saxon mean field in the iso classes (#164): the idea of the old to-do item (overlaps R_J summed over the expansion) needed no starting energies and no expansion files, because the potential is diagonalised in the oscillator functions.
