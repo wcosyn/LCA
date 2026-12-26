@@ -78,7 +78,20 @@ private:
 
 } // namespace
 
-HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, int quanta) {
+Occupation shell_occupation(int A, int Z) {
+    const auto fractions = [](int nucleons) {
+        int last, capacity;
+        Shell::get_shell_max(nucleons, last, capacity);
+        std::vector<double> f(last + 1, 1.);
+        const int places = Shell::shells[last].getTwo_j() + 1;
+        f[last] = double(places - (capacity - nucleons)) / places;
+        return f;
+    };
+    return {fractions(Z), fractions(A - Z)};
+}
+
+HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, int quanta,
+                           const Occupation& occupied) {
     int highest = 0;
     for (const ShellPair& pair : pairs)
         highest = std::max(highest, quanta_of(Shell::shells[pair.i1]) + quanta_of(Shell::shells[pair.i2]));
@@ -131,15 +144,16 @@ HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::strin
             }
         }
 
-        // the measured nucleon has the species of the other one of the pair in which `partner` stays
-        const auto add = [&](int channel, int hole, int partner, bool partner_first, double weight) {
+        // the other nucleon ends in shell `final`: its own shell `partner`, or one of the spectators
+        const auto add = [&](int channel, int hole, int partner, int final, bool partner_first, double weight) {
             if (weight == 0.)
                 return;
             HolePart& part = result[{{channel, hole, partner}}];
             if (part.mf.empty()) {
-                part = {channel, hole, partner, std::vector<double>(p.size(), 0.), std::vector<double>(p.size(), 0.), std::vector<double>(p.size(), 0.), {0., 0., 0.}};
+                part = {channel, hole, partner, std::vector<double>(p.size(), 0.), std::vector<double>(p.size(), 0.), std::vector<double>(p.size(), 0.), std::vector<double>(p.size(), 0.), {0., 0., 0., 0.}};
             }
-            const Shell& c = Shell::shells[partner];
+            const Shell& c = Shell::shells[final];
+            const bool own = final == partner;
             const bool like = channel < 2;
             // amplitudes [l j][J][n]: mean field and correlated
             std::map<std::array<int, 3>, std::array<std::vector<double>, 2>> amplitudes;
@@ -195,11 +209,19 @@ HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::strin
                     }
                 for (size_t n = 0; n < entry.second[0].size(); n++) {
                     const double m = entry.second[0][n], x = entry.second[1][n];
+                    if (!own) {
+                        part.norm.blocked += g * x * x;
+                        continue;
+                    }
                     part.norm.mf += g * m * m;
                     part.norm.linear += 2. * g * m * x;
                     part.norm.bound += g * x * x;
                 }
                 for (size_t ip = 0; ip < p.size(); ip++) {
+                    if (!own) {
+                        part.blocked[ip] += g * value[1][ip] * value[1][ip];
+                        continue;
+                    }
                     part.mf[ip] += g * value[0][ip] * value[0][ip];
                     part.linear[ip] += 2. * g * value[0][ip] * value[1][ip];
                     part.bound[ip] += g * value[1][ip] * value[1][ip];
@@ -208,12 +230,22 @@ HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::strin
         };
         for (int channel = 0; channel < 2; channel++) {
             const double weight = channel == 0 ? pair.pp : pair.nn;
-            add(channel, pair.i1, pair.i2, false, weight);
+            add(channel, pair.i1, pair.i2, pair.i2, false, weight);
             if (pair.i1 != pair.i2)
-                add(channel, pair.i2, pair.i1, false, weight);
+                add(channel, pair.i2, pair.i1, pair.i1, false, weight);
+            const std::vector<double>& others = channel == 0 ? occupied.protons : occupied.neutrons;
+            for (int i = 0; i < (int)others.size(); i++)
+                if (i != pair.i1 && i != pair.i2)
+                    add(channel, pair.i1, pair.i2, i, false, weight * others[i]);
         }
-        add(2, pair.i2, pair.i1, true, pair.np);  // the proton is measured, the neutron stays
-        add(3, pair.i1, pair.i2, false, pair.np); // the neutron is measured, the proton stays
+        add(2, pair.i2, pair.i1, pair.i1, true, pair.np);  // the proton is measured, the neutron stays
+        add(3, pair.i1, pair.i2, pair.i2, false, pair.np); // the neutron is measured, the proton stays
+        for (int i = 0; i < (int)occupied.neutrons.size(); i++)
+            if (i != pair.i1)
+                add(2, pair.i2, pair.i1, i, true, pair.np * occupied.neutrons[i]);
+        for (int i = 0; i < (int)occupied.protons.size(); i++)
+            if (i != pair.i2)
+                add(3, pair.i1, pair.i2, i, false, pair.np * occupied.protons[i]);
     }
     Parts total;
     for (Parts& parts : results)
@@ -229,10 +261,12 @@ HoleStrength::HoleStrength(const std::vector<ShellPair>& pairs, const std::strin
                 sum.mf[ip] += part.mf[ip];
                 sum.linear[ip] += part.linear[ip];
                 sum.bound[ip] += part.bound[ip];
+                sum.blocked[ip] += part.blocked[ip];
             }
             sum.norm.mf += part.norm.mf;
             sum.norm.linear += part.norm.linear;
             sum.norm.bound += part.norm.bound;
+            sum.norm.blocked += part.norm.blocked;
         }
     for (auto& entry : total)
         list.push_back(std::move(entry.second));

@@ -2,7 +2,8 @@
 // (1) the mean field of lca::ShellPairDensity per channel;
 // (2) the integrals of the terms with one correlation operator, from the projected links and radial integrals made here (tensor and open shells too);
 // (3) 4He with central correlations: the overlap of the correlated pair with a partner in 0s1/2, as an integral over the momentum of the partner;
-// (4) the rest, ShellPairDensity minus linear minus bound (two holes), is positive at every momentum.
+// (4) all shells of the table as occupied: linear + bound + blocked is nearly the complete correlated part, from below; blocked by the real shells only: less than the two-hole part;
+// (5) the rest, ShellPairDensity minus linear minus bound (two holes), is positive at every momentum.
 #include "check.h"
 #include "correlation_functions.h"
 #include "hole_strength.h"
@@ -10,6 +11,7 @@
 #include "one_body_density.h"
 #include "pair_waves.h"
 #include "paths.h"
+#include "shell.h"
 #include "tensor_me.h"
 #include <algorithm>
 #include <cmath>
@@ -116,6 +118,45 @@ void helium(const options::Settings& s) {
     }
 }
 
+/// The other nucleon in any of the 22 shells (up to 6 quanta) is nearly a complete sum at small p, so the parts add up to ShellPairDensity
+void completeness(const char* name, int A, int Z, const options::Settings& s, double tolerance) {
+    const std::vector<double> p = {0.3, 0.6, 0.9};
+    const auto pairs = lca::shell_pairs(A, Z);
+    const lca::Occupation full{std::vector<double>(Shell::shells.size(), 1.), std::vector<double>(Shell::shells.size(), 1.)};
+    const lca::HoleStrength all(pairs, paths::cache_dir(), s, s.nu(A), p, 24, full), real(pairs, paths::cache_dir(), s, s.nu(A), p, 12, lca::shell_occupation(A, Z));
+    const lca::ShellPairDensity density(pairs, paths::cache_dir(), s, s.nu(A), p, 2.);
+    for (int channel = 0; channel < 4; channel++)
+        for (size_t i = 0; i < p.size(); i++) {
+            double two = 0., everything = 0., blocked = 0.;
+            for (const lca::ShellPart& part : density.parts())
+                if (part.channel == channel) two += part.n[i].corr();
+            for (const lca::HolePart& part : all.parts())
+                if (part.channel == channel) two -= part.linear[i] + part.bound[i], everything += part.blocked[i];
+            for (const lca::HolePart& part : real.parts())
+                if (part.channel == channel) blocked += part.blocked[i];
+            std::printf("%s channel %d p = %.1f: two holes %.6e, other nucleon in one of 22 shells %.6e, in an occupied one %.6e\n", name, channel, p[i], two, everything, blocked);
+            CHECK(everything < two * 1.01);
+            CHECK(everything > two * (1. - tolerance));
+            CHECK(blocked > 0. && blocked < everything);
+        }
+}
+
+/// Occupied shells of the right species: 8He has protons in 0s1/2 only, so a proton that is not measured is never in another occupied shell
+void species() {
+    const lca::Occupation lithium = lca::shell_occupation(7, 3);
+    CHECK(lithium.protons.size() == 2 && lithium.neutrons.size() == 2);
+    CHECK_NEAR(lithium.protons[1], 0.25, 1e-15);
+    CHECK_NEAR(lithium.neutrons[1], 0.5, 1e-15);
+    const options::Settings s{options::Central::HardCore, {true, true, true}, 45., 25.};
+    double blocked[4] = {0., 0., 0., 0.};
+    const lca::HoleStrength holes(lca::shell_pairs(8, 2), paths::cache_dir(), s, s.nu(8), {0.5}, 12, lca::shell_occupation(8, 2));
+    for (const lca::HolePart& part : holes.parts())
+        blocked[part.channel] += part.norm.blocked;
+    std::printf("8He blocked norms %.3e %.3e %.3e %.3e\n", blocked[0], blocked[1], blocked[2], blocked[3]);
+    CHECK(blocked[0] == 0. && blocked[3] == 0.);
+    CHECK(blocked[1] > 0. && blocked[2] > 0.);
+}
+
 } // namespace
 
 int main() {
@@ -124,6 +165,8 @@ int main() {
     nucleus("7Li", 7, 3, hard);
     nucleus("12C", 12, 6, soft);
     nucleus("18O", 18, 8, hard);
+    completeness("12C", 12, 6, {options::Central::VMC, {true, true, true}, 45., 25.}, 0.3);
+    species();
     helium({options::Central::VMC, {true, false, false}, 45., 25.});
     helium({options::Central::HardCore, {true, false, false}, 45., 25.});
     return test_report();
