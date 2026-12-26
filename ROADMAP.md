@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #210 (#211 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #211 (#212 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -226,6 +226,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #209 | n2(k, P, theta) without the motion of the centre of mass (`tbmd_td cm=yes`, `lca.Nucleus(..., cm=True).tbmd_td`), all parts, options and selections, exact for the oscillator, A >= 3; 208Pb 10% more time. `test_pair_cm` (folded numerically with the motion of the nucleus = result without the option, 1e-11, 3H to 18O; closed form of 4He; 3H vs `obmd`), manual ssec:tb_cm and app:tb_cm. `two_body.ipynb` section 8: pairs at rest of 4He vs VMC 0.4 -> 1.0 at P = 0; for 12C the np pairs at rest stay 2 to 4 times too few above 2 fm^-1 |
 | #210 | docs: new series are added to `lca_reference.zip` together, near the end (to-do list) |
 | #211 | spectral function: smooth end of the one-hole part. The Breit-Wigner shapes are multiplied by 1 up to an excitation energy of 60 MeV and cos^2 from 60 to 100 MeV (`lca::tail_factor`), before they had an edge at 100 MeV. n(p) does not change; mean removal energies 0.5 to 0.8 MeV lower, energy sum rule 0.3 to 0.4 MeV per nucleon; Gaussian shapes are not affected (with a file of `data/energies` only the shells that are not in it change). The series `spectral_2026-12-26` in the archive has the edge |
+| #212 | `regenerate.py --a --b` (also in the settings file): oscillator parameters of a series, with own result directories, logs and markers, so that several sets can share one output directory |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

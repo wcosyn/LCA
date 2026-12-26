@@ -28,5 +28,8 @@
 ;steps = radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel
 ;central = hardcore
 ;meanfield = ho
+# Oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV. Other values have their own directories and logs.
+;a = 45
+;b = 25
 # Nuclei with a Wigner distribution: all, none or a list
 ;wigner = all

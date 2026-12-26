@@ -239,7 +239,7 @@ Relations that hold for the pair-type files: `00.p = 11 + (-11).p`, `00.n = (-1-
 python3 tools/regenerate/regenerate.py --out ~/lca_results --only He4,C12,Ne22 --dry-run     # the plan; without --dry-run it starts
 ```
 
-It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; `--only` takes any nucleus, symbol and mass number) with all correlations and the default `a`, `b`, in the tree layout. Needs `make install` and Python 3.9 or later, no packages.
+It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; `--only` takes any nucleus, symbol and mass number) with all correlations, in the tree layout. Needs `make install` and Python 3.9 or later, no packages.
 
 **Directories and other settings.** All options are in `--help`; they can also be written in a file, so that they need not be repeated: copy `tools/regenerate/regenerate.ini.example` to `~/.config/lca/regenerate.ini` (or use `--config FILE`) and change what is different on your computer. An option on the command line goes before the file.
 
@@ -252,12 +252,13 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 | `--threads`, `--min-free-mb` | threads per calculation; a calculation is stopped if less memory is available (Linux only) | 4, 1500 |
 | `--only`, `--steps` | nuclei; `radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel`, also `tbmd_angles,spectral` | 35 nuclei, the first six steps |
 | `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
+| `--a`, `--b` | hbar omega = a A^(-1/3) - b A^(-2/3) MeV | 45, 25 |
 | `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
 | `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
 
 **What runs.** Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers). The optional step `tbmd_angles` is n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1; `spectral` is the spectral function.
 
-**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc` and `--meanfield ws` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in one zip file (section 8).
+**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc`, `--meanfield ws` and other values of `--a`, `--b` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`; `timing_a48_b20.tsv`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in one zip file (section 8).
 
 ## 3. Layout
 
