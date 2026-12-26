@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #215 (#216 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #216 (#217 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,13 +16,13 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: removal of the c.m. motion (`cm=yes`, not derived yet; best before the new series), Woods-Saxon mean field, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set (in `lca_reference.zip`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
+- **Spectral function** (section 4; approach agreed with the owner, steps 1 to 4 done in #183, #184, #186, #187). Left: removal of the c.m. motion (`cm=yes`, not derived yet; best before the new series), Woods-Saxon mean field, 184W, 196Pt, 200Hg and 202Hg in the spectral series; the series of the other nuclei has the sharp edge from before #211, so all 35 nuclei have to be calculated for a consistent set (in `lca_reference`; run them into a new folder, scripts in `~/Git/LCA_runs/run_scripts/`; into the archive at the end, see "Add the new series to the archive") (the other 31 nuclei are done, README section 8).
 - **Centre-of-mass correction** (`cm=yes`, #180, #209: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
   - spectral function: see above;
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
-- **Add the new series to the archive** (`lca_reference.zip`), in one go near the end, when all series that are needed are finished (owner's decision: every change of the file uploads 1.7 GB again). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: none yet.
+- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: none yet.
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
@@ -239,11 +239,12 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #214 | notebook `two_body.ipynb`, section 8: why there are too few np pairs at rest in 12C. Not hbar omega, the mean field or the correlation function; about half of it can be the coupling in the 0p shell (filled 0p3/2 shell in the LCA, the VMC pair numbers are close to LS coupling; estimate) |
 | #215 | `regenerate.py --cm yes`: batch runs without the motion of the centre of mass, with their own directories, logs and markers (no `obwd` and `spectral`, which do not have it); to-do list: section "Stretch goals" |
 | #216 | easier installation: `pip install git+https://github.com/wcosyn/LCA` gives the Python package with library, drivers (command `lca`) and data, the repository is not needed; `lca.def` for Apptainer; name of the container in the provenance; workflow to publish the Docker image (by hand, not used yet); portable builds use AVX2 (`NMD_ARCH=x86-64-v3`, `obwd` 4-5 times faster); CI jobs `package`, `apptainer` |
+| #217 | archive of the results: a folder with one zip file per series (at most 250 MB) in place of one file of 1.7 GB, whose upload never finished; `archive.py add` only makes new zip files, `SHA256SUMS`; all 42933 files compared with the single file |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
 - Origin: the items of the old root files `TODO` and `pending_issues.txt` were merged into the list (marked `TODO #n`); the files were deleted in #80 and stay in the git history. The two questions of `pending_issues.txt` on `get_central_me` / `get_spinisospin_me` are resolved in the iso classes, the legacy `density_ob3` with the old signature was removed in #119.
-- All series below are in `~/Calculations/Momdistr/lca_reference.zip` (#205, README section 8); the folders of the single series were deleted.
+- All series below are in `~/Calculations/Momdistr/lca_reference/` (#205, #217, README section 8); the folders of the single series were deleted.
 - Reference results: 35 nuclei, hard-core and VMC, one-body and two-body distributions, commit `0ae67ed` (2026-12-23; checks and timings in README section 8). The former references `regen_tree_q18` (commit `2b430cb`, one-body only) and `regen_tree` (commit `abb9179`, `qmax` = 10) and the old files in `results/` stay as archives.
 - Woods-Saxon results of the 35 nuclei and further quantities for both mean fields (2026-12-24, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24`, README section 8). S, T of the measured pair for 196Pt, 197Au, 200Hg, 202Hg with Woods-Saxon: `ws_spin_isospin_2026-12-25`. Density, split by shells and angles of 197Au, 200Hg, 202Hg: `ws_heavy_2026-12-26`. Spectral functions of 31 nuclei: `spectral_2026-12-26`.
 - `RecMosh`: the loss of unitarity above pair energy 12 (guarded by a warning in #94) was not a loss of accuracy but two brackets with the same key in the cache, fixed in #163.

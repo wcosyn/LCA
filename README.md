@@ -273,7 +273,7 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 
 **What runs.** Every nucleus, in ascending A, is one `lca_all` process for the one-body results (`steps=radius,kinenergy,obmd,obwd`), followed by one `tbmd_td relative=yes` for both two-body distributions, `tbmd_td` and `tbmd_rel` (one row `tbmd_td+tbmd_rel` in `timing.tsv`; `terms=yes`: with the columns per correlation function; not divided by the norms, which are in the headers). The optional step `tbmd_angles` is n2(k, P, theta) at theta = 0, 30, 60 and 90 degrees between k and P, up to 4.9 fm^-1 in steps of 0.1; `spectral` is the spectral function.
 
-**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc`, `--meanfield ws`, `--cm yes` and other values of `--a`, `--b` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`; `timing_a48_b20_cm.tsv`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in one zip file (section 8).
+**Logs.** The script writes `timing.tsv` (wall time of the setup and of every step, user/system time and peak memory of every process), `run.log` (`tail -f` it) and a log per run; `--central vmc`, `--meanfield ws`, `--cm yes` and other values of `--a`, `--b` have their own (`timing_vmc.tsv`, `run_vmc.log`, `logs_vmc/`; `timing_a48_b20_cm.tsv`) in the same directory. It can be stopped with SIGINT/SIGTERM and started again: finished steps are skipped. Do not write into a directory that is synchronised with a cloud service: the sync client makes stray copies (`obmd.pp (2).dat`) of files while they are written. `tools/regenerate/archive.py` collects finished series in zip files, one per series (section 8).
 
 ## 3. Layout
 
@@ -533,21 +533,22 @@ for the rms radii. Wigner and rms results of N != Z nuclei (e.g. 9Be, 27Al, 48Ca
 with all correlations, for both central correlation functions, on 2026-12-23 with commit `0ae67ed` (#152). For 4He, 12C, 40Ca, 48Ca and 208Pb there is also n2(k, P, theta) at 0, 30, 60 and 90 degrees (step `tbmd_angles`; k and P up to 4.9 fm^-1 in steps of 0.1).
 All 70 runs finished. The output is in the archive described next (series `regen_tree_2026-12-23`).
 
-**The archive of all results:** `lca_reference.zip` (1.7 GB, 37690 results; not part of the repository. The paths `~/Calculations/...` and `~/Git/LCA_runs/...` in this section are those on the computer of the maintainer, where the archive is in `~/Calculations/Momdistr/`) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
-in one tree `<nucleus>/<settings>/<file>`, with a `README.txt`, the files and code version per series (`_index/`), logs and run scripts. Nearly everything can be calculated again quickly; the archive is there to look up or plot values without doing so.
-The folders of the series (`regen_tree_2026-12-23`, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24` and those of `~/Git/LCA_runs/`) were deleted on 2026-12-26, after a comparison of every file with the archive; their names are used below for the series, and `_index/<series>.csv` in the archive lists the files of each one. The checksum is in `lca_reference.zip.sha256`.
+**The archive of all results:** the folder `lca_reference` with one zip file per series (1.7 GB, 37690 results; a series above 250 MB is divided, `<series>.1.zip` ...; not part of the repository. The paths `~/Calculations/...` and `~/Git/LCA_runs/...` in this section are those on the computer of the maintainer, where the archive is in `~/Calculations/Momdistr/`) has the results of this and all later series below (Woods-Saxon, density, split by shells, S and T, angles, selections, scan of hbar omega, spectral functions),
+in one tree `<nucleus>/<settings>/<file>` (no path occurs twice, so that all zip files can be unpacked into the same folder), with a `README.txt`, the files and code version (`_index/`), logs and run scripts. Nearly everything can be calculated again quickly; the archive is there to look up or plot values without doing so.
+The folders of the series (`regen_tree_2026-12-23`, `regen_tree_ws_2026-12-24`, `regen_tree_extra_2026-12-24` and those of `~/Git/LCA_runs/`) were deleted on 2026-12-26, after a comparison of every file with the archive; their names are used below for the series, and `_index/<series>.csv` in each zip file lists its files. The checksums are in `SHA256SUMS`. Until #217 the archive was a single file, `lca_reference.zip`.
 `tools/regenerate/archive.py` works on it (any zip program opens it too):
 
 ```
-archive.py list lca_reference.zip                                   # overview: quantities, settings, number of nuclei
-archive.py list lca_reference.zip "Ca48/*ws/obmd.*"                 # files that match
-archive.py get  lca_reference.zip out "C12/hardcore_all_a45_b25/*"  # extract; python/lca/io.py reads the files
-archive.py add  lca_reference.zip <directory of a series>           # add results; what is there already is left out
+archive.py list lca_reference                                   # overview: zip files, quantities, settings, number of nuclei
+archive.py list lca_reference "Ca48/*ws/obmd.*"                 # files that match
+archive.py get  lca_reference out "C12/hardcore_all_a45_b25/*"  # extract; python/lca/io.py reads the files
+archive.py add  lca_reference <directory of a series>           # add results as a new zip file; what is there already is left out
+archive.py check lca_reference                                  # read everything, compare the checksums
 ```
 
-`add` stops without a change if a file that is there already has other numbers (tolerance 1e-9 of the column maximum): results of a changed code need a new archive.
+`add` never changes a zip file that exists, so a synchronisation program only has to copy the new one. It stops without a change if a file that is there already has other numbers (tolerance 1e-9 of the column maximum): results of a changed code need a new archive.
 
-**The files in `lca_reference.zip` are the reference results.** Older sets are not in it (their numbers differ) and are kept as folders (`--protect` of `regenerate.py`): `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
+**The files in `lca_reference` are the reference results.** Older sets are not in it (their numbers differ) and are kept as folders (`--protect` of `regenerate.py`): `~/Calculations/Momdistr/regen_tree_q18` (the former reference, 2026-12-22, commit `2b430cb`, one-body quantities only),
 `~/Calculations/Momdistr/regen_tree` (commit `abb9179`, before #126 and with `qmax` = 10) and the files in `~/Calculations/Momdistr/results`. Do not use the last two for comparisons or plots without checking the table above.
 
 Checks of the new files, all 35 nuclei and both central correlations:
@@ -609,7 +610,7 @@ The step `tbmd_angles` takes a second at most up to 48Ca and 44 s for 208Pb (0.4
 
 ### Woods-Saxon mean field and further quantities (2026-12-24)
 
-Two more series in `lca_reference.zip`, with the same nuclei, correlations, `a` and `b` as the reference results:
+Two more series in `lca_reference`, with the same nuclei, correlations, `a` and `b` as the reference results:
 
 - `regen_tree_ws_2026-12-24` (471 MB unpacked): the quantities of the reference results with `meanfield=ws`, all 35 nuclei, hard-core and VMC (directories `<name>/<central>_all_a45_b25_ws`);
 - `regen_tree_extra_2026-12-24` (2.0 GB unpacked): `obdens`, `obmd shells=pairs` and `tbmd_td mS=each mT=each terms=yes relative=yes`, with both mean fields; with Woods-Saxon also n2(k, P, theta) at 0, 30, 60 and 90 degrees (oscillator: only the five nuclei in the reference results).
@@ -667,7 +668,7 @@ The Woods-Saxon series took 48 minutes for the 35 nuclei with VMC, the S, T of t
 
 ### Oscillator parameter scan, angles, selected pairs and heavy nuclei (2026-12-25)
 
-Four series, kept in `lca_reference.zip` (see above; the folders in `~/Git/LCA_runs/` that are named in this section were deleted after that), hard-core and VMC. The last three: a = 45, b = 25, commit `19c6c12` (#179); the scan: commit `b8a0309` (#180).
+Four series, kept in `lca_reference` (see above; the folders in `~/Git/LCA_runs/` that are named in this section were deleted after that), hard-core and VMC. The last three: a = 45, b = 25, commit `19c6c12` (#179); the scan: commit `b8a0309` (#180).
 
 | directory | content |
 |---|---|

@@ -17,7 +17,7 @@ An option on the command line goes before the one in the file. tools/regenerate/
 Nuclei: the list NUCLEI below, or the ones of --only, which need not be in the list (symbol and mass number, for example Ne22).
 
 Output (default: LCA_runs/regen_tree next to the repository. Best a directory without cloud synchronisation, whose client makes stray
-copies of files while they are written; archive.py collects finished series in one file):
+copies of files while they are written; archive.py collects finished series in zip files):
     <out>/timing.tsv     per nucleus one line per phase of lca_all (setup = nucleus + norm, radius, kinenergy, obmd, obwd: wall seconds) and one
                          `process` line (status, wall/user/sys seconds, peak RSS, start time); one line with all columns per two-body step
     <out>/run.log        human-readable log, flushed after every line (tail -f it)
