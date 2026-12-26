@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #221 (#222 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #222 (#223 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -244,6 +244,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #220 | `spectral meanfield=ws`: spectral function with Woods-Saxon functions (`TwoHoleDensity` for any `MeanField`, `SpectralFunction` takes the nucleus), also in Python and `regenerate.py --meanfield ws`. The integral over E is `obmd meanfield=ws` to 6e-4 (12C) to 4e-3 (108Ag, tail); two-hole part 2 to 5% larger than with the oscillator (manual ssec:sf_ws, app:sf_ws) |
 | #221 | pair counting by pairs of shells and relative state (n, l, S, j, T) in the library (`lca::pair_state_numbers`) and in Python (`lca.Nucleus.pair_states`, `shell_pair_numbers`), for both mean fields; 208Pb 0.1 s (Woods-Saxon 28 s). It replaces reading the `PairsPerShell.*` tables of `pairs`. `regenerate.py --pke no`: spectral functions without the tables for event generators, a third of the time |
 | #222 | `two_body.ipynb`, section 4: two- and three-body parts for pairs at rest (P = 0) and for all P. At P = 0 the three-body part ends at 2 fm^-1 (at most 6% of the correlated part there for 12C and 48Ca, against more than 90% in n2(k)) and is negligible above 2.5 fm^-1, for P up to 1 fm^-1 too |
+| #223 | manual: the table of the notation (appendix A) now says what the formulas and the code use (`A`, `B` for bra and ket, `a`, `b` for the same states without magnetic quantum numbers); it still described an earlier draft; reason for l+S+T odd next to the pair states |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
