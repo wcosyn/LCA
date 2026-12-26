@@ -315,6 +315,16 @@ Large nuclei need as much memory as the drivers (section 8).
 
 ### Notebooks
 
+They need the compiled module (above) and numpy, matplotlib and ipykernel. The simplest way that works everywhere is a virtual environment in the repository (ignored by git), made with the Python the module was built for:
+
+```
+python3 -m venv .venv                                        # Debian/Ubuntu: package python3-venv
+.venv/bin/pip install -r notebooks/requirements.txt
+```
+
+VS Code: open the notebook, "Select Kernel" > "Python Environments" > `.venv`. For Jupyter in the browser: `.venv/bin/pip install jupyterlab`, then `.venv/bin/jupyter lab notebooks/`. After a `git pull` build and
+install again: a module older than the Python files gives errors like `'Settings' object has no attribute ...`; `import lca` that finds no module means that it was built for another Python version.
+
 `notebooks/one_body.ipynb`: one-body momentum distributions of the nuclei of the CaFe analysis (high-momentum protons, pair counting, entropy), the contributions of the correlation functions and of the pair types, and a comparison
 with variational Monte Carlo. Also which relative states make the tail, Woods-Saxon functions, the motion of the centre of mass, densities and charge radii. It calculates everything with `lca.Nucleus` (two to three minutes); GitHub shows it with its figures. The tables of the other calculation are in `notebooks/vmc_tables/`, with the papers to cite.
 
