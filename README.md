@@ -379,7 +379,7 @@ arXiv:2106.01249 with the present code, and the same with Woods-Saxon functions 
 `notebooks/two_body.ipynb`: two-body momentum distributions n2(k), n2(k, P) and the angle: the parts and correlation functions, np against pp pairs, ppp against ppn triplets, the two- and three-body parts of pairs at rest and of all pairs, selections, the relation with the one-body
 distribution at large momentum, a comparison with variational Monte Carlo, and Woods-Saxon functions (about a minute).
 
-`notebooks/spectral.ipynb`: spectral functions P(p, E): one hole and two holes, the energy of the high-momentum nucleons, neutrons (40Ar, 48Ca), heavy nuclei (108Ag, 208Pb), the energies of the shells as input, hard core against VMC function, and a comparison with the tables of
+`notebooks/spectral.ipynb`: spectral functions P(p, E): one hole and two holes, the energy of the high-momentum nucleons, neutrons (40Ar, 48Ca), heavy nuclei (108Ag, 208Pb), the energies of the shells as input, hard core against VMC function, Woods-Saxon against oscillator functions, without the motion of the centre of mass, and a comparison with the tables of
 the event generator GENIE, and with the correlated part of the convolution model of arXiv:2612.14266 (about 5 minutes, 3 of them for the heavy nuclei). The GENIE tables are downloaded once into `notebooks/genie_tables/`; they are not part of this repository, cite their papers.
 
 ### Running the drivers

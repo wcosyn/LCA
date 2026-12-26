@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #222 (#223 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #223 (#224 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -245,6 +245,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #221 | pair counting by pairs of shells and relative state (n, l, S, j, T) in the library (`lca::pair_state_numbers`) and in Python (`lca.Nucleus.pair_states`, `shell_pair_numbers`), for both mean fields; 208Pb 0.1 s (Woods-Saxon 28 s). It replaces reading the `PairsPerShell.*` tables of `pairs`. `regenerate.py --pke no`: spectral functions without the tables for event generators, a third of the time |
 | #222 | `two_body.ipynb`, section 4: two- and three-body parts for pairs at rest (P = 0) and for all P. At P = 0 the three-body part ends at 2 fm^-1 (at most 6% of the correlated part there for 12C and 48Ca, against more than 90% in n2(k)) and is negligible above 2.5 fm^-1, for P up to 1 fm^-1 too |
 | #223 | manual: the table of the notation (appendix A) now says what the formulas and the code use (`A`, `B` for bra and ket, `a`, `b` for the same states without magnetic quantum numbers); it still described an earlier draft; reason for l+S+T odd next to the pair states |
+| #224 | `spectral.ipynb`: section 8, Woods-Saxon against oscillator functions (12C, 40Ar, 48Ca: two holes +0.2 to 0.4 percentage points, mean E +0.4 to 1.0 MeV), and section 9, without the motion of the centre of mass (4He to 40Ca: strength moves from 0s to the higher shells, 16O 1.95 -> 1.60 protons in 0s); the comparisons with GENIE and the convolution model are now sections 10 and 11 |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

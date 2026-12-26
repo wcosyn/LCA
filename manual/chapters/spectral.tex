@@ -67,7 +67,7 @@ The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to 
 
 \paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-6.6$ and $-8.5$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
 
-\noindent Results: \nb{spectral}{1--7}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~8 and Appendix~\ref{app:genie}.
+\noindent Results: \nb{spectral}{1--7, 11}; comparison with the spectral functions in GENIE \cite{Benhar:1994hw}: section~10 and Appendix~\ref{app:genie}.
 
 \subsection{Woods-Saxon functions}
 \label{ssec:sf_ws}
@@ -90,7 +90,7 @@ With \code{meanfield=ws} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:s
 \label{tab:sfws}
 \end{table}
 
-Table~\ref{tab:sfws} compares the two mean fields. The two-hole part increases by 2 to 5\%, and its mean energy changes by at most 4\%, as both are determined by pairs at small relative distance. The mean removal energy increases by 0.2 to 0.6~MeV. The numbers of nucleons per shell change by at most 3\%. The largest differences are those of the momentum distribution of the shells themselves, around $1.5\fmi$ (Table~\ref{tab:wsresults}).
+Table~\ref{tab:sfws} compares the two mean fields. The two-hole part increases by 2 to 5\%, and its mean energy changes by at most 4\%, as both are determined by pairs at small relative distance. The mean removal energy increases by 0.2 to 0.6~MeV. The numbers of nucleons per shell change by at most 3\%. The largest differences are those of the momentum distribution of the shells themselves, around $1.5\fmi$ (Table~\ref{tab:wsresults}). Results: \nb{spectral}{8}.
 
 \subsection{Motion of the center of mass}
 \label{ssec:sf_cm}
@@ -121,7 +121,7 @@ where $c_h$ is the number of nucleons in the shell $h$. For a filled $p$ shell $
 \caption{Effect of the c.o.m.\ correction on the proton spectral function (hard core, default energies, $p\le4.9\fmi$, $E\le600$~MeV): number of protons in the one-hole part by shell, fraction of the two-hole part, its mean energy at two momenta, and the mean removal energy for $p<800$~MeV/$c$ and $E<400$~MeV.}
 \label{tab:sfcm}
 \end{table}
-Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreases by 16\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and is found in the higher shells. The fraction of the two-hole part changes by at most 0.3 percentage points, as the norms are unaffected. Its mean energy is lower, in particular at small $p$, because the kinetic energy of the second nucleon relative to the residual system no longer contains the motion of the nucleus. The mean removal energy decreases by 0.5 to 1.1~MeV. For $A\ge40$ the correction of the high-energy part is smaller than the difference between the two central correlation functions. The one-hole part is positive for all nuclei and momenta in the table. The energies of the holes are the same with and without the correction. In Ref.~\cite{Dieperink:1974} the removal of the spurious components increases the binding of the $0s$ shell in \nuc{16}{O}, as calculated with the shell-model hole state, by an estimated 4 to 5~MeV. The correction is switched on with \code{cm=yes}. The other tables of this section and of Appendix~\ref{app:spectral} do not include it.
+Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreases by 16\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and is found in the higher shells. The fraction of the two-hole part changes by at most 0.3 percentage points, as the norms are unaffected. Its mean energy is lower, in particular at small $p$, because the kinetic energy of the second nucleon relative to the residual system no longer contains the motion of the nucleus. The mean removal energy decreases by 0.5 to 1.1~MeV. For $A\ge40$ the correction of the high-energy part is smaller than the difference between the two central correlation functions. The one-hole part is positive for all nuclei and momenta in the table. The energies of the holes are the same with and without the correction. In Ref.~\cite{Dieperink:1974} the removal of the spurious components increases the binding of the $0s$ shell in \nuc{16}{O}, as calculated with the shell-model hole state, by an estimated 4 to 5~MeV. The correction is switched on with \code{cm=yes}. The other tables of this section and of Appendix~\ref{app:spectral} do not include it. Results: \nb{spectral}{9}.
 
 \subsection{Comparison with a convolution model}
 \label{ssec:sf_convolution}
