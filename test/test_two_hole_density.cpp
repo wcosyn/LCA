@@ -1,6 +1,6 @@
 // Test: lca::TwoHoleDensity (two-hole part as a function of the momenta of both nucleons) against
 // (1) lca::ShellPairDensity and lca::HoleStrength: its integral over q is correlated minus linear minus bound for every pair of shells, channel and p, with and without the recoil;
-//     the projection on the shells is HoleStrength's bound part;
+//     its one-hole parts are those of HoleStrength, and all together are the momentum distribution;
 // (2) lca::PairDensity: the square of the complete pair state (nothing taken out) is n2(k, P, theta), odd multipoles included, at every pair of momenta;
 // (3) 4He with central correlations: the wave function written out at a point.
 #include "check.h"
@@ -32,18 +32,20 @@ void marginal(const char* name, int A, int Z, int recoil, const options::Setting
     const lca::TwoHoleDensity two(pairs, paths::cache_dir(), s, s.nu(A), recoil, p, q.x);
     const lca::HoleStrength holes(pairs, paths::cache_dir(), s, s.nu(A), p, 32);
     const lca::ShellPairDensity all(pairs, paths::cache_dir(), s, s.nu(A), p, 2.);
-    std::map<Key, std::vector<double>> rest, bound;
+    std::map<Key, std::vector<double>> rest, corr;
+    std::map<Key, const lca::HolePart*> one; // here the key is channel, hole, partner
     for (const lca::ShellPart& part : all.parts())
-        for (size_t i = 0; i < p.size(); i++) rest[Key(part.channel, part.i1, part.i2)].push_back(part.n[i].corr());
+        for (size_t i = 0; i < p.size(); i++) rest[Key(part.channel, part.i1, part.i2)].push_back(part.n[i].corr()), corr[Key(part.channel, part.i1, part.i2)].push_back(part.n[i].corr());
     for (const lca::HolePart& part : holes.parts()) {
         int i1 = part.hole, i2 = part.partner; // hole = shell of the measured nucleon
         if (part.channel == 2) std::swap(i1, i2);
         if (part.channel < 2 && i1 > i2) std::swap(i1, i2);
-        std::vector<double>&r = rest[Key(part.channel, i1, i2)], &b = bound[Key(part.channel, i1, i2)];
-        b.resize(p.size(), 0.);
-        for (size_t i = 0; i < p.size(); i++) r[i] -= part.linear[i] + part.bound[i], b[i] += part.bound[i];
+        std::vector<double>& r = rest[Key(part.channel, i1, i2)];
+        one[Key(part.channel, part.hole, part.partner)] = &part;
+        for (size_t i = 0; i < p.size(); i++) r[i] -= part.linear[i] + part.bound[i];
     }
-    double worst = 0., worst_bound = 0.;
+    double worst = 0., worst_one = 0., worst_sum = 0.;
+    size_t number = 0;
     std::vector<double> scale(p.size(), 0.);
     for (const auto& r : rest)
         for (size_t i = 0; i < p.size(); i++) scale[i] = std::max(scale[i], std::fabs(r.second[i]));
@@ -57,14 +59,28 @@ void marginal(const char* name, int A, int Z, int recoil, const options::Setting
                 sum += q.w[iq] * q.x[iq] * q.x[iq] * part.n[i * q.x.size() + iq];
                 CHECK(part.n[i * q.x.size() + iq] >= 0.);
             }
+            double all = sum;
+            for (const lca::OneHole& hole : part.one) all += hole.linear[i] + hole.bound[i];
+            worst_sum = std::max(worst_sum, std::fabs(all / corr[key][i] - 1.));
             const double difference = std::fabs(sum - rest[key][i]) / scale[i];
             if (difference > worst) worst = difference, std::printf("  channel %d shells %d %d p = %.1f: %.8e (%.8e)\n", part.channel, part.hole1, part.hole2, p[i], sum, rest[key][i]);
-            worst_bound = std::max(worst_bound, std::fabs(part.bound[i] - bound[key][i]));
+        }
+        for (const lca::OneHole& hole : part.one) {
+            const Key which(part.channel, hole.hole, hole.partner);
+            CHECK(one.count(which) == 1);
+            const lca::HolePart& reference = *one[which];
+            number++;
+            for (size_t i = 0; i < p.size(); i++) {
+                const double unit = reference.mf[0]; // of the order of the maximum of the mean field
+                worst_one = std::max({worst_one, std::fabs(hole.mf[i] - reference.mf[i]) / unit, std::fabs(hole.linear[i] - reference.linear[i]) / unit, std::fabs(hole.bound[i] - reference.bound[i]) / unit});
+            }
         }
     }
-    std::printf("%s recoil %d: integral over q %.1e of the largest pair, bound part %.1e\n", name, recoil, worst, worst_bound);
+    std::printf("%s recoil %d: integral over q %.1e of the largest pair, one-hole parts %.1e, sum %.1e\n", name, recoil, worst, worst_one, worst_sum);
     CHECK(worst < 2e-3);
-    CHECK(worst_bound < 1e-5);
+    CHECK(number == holes.parts().size());
+    CHECK(worst_one < 1e-4);
+    CHECK(worst_sum < 1e-5);
 }
 
 void pair_density(int A, int Z, const options::Settings& s) {

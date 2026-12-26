@@ -14,17 +14,26 @@
 
 namespace lca {
 
+/// The nucleons at momentum p whose partner stays in its shell: one hole. The same numbers as HolePart, without the expansion in oscillator functions
+struct OneHole {
+    int hole;                   ///< index in Shell::shells of the empty shell, of the species of the measured nucleon
+    int partner;                ///< index in Shell::shells of the shell of the other nucleon
+    std::vector<double> mf;     ///< [fm^3] [ip] mean field, still to be divided by A-1
+    std::vector<double> linear; ///< [fm^3] [ip] terms with one correlation operator
+    std::vector<double> bound;  ///< [fm^3] [ip] terms with two correlation operators
+};
+
 /**
  * @brief Two holes of one pair of shells, as a function of the momentum of the measured nucleon and that of the second one.
  *
  * Normalisation as ShellPart: per nucleon of the nucleus in p^2 dp q^2 dq, still to be divided by the norm of the channel.
  */
 struct TwoHolePart {
-    int channel;               ///< 0-3: pp, nn, np_p (the proton of the np pairs is measured), np_n (the neutron)
-    int hole1;                 ///< index in Shell::shells: i1 of the ShellPair, the neutron of an np pair
-    int hole2;                 ///< index in Shell::shells: i2 of the ShellPair, the proton of an np pair
-    std::vector<double> n;     ///< [fm^6] [ip*(number of q)+iq]
-    std::vector<double> bound; ///< [fm^3] [ip] what the projection takes out: the second nucleon in a shell of the pair (HolePart::bound)
+    int channel;              ///< 0-3: pp, nn, np_p (the proton of the np pairs is measured), np_n (the neutron)
+    int hole1;                ///< index in Shell::shells: i1 of the ShellPair, the neutron of an np pair
+    int hole2;                ///< index in Shell::shells: i2 of the ShellPair, the proton of an np pair
+    std::vector<double> n;    ///< [fm^6] [ip*(number of q)+iq]
+    std::vector<OneHole> one; ///< the one-hole parts of the same pairs: what the projection takes out, and its interference with the mean field; two of them for like nucleons in different shells
 };
 
 /**
@@ -35,7 +44,8 @@ struct TwoHolePart {
  * With the A-1 other nucleons moving with -p, the momentum of the second one relative to the A-2 system is q = h + p/(A-1), and the kinetic energy in the (A-1) system is
  * q^2/(2 mu), mu = M (A-2)/(A-1). It does not contain any single-particle energy.
  *
- * The integral over q^2 dq is the two-hole part of ShellPairDensity and HoleStrength (correlated minus linear minus bound).
+ * The integral over q^2 dq is the two-hole part of ShellPairDensity and HoleStrength (correlated minus linear minus bound). Together with the parts OneHole it is the complete
+ * momentum distribution.
  */
 class TwoHoleDensity {
 public:
