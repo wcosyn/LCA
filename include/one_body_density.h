@@ -50,9 +50,11 @@ public:
      * @param selection selection of the pair states before the correlation operator
      * @param refine factor for the numbers of nodes and the limits of the integrals (1: the standard rules; larger to check them)
      * @param space momentum distribution or density
+     * @param A remove the motion of the centre of mass of a nucleus with this number of nucleons (0: keep it). It multiplies F(x) by exp(-nu x^2/(4A)) (1/nu for the density),
+     *          because the c.m. is in a 0s state, see options::Settings::centre_of_mass()
      */
     OneBodyDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const StateSelection& selection = StateSelection(), double refine = 1.,
-                   Space space = Space::Momentum);
+                   Space space = Space::Momentum, int A = 0);
 
     /**
      * @brief Mean field.

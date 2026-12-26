@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #178 (#179 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #178 (#179, #180 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -17,14 +17,11 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 
 **C. Features**
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
-- **Centre-of-mass correction**, option `cm=yes`, off by default. For the lowest oscillator configuration the c.m. of the nucleus is in a 0s state that factorises, and the correlation operators act on relative coordinates only, so the correction should be exact for every term of the LCA (derived, not tested yet; tests: the deuteron, closed forms of the mean field). With nu the oscillator parameter:
-  - radii: <r^2> - 3/(2 A nu); kinetic energy: minus 3/4 hbar omega in total; norms and `tbmd_rel` do not change;
-  - `obmd`: F(x) exp(nu x^2/(4A)) before the Fourier integral over x; `obdens`: form factor times exp(q^2/(4 A nu));
-  - `tbmd_td`: the same for P, easy for the two-body part, more work for the three-body part; `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
-  - size (a = 45, b = 25): rms radius 4He -0.25, 12C -0.07, 40Ca -0.02, 208Pb -0.004 fm; kinetic energy per nucleon 4He -3.5, 12C -0.9, 40Ca -0.2 MeV;
-  - not exact: Woods-Saxon functions (Gaussian with an equivalent nu as approximation), nuclei with a higher oscillator shell filled before a lower one is full. Not defined for selections of pair states and the split by shells. Fitted a, b contain part of the effect: refit with the option on.
-  Order: radii, kinetic energy, `obmd`, `obdens` first, together with the charge density; then `tbmd_td`.
-- **Charge density** from rho(r): proton size and the centre-of-mass correction, to compare with electron scattering; a cell in the one-body notebook.
+- **Centre-of-mass correction** (`cm=yes`, #180: radii, kinetic energy, `obmd`, `obdens`, charge density; exact for the oscillator). Left:
+  - `tbmd_td`: P is the momentum of the pair, factor exp(nu x^2/A) for the variable x of P; easy for the two-body part, more work for the three-body part;
+  - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
+  - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation;
+  - refit of `a`, `b` with the option on (the fitted values contain part of the effect).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: Norfolk interactions, tables split at a pair separation of 2.5 fm. HTML versions once they are final (owner decides when).
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: pip packaging that includes the library and the data (now the repository must stay in place); pair counting per shell pair (the `PairsPerShell.*` tables) and the stdout-only `rms_iso` check are not wrapped.
@@ -201,6 +198,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #177 | ROADMAP: item for the centre-of-mass correction |
 | #178 | README section 8: series with the Woods-Saxon mean field (`regen_tree_ws_2026-12-24`) and further quantities (density, split by shells, S and T of the measured pair, angles; `regen_tree_extra_2026-12-24`), checks, comparison with the oscillator, timings; `regenerate.py --force` protects both |
 | #179 | S and T of the measured pair with a Woods-Saxon mean field: less memory and time. Reduced elements without projections, one set of sums over the pair states for all correlation terms, products with the c.m. matrix shared by all bras, pair states made when they are needed, only T = 1 for like nucleons. 48Ca 76 -> 43 s and 2.5 -> 1.6 GB, 108Ag 239 -> 95 s and 1.8 -> 1.3 GB, 208Pb 46 -> 25 min and 6.6 -> 4.0 GB, 196Pt more than 7.5 GB -> 44 min and 4.2 GB (the last two with other jobs on the machine); same results (208Pb 2e-13, 108Ag 3e-10 of the maximum) |
+| #180 | motion of the centre of mass removed (`cm=yes`; `lca.Nucleus(..., cm=True)`) from radii, kinetic energy, `obmd`, `obdens`, for the oscillator, where it is exact; charge density (`obdens charge=yes`, step `charge` of `lca_all`, `Nucleus.charge()`) with the form factors of Kelly and the Darwin-Foldy term. `test_cm`: deuteron vs its relative wave function (n(p) 4e-14), moments vs operators per channel. Manual section "Motion of the centre of mass and charge density" |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

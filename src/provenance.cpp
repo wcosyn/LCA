@@ -46,6 +46,7 @@ void set_settings(const options::Settings& s) {
     set("qmax", s.qmax);
     set("output layout", options::name(s.layout));
     if (s.mean_field != options::MeanField::Oscillator) set("mean field", "Woods-Saxon"); // potential and energies: driver::make_nucleus
+    if (s.cm) set("centre of mass", "motion of the nucleus removed");
 }
 
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }

@@ -125,6 +125,27 @@ class TestCore(unittest.TestCase):
         normalised = d.normalise("triplet")
         np.testing.assert_allclose(normalised["mf1"] / normalised["mf"], d["mf1"] / d["mf"], rtol=1e-12)
 
+    def test_centre_of_mass_and_charge(self):
+        n, free = lca.Nucleus(7, 3, "Li7", cm=True), lca.Nucleus(7, 3, "Li7")
+        with lca.Runner() as r:
+            files = r.obdens(7, 3, "Li7", cm=True, charge=True)
+            kin = r.kinenergy(7, 3, "Li7", cm=True)
+            momentum = r.obmd(7, 3, "Li7", cm=True)
+        charge = n.charge()
+        self.assertTrue(files["charge"].meta["cm"] and charge.meta["cm"] and not free.obmd()["all"].meta["cm"])
+        np.testing.assert_allclose(files["charge"].total, charge.total, rtol=2e-3, atol=1e-9)
+        np.testing.assert_allclose(files["all_p"].total, n.obdens()["all_p"].total, rtol=2e-3, atol=1e-9)
+        np.testing.assert_allclose(momentum["all_n"].total, n.obmd()["all_n"].total, rtol=2e-3, atol=1e-9)
+        self.assertAlmostEqual(kin["all_p"]["T_LCA"], n.kinenergy()["all_p"]["T_LCA"], 5)
+        self.assertAlmostEqual(charge.integral(), 3., 4)
+        self.assertAlmostEqual(charge.rms(), charge.meta["charge_radius"]["LCA3"], 3)
+        nu = charge.meta["nu"]
+        for species in ("all", "p", "n"):
+            for kind in ("IPM", "LCA3"):
+                self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
+        for wrong in (lambda: lca.Nucleus(7, 3, meanfield="ws", cm=True), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(), lambda: n.tbmd_td()):
+            self.assertRaises((ValueError, RuntimeError), wrong)
+
     def test_density(self):
         """rho(r) against the driver files (4 digits), its moments against norms and radii, a selection, wrong values."""
         n = self.nucleus(7, 3, "Li7")

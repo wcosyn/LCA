@@ -121,7 +121,7 @@ std::string Settings::tag() const {
     if (corr.central && corr.tensor && corr.spinisospin) s << "all";
     else if (!corr.central && !corr.tensor && !corr.spinisospin) s << "none";
     else s << (corr.central ? "c" : "") << (corr.tensor ? "t" : "") << (corr.spinisospin ? "s" : "");
-    s << "_a" << a << "_b" << b << mean_field_tag(*this) << grid.tag();
+    s << "_a" << a << "_b" << b << mean_field_tag(*this) << (cm ? "_cm" : "") << grid.tag();
     return s.str();
 }
 
@@ -132,6 +132,7 @@ std::string Settings::difference(const Settings& standard) const {
     if (b != standard.b) s << "_b" << b;
     if (qmax != standard.qmax) s << "_q" << qmax;
     if (mean_field != standard.mean_field || quanta != standard.quanta) s << mean_field_tag(*this);
+    if (cm && !standard.cm) s << "_cm";
     return s.str() + grid.tag();
 }
 

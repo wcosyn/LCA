@@ -1,5 +1,6 @@
 #include "wigner_iso_ob3.h"
 
+#include "lca_error.h"
 #include "projected_links.h"
 #include "wigner_density.h"
 
@@ -8,6 +9,7 @@
 
 wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
     : distribution_iso_ob(nucleus, norm, s) {
+    if (s.cm) throw lca::Error("the motion of the centre of mass cannot be removed from the Wigner distribution");
 }
 
 int wigner_iso_ob3::automatic_slice(size_t links) {

@@ -117,6 +117,18 @@ struct Settings {
     MeanField mean_field = MeanField::Oscillator; ///< radial functions of the mean field
     int quanta = 0;                      ///< Woods-Saxon: largest number of oscillator quanta in the expansion of its functions; 0: largest_quanta() chooses
 
+    bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd` and `obdens` only
+
+    /**
+     * @brief Mean square of one coordinate of the c.m. of the nucleus, which is in the state 0s of an oscillator with A times the mass.
+     *
+     * The shells are filled in the order of the oscillator energy, so nothing else is possible, and the correlation operators depend on relative coordinates only.
+     * The distances from the c.m. are therefore independent of its position: mean square radii are smaller by 3 times this number, <p^2> of a nucleon by 3 nu^2 times it.
+     * @param A mass number
+     * @return 1/(2 A nu) [fm^2], 0 without the correction
+     */
+    double centre_of_mass(int A) const { return cm ? 0.5 / (A * nu(A)) : 0.; }
+
     /** @brief The legacy `hard` flag. @return true for the hard-core central correlation */
     bool hard() const { return central == Central::HardCore; }
     /**
