@@ -1,0 +1,120 @@
+\section{Mean field and estimates of the tail: details}
+\label{app:meanfield}
+
+\subsection{Woods-Saxon potential}
+\label{app:ws}
+The depth in Eq.~\eqref{eq:ws} is \cite{Schwierz:2007ve}
+\begin{align}
+V_0=V\Big(1+0.639\,\frac cA\Big)\,,\qquad
+\begin{array}{l|cc}
+c&\text{proton}&\text{neutron}\\ \hline
+N>Z&N-Z+3&1-(N-Z)\\
+N=Z&3&3\\
+N<Z&1-(Z-N)&Z-N+3
+\end{array}
+\end{align}
+and $\mu$ is the reduced mass of the nucleon and the other $A-1$. In the HO basis the kinetic energy is tridiagonal in $n$, and the potential is integrated numerically. All shells with the same $l$ and $j$ are eigenvectors of the same matrix, and are orthonormal for each value of $Q$.
+
+\paragraph{IPM part.} For a one-body operator the pair sum is
+\begin{align}
+\sum_{a<b}\braket{ab|\hat O(1)+\hat O(2)|ab-ba}\,,\qquad\braket{a|\hat O|b}\braket{b|a}=0\quad(a\ne b)\, .
+\end{align}
+The exchange terms vanish, and each nucleon occurs in as many pairs as it has partners. This gives the factors $Z-1$, $N-1$, $N$ and $Z$ in Section~\ref{sec:meanfield}, also for open shells with averaged occupation. The matrix elements $\braket{a|\hat O|a}$ are $R_a(p)^2$ for $n(p)$ and $R_a(r)^2$ for $\rho(r)$. For the radius and the kinetic energy they follow from the tridiagonal matrices of $r^2$ and $p^2$,
+\begin{align}
+\nu\braket{r^2}\,,\ \frac{\braket{p^2}}\nu=\sum_n\Big[c_n^2\big(2n+l+\tfrac32\big)\mp2c_nc_{n-1}\sqrt{n\big(n+l+\tfrac12\big)}\,\Big]\, ,
+\end{align}
+with the upper sign for $r^2$. When the IPM part of \nuc{48}{Ca} is instead calculated from the strengths $s_J^{ab}$ above the cut, its value at $3\fmi$ is too small by a factor of 3. At this momentum it is $10^{-5}$ of the full distribution.
+
+\paragraph{Convergence.} For \nuc{16}{O} (hard core) the change from $Q=11$ to $Q=17$ affects the correlated norm by $3\times10^{-5}$, the IPM radius by $2\times10^{-4}$~fm, the kinetic energy by 1~keV and $n(p)$ by at most $2\times10^{-3}$. Table~\ref{tab:wsq} shows the dependence of the three-body part on the number of quanta $q$ (Section~\ref{sec:meanfield}).
+\begin{table}[htb]
+\centering
+\begin{tabular}{c|ccc|c|cc}
+\toprule
+$q$ & $k=0.5$ & 1.5 & $3\fmi$ & norm & time & memory\\ \midrule
+4 & $2\times10^{-3}$ & $5\times10^{-3}$ & $1\times10^{-2}$ & $3\times10^{-3}$ & 4 s & 0.4 GB\\
+6 & $3\times10^{-4}$ & $3\times10^{-3}$ & $3\times10^{-3}$ & $7\times10^{-4}$ & 9 s & 0.8 GB\\
+8 & $7\times10^{-5}$ & $1\times10^{-3}$ & $1\times10^{-3}$ & $2\times10^{-4}$ & 20 s & 1.6 GB\\
+\bottomrule
+\end{tabular}
+\caption{Relative deviation of the three-body part of $n_2(k)$ for \nuc{48}{Ca} from the result with $q=10$, and cost at the time of the implementation. The present code is faster.}
+\label{tab:wsq}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:wsresults} compares radii, kinetic energies and momentum distributions for the two mean fields. For $N=Z$ the Coulomb potential generates a proton skin of 0.03 to 0.07~fm, which is absent in the HO.
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{l|cc|cc|cc|ccccc}
+\toprule
+& \multicolumn{2}{c|}{$r_p$ [fm]} & \multicolumn{2}{c|}{$r_n$ [fm]} & \multicolumn{2}{c|}{$T/A$ [MeV]} & \multicolumn{5}{c}{$n^{\rm WS}(p)/n^{\rm HO}(p)$ at $p$ [$\mathrm{fm}^{-1}$]}\\
+& HO & WS & HO & WS & HO & WS & 0 & 0.5 & 1.5 & 2.5 & 4\\ \midrule
+\nuc{12}{C} & 2.342 & 2.303 & 2.342 & 2.276 & 31.5 & 33.4 & 0.97 & 1.01 & 1.25 & 1.05 & 1.08\\
+\nuc{16}{O} & 2.457 & 2.419 & 2.457 & 2.385 & 32.1 & 33.8 & 0.96 & 1.00 & 1.27 & 1.04 & 1.07\\
+\nuc{40}{Ca} & 3.173 & 3.143 & 3.173 & 3.076 & 33.9 & 35.5 & 1.03 & 0.95 & 1.26 & 1.04 & 1.05\\
+\nuc{48}{Ca} & 3.269 & 3.179 & 3.486 & 3.471 & 33.9 & 35.2 & 1.00 & 0.96 & 1.21 & 1.03 & 1.04\\
+\nuc{208}{Pb} & 5.110 & 5.247 & 5.434 & 5.466 & 35.7 & 36.1 & 0.94 & 0.95 & 0.93 & 1.01 & 1.01\\
+\bottomrule
+\end{tabular}
+\caption{HO and Woods-Saxon results with hard-core correlations ($a=45$, $b=25$ for the HO).}
+\label{tab:wsresults}
+\end{table}
+
+\subsection{Pairs at zero distance}
+\label{app:zero}
+In the variable $\vec r=(\vec r_1-\vec r_2)/\sqrt2$ one has $\delta^{(3)}(\vec r_1-\vec r_2)=2^{-3/2}\delta^{(3)}(\vec r)$. The left-hand side of Eq.~\eqref{eq:zd_np} is $\sum|\psi(\vec r=0)|^2$, summed over all np pairs and integrated over the c.o.m.\ coordinate. The c.o.m.\ functions are orthogonal, and states with the same energy but different $n$ do not interfere. The right-hand side is the same quantity in terms of the single-particle densities, and holds for each mean field. For like nucleons the exchange term removes the $S=1$ states, which form half of the direct term at $r=0$ (two of the four combinations of spin projections, for which the wave function vanishes). The number of pp pairs at zero distance is $\frac12\cdot\frac12\int\dd^3r\rho_p^2$, and each contains two protons, which gives the factor $\frac12$ in Eq.~\eqref{eq:zd_estimate}. Of the np pairs at zero distance, $\frac34$ have $S=1$, $T=0$. The tensor operator acts on these pairs, and different constants $c_{\np}$ and $c_{\pp}$ are needed.
+
+Table~\ref{tab:zdA} compares the estimate with the LCA. It is within 10\% for momenta up to $4.9\fmi$ and for the Woods-Saxon mean field as well. The largest deviation occurs for pp pairs with the VMC correlation function, where the estimate for \nuc{197}{Au} is 15\% too low. In this case pairs with $l=1$, which vanish at $r=0$, contribute 0.8 times as many protons as those with $l=0$ (hard core: 0.5). For small $r$
+\begin{align}
+\frac{R_{n0}(r)}{R_{n0}(0)}\approx1-\nu r^2\Big(\frac12+\frac{2n}3\Big)\, ,
+\end{align}
+such that states with nodes contribute less than their probability at $r=0$ suggests, in particular in light nuclei. This is included in Eq.~\eqref{eq:range}, and Table~\ref{tab:zdrange} shows that the ratio to the LCA is then nearly independent of $A$.
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{l|cccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{np pairs} & \multicolumn{4}{c}{pp pairs}\\
+& LCA & $n=l=0$ & zero dist. & with $1/\mathcal N$ & LCA & $n=l=0$ & zero dist. & with $1/\mathcal N$\\ \midrule
+\nuc9{Be} & 0.70 & 0.63 & 0.68 & 0.71 & 0.54 & 0.53 & 0.57 & 0.58\\
+\nuc{40}{Ca} & 3.64 & 5.34 & 4.15 & 3.53 & 3.84 & 5.55 & 4.15 & 3.74\\
+\nuc{48}{Ca} & 4.26 & 6.40 & 4.79 & 4.06 & 3.39 & 5.55 & 3.85 & 3.34\\
+\nuc{54}{Fe} & 4.93 & 7.46 & 5.52 & 4.69 & 4.91 & 7.32 & 5.22 & 4.69\\
+\nuc{197}{Au} & 18.27 & 35.84 & 21.66 & 16.93 & 14.17 & 29.48 & 16.09 & 13.15\\
+\bottomrule
+\end{tabular}
+\caption{Number of protons with $1.9\le p\le3.5\fmi$ relative to \nuc{12}{C} (HO, hard core).}
+\label{tab:zdA}
+\end{table}
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{$1.9\le p\le3.5\fmi$} & \multicolumn{4}{c}{$3.0\le p\le4.9\fmi$}\\
+& \multicolumn{2}{c}{hard core} & \multicolumn{2}{c|}{VMC} & \multicolumn{2}{c}{hard core} & \multicolumn{2}{c}{VMC}\\
+& np & pp & np & pp & np & pp & np & pp\\ \midrule
+\nuc9{Be} & 0.97 & 0.92 & 0.99 & 1.00 & 0.94 & 1.01 & 0.85 & 0.90\\
+\nuc{12}{C} & 0.98 & 0.95 & 0.99 & 1.01 & 0.94 & 1.01 & 0.84 & 0.89\\
+\nuc{48}{Ca} & 0.98 & 1.01 & 0.98 & 1.04 & 0.93 & 1.01 & 0.83 & 0.88\\
+\nuc{197}{Au} & 0.98 & 1.02 & 0.98 & 1.05 & 0.92 & 1.01 & 0.82 & 0.87\\
+\bottomrule
+\end{tabular}
+\caption{Number of protons obtained from the two-body part of $n_2(k)$ (Section~\ref{ssec:range}) divided by the LCA result.}
+\label{tab:zdrange}
+\end{table}
+
+\subsection{Absorption}
+\label{app:absorption}
+Table~\ref{tab:cafe} contains the numbers behind Section~\ref{ssec:absorption}. The model uses straight trajectories, the same cross section for protons and neutrons, HO densities, and no collisions with the partner. The contributions of the pairs of shells are multiplied with $T_{\alpha\beta}$ and divided by the transparencies used in the experiment (0.75, 0.68 and 0.66 relative to C for \nuc{40}{Ca}, \nuc{48}{Ca} and \nuc{54}{Fe}). For \nuc{54}{Fe} and 26~mb, $T_{\alpha\beta}$ is 0.23 for two nucleons in $0s$ and 0.49 for two in $0f_{7/2}$. The effect on the sum is moderate, as pairs with a $0s$ nucleon contribute only 20\% of the protons before and 15\% after absorption.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc|cc}
+\toprule
+& \nuc{40}{Ca}/C & \nuc{48}{Ca}/C & \nuc{54}{Fe}/C & \nuc{48}{Ca}/\nuc{40}{Ca} & \nuc{54}{Fe}/\nuc{48}{Ca}\\ \midrule
+CaFe \cite{Nguyen:2026}, times $Z/6$ & 3.1(2) & 3.4(2) & 5.1(3) & 1.10(2) & 1.49(3)\\
+LCA & 3.67 & 4.11 & 4.92 & 1.12 & 1.20\\
+LCA with $T_{\alpha\beta}$, 15 mb & 3.85 & 4.62 & 5.63 & 1.20 & 1.22\\
+LCA with $T_{\alpha\beta}$, 26 mb & 3.41 & 4.02 & 4.88 & 1.18 & 1.21\\
+LCA with $T_{\alpha\beta}$, 40 mb & 3.05 & 3.55 & 4.30 & 1.16 & 1.21\\
+\bottomrule
+\end{tabular}
+\caption{Ratios of the number of protons with $1.9\le p\le3.5\fmi$.}
+\label{tab:cafe}
+\end{table}

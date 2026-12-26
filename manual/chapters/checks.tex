@@ -5,7 +5,7 @@ The calculations are validated in three ways: closed expressions for nuclei with
 
 \subsection{Closed expressions for filled shells}
 \label{ssec:closed}
-For nuclei in which both $j=l\pm\frac12$ are filled for protons and neutrons (\nuc4{He}, \nuc{16}{O}, \nuc{40}{Ca}) spin and orbital motion separate. The momentum distributions can then be derived without pair coupling, Moshinsky brackets or $3j$ symbols.
+For nuclei in which both $j=l\pm\frac12$ are filled for protons and neutrons (\nuc4{He}, \nuc{16}{O}, \nuc{40}{Ca}) spin and orbital motion separate. The momentum distributions can then be derived without pair coupling, Moshinsky brackets or $3j$ symbols. The derivations, including those for \nuc{16}{O}, are given in Appendix~\ref{app:closed}.
 
 \paragraph{IPM.} The density matrix of the filled shells follows from the addition theorem. With $y_i=p_i^2/\nu$ and $c=\vec p_1\cdot\vec p_2/\nu$,
 \begin{align}\label{eq:densmat}
@@ -86,6 +86,70 @@ The following relations hold for any correlation functions, and each of them tes
 \end{itemize}
 Not all errors are visible in every test. A wrong phase between the $T=0$ and $T=1$ states, for example, leaves all norms unchanged and only affects nuclei with $N\neq Z$. Errors in the coupling of $d$ shells are not seen in $p$-shell nuclei. In \nuc4{He} the interference of the tensor and spin-isospin operators vanishes. New tests should therefore include a nucleus with $N\neq Z$ (\nuc7{Li}) and a comparison of the shape of the distributions.
 
+\subsection{Comparison with the previous code}
+\label{ssec:previous}
+All parts of the original code that have been replaced were first compared with the new calculation. The previous methods for $n(p)$, $w(p,r)$, $n_2(k)$ and the one-body operators are kept in the library as references, and the comparison is repeated in the test suite (Table~\ref{tab:checks}): $2\times10^{-10}$ for $n(p)$, $10^{-9}$ for $w(p,r)$, and $10^{-9}$ for the norm, $r^2$ and the kinetic energy compared to stored values of the original classes. The original tables of norms are reproduced in all digits, and the kinetic energies and radii of Ref.~\cite{Cosyn:2021ber} within 0.1~MeV and in the printed digits.
+
+Several errors were found in this process and corrected. Table~\ref{tab:corrections} lists them with their effect on the results. For the one-body observables most corrections are small. For pp, nn and np pairs, for the nucleus as a whole, and for all nuclei with $N=Z$ the original momentum distributions agree with the present ones within the numerical accuracy of the original calculation, i.e.\ better than $5\times10^{-3}$ of the maximum for light nuclei (Table~\ref{tab:v1}). Three corrections are larger.
+\begin{itemize}
+\item The separation of the np pairs into protons and neutrons for $N\ne Z$. The linear correlation terms contained bra and ket in the wrong order, and the contributions to $\npp$ and $\npn$ from the interference of $T=0$ and $T=1$ had the wrong size. Norms and the sum of both are not affected.
+\item The numerical accuracy for heavy nuclei. The interpolation of $\chi$ in the c.o.m.\ momentum and the largest multipole each gave errors of 2 to 3\% of the maximum for \nuc{208}{Pb}.
+\item The two-body momentum distributions. The IPM and two-body parts had a wrong normalization factor of the HO functions, and the shape of the three-body part was incorrect for all nuclei heavier than \nuc4{He}. Results from before these corrections should not be used.
+\end{itemize}
+
+\begin{table}[tp]
+\centering\small
+\begin{tabular}{>{\raggedright}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.54\textwidth}}
+\toprule
+correction (pull request) & size of the effect\\ \midrule
+\multicolumn{2}{l}{\emph{errors in the formulas or their implementation, one body}}\\
+$n(p)$: order of bra and ket in the linear terms (21--23) & $\npp$ and $\npn$ for $N\ne Z$: 3--20\% of the maximum of the correlated part, 1--6\% of the total\\
+$w(p,r)$: order in the interference terms (66) & $\npp$ and $\npn$ for $N\ne Z$: up to 1\%; central--spin-isospin column interchanged\\
+radii: factor 2 in the np interference term (67) & $\le0.003$~fm for $r_p$, $r_n$ of \nuc{48}{Ca}; none for the nucleus\\
+radii: sign of the tensor--spin-isospin interference (106) & $\le1.6\times10^{-4}$~fm\\
+radii: Laguerre coefficients in $\vec R\cdot\vec r$ (107) & \nuc{48}{Ca}: $-0.005$ ($p$), $+0.003$~fm ($n$); \nuc{124}{Xe}: 0.011~fm\\
+fit of $a$, $b$: radius of \nuc{108}{Ag} (122) & $\hbar\omega$ larger by 0.1--0.5\%\\ \midrule
+\multicolumn{2}{l}{\emph{numerical accuracy, one body}}\\
+fixed quadrature rules (37--50) & typically $10^{-4}$, up to $4\times10^{-3}$ of the maximum of a column\\
+cut on small pair coefficients (109, 110) & \nuc{208}{Pb}: norm $1.7402\to1.7409$, radius $+0.0004$~fm, $n(p)$ $10^{-3}$\\
+interpolation of $\chi$ in $P$ (126) & 0.5\% (\nuc4{He}), 1\% (\nuc{12}{C}, \nuc{48}{Ca}), 2.8\% (\nuc{208}{Pb}) of the maximum\\
+largest multipole $q$ (129, 148, 149) & $10^{-4}$ (\nuc{48}{Ca}), 0.3\% (\nuc{108}{Ag}), 2.5\% (\nuc{208}{Pb})\\ \midrule
+\multicolumn{2}{l}{\emph{two-body distributions}}\\
+normalization of the HO functions & IPM and two-body part: factor $\nu^{9/2}$\\
+three-body part: signs and $3j$ symbols (137) & $k=0$: \nuc{12}{C} $537\to404$, \nuc{16}{O} $1243\to918\,\mathrm{fm}^3$; a few \% above $1.5\fmi$; norms unchanged\\
+interpolation of the wave functions (138) & $\le5\times10^{-3}$\\
+selections with different states in bra and ket (146) & large; e.g.\ $50\to0.19$ for \nuc7{Li}\\
+given $S$, $T$ of the measured pair (157) & 2--12\% at $0.7\fmi$\\
+norm: sign of the tensor--spin-isospin interference (112) & $2\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\caption{Corrections with respect to the original code, with the numbers of the pull requests in the repository. Percentages refer to the maximum of the distribution unless stated otherwise.}
+\label{tab:corrections}
+\end{table}
+
+To quantify the sum of all changes we ran the original code (tag \code{v1.0}) and the present one with the same parameters (hard core, $a=45$, $b=25$). Table~\ref{tab:v1} shows the largest differences. The norms agree in all six printed digits. For \nuc4{He} and \nuc{12}{C} all differences are due to the numerical accuracy. For \nuc7{Li} the same holds for pp, nn, np and the nucleus, and the corrected separation of the np pairs is visible in the proton and neutron distributions. In the columns of the separate operators it is the spin-isospin term of $n(p)$ (12 to 21\%) and the interference of central and spin-isospin operators in $w(p,r)$ (11 to 20\%) that change.
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|ccc|cc}
+\toprule
+& & \multicolumn{3}{c|}{$n(p)$} & \multicolumn{2}{c}{$w(p,r)$}\\
+& & total & correlated & total, $p\ge2\fmi$ & total & correlated\\ \midrule
+\nuc4{He} & pp, nn & 0.1\% & 0.1\% & 0.5\% & 0.2\% & 0.1\%\\
+& np & 0.1\% & 0.1\% & 0.1\% & 0.2\% & 0.1\%\\
+& nucleus & 0.1\% & 0.1\% & 0.1\% & 0.2\% & 0.1\%\\ \midrule
+\nuc7{Li} & pp, nn & 0.3\% & 0.1\% & 0.5\% & 0.5\% & 0.2\%\\
+& nucleus & 0.2\% & 0.1\% & 0.1\% & 0.4\% & 0.2\%\\
+& $\npp$, $\npn$ & 2\% & 9--12\% & 2\% & 0.2--0.8\% & 0.2--0.5\%\\
+& protons, neutrons & 1\% & 6\% & 1--2\% & 0.2--0.7\% & 0.1--0.4\%\\ \midrule
+\nuc{12}{C} & pp, nn & 0.5\% & 0.1\% & 0.5\% & & \\
+& np & 0.3\% & 0.1\% & 0.1\% & & \\
+& nucleus & 0.4\% & 0.1\% & 0.1\% & & \\
+\bottomrule
+\end{tabular}
+\caption{Largest difference between the original and the present code. Columns 1, 2, 4 and 5 are relative to the maximum of the distribution, column 3 to the value at the same momentum. The Wigner distribution of \nuc{12}{C} was not calculated with the original code.}
+\label{tab:v1}
+\end{table}
+
 \subsection{Scripts}
 \begin{center}
 \begin{tabular}{p{0.38\textwidth}p{0.55\textwidth}}
@@ -99,6 +163,7 @@ script in \code{manual/checks/} & verifies\\ \midrule
 \code{onebody\_checks.py}, \code{twobody\_checks.py} & closed expressions of Section~\ref{ssec:closed}\\
 \code{threebody\_checks.py} & Section~\ref{ssec:tb_3b}, with recoupling coefficients\\
 \code{zero\_distance\_checks.py} & Section~\ref{sec:estimates}\\
+\code{appendix\_checks.py} & Appendices~\ref{app:pairs}--\ref{app:twobody}, Eq.~\eqref{eq:app_koltun}\\
 \bottomrule
 \end{tabular}
 \end{center}

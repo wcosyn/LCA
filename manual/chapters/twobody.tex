@@ -1,6 +1,8 @@
 \section{Two-body momentum distributions}
 \label{sec:twobody}
 
+We define the momentum distributions of pairs, and give the expressions for the contributions with two and three nucleons. The full derivations are given in Appendix~\ref{app:twobody}.
+
 \subsection{Definitions}
 \label{ssec:tb_def}
 The two-body momentum distribution $n_2(k,P,\theta)$ is the number of pairs per $k^2\dd k\,P^2\dd P\,\dd\cos\theta$, with $\theta$ the angle between $\vec k$ and $\vec P$. It is summed over spins and averaged over the orientation of the nucleus. Integrated quantities are
@@ -82,7 +84,7 @@ O_{\lambda n}(x)&=\int_0^\infty\!\dd p\,p^2\,\bar R_{n\lambda}(p)\,j_\lambda(px)
 
 \paragraph{Kinematics.} The three-body part is the combination of a fast nucleon from a correlated pair with a slow spectator. It is concentrated at $P\approx2k$ and $\theta\approx0$ or $\pi$, whereas the two-body part has the small $P$ of the IPM pairs. In \nuc{16}{O} at $k=2\fmi$ the ratio of the three- to the two-body part ranges from less than $10^{-2}$ at $P=0$ to more than $10^2$ at $P=2\fmi$ and $\theta=0$. In contrast to the sum over $\lambda$, the multipole expansion of the three-body part in $\theta$ converges slowly, and the output at given angles (option \code{angles=}) is preferred. Results: \nb{two\_body}{1, 4 and 5}.
 
-\paragraph{Comparison with the previous method.} The original code expanded antisymmetrized three-nucleon states in the relative and c.o.m.\ coordinates of the triplet. It provided $n_2(k)$ only, required 9~s for \nuc{12}{C}, and was limited to light nuclei. The present method provides the dependence on $k$, $P$ and $\theta$ for each type of pair, and takes 12~s for \nuc{208}{Pb}. The former calculation (\code{density\_rel}, driver \code{tbmd\_rel\_triplets}) is retained as an independent reference.
+\paragraph{Comparison with the previous method.} The original code expanded antisymmetrized three-nucleon states in the relative and c.o.m.\ coordinates of the triplet. It provided $n_2(k)$ only, required 9~s for \nuc{12}{C}, and was limited to light nuclei. The present method provides the dependence on $k$, $P$ and $\theta$ for each type of pair, and takes 12~s for \nuc{208}{Pb}. The former calculation (\code{density\_rel}, driver \code{tbmd\_rel\_triplets}) is retained as an independent reference. The shape of the three-body part in the original code contained errors for nuclei heavier than \nuc4{He}, see Section~\ref{ssec:previous}.
 
 \subsection{Triplets and norms}
 \label{ssec:triplets}
