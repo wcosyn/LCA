@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace lca {
 
@@ -16,32 +17,31 @@ namespace {
 
 const double HB2M = 20.7498; ///< hbar^2/2m [MeV fm^2], the value used throughout the code
 
-/// Folding of two distributions in bins of the same width
-std::vector<double> fold(const std::vector<double>& a, const std::vector<double>& b, size_t size) {
-    std::vector<double> c(size, 0.);
-    for (size_t i = 0; i < a.size() && i < size; i++) {
+/// Adds the folding of two distributions in bins of the same width to a third one
+void fold(const std::vector<double>& a, const std::vector<double>& b, std::vector<double>& sum) {
+    for (size_t i = 0; i < a.size() && i < sum.size(); i++) {
         if (a[i] == 0.)
             continue;
-        const size_t end = std::min(b.size(), size - i);
+        const size_t end = std::min(b.size(), sum.size() - i);
+        double* out = &sum[i];
+#pragma omp simd
         for (size_t j = 0; j < end; j++)
-            c[i + j] += a[i] * b[j];
+            out[j] += a[i] * b[j];
     }
-    return c;
 }
 
-/// Values at equal steps, interpolated with a polynomial through 6 points; the function is even in q
-double interpolate(const double* values, size_t size, double step, double q) {
+/// Weights of the values at equal steps for a polynomial through 6 points; the function is even in q @param first index of the first point, may be negative
+std::array<double, 6> interpolation(size_t size, double step, double q, int& first) {
     const double x = q / step;
-    const int first = std::min(int(size) - 6, int(std::floor(x)) - 2);
-    double sum = 0.;
+    first = std::min(int(size) - 6, int(std::floor(x)) - 2);
+    std::array<double, 6> w;
     for (int i = 0; i < 6; i++) {
-        double w = 1.;
+        w[i] = 1.;
         for (int j = 0; j < 6; j++)
             if (j != i)
-                w *= (x - first - j) / (i - j);
-        sum += w * values[std::abs(first + i)];
+                w[i] *= (x - first - j) / (i - j);
     }
-    return sum;
+    return w;
 }
 
 } // namespace
@@ -91,14 +91,19 @@ SpectralFunction::SpectralFunction(int A, int Z, const options::Settings& s, con
         q.push_back(i * dq);
     const TwoHoleDensity density(pairs, paths::cache_dir(), s, nu, A, p, q);
 
-    // the distribution of the recoil energy: integrals of q^2 n(q) dq over the fine bins with 3 Gauss points
-    std::vector<std::array<std::pair<double, double>, 3>> points(size);
+    // the distribution of the recoil energy: integrals of q^2 n(q) dq over the fine bins with 3 Gauss points, as weights of the values n(q)
+    std::vector<std::vector<std::pair<int, double>>> recoil_weights(size); // [bin] index of q, weight
     for (size_t i = 0; i < size; i++) {
         const double a = std::sqrt(i * d / recoil), b = std::sqrt((i + 1) * d / recoil), h = 0.5 * (b - a), m = 0.5 * (a + b);
+        std::map<int, double> sum;
         for (int k = 0; k < 3; k++) {
             const double x = m + (k - 1) * std::sqrt(0.6) * h;
-            points[i][k] = {x, h * (k == 1 ? 8. : 5.) / 9. * x * x};
+            int first;
+            const std::array<double, 6> w = interpolation(q.size(), dq, x, first);
+            for (int j = 0; j < 6; j++)
+                sum[std::abs(first + j)] += h * (k == 1 ? 8. : 5.) / 9. * x * x * w[j];
         }
+        recoil_weights[i].assign(sum.begin(), sum.end());
     }
 
     // adds a distribution in fine bins that starts at the energy `start` to one momentum of the result
@@ -117,24 +122,37 @@ SpectralFunction::SpectralFunction(int A, int Z, const options::Settings& s, con
         const std::vector<TwoHolePart>& parts = density.parts();
 #pragma omp for schedule(dynamic, 1)
         for (size_t ip = 0; ip < p.size(); ip++)
-            for (const TwoHolePart& part : parts) {
-                const int t = part.channel & 1; // species of the measured nucleon
-                const double norm = norms.getValue(part.channel);
-                for (const OneHole& one : part.one)
-                    deposit(hole[t][one.hole], energies.separation[t], (one.mf[ip] / (A - 1) + one.linear[ip] + one.bound[ip]) / norm / step, &result[t].one[one.hole][ip * bins]);
-                const int t1 = part.channel == 0 ? 0 : 1, t2 = part.channel == 1 ? 1 : 0; // species of the two holes
-                std::vector<double> kinetic(size, 0.);
-                for (size_t i = 0; i < size; i++)
-                    for (const auto& x : points[i])
-                        kinetic[i] += x.second * interpolate(&part.n[ip * q.size()], q.size(), dq, x.first);
-                const std::vector<double> both = fold(hole[t1][part.hole1], hole[t2][part.hole2], 2 * range);
-                const std::vector<double> sum = fold(both, kinetic, size);
+            for (int channel = 0; channel < 4; channel++) {
+                const int t = channel & 1; // species of the measured nucleon
+                const double norm = norms.getValue(channel);
+                const int t1 = channel == 0 ? 0 : 1, t2 = channel == 1 ? 1 : 0; // species of the two holes
+                // the folding with the second hole for every pair of shells, that with the first one for their sum
+                std::map<int, std::vector<double>> sums; // [first hole]
+                std::vector<double> kinetic(size);
+                for (const TwoHolePart& part : parts) {
+                    if (part.channel != channel)
+                        continue;
+                    for (const OneHole& one : part.one)
+                        deposit(hole[t][one.hole], energies.separation[t], (one.mf[ip] / (A - 1) + one.linear[ip] + one.bound[ip]) / norm / step, &result[t].one[one.hole][ip * bins]);
+                    const double* n = &part.n[ip * q.size()];
+                    for (size_t i = 0; i < size; i++) {
+                        kinetic[i] = 0.;
+                        for (const auto& w : recoil_weights[i])
+                            kinetic[i] += w.second * n[w.first];
+                    }
+                    std::vector<double>& sum = sums[part.hole1];
+                    sum.resize(size, 0.);
+                    fold(hole[t2][part.hole2], kinetic, sum);
+                }
+                std::vector<double> both(size, 0.), smooth(size, 0.);
+                for (const auto& sum : sums)
+                    fold(hole[t1][sum.first], sum.second, both);
                 // the sum of three energies that are uniform in their bins lies in three bins
-                std::vector<double> smooth(size, 0.);
                 for (size_t i = 0; i < size; i++)
                     for (size_t k = 0; k < 3 && i + k < size; k++)
-                        smooth[i + k] += sum[i] * (k == 1 ? 4. : 1.) / 6.;
-                deposit(smooth, energies.threshold[part.channel < 2 ? part.channel : 2], 1. / norm / step, &result[t].two[part.channel < 2 ? 0 : 1][ip * bins]);
+                        smooth[i + k] += both[i] * (k == 1 ? 4. : 1.) / 6.;
+                if (!sums.empty())
+                    deposit(smooth, energies.threshold[channel < 2 ? channel : 2], 1. / norm / step, &result[t].two[channel < 2 ? 0 : 1][ip * bins]);
             }
     }
     const ShellPairDensity complete(pairs, paths::cache_dir(), s, nu, p, 2.);
