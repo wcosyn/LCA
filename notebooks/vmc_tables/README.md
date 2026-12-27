@@ -31,8 +31,10 @@ Pairs of nucleons with AV18 + Urbana X, papers [1] and [2] (q = relative momentu
 | `c12_qST.table` | 12C | the same | 28-Apr-19 |
 | `he4.tabtot.table` | 4He | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
 | `c12.tabtot.table` | 12C | the same | 18 May 2021 |
+| `li6.tabtot.table` | 6Li | the same | 31 May 2022 |
 | `he4.tabin.table` | 4He | the part of `he4.tabtot.table` from pairs with a separation below 2.5 fm (can be negative) | 28 May 2022 |
 | `c12.tabin.table` | 12C | the same | 18 May 2021 |
+| `li6.tabin.table` | 6Li | the same | 31 May 2022 |
 
 Pairs of nucleons with the Norfolk interactions, paper [2]:
 
@@ -42,6 +44,7 @@ Pairs of nucleons with the Norfolk interactions, paper [2]:
 | `he4_iibs.momenta2` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
 | `c12_ias.momenta2` | 12C | NV2+3-Ia* | the same, integrated over Q < 4 fm^-1 only | 11-May-19 |
 | `he4_ias.tabtot.table` | 4He | NV2+3-Ia* | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
+| `li6_ias.tabtot.table` | 6Li | NV2+3-Ia* | np, pp pairs, function of q for every Q, averaged over the angle | 01 Jun 2022 |
 | `c12_ias.tabtot.table` | 12C | NV2+3-Ia* | the same, Q up to 4 fm^-1 | 07-Nov-19 |
 | `he4_ias.qST` | 4He | NV2+3-Ia* | pairs with spin S and isospin T, function of q | 25-Jun-19 |
 | `he4_iibs.qST` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
