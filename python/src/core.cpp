@@ -4,6 +4,7 @@
  *
  * Deliberately thin: it converts arguments and results only. The user-facing class is `lca.Nucleus` (python/lca/nucleus.py).
  */
+#include "correlation_functions.h"
 #include "density_iso_ob3.h"
 #include "density_rel.h"
 #include "driver_steps.h"
@@ -496,6 +497,18 @@ PYBIND11_MODULE(_core, m) {
     m.attr("MOSH_DIR") = NMD_MOSH_DIR;
     m.def("version", &provenance::version, "Version of the compiled code");
     m.def("default_cache_dir", &paths::cache_dir, "Directory for new Moshinsky brackets, as used by the drivers");
+
+    m.def("correlation_functions", [](const std::vector<double>& distance, const std::string& central) {
+        const bool hard= options::is_hard(options::parse_central(central));
+        std::vector<double> c, t, s;
+        for (const double d : distance) {
+            const double r= std::abs(d) / std::sqrt(2.); // the functions take the relative oscillator coordinate
+            c.push_back(hard ? lca::min_central_fit_Hard(r) : lca::min_central_fit_VMC(r));
+            t.push_back(lca::tensor_fit(r));
+            s.push_back(lca::spinisospin_fit(r));
+        }
+        return py::make_tuple(py::array_t<double>(c.size(), c.data()), py::array_t<double>(t.size(), t.data()), py::array_t<double>(s.size(), s.data()));
+    }, py::arg("distance"), py::arg("central"), "Central (-g_c), tensor and spin-isospin correlation functions at distances |r1 - r2| in fm");
 
     py::class_<options::Settings>(m, "Settings")
         .def(py::init([](const std::string& central, const std::string& correlations, double a, double b, int qmax) {

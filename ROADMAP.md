@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #225 (#226 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #226 (#227 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -23,6 +23,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
+- **Other tensor correlation functions** (`src/correlation_functions.cpp` has two more fits, "GFMC" and "cluster", never used; origin to be asked). Trial with a scratch build, np pairs at P = 0 without the c.o.m. motion, hard core, LCA / VMC (AV18) for 1.5-2 and 2-2.5 fm^-1: 4He 0.44, 0.68 (present function), 0.64, 0.78 (GFMC), 0.47, 0.54 (cluster), 0.74, 0.62 (D/S ratio of the AV18 deuteron at every distance); 12C 0.23, 0.25; 0.33, 0.30; 0.26, 0.22; 0.47, 0.26. The ratio 12C / 4He above 2 fm^-1 stays 0.8 to 0.95 for all of them (VMC 2.0 to 2.3). An option `tensor=` would be needed in the norms too. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: the stdout-only `rms_iso` check is not wrapped.
 
@@ -247,6 +248,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #224 | `spectral.ipynb`: section 8, Woods-Saxon against oscillator functions (12C, 40Ar, 48Ca: two holes +0.2 to 0.4 percentage points, mean E +0.4 to 1.0 MeV), and section 9, without the motion of the centre of mass (4He to 40Ca: strength moves from 0s to the higher shells, 16O 1.95 -> 1.60 protons in 0s); the comparisons with GENIE and the convolution model are now sections 10 and 11 |
 | #225 | README section 8: spectral functions of all 35 nuclei (`spectral_v3`): hard core and VMC, oscillator with and without the motion of the centre of mass, Woods-Saxon; two-hole parts, mean energies, timings; integral over E = `obmd` to 4e-5 (oscillator) and 6e-3 (Woods-Saxon) for p <= 2 fm^-1; `run_kin_energy.sh` (called the former program `op`) and three by-products of LaTeX in `manual/` removed |
 | #226 | pairs at small separation: `tbmd_td separation=2.5` (`lca::close_products`, `PairDensity::close`), also in Python: the part of the mean field and of the two-body part from pairs closer than 2.5 fm, with the definition of the variational Monte Carlo tables (Wigner distribution of the relative motion; checked with the 4He table). `two_body.ipynb`, section 8: the np pairs at rest that 12C lacks above 1.5 fm^-1 are close pairs (LCA/VMC 0.2 to 0.6), while the number of close pairs summed over P is only 13% too low |
+| #227 | `two_body.ipynb`, section 8: np pairs at rest with the Norfolk interaction (12C / 4He above 1.5 fm^-1: 1.9 to 2.3 for both interactions, 0.8 to 1.0 in the LCA for both central functions, so 12C has too few pairs) and the correlation functions against the AV18 deuteron (the tensor function falls off too fast beyond 1.5 fm: minimum near 1.5 fm^-1 in 4He); `lca.correlation_functions` in Python |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
