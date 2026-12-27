@@ -197,7 +197,7 @@ threshold np 27.411                      # two nucleons: pp, nn, np (needed for 
 **Tables for event generators:** `pke=yes` also writes `spectral_pke.p.dat` and `spectral_pke.n.dat` in the format of the `pke*` tables that GENIE (`SpectralFunc`) and NuWro read: a line with the numbers of bins of E and p, the lower limits, the upper limits, then for every p its value and pairs `E P`. Units MeV and MeV^-4, E and p are centres of
 the bins (10 MeV/c in p, `Estep` in E, up to `kmax` and `Emax`), 4 pi int p^2 dp dE P = Z or N minus what is outside of the grid. The format has no comments: the energies and settings are in `spectral.p.dat` and `spectral.provenance.json` of the same run. The tables were checked against the format and the reader code of GENIE, not run in a generator.
 
-The directory name does not contain the energies: use another `outputdir` for another file. `meanfield=ws` uses Woods-Saxon functions (2 to 5 times the time; two-hole part 2 to 5% larger, mean removal energy 0.2 to 0.6 MeV higher; the energies of the holes are the same as with `ho`), `cm=yes` removes the motion of the centre of mass (oscillator only, see above). Theory, checks and limits: manual, section "Spectral function".
+The directory name does not contain the energies: use another `outputdir` for another file. `meanfield=ws` uses Woods-Saxon functions (2 to 5 times the time for light nuclei, about the same as `ho` for A > 100; for most nuclei the two-hole part is 1 to 6% larger and the mean removal energy up to 1.1 MeV higher, see section 8; the energies of the holes are the same as with `ho`), `cm=yes` removes the motion of the centre of mass (oscillator only, see above). Theory, checks and limits: manual, section "Spectral function".
 
 **Grids of the one-body distributions.** `kmax`, `kstep` (fm^-1) set the momentum grid of `obmd` and `obwd`, `rmax`, `rstep` (fm) the radius grid of `obwd`; all grids start at 0. Defaults: k from 0 to 4.9 in steps of 0.1;
 50 radii in steps of 2.5 A^(1/3)/50. Limits: `kmax` <= 20, `rmax` <= 20 (the integration rules were checked up to there), 2001 points per grid, 250000 points (k, r). A grid that is not the
@@ -742,12 +742,61 @@ The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take ov
 
 **Woods-Saxon, 197Au, 200Hg, 202Hg** (series `ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
 
-**Spectral functions** (series `spectral_2026-12-26`, 644 MB, commit `aaa3ec1`): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for 31 nuclei from 4He to 208Pb, hard-core and VMC, with the oscillator mean field, a = 45, b = 25 and the default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV). 184W, 196Pt, 200Hg and 202Hg are left out; `regenerate.py --steps spectral --only ...` adds them. The energies of the shells are the defaults (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2). These files were made before #211: the Breit-Wigner tails of the holes end with an edge at an excitation energy of 100 MeV, now they go smoothly to zero between 60 and 100 MeV (mean E 0.5 to 0.8 MeV lower, the integral over E is the same). Check: the integral over E equals the `obmd` files of `regen_tree_2026-12-23` to 0.1% or better for p <= 3 fm^-1, no value is negative. All nuclei take 85 minutes with the hard core and 75 minutes with VMC (4 threads, partly next to other jobs), 340 MB of memory at most:
+**Spectral functions** (series `spectral_v3`, 2.0 GB, commit `b514941`, in `~/Git/LCA_runs/`, not yet in the archive): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for all 35 nuclei, hard-core and VMC, each for three settings: the oscillator mean field with the motion of the centre of mass, the same without it (`cm=yes`), and Woods-Saxon functions (with the motion). a = 45, b = 25, default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV), default energies of the shells (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2), no tables for event generators (`--pke no`).
+All 210 runs finished, in 4 h 3 min.
 
-| wall time (s) | 12C | 40Ca | 56Fe | 108Ag | 197Au | 208Pb |
-|---|---|---|---|---|---|---|
-| hard core | 1.5 | 9.4 | 49 | 256 | 1330 | 1288 |
-| VMC | 2.8 | 15 | 45 | 169 | 1066 | 1248 |
+Part of the nucleons in the two-hole part, and mean removal energy of all nucleons and of the two-hole part (up to 600 MeV and 4.9 fm^-1), hard core. "c.o.m. included": the motion of the centre of mass is still in the result, "c.o.m. removed": `cm=yes`:
+
+| nucleus | | two holes, c.o.m. included | c.o.m. removed | Woods-Saxon, c.o.m. included | mean E (MeV): all / two holes, c.o.m. included | c.o.m. removed | Woods-Saxon, c.o.m. included |
+|---|---|---|---|---|---|---|---|
+| 4He | p | 7.3% | 7.0% | 7.5% | 34.1 / 168 | 33.3 / 161 | 34.8 / 172 |
+| 4He | n | 7.3% | 7.0% | 7.6% | 34.9 / 168 | 34.2 / 161 | 35.7 / 172 |
+| 12C | p | 8.4% | 8.4% | 8.8% | 41.7 / 208 | 40.4 / 204 | 42.7 / 211 |
+| 12C | n | 8.4% | 8.4% | 8.8% | 44.1 / 209 | 42.8 / 205 | 45.2 / 212 |
+| 16O | p | 9.0% | 9.0% | 9.4% | 41.0 / 207 | 40.0 / 204 | 41.8 / 209 |
+| 16O | n | 9.0% | 9.0% | 9.4% | 44.3 / 208 | 43.2 / 205 | 45.2 / 211 |
+| 40Ca | p | 9.9% | 9.9% | 10.2% | 40.6 / 209 | 40.0 / 207 | 41.2 / 209 |
+| 40Ca | n | 9.9% | 9.9% | 10.3% | 47.6 / 211 | 47.0 / 210 | 48.4 / 213 |
+| 48Ca | p | 11.0% | 11.0% | 11.3% | 49.0 / 211 | 48.5 / 210 | 49.7 / 212 |
+| 48Ca | n | 8.8% | 8.8% | 9.0% | 41.4 / 214 | 40.9 / 213 | 41.7 / 215 |
+| 56Fe | p | 10.4% | 10.4% | 10.8% | 45.0 / 213 | 44.6 / 212 | 45.6 / 213 |
+| 56Fe | n | 9.5% | 9.5% | 9.8% | 47.0 / 216 | 46.5 / 215 | 47.6 / 217 |
+| 108Ag | p | 11.3% | 11.3% | 11.6% | 42.2 / 205 | 41.9 / 204 | 42.5 / 204 |
+| 108Ag | n | 9.6% | 9.6% | 9.8% | 42.8 / 209 | 42.5 / 208 | 43.1 / 209 |
+| 208Pb | p | 12.2% | 12.2% | 12.3% | 45.0 / 203 | 44.8 / 203 | 44.7 / 202 |
+| 208Pb | n | 9.3% | 9.3% | 9.5% | 41.5 / 209 | 41.3 / 208 | 41.4 / 208 |
+
+
+- **VMC:** the two-hole part is the same to 5% (relative), its mean energy is 22 to 28 MeV lower and the mean energy of all nucleons 2 to 3 MeV lower.
+- **Motion of the centre of mass:** without it the mean removal energy is lower, by 1.7 MeV for 8Be, 1.3 MeV for 12C, 0.5 MeV for 48Ca and 0.1 to 0.2 MeV for 208Pb. The two-hole part decreases by 3 to 4% for 4He and by at most 0.5% for the other nuclei.
+- **Woods-Saxon functions:** the two-hole part is up to 7% larger, except for the neutrons of 9Be, 10Be and 11Be (2 to 6% smaller) and the protons of 11Be (0.5% smaller). The mean removal energy is up to 1.1 MeV higher; it is lower for the neutrons of 9Be, 10Be and 11Be (0.1 to 0.8 MeV) and for A > 180 (0.1 to 0.3 MeV).
+
+Checks, for all 420 files, against `obmd` with the same settings (calculated for this, code of #224):
+
+| mean field | c.o.m. motion | integral over E against `obmd`, p <= 2 fm^-1 | nucleons outside of the energy grid or lost by the cut |
+|---|---|---|---|
+| oscillator | included | 4e-5 | <= 0.10% |
+| oscillator | removed | 3e-5 | <= 0.10% |
+| Woods-Saxon | included | 6e-3 | <= 0.16% |
+
+The 6e-3 is at 1.8 fm^-1 for the neutrons of 200Hg; for 48Ca, 120Sn and 200Hg the difference is below 5e-4 of n(0) at every p. The likely reason is the cut on small components of the pair states (`cut`), the only approximation that `obmd` does not have. At large p a part of n(p) is above 600 MeV, up to 18% at 4.9 fm^-1; the header of every file gives it. The two-hole part is never negative.
+The one-hole part is negative at some points, with at most 1.3e-5 of the strength in any column: with the Woods-Saxon functions for the sum of the shells too, with the oscillator only for single shells. It is not positive by construction, because the cross terms between different second nucleons belong to three-body terms that the LCA leaves out (manual, appendix on the spectral function).
+
+Wall time in seconds, 4 threads, on a laptop that was partly used for other work (the times of one nucleus vary by up to a factor 3 for that reason):
+
+| setting | c.o.m. motion | central function | 12C | 40Ca | 48Ca | 56Fe | 108Ag | 208Pb | all 35 (min) |
+|---|---|---|---|---|---|---|---|---|---|
+| oscillator | included | hard core | 0.5 | 2.2 | 3.7 | 13 | 48 | 263 | 36 |
+| oscillator | included | VMC | 0.8 | 3.5 | 6.2 | 8.7 | 45 | 315 | 35 |
+| oscillator, `cm=yes` | removed | hard core | 1.0 | 5.6 | 16 | 32 | 148 | 324 | 52 |
+| oscillator, `cm=yes` | removed | VMC | 0.8 | 3.5 | 6.9 | 11 | 62 | 321 | 43 |
+| Woods-Saxon | included | hard core | 2.0 | 9.4 | 14 | 19 | 68 | 254 | 38 |
+| Woods-Saxon | included | VMC | 2.5 | 9.7 | 12 | 20 | 71 | 258 | 39 |
+
+
+Memory: at most 226 MB (oscillator), 309 MB (`cm=yes`) and 857 MB (Woods-Saxon).
+
+This series replaces `spectral_2026-12-26` (644 MB, commit `aaa3ec1`, in the archive): 31 nuclei, oscillator with the motion of the centre of mass only, made before #211. There the Breit-Wigner tails of the holes end with an edge at an excitation energy of 100 MeV; now they go smoothly to zero between 60 and 100 MeV (mean E 0.5 to 0.8 MeV lower, the integral over E is the same).
 
 ### Kinetic energies: comparison with the Wigner paper
 
