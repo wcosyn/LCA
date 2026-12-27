@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #229 (#230 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #230 (#231 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -18,7 +18,10 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 **C. Features**
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
-  - Woods-Saxon: does not factorise. Approximation (not tested): <P^2> and <R^2> of the c.m. from the Slater determinant with the exchange terms (one-body matrix elements); factors exp(nu_cm x^2/(4A)) for n(p) and exp(nu_cm x^2/A) for n2(k, P) with nu_cm = 2 <P^2>/(3A); radii and kinetic energy with <R^2>, <P^2> directly. Measure of the error: <R^2><P^2> - 9/4; first test: 4He without correlations against the exact projection on P = 0. (In 16O the occupations are practically those of the oscillator, nucl-th/9804067.)
+  - Woods-Saxon: does not factorise. Checked for 4He without correlations (4 nucleons in 0s, Woods-Saxon functions of the code) against the exact projection on P = 0, which only needs convolutions of the density in p. nu_cm = 2 <P^2>/(3A) = 0.452 (oscillator 0.444 fm^-2), <R^2><P^2> = 2.30 (9/4).
+    - Division by a Gaussian (factors exp(nu_cm x^2/(4A)), exp(nu_cm x^2/A) of the oscillator): **do not use**. n(p) 1.27 to 1.5 times the projection at p = 0 (10 to 24 quanta, no convergence), n2(k, P = 0) between 0.66 and 3.6 times with 10 quanta, and it diverges with more (checked with 60 digits).
+    - Momentum relative to the c.m., p - P/A and P12 - 2P/A, in the Slater determinant: only decaying factors, converges with the quanta, equal to the present correction for the oscillator. For the pair the c.m. displacement is multiplied by 1-2/A and the A-2 spectators give a factor, for which a Gaussian exp(-nu_cm x^2 (A-2)/A^2) (x of P) is enough (3%; n(p): exp(-nu_cm x^2 (A-1)/(4A^2)), 1% up to 1 fm^-1). Ratio to the projection: n(p) 0.87 to 1.12 up to 1 fm^-1, 1.3 to 1.5 at 1.5 to 2; n2(k, 0) 0.76 to 1.24 (without correction 0.33).
+    - The rest of the difference is the definition of the nucleus at rest: this one averages over P, the projection takes P = 0. Radius without correlations 1.597 and 1.651 fm, <p^2> 7% lower with the projection. 4He is the worst case; heavier nuclei and the correlated parts not tested. (In 16O the occupations are practically those of the oscillator, nucl-th/9804067.)
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
@@ -253,6 +256,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #228 | `two_body.ipynb`, section 8: 6Li. np pairs at rest relative to 4He: 3.5 to 4.4 in the VMC results, 0.57 in the LCA, at most 1.4 with LS coupling; the additional VMC pairs look like a slow deuteron (P < 0.6 fm^-1). Correction of the estimate of #214 for LS coupling in 12C (the 0s0p pairs contribute at P = 0 without the c.o.m. motion, negative): factor 1.5 to 1.7, before 1.4 to 1.5. Manual, app:tb_ls |
 | #229 | `two_body.ipynb`, section 8: 6Li as an alpha particle and a deuteron (VMC overlap `li6.ad`, no fitted parameter): 60 to 76% of the VMC np pairs at rest above 1.5 fm^-1, LCA 7 to 20%, 13 to 44% with LS coupling |
 | #230 | manual: new section "Comparison with variational Monte Carlo calculations" (`sec:vmc`): summary of section 8 of `two_body.ipynb` with two tables (all pairs; np pairs at rest for 4He, 6Li, 12C), origin of the differences and limitations. To-do list: 0p shell, 12C as three alpha particles and tensor functions are stretch goals |
+| #231 | to-do list: check of the c.o.m. correction with Woods-Saxon functions for 4He without correlations: the Gaussian factor of the oscillator fails for the pairs, momenta relative to the c.m. work within 25% (no code) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
