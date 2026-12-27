@@ -49,9 +49,10 @@ public:
      * @param selection selection of pair states by n, l, S, T
      * @param odd also the odd multipoles, with k = (k_n - k_p)/2 for np pairs (they vanish for pp and nn); without it the np pairs are averaged over k and -k
      * @param split also the two-body part for K = 0 per correlation function, see term()
-     * @throws lca::Error for a negative Kmax, or an odd one without odd, and for A = 2 without the motion of the centre of mass (s.cm), where P = 0
+     * @param separation [fm] also the part of the pairs with |r1-r2| below this value, see close(); 0: not calculated
+     * @throws lca::Error for a negative separation, for a negative Kmax, or an odd one without odd, and for A = 2 without the motion of the centre of mass (s.cm), where P = 0
      */
-    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false, bool split = false );
+    PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection = StateSelection(), bool odd = false, bool split = false, double separation = 0. );
 
     /**
      * @brief n_K(k, P), not divided by a norm.
@@ -83,6 +84,21 @@ public:
      * @throws lca::Error without split in the constructor
      */
     double term( Type type, int term, size_t iP, size_t ik ) const;
+    /**
+     * @brief The part of get( type, part, 0, iP, ik ) that comes from pairs with a separation |r1-r2| < separation(): integral of the Wigner distribution of the relative
+     *        motion over these separations (lca::close_products()), not divided by a norm. It can be negative, and larger than the sum over all separations.
+     * @param type pp, nn, np or all pairs
+     * @param part mean field or two-body correlated part
+     * @param iP index of P
+     * @param ik index of k
+     * @return [fm^6]
+     * @throws lca::Error without separation in the constructor
+     */
+    double close( Type type, Part part, size_t iP, size_t ik ) const;
+    /// @return the largest separation of the close pairs [fm], 0 if they were not calculated
+    double separation() const { return limit; }
+    /// @return true if the part of the close pairs was calculated
+    bool has_separation() const { return limit > 0.; }
     /// @return true if the terms per correlation function were calculated
     bool has_terms() const { return split; }
     /// @return the relative momenta [fm^-1]
@@ -108,7 +124,8 @@ private:
     int Kmax;
     int step; ///< of the multipoles: 1 with the odd ones, otherwise 2
     bool split; ///< with the terms per correlation function
-    std::array<std::vector<double>, 3> values; ///< pp, nn, np: [quantity][P][k], mean field and two-body part for every K, then the terms
+    double limit; ///< largest separation of the close pairs [fm], 0: not calculated
+    std::array<std::vector<double>, 3> values; ///< pp, nn, np: [quantity][P][k], mean field and two-body part for every K, then the terms, then the two parts of the close pairs
 };
 
 /// The terms of the correlated part per correlation function. It is quadratic in the correlation operator: central, tensor, spin-isospin, and the interference of two of them
@@ -131,6 +148,7 @@ struct PairOutput {
     bool two_body = true; ///< write mean field and two-body part
     bool triplets = true; ///< also write the three-body part (if there is one) split by correlated pair and spectator (SpectatorChannel)
     bool terms = false; ///< also write the correlated part per correlation function (`tbmd_td`, K = 0)
+    double separation = 0.; ///< [fm] also write mf_close, corr_close: the part of pairs with a separation below this value; 0: no
     StateSelection selection; ///< the selection both parts were calculated with, for the file name and the header
     MeasuredPair measured; ///< selection of the measured pair, for the file name and the header
     std::vector<std::string> notes; ///< more lines for the header (the norms, driver::norm_notes)
@@ -222,6 +240,8 @@ std::vector<int> spectator_channels(PairDensity::Type type);
  * With out.triplets the columns 3b[pp+p], 3b[np+p], ... (correlated pair + spectator) follow, for K = 0, then 3b<K>[...] and 3b@<angle>[...]; they add up to the 3b columns.
  *
  * With terms the columns central, tensor, spiniso, ce/te, ce/si, te/si come last: the correlated part (corr + 3b, K = 0) per correlation function.
+ *
+ * With out.separation the columns mf_close, corr_close follow: the part of mf and corr that comes from pairs with |r1-r2| below this value (PairDensity::close()).
  *
  * Without the three-body part its columns are left out, without the two-body part only those of the three-body part are written.
  * @param file name of the file

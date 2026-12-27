@@ -31,6 +31,8 @@ Pairs of nucleons with AV18 + Urbana X, papers [1] and [2] (q = relative momentu
 | `c12_qST.table` | 12C | the same | 28-Apr-19 |
 | `he4.tabtot.table` | 4He | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
 | `c12.tabtot.table` | 12C | the same | 18 May 2021 |
+| `he4.tabin.table` | 4He | the part of `he4.tabtot.table` from pairs with a separation below 2.5 fm (can be negative) | 28 May 2022 |
+| `c12.tabin.table` | 12C | the same | 18 May 2021 |
 
 Pairs of nucleons with the Norfolk interactions, paper [2]:
 

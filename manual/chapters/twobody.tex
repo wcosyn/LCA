@@ -144,6 +144,20 @@ and modified functions $F_{\lambda n}$. This has a simple interpretation: in a n
 
 For $A=2$ the pair momentum of the nucleus at rest vanishes, and $n_2(k,P)$ is not defined. Results: \nb{two\_body}{8}.
 
+\subsection{Pairs at small separation}
+\label{ssec:tb_sep}
+The variational Monte Carlo results for $n_2(k,P)$ are available separately for pairs with a separation $r=|\vec r_1-\vec r_2|$ below and above a value $a$~\cite{Piarulli23}. The samples are sorted by the separation of the pair, while the Fourier transform runs over a displacement $\vec x$ with the two wave functions at $\vec r\pm\vec x/2$. The part with $r<a$ is thus the integral of a Wigner distribution of the relative motion over a sphere,
+\begin{align}\label{eq:tb_sep}
+n_2(k,P;r<a)=\int_{r<a}\!\dd^3r\;W(\vec r,\vec k;P)\, .
+\end{align}
+In the IPM and two-body parts the restriction only acts on the relative wave functions. For $\mathcal K=0$, for which $l'_A=l'_B=l$, the product $\phi_{a,l}(\kappa)\,\phi_{b,l}(\kappa)$ in Eq.~\eqref{eq:n2} is replaced by
+\begin{align}\label{eq:close}
+\frac2\pi\int_0^\infty\!\dd\xi\,\xi^2j_0(\kappa\xi)\int_0^{a/\sqrt2}\!\dd\rho\,\rho^2\;\frac12\int_{-1}^1\!\dd c\;f_{a,l}(\rho_+)\,f_{b,l}(\rho_-)\,P_l(\hat\rho_+\cdot\hat\rho_-)\, ,\qquad\vec\rho_\pm=\vec\rho\pm\tfrac12\vec\xi\, ,
+\end{align}
+where $f_{a,l}$ is the radial function after the correlation operator as a function of $\rho=r/\sqrt2$, and $c=\hat\rho\cdot\hat\xi$ (Appendix~\ref{app:tb_sep}). The c.o.m.\ part and the strengths do not change. In the three-body part $r$ is the distance between a correlated nucleon and the spectator, and this part is not divided.
+
+As an integral of a Wigner distribution, the result can take negative values and exceed the result for all pairs. The sharp limit causes oscillations with the period $\Delta k=\pi/a$. The integral over $k$ and $P$ is the number of pairs with $r<a$. For \nuc{12}{C} and $a=2.5$~fm the IPM contains 11.2 of 36 np pairs and 3.9 of 15 pp pairs, compared to 12.9 and 4.3 in the VMC calculation~\cite{Piarulli23}. The correlated two-body part consists almost entirely of such pairs (98 to 99\% of its norm). Option \code{separation=} of \code{tbmd\_td}, columns \code{mf\_close} and \code{corr\_close}; results: \nb{two\_body}{8}.
+
 \subsection{Connection to the one-body distribution}
 \label{ssec:marginal}
 The integral of $n_2(k,P,\theta)$ over one of the nucleons yields the distribution of the other one,

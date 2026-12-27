@@ -11,6 +11,7 @@ set( SRC
 	one_body_density.cpp
 	wigner_density.cpp
 	shifted_products.cpp
+	pair_separation.cpp
 	pair_waves.cpp
 	distribution_iso_ob.cpp
 	provenance.cpp

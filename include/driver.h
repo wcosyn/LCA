@@ -131,6 +131,7 @@ struct PairRun {
     int Kmax = 0;                ///< largest multipole of the angle in `tbmd_td`, even unless odd is set
     bool odd = false;            ///< np pairs in `tbmd_td`: also the odd multipoles, k = (k_n - k_p)/2 (`odd=yes`)
     std::vector<double> angles;  ///< angles between k and P in `tbmd_td` [degrees], ascending
+    double separation = 0.;      ///< `tbmd_td`: also the part of the pairs with |r1-r2| below this value [fm] (`separation=`), 0: no
     bool two_body = true;        ///< mean field and two-body part (`parts=2b` or `all`)
     bool three_body = true;      ///< three-body part (`parts=3b` or `all`)
     bool each_allowed = false;   ///< set by the driver before parsing: it accepts `pairs=each` and not `pairs=all`
@@ -146,7 +147,7 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles parts triplets terms relative`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles separation parts triplets terms relative`
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)

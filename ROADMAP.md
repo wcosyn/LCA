@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #224 (#225 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #225 (#226 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -21,7 +21,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
   - Woods-Saxon: does not factorise; a Gaussian with an equivalent nu would be an approximation (in 16O the occupations are practically those of the oscillator, nucl-th/9804067);
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
-- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Possible additions: tables split at a pair separation of 2.5 fm. The web pages (#207) follow the notebooks on `master`.
+- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **LS-coupled 0p shell** (12C and other open shells): the LCA fills j shells with occupation numbers, which cannot describe such a state. It needs two-nucleon densities of the ground state in place of `lca::shell_pairs(A, Z)`. The estimate in `two_body.ipynb` (section 8, #214) gives 1.5 times more np pairs at rest in 12C; the other half of the difference with VMC is not explained. Ask the owner first.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 - Python: the stdout-only `rms_iso` check is not wrapped.
@@ -246,6 +246,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #223 | manual: the table of the notation (appendix A) now says what the formulas and the code use (`A`, `B` for bra and ket, `a`, `b` for the same states without magnetic quantum numbers); it still described an earlier draft; reason for l+S+T odd next to the pair states |
 | #224 | `spectral.ipynb`: section 8, Woods-Saxon against oscillator functions (12C, 40Ar, 48Ca: two holes +0.2 to 0.4 percentage points, mean E +0.4 to 1.0 MeV), and section 9, without the motion of the centre of mass (4He to 40Ca: strength moves from 0s to the higher shells, 16O 1.95 -> 1.60 protons in 0s); the comparisons with GENIE and the convolution model are now sections 10 and 11 |
 | #225 | README section 8: spectral functions of all 35 nuclei (`spectral_v3`): hard core and VMC, oscillator with and without the motion of the centre of mass, Woods-Saxon; two-hole parts, mean energies, timings; integral over E = `obmd` to 4e-5 (oscillator) and 6e-3 (Woods-Saxon) for p <= 2 fm^-1; `run_kin_energy.sh` (called the former program `op`) and three by-products of LaTeX in `manual/` removed |
+| #226 | pairs at small separation: `tbmd_td separation=2.5` (`lca::close_products`, `PairDensity::close`), also in Python: the part of the mean field and of the two-body part from pairs closer than 2.5 fm, with the definition of the variational Monte Carlo tables (Wigner distribution of the relative motion; checked with the 4He table). `two_body.ipynb`, section 8: the np pairs at rest that 12C lacks above 1.5 fm^-1 are close pairs (LCA/VMC 0.2 to 0.6), while the number of close pairs summed over P is only 13% too low |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
@@ -290,7 +291,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
      int k^2 dk P^2 dP n2(k, P), so n2(k) = rho_NN(q) / (2 pi^2), n2(k, P) = rho_NN(q, Q) / (4 pi^4) for the distribution averaged over the directions, with our distributions divided by the norms (`normalise("pair")`). The
      tables saved so far (4He, 9Be, 12C; the (q, Q) ones are integrated over the angle) give the numbers of pairs with these factors, so no rescaling. First look, hard core, n2(k): within about 15% below
      k = 1 fm^-1 except in the steep fall, 0.5-1.05 times the VMC values above it, np/pp ratio within about 20% at every k. Single nucleons: (2 pi)^-3 int d^3k rho = number of nucleons, so n(k) = rho / (2 pi^2); tables saved for 4He, 9Be, 12C, 16O, 40Ca (16O gives 7.988).
-     The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm.
+     The hard-core tail (k >= 2) is within 35% of them, the VMC one falls below them above 3 fm^-1 (0.4-0.5 at 4.5). Also there: rho_NN(Q), i.e. n2(k, P) integrated over k; rho_ST(q), for the stretch goal S, T of the measured pair; and tables split at a pair separation of 2.5 fm (used since #226).
 - Density rho(r) per channel and correlation function (#160): driver `obdens`, `lca.Nucleus.obdens`, `lca::OneBodyDensity` in coordinate space.
 - Python bindings: #127 (`lca.Nucleus`: norms, radii, kinetic energy, `obmd`, `obwd`) and #153 (`tbmd_rel`, `tbmd_td`).
 - Driver layer: done except for the output-writing tail (each driver writes its own files; they differ too much to share more).
