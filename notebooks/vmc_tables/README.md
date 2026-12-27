@@ -61,3 +61,11 @@ the AV18+UX table `c12_qNN.table` by a factor of 2 to 3 at 2 to 3 fm^-1.
 Normalisation: (2 pi)^-3 int d^3k rho(k) = number of nucleons, k in fm^-1, rho in fm^3. The distributions of this code are n(k) = rho(k) / (2 pi^2).
 Pairs: (2 pi)^-3 int d^3q rho(q) = number of pairs, n2(k) = rho(q) / (2 pi^2), the same for Q, and n2(k, P) = rho(q, Q) / (4 pi^4).
 For T = 0 nuclei there is one set (protons = neutrons); `be9.momentum` has the neutrons first, then the protons.
+
+Overlap of wave functions:
+
+| File | Content | Interaction | Date in the file |
+|---|---|---|---|
+| `li6.ad` | overlap of 6Li with an alpha particle and a deuteron, S and D wave, as a function of the relative momentum and of the distance (output of the VMC program) | AV18 + Urbana IX | 22-Apr-04 |
+
+From the page "Older VMC Spectroscopic Overlaps", https://www.phy.anl.gov/theory/research/overlap_old. Paper: J. L. Forest et al., Phys. Rev. C 54, 646 (1996), arXiv:nucl-th/9603035. The values in momentum space, squared and divided by (2 pi)^3, integrate with k^2 dk to the spectroscopic factor 0.855 that the file gives.
