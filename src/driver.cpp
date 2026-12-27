@@ -137,6 +137,8 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             if (run.angles.empty() || run.angles.size() > 20) throw cli::Error("angles must be 1 to 20 angles in degrees, separated by commas");
             std::sort(run.angles.begin(), run.angles.end());
             run.angles.erase(std::unique(run.angles.begin(), run.angles.end()), run.angles.end());
+        } else if (key == "separation") {
+            run.separation = cli::parse_double(value, key, 0.1, options::Grid::R_LIMIT);
         } else if (key == "parts") {
             cli::parse_choice(value, key, {"all", "2b", "3b"});
             run.two_body = value != "3b";
@@ -152,6 +154,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
     if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
+    if (run.separation > 0. && !run.two_body) throw cli::Error("separation= divides the mean field and the two-body part, which parts=3b leaves out");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");
     return run;

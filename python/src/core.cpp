@@ -327,12 +327,12 @@ public:
      * @param threads number of OpenMP threads
      * @param selection nA, lA, nB, lB, S, T of the correlated pair @param measured list of [S, T] of the measured pair (-1: all)
      * @param k relative momenta @param P pair momenta, empty for n2(k)
-     * @param Kmax largest multipole @param odd odd multipoles of the np pairs @param angles angles [degrees]
+     * @param Kmax largest multipole @param odd odd multipoles of the np pairs @param angles angles [degrees] @param separation largest separation of the close pairs [fm], 0: not calculated
      * @param parts all, 2b or 3b @param triplets split by triplet @param terms split by correlation function
      * @return for every element of measured a list pp, nn, np of dicts: "columns" -> {name: array}, "integrals", "pair_norm", "triplets"
      */
     py::list pairs(const options::Settings& s, int threads, const std::vector<int>& selection, const std::vector<std::array<int, 2>>& measured, const std::vector<double>& k, const std::vector<double>& P,
-                   int Kmax, bool odd, std::vector<double> angles, const std::string& parts, bool triplets, bool terms) {
+                   int Kmax, bool odd, std::vector<double> angles, double separation, const std::string& parts, bool triplets, bool terms) {
         check(s);
         const bool relative = P.empty();
         check_momenta(k, "k", relative ? double(density_rel::K_LIMIT) : double(options::PairGrid::LIMIT));
@@ -352,6 +352,11 @@ public:
         angles.erase(std::unique(angles.begin(), angles.end()), angles.end());
         if (parts != "all" && parts != "2b" && parts != "3b")
             throw py::value_error("parts must be all, 2b or 3b");
+        if (separation != 0.) {
+            check_range(separation, "separation", 0.1, options::Grid::R_LIMIT);
+            if (relative || parts == "3b")
+                throw py::value_error("separation is for tbmd_td, and for the mean field and the two-body part only");
+        }
         driver::PairRun r;
         static_cast<lca::StateSelection&>(r.sel) = to_selection(selection);
         std::vector<lca::MeasuredPair> selections;
@@ -364,6 +369,7 @@ public:
         r.Kmax = Kmax;
         r.odd = odd;
         r.angles = angles;
+        r.separation = separation;
         r.two_body = parts != "3b";
         r.three_body = parts != "2b";
         r.triplets = triplets;
@@ -541,5 +547,5 @@ PYBIND11_MODULE(_core, m) {
         .def("hole_energies", &PyNucleus::hole_energies, py::arg("settings"), py::arg("changes"))
         .def("spectral", &PyNucleus::spectral, py::arg("settings"), py::arg("threads") = 0, py::arg("changes"), py::arg("p"), py::arg("step"), py::arg("bins"))
         .def("obwd", &PyNucleus::obwd, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"))
-        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
+        .def("pairs", &PyNucleus::pairs, py::arg("settings"), py::arg("threads") = 0, py::arg("selection"), py::arg("measured"), py::arg("k"), py::arg("P"), py::arg("Kmax"), py::arg("odd"), py::arg("angles"), py::arg("separation"), py::arg("parts"), py::arg("triplets"), py::arg("terms"));
 }

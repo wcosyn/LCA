@@ -179,6 +179,12 @@ for part, corr in (("all", (3, 4)), ("2b", (3,)), ("3b", (2,))):
             check(size > 1e-5 and abs(integral - r[-6 + t]) < 1e-3 * size, "tbmd_td terms, parts=%s, term %d, k = %g: %g and %g" % (part, t, r[0], integral, r[-6 + t]))
 run(td, "7", "3", "Li7", *grid, "terms=yes", ending=".kmax2_kstep0.5_Pmax2_Pstep0.5")
 # pairs=each: the same files as from three runs, from one calculation
+# part of the pairs at small separation: two more columns, the others stay; the correlated pairs are close ones
+_, near = run(td, "7", "3", "Li7", *grid, "separation=2.5", ending="_Pstep0.5_separation2.5")
+_, plain = run(td, "7", "3", "Li7", *grid)
+check(all(len(x) == len(y) + 2 for x, y in zip(near, plain)), "separation: two more columns")
+check(sum(x[1]**2 * x[0]**2 * x[-2] for x in near) < 0.7 * sum(x[1]**2 * x[0]**2 * x[2] for x in near), "separation: a part of the mean field")
+
 def data(work, *args, exe=td, options=(*grid, "Kmax=2", "angles=30")):
     env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(work, "cache"), OMP_NUM_THREADS="4")
     os.makedirs(env["LCA_CACHE_DIR"], exist_ok=True)

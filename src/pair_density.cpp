@@ -3,6 +3,7 @@
 #include "dot.h"
 #include "lca_error.h"
 #include "log.h"
+#include "pair_separation.h"
 #include "pair_waves.h"
 #include "projected_links.h"
 #include "provenance.h"
@@ -57,6 +58,8 @@ struct RelativeFunctions {
     struct Function {
         int lp; ///< orbital angular momentum
         bool tensor;
+        int n, l; ///< of the state before the correlation operator
+        int g;    ///< factor of the spin-isospin function
         std::array<std::vector<double>, 3> f; ///< bare, central, spin-isospin, or only f[0]: tensor; empty if zero
     };
     struct Wave {
@@ -97,6 +100,9 @@ struct RelativeFunctions {
             Function& f = functions[i];
             f.lp= keys[i][2];
             f.tensor= g == 0;
+            f.n= n;
+            f.l= l;
+            f.g= g;
             lmax= std::max( lmax, f.lp );
             std::vector<double> R( n+1 );
             for( size_t j= 0; j < r.x.size(); j++ ) {
@@ -172,10 +178,34 @@ std::vector<double> product_at_rest( const std::array<int,4>& c, int K, const Wa
     return values;
 }
 
+/**
+ * @brief The function of the relative coordinate that belongs to a relative function.
+ * @param f the function
+ * @param s which correlation functions
+ * @param nu oscillator parameter
+ * @param correlated with the correlation operator (always for the tensor function), otherwise the oscillator function
+ * @return the function of |r1-r2|/sqrt(2)
+ */
+SeparationWave separation_wave( const RelativeFunctions::Function& f, const options::Settings& s, double nu, bool correlated )
+{
+    const int n = f.n, l = f.l, g = f.g;
+    const bool tensor = f.tensor;
+    return { f.lp, [=]( double r ) {
+        std::vector<double>& R = []() -> std::vector<double>& { static thread_local std::vector<double> values; return values; }();
+        if( (int)R.size() <= n ) R.resize( n+1 );
+        oscillator( n, l, r, nu, R.data() );
+        if( tensor ) return R[n]*tensor_fit( r );
+        double c= 1.;
+        if( correlated && s.corr.central ) c+= s.central == options::Central::HardCore? min_central_fit_Hard( r ) : min_central_fit_VMC( r );
+        if( correlated && s.corr.spinisospin ) c+= g*spinisospin_fit( r );
+        return R[n]*c;
+    } };
+}
+
 } // namespace
 
-PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd, bool split )
-    : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 ), split( split )
+PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s, const std::vector<double>& k, const std::vector<double>& P, int Kmax, const StateSelection& selection, bool odd, bool split, double separation )
+    : ks( k ), Ps( P ), Kmax( Kmax ), step( odd? 1 : 2 ), split( split ), limit( separation )
 {
     nucleus.check( s );
     if( Kmax < 0 || Kmax%step ) {
@@ -184,7 +214,11 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     if( s.cm && nucleus.getA() < 3 ) {
         throw Error( "PairDensity: without the motion of the centre of mass the pair momentum of a nucleus with two nucleons is zero" );
     }
-    const int multipoles = Kmax/step+1, quantities = 2*multipoles+( split? PairTerms::COUNT : 0 ); // mean field, two-body part (every K), terms
+    if( separation < 0. ) {
+        throw Error( "PairDensity: the largest separation of the pairs must not be negative" );
+    }
+    const int multipoles = Kmax/step+1, close = 2*multipoles+( split? PairTerms::COUNT : 0 ); // mean field, two-body part (every K), terms
+    const int quantities = close+( has_separation()? 2 : 0 ); // mean field and two-body part of the close pairs
     for( std::vector<double>& v : values ) {
         v.assign( quantities*Ps.size()*ks.size(), 0. );
     }
@@ -217,6 +251,9 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
     }
     std::vector< std::pair< std::array<int,4>, std::vector<size_t> > > groups( by_cm.begin(), by_cm.end() );
     std::vector< std::array<std::vector<double>, 3> > relative( groups.size() ); // [type][quantity][k]
+
+    typedef std::pair< std::array<int, 2>, std::array<double, 3> > PairStrength; // two functions, strength for pp, nn, np
+    std::vector< std::vector<PairStrength> > averaged( groups.size() ); // K = 0, for the close pairs
 
     #pragma omp parallel for schedule( dynamic, 1 )
     for( size_t g= 0; g < groups.size(); g++ ) {
@@ -251,6 +288,7 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
         for( const auto& entry : strengths ) {
             const size_t m = entry.first%multipoles, pair = entry.first/multipoles;
             const Function &A = functions[pair/functions.size()], &B = functions[pair%functions.size()];
+            if( has_separation() && m == 0 ) averaged[g].push_back( { {{ int( pair/functions.size() ), int( pair%functions.size() ) }}, entry.second } );
             const auto add = [&]( int quantity ) {
                 for( int type= 0; type < 3; type++ ) {
                     const double w = entry.second[type];
@@ -283,6 +321,52 @@ PairDensity::PairDensity( const NucleusIso& nucleus, const options::Settings& s,
                 correlated( 2, A.f[2], B.f[2] );
                 correlated( 2, A.f[0], B.f[2], &A.f[2], &B.f[0] );
                 correlated( 4, A.f[1], B.f[2], &A.f[2], &B.f[1] );
+            }
+        }
+    }
+
+    if( has_separation() && !ks.empty() ) {
+        // every function once without (mean field) and once with the correlation operator; the two-body part is the difference of the two products
+        const int number = functions.size();
+        std::vector<SeparationWave> waves;
+        double range= 0.; // of the functions: classical turning point and 6.5 oscillator lengths
+        for( const bool correlated : { false, true } ) {
+            for( const Function& f : functions ) {
+                waves.push_back( separation_wave( f, s, nu, correlated ) );
+                range= std::max( range, ( std::sqrt( 4.*f.n+2.*f.l+3. )+6.5 )/std::sqrt( nu ) );
+            }
+        }
+        std::map< std::array<int, 2>, int > numbers; // of the products
+        std::vector< std::array<int, 2> > pairs;
+        const auto product_number = [&]( int i, int j ) {
+            const auto found = numbers.insert( { {{ i, j }}, (int)pairs.size() } );
+            if( found.second ) pairs.push_back( {{ i, j }} );
+            return found.first->second;
+        };
+        std::vector< std::vector< std::array<int, 2> > > used( groups.size() ); // numbers of the products without (-1: none) and with correlations
+        for( size_t g= 0; g < groups.size(); g++ ) {
+            for( const PairStrength& p : averaged[g] ) {
+                const int i = p.first[0], j = p.first[1];
+                const bool tensor = functions[i].tensor || functions[j].tensor;
+                used[g].push_back( {{ tensor? -1 : product_number( i, j ), product_number( number+i, number+j ) }} );
+            }
+        }
+        std::vector<double> q;
+        for( const double x : ks ) q.push_back( std::sqrt( 2. )*x );
+        const std::vector< std::vector<double> > products = close_products( waves, pairs, separation/std::sqrt( 2. ), range, q );
+        #pragma omp parallel for schedule( dynamic, 1 )
+        for( size_t g= 0; g < groups.size(); g++ ) {
+            for( size_t p= 0; p < used[g].size(); p++ ) {
+                const std::array<int, 2>& u = used[g][p];
+                for( int type= 0; type < 3; type++ ) {
+                    const double w = averaged[g][p].second[type];
+                    double* target = relative[g][type].data()+close*ks.size();
+                    for( size_t i= 0; i < ks.size() && w != 0.; i++ ) {
+                        const double bare = u[0] < 0? 0. : products[u[0]][i];
+                        target[i]+= w*bare;
+                        target[ks.size()+i]+= w*( products[u[1]][i]-bare );
+                    }
+                }
             }
         }
     }
@@ -327,6 +411,13 @@ double PairDensity::term( Type type, int term, size_t iP, size_t ik ) const
     return values[type-PP].at( ( ( 2*( Kmax/step+1 )+term )*Ps.size()+iP )*ks.size()+ik );
 }
 
+double PairDensity::close( Type type, Part part, size_t iP, size_t ik ) const
+{
+    if( !has_separation() ) throw Error( "PairDensity: the part of the close pairs was not calculated" );
+    const size_t i = ( ( size_t( 2*( Kmax/step+1 )+( split? PairTerms::COUNT : 0 )+part ) )*Ps.size()+iP )*ks.size()+ik;
+    return type == ALL? values[0].at( i )+values[1].at( i )+values[2].at( i ) : values[type-PP].at( i );
+}
+
 double PairDensity::get( Type type, Part part, int K, size_t iP, size_t ik ) const
 {
     const size_t i = index( part, K, iP, ik );
@@ -363,6 +454,7 @@ std::string pair_density_file( const std::string& outputdir, const std::string& 
     if( out.odd ) tag << "_odd";
     if( out.Kmax > 0 ) tag << "_K" << out.Kmax;
     for( size_t i= 0; i < out.angles.size(); i++ ) tag << ( i == 0? "_angles" : "-" ) << out.angles[i];
+    if( out.separation > 0. ) tag << "_separation" << out.separation;
     if( three_body && !out.triplets ) tag << "_notriplets";
     if( !out.terms ) tag << "_noterms";
     if( out.normalised ) tag << "_normalised";
@@ -466,6 +558,9 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
     if( out.terms && ( ( out.two_body && !density.has_terms() ) || ( three && !three->has_terms() ) ) ) {
         throw Error("pair_table: the terms per correlation function were not calculated");
     }
+    if (out.separation != density.separation() && out.two_body) {
+        throw Error("pair_table: calculated for another largest separation of the pairs");
+    }
     if (density.has_odd() != out.odd || (three && three->has_odd() != out.odd)) {
         throw Error("pair_table: calculated with or without the odd multipoles, not as asked for");
     }
@@ -498,6 +593,9 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
 
     const size_t terms_first = columns.size();
     if( out.terms ) columns.insert( columns.end(), PairTerms::names().begin(), PairTerms::names().end() );
+    const size_t close_first = columns.size();
+    const bool close = out.separation > 0. && out.two_body;
+    if( close ) columns.insert( columns.end(), { "mf_close", "corr_close" } );
 
     PairTable table;
     table.columns = columns;
@@ -510,6 +608,8 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
                 sum += three->terms(iP, ik)[t][c];
             table.values[terms_first + t][point] = sum / out.norm;
         }
+        for (int p = 0; p < 2 && close; p++)
+            table.values[close_first + p][point] = density.close(out.type, PairDensity::Part(p), iP, ik) / out.norm;
         size_t column = 0;
         const auto add = [&](double value) { table.values[column++][point] = value; };
         for (size_t i = 0; i < suffixes.size(); i++) {
@@ -561,6 +661,10 @@ void write_pair_density(const std::string& name, const PairDensity& density, con
     }
     file << channel_header( split );
     if( out.terms ) file << term_header( out.two_body, three != nullptr );
+    if( out.separation > 0. ) {
+        file << "# mf_close, corr_close: the part of mf and corr from pairs with a separation |r1-r2| < " << out.separation << " fm (integral of the Wigner distribution of the relative motion, can be negative); mf - mf_close: the other pairs"
+             << ( three? ". The three-body part is not divided\n" : "\n" );
+    }
     file << "#P \t k";
     for (const std::string& column : table.columns)
         file << " \t " << column;

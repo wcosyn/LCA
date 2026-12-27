@@ -515,8 +515,9 @@ std::vector<PairCalculation> grids(const NucleusIso& nuc, const PairRun& run, co
         c.out.odd = run.odd;
         c.out.angles = run.angles;
         c.out.terms = run.terms;
+        c.out.separation = run.separation;
         const lca::StateSelection both = run.sel.with(measured[i]);
-        c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), both, run.odd, run.terms);
+        c.density = std::make_unique<lca::PairDensity>(nuc, run.settings, k, P, std::max(c.out.Kmax, c.out.angles.empty() ? 0 : largest), both, run.odd, run.terms, run.separation);
         set_measured_integrals(c, one, run.three_body ? &spectators[i].channel_norms() : nullptr);
         if (run.three_body)
             c.three = std::make_unique<lca::SpectatorGrid>(spectators[i], k, P, c.out.Kmax, c.out.angles, run.terms, run.odd);

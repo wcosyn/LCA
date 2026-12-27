@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
     options::Grid relative; // of n2(k)
     run.sel.pairs = "each";
     driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=] [cm=no|yes]\n"
-                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [triplets=yes|no] [terms=yes|no] [relative=no|yes]\n"
+                          "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [separation=] [triplets=yes|no] [terms=yes|no] [relative=no|yes]\n"
                           "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
@@ -29,6 +29,7 @@ int main(int argc, char* argv[]) {
                           "        angles=: adds n2(k,P,theta) at these angles [degrees];\n"
                           "        odd=yes: np pairs with k = (k_n-k_p)/2 (neutron minus proton): also the odd K, and the angles theta and 180-theta differ\n"
                           "        (theta < 90: the neutron is the faster one); without it the average of both;\n"
+                          "        separation=2.5: adds the part of the mean field and of the two-body part from pairs with |r1-r2| < 2.5 fm (mf_close, corr_close);\n"
                           "        nA=, lA=, nB=, lB=, S=, T=: only these states of the correlated pair (n, l of bra and ket before the correlation operator acts);\n"
                           "        mS=, mT=: only measured pairs with this total spin and isospin (in the three-body part the measured pair is not the correlated one);\n"
                           "        each: S (T) = 0 and 1 in files of their own, mS=each mT=each takes hardly longer than one of the four combinations;\n"
@@ -40,7 +41,7 @@ int main(int argc, char* argv[]) {
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 30);
         spec = driver::parse_nucleus(argv, 1);
-        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "cm", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "triplets", "terms", "relative"}, run);
+        run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "cm", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "separation", "triplets", "terms", "relative"}, run);
         relative = run.settings.grid;
         if (run.relative) {
             if (relative.kmax > density_rel::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)density_rel::K_LIMIT) + " with relative=yes");

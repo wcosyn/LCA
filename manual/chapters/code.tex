@@ -30,6 +30,7 @@ radii & Section~\ref{ssec:radii} & \code{rms\_iso\_ob} & \code{radius}, \code{rm
 kinetic energy & Section~\ref{ssec:kinetic} & \code{kinenergy\_iso\_ob} & \code{kinenergy} / \code{kinenergy}\\
 charge density & Section~\ref{ssec:charge} & \code{driver::compute\_charge}, \code{form\_factors.h} & \code{obdens charge=yes} / \code{charge}\\
 $n_2$, IPM and two-body part & \eqref{eq:n2} & \code{lca::PairDensity} (\code{pair\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
+$n_2(k,P;r<a)$ & \eqref{eq:close} & \code{lca::close\_products} (\code{pair\_separation.h}) & \code{tbmd\_td separation=}\\
 $n_2$, three-body part & \eqref{eq:direct}--\eqref{eq:n3b} & \code{lca::SpectatorDensity} (\code{spectator\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
 $n_2(k)$ & \eqref{eq:n3brel} & \code{lca::RelativeDensity} (\code{relative\_density.h}) & \code{tbmd\_rel} / \code{tbmd\_rel}\\
 norms of pairs and triplets & \eqref{eq:pairnorm}, \eqref{eq:tripletnorm} & \code{driver::pair\_norms} & header of the files / \code{normalise}\\

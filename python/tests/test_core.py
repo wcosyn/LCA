@@ -100,10 +100,25 @@ class TestCore(unittest.TestCase):
             self.compare_pairs(n.tbmd_td(Kmax=2, angles=(90, 0, 30, 30), terms=True, **grid), r.tbmd_td(7, 3, "Li7", Kmax=2, angles="0,30,90", terms="yes", **options))
             odd = n.tbmd_td(Kmax=3, odd=True, angles=(30, 150), **grid)
             self.compare_pairs(odd, r.tbmd_td(7, 3, "Li7", Kmax=3, odd="yes", angles="30,150", **options))
+            self.compare_pairs(n.tbmd_td(separation=2.5, **grid), r.tbmd_td(7, 3, "Li7", separation=2.5, **options))
             self.compare_pairs(n.tbmd_td(parts="3b", central="vmc", **grid), r.tbmd_td(7, 3, "Li7", "vmc", parts="3b", **options))
             self.compare_pairs(n.tbmd_td(measured={"S": 1, "T": 0}, selection={"S": 1}, **grid), r.tbmd_td(7, 3, "Li7", mS=1, mT=0, S=1, **options))
             self.compare_pairs(n.tbmd_rel(measured={"S": 0}, parts="2b"), r.tbmd_rel(7, 3, "Li7", mS=0, parts="2b"))
             self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
+
+    def test_separation(self):
+        """The part of the close pairs grows to everything, also with the norm divided out; the other columns do not change."""
+        n = self.nucleus(7, 3, "Li7")
+        grid = dict(k=np.arange(7) * 0.5, P=np.arange(5) * 0.4)
+        plain, near, far = n.tbmd_td(**grid), n.tbmd_td(separation=1.5, **grid), n.tbmd_td(separation=20., **grid)
+        for pairs in ("pp", "nn", "np"):
+            self.assertEqual(list(near[pairs].columns), list(plain[pairs].columns) + ["mf_close", "corr_close"])
+            for column in plain[pairs].columns:   # sums of threads: not bit-identical
+                np.testing.assert_allclose(near[pairs][column], plain[pairs][column], rtol=1e-9, atol=1e-12)
+            a, b = near[pairs].normalise("pair"), far[pairs].normalise("pair")
+            for part in ("mf", "corr"):
+                np.testing.assert_allclose(b[part + "_close"], b[part], rtol=1e-6, atol=1e-8 * np.abs(b[part]).max())
+            self.assertLess(a["mf_close"][0, 0], 0.7 * a["mf"][0, 0])
 
     def test_odd_multipoles(self):
         """np pairs of 7Li with k = (k_n - k_p)/2: sum rule for the kinetic energies, the average over theta and 180 - theta; pp unchanged."""
@@ -284,7 +299,7 @@ class TestCore(unittest.TestCase):
                       dict(k=[1.], selection={"S": 2}), dict(k=[1.], selection={"x": 0}), dict(k=[1.], measured={"S": 2}), dict(k=[1.], measured={"l": 0})):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_rel(**wrong)
-        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(odd=True), dict(odd=True, Kmax=1, measured={"T": 1}), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)),
+        for wrong in (dict(P=[]), dict(P=[2., 1.]), dict(P=[25.]), dict(Kmax=3), dict(odd=True), dict(odd=True, Kmax=1, measured={"T": 1}), dict(Kmax=-2), dict(angles=(200.,)), dict(angles=range(21)), dict(separation=-1.), dict(separation=25.), dict(separation=2., parts="3b"),
                       dict(k=np.linspace(0, 5, 501), P=np.linspace(0, 5, 501))):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 n.tbmd_td(**dict(dict(k=[1.], P=[1.]), **wrong))
