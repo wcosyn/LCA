@@ -105,6 +105,28 @@ F^{\rm int}_{\mu m}(x)=\sum_{\lambda n}(-)^{\lambda+n+\mu+m}F_{\lambda n}(x)&\in
 \end{align}
 Only terms with $2m+\mu\le\max(2n+\lambda)$ occur, now with $\mu$ of both parities, as the shift mixes them. At fixed $r$ the exponent does not depend on $c$, and the Gauss-Legendre rule for the integral over the angle is exact. The relative and the c.o.m.\ integrals each contribute a factor $e^{-\nu x^2/8}$ to $F_{\lambda n}(x)$, so that $F^{\rm int}$ decreases as $e^{-\nu x^2/4}\,e^{\nu x^2/4(A-1)}$, and the Fourier integrals converge for all $A\ge3$. The norms and $n_2(k)$ are calculated from the original functions.
 
+\subsection{Coupling of the nucleons in the $0p$ shell}
+\label{app:tb_ls}
+The LCA fills the $0p_{3/2}$ shell with occupation numbers. For pairs at rest the coupling of the $0p$ nucleons matters, and we derive how $n_2(k,P=0)$ changes for another coupling. We consider the pairs with $l=0$ before the correlation operator, in a nucleus at rest with only the $0s$ and $0p$ shells. At $P=0$ the c.o.m.\ functions enter with fixed factors. With $\lambda=1-2/A$ and $g=1-1/\lambda$, these are, relative to $0S$: $g$ for $0P$, $g^2$ for $0D$, $\frac32-3g+\frac52g^2$ for $1S$, and $\sqrt{\frac32}\,(1-g)$ for the interference of $0S$ and $1S$. For $A=6$ and 12, $g=-\frac12$ and $-\frac15$. The contribution of the $0s0p$ pairs is negative, since the removal of the c.o.m.\ motion shifts strength between the shells; only the sum is a density.
+
+A symmetric spatial state of two $0p$ nucleons with total orbital angular momentum $\Lambda=0$ is the combination of $(1s,0S)$ and $(0s,1S)$ with weights $\frac12$. For $\Lambda=2$ it is the one of $(0d,0S)$ and $(0s,0D)$. With $\phi_n(\vec k)$ the relative $ns$ state after the correlation operator, in the phase convention with $R_{ns}(r)>0$ at the origin, and $X$, $Y$ the numbers of $0p^2$ pairs with $\Lambda=0$ and 2 in a channel $(S,T)$,
+\begin{align}\label{eq:tb_ls}
+\frac{n_2(k,0)}{|\Pi_{00}(0)|^2}={}&\Big(N_{0s^2}+N_{0s0p}\,g+\frac Y2g^2\Big)|\phi_0|^2\nonumber\\
+&+\frac X2\Big[|\phi_1|^2+\Big(\frac32-3g+\frac52g^2\Big)|\phi_0|^2+2\sqrt{\tfrac32}\,(1-g)\,\mathrm{Re}\,\phi_0^*\phi_1\Big]\, ,
+\end{align}
+with $\Pi_{00}(0)$ the $0S$ function for the nucleus at rest and $N_{0s0p}$ the number of $0s0p$ pairs with $l=0$. Only $X$ and $Y$ depend on the coupling. For np pairs with $S=1$, $T=0$, $N_{0s^2}=3$ and
+\begin{center}\small
+\begin{tabular}{llccc}
+\toprule
+& state of the $0p$ nucleons & $N_{0s0p}$ & $X$ & $Y$\\ \midrule
+\nuc6{Li} & occupation numbers & $3/2$ & $5/72$ & $65/144$\\
+& $LS$ coupling, $L=0$, $S=1$ & $3/2$ & 1 & 0\\
+\nuc{12}{C} & filled $0p_{3/2}$ shell & 6 & $10/9$ & $65/9$\\
+& $LS$ coupling, $L=S=T=0$ & 6 & $8/3$ & $19/3$\\ \bottomrule
+\end{tabular}
+\end{center}
+With the numbers for the occupation numbers, Eq.~\eqref{eq:tb_ls} reproduces the results of the code for both nuclei to $10^{-5}$. The estimates in \nb{two\_body}{8} exchange $X$ and $Y$, and scale the correlated part of the norm with the number of pairs.
+
 \subsection{Pairs at small separation}
 \label{app:tb_sep}
 The momentum distribution of a relative state $\psi$, integrated over the directions of $\vec\kappa$, is
