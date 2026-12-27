@@ -483,7 +483,8 @@ std::string pair_header( const PairOutput& out, bool three_body, const options::
             file << "# the terms 3b[pp+n] and 3b[np+p], and 3b[nn+p] and 3b[np+n], interfere for given mT: half of the interference is in each column\n";
         }
     }
-    if( s.cm ) file << "# without the motion of the centre of mass: P is the pair momentum relative to the nucleus at rest\n";
+    if( s.cm ) file << "# without the motion of the centre of mass: P is the pair momentum relative to the nucleus at rest"
+                      << ( s.mean_field == options::MeanField::Oscillator? "" : " (approximation: the correction of the oscillator with the same radius)" ) << "\n";
     for( const std::string& line : out.notes ) file << "# " << line << "\n";
     if( !three_body ) file << "# the three-body part is not included\n";
     return file.str();
@@ -642,7 +643,10 @@ PairTable pair_table(const PairDensity& density, const SpectatorGrid* three, con
 }
 
 void write_pair_density(const std::string& name, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z) {
-    const PairTable table = pair_table(density, three, out);
+    write_pair_density(name, pair_table(density, three, out), density, three, out, s, A, Z);
+}
+
+void write_pair_density(const std::string& name, const PairTable& table, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z) {
     const std::vector<double>&ks = density.k(), &Ps = density.P();
     const std::vector<int> split = three && out.triplets ? spectator_channels(out.type) : std::vector<int>();
     std::ofstream file;

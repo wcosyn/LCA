@@ -37,6 +37,7 @@ set( SRC
 	nucleusnp.cpp
 	nucleuspp.cpp
 	nucleus_iso.cpp
+	oscillator_reference.cpp
 	operator_virtual.cpp
 	mean_field.cpp
 	operator_virtual_iso_ob.cpp

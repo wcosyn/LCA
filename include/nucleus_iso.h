@@ -85,6 +85,8 @@ public:
     void check( const options::Settings& s ) const;
     /// @return a nucleus of its own that shares the mean field and the links with this one
     std::unique_ptr<NucleusIso> share() const;
+    /// @return the same nucleus with the oscillator mean field
+    std::unique_ptr<NucleusIso> with_oscillator() const;
     /// @return directory of the Moshinsky brackets
     const std::string& getInputdir() const { return inputdir; }
     /**

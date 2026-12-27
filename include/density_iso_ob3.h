@@ -31,7 +31,8 @@ public:
     /**
      * @brief The distributions of all isospin channels on a grid of momenta; write_files() writes these numbers.
      *
-     * Calculated by lca::OneBodyDensity: no sum over multipoles is cut off, qmax is not used.
+     * Calculated by lca::OneBodyDensity: no sum over multipoles is cut off, qmax is not used. With Settings::cm and functions that are not those of the oscillator the motion of the
+     * centre of mass is removed approximately, see lca::OscillatorReference; that takes two more calculations.
      * @param k [fm^-1] momenta
      * @param nA selects contributions with HO relative quantum number n of A (bra) (-1 = all); the same for lA, nB, lB
      * @param lA see nA
@@ -82,8 +83,12 @@ private:
     void one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
     /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
-    /// Remove the motion of the centre of mass (not in compute_multipoles())
-    bool cm;
+    /// Replaces the values of a result by those without the motion of the centre of mass, from an oscillator (lca::OscillatorReference)
+    void correct_centre(lca::ObDistribution& result) const;
+    /// The settings; cm: remove the motion of the centre of mass (not in compute_multipoles())
+    options::Settings settings;
+    /// The correction for the centre of mass comes from an oscillator
+    bool approximate;
 };
 
 #endif // DENS_ISO_OB3

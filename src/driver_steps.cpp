@@ -7,6 +7,7 @@
 #include "lca_error.h"
 #include "log.h"
 #include "norm_iso_ob.h"
+#include "oscillator_reference.h"
 #include "output_layout.h"
 #include "provenance.h"
 #include "pair_waves.h"
@@ -18,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <map>
 #include <utility>
@@ -34,7 +36,9 @@ void record_grid(const std::string& key, const std::string& unit, const std::vec
 }
 }
 
-Norms compute_norms(NucleusIso& nuc, const options::Settings& s) {
+Norms compute_norms(NucleusIso& nuc, const options::Settings& settings) {
+    options::Settings s = settings;
+    s.cm = false; // no effect on the norm, but not every mean field has it
     norm_iso_ob no(&nuc, pair_weights(nuc.getA(), nuc.getZ()), s);
     lca::RelativeSelection nob = {-1, -1, -1, -1};
     Norms n;
@@ -467,6 +471,47 @@ void PairCalculation::select(int type) {
         out.notes = norm_notes(norms, type, out.selection.any() || out.measured.any() ? &integrals : nullptr);
 }
 
+lca::PairTable PairCalculation::table() const {
+    if (relative) return lca::relative_table(*relative, three_body, out);
+    lca::PairTable result = lca::pair_table(*density, three.get(), out);
+    if (!moving) return result;
+    // the oscillator, normalised, with all columns that are needed here
+    const int type = out.type - lca::PairDensity::PP;
+    const auto columns = [&](const PairCalculation& c, bool all) {
+        lca::PairOutput wanted = out;
+        wanted.Kmax = c.out.Kmax;
+        wanted.two_body = wanted.two_body || all;
+        if (all) wanted.terms = wanted.triplets = false;
+        if (all) wanted.separation = c.density->separation();
+        wanted.norm = c.norms.relative(type);
+        return lca::pair_table(*c.density, c.three.get(), wanted);
+    };
+    const lca::PairTable h = columns(*moving, false), rest = columns(*at_rest, false), h_all = columns(*moving, true), rest_all = columns(*at_rest, true);
+    const auto find = [](const lca::PairTable& t, const std::string& name) -> const std::vector<double>* {
+        const auto found = std::find(t.columns.begin(), t.columns.end(), name);
+        return found == t.columns.end() ? nullptr : &t.values[found - t.columns.begin()];
+    };
+    const double norm = norms.relative(type) / out.norm; // of the columns of the result
+    const auto starts = [](const std::string& name, const std::string& start) { return name.compare(0, start.size(), start) == 0; };
+    for (size_t c = 0; c < result.columns.size(); c++) {
+        const std::string& name = result.columns[c];
+        std::vector<double>& value = result.values[c];
+        if (starts(name, "total")) { // mf, corr and 3b come before it
+            std::fill(value.begin(), value.end(), 0.);
+            for (const char* part : {"mf", "corr", "3b"})
+                if (const std::vector<double>* x = find(result, part + name.substr(5)))
+                    std::transform(value.begin(), value.end(), x->begin(), value.begin(), std::plus<double>());
+            continue;
+        }
+        const char* positive = starts(name, "mf") ? "mf" : "total";
+        const std::vector<double> *a = find(h, name), *b = find(rest, name); // a multipole can vanish for the oscillator only
+        const std::vector<double>&down = *find(h_all, positive), &up = *find(rest_all, positive);
+        for (size_t i = 0; i < value.size(); i++)
+            value[i] = lca::OscillatorReference::correct(value[i], b ? norm * (*b)[i] : 0., a ? norm * (*a)[i] : 0., lca::OscillatorReference::ratio(up[i], down[i]));
+    }
+    return result;
+}
+
 void PairCalculation::record() const {
     if (out.measured.any())
         provenance::set("measured", out.measured.describe().substr(1));
@@ -554,6 +599,11 @@ PairCalculation compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, cons
 }
 
 std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k) {
+    if (lca::OscillatorReference::needed(nuc, run.settings)) { // n2(k) is not corrected
+        PairRun one = run;
+        one.settings.cm = false;
+        return compute_tbmd_rel(nuc, one, measured, k);
+    }
     std::vector<lca::SpectatorDensity> spectators;
     lca::SpectatorDensity::Accuracy accuracy;
     accuracy.relative_only = true;
@@ -563,6 +613,21 @@ std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairR
 }
 
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative) {
+    if (lca::OscillatorReference::needed(nuc, run.settings)) {
+        if (run.sel.any())
+            throw lca::Error("the motion of the centre of mass can be removed from a selection of the correlated pair for the oscillator mean field only");
+        const lca::OscillatorReference reference(nuc, run.settings);
+        PairRun one = run;
+        one.settings.cm = false;
+        PairDistributions result = compute_tbmd(nuc, one, measured, k, P, k_relative);
+        for (const bool cm : {false, true}) {
+            one.settings = reference.with(cm);
+            PairDistributions oscillator = compute_tbmd(*reference.nucleus, one, measured, k, P, {});
+            for (size_t i = 0; i < measured.size(); i++)
+                (cm ? result.grid[i].at_rest : result.grid[i].moving) = std::make_unique<PairCalculation>(std::move(oscillator.grid[i]));
+        }
+        return result;
+    }
     std::vector<lca::SpectatorDensity> spectators;
     const double pmax = std::max(k.back() + 0.5 * P.back(), k_relative.empty() ? 0. : 2. * k_relative.back());
     if (run.three_body)

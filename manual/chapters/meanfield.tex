@@ -30,7 +30,38 @@ as shown in Appendix~\ref{app:ws}.
 \subsection{Three-body part and split by shells}
 These quantities use the pair states themselves (Section~\ref{ssec:tb_3b}). States with more than $q$ quanta above two nucleons in the last shell are left out, with $q=8$ for $A\le60$ and $q=4$ for heavier nuclei (option \code{quanta} of \code{Accuracy}). For \nuc{48}{Ca} the error is $10^{-3}$ or less for $q=8$, and up to 1\% for $q=4$ (Table~\ref{tab:wsq}). As the functions of protons and neutrons are not orthogonal to each other, their overlap enters the norm of the terms with charge exchange, Eq.~\eqref{eq:projectors}.
 
+\subsection{Center-of-mass motion}
+\label{ssec:ws_cm}
+For Woods-Saxon functions the c.o.m.\ of the nucleus is not in a $0s$ state, and Eq.~\eqref{eq:cmstate} does not hold. We correct $n(p)$ and $n_2(k,P)$ with the ratio of the HO results without and with the c.o.m.\ motion. The HO parameter is determined by the mean square radius of all nucleons in the IPM,
+\begin{align}\label{eq:nuref}
+\nu_{\rm ref}=\frac1{\braket{r^2}_{\rm WS}}\,\frac1A\sum_\alpha\Big(2n_\alpha+l_\alpha+\frac32\Big)\, ,
+\end{align}
+so that the correction does not depend on $a$ and $b$. With $h$ and $h_{\rm int}$ a contribution to the HO distribution before and after the correction, the corresponding Woods-Saxon contribution $x$ becomes
+\begin{align}\label{eq:wscm}
+x_{\rm int}=h_{\rm int}+(x-h)\,\frac{H_{\rm int}}H\, .
+\end{align}
+Here $H$ is the IPM distribution of the HO for the IPM part, for which Eq.~\eqref{eq:wscm} reduces to $x_{\rm int}=xH_{\rm int}/H$. For the correlated contributions, which can change sign, $H$ is the full distribution. Every distribution is divided by the norm of its own mean field, for each isospin channel separately. Contributions that add up before the correction do so afterwards, and the result is exact if $x$ is an HO distribution.
+
+For the IPM the correction can be compared with the exact projection of the Slater determinant on $\vec P_A=0$. For a nucleus in which all nucleons are in $0s$ states this only requires convolutions of the momentum densities $\rho$ of the nucleons, e.g.\ $n(p)\propto\rho(p)\,(\rho*\rho*\rho)(p)$ for \nuc4{He}. For \nuc{12}{C} it is an integral over the displacement $\vec a$ in $\braket{\Phi|e^{i\vec a\cdot\vec P_A}\,\widehat O\,|\Phi}$. Table~\ref{tab:wscm} shows that the ratio of the HO reproduces the projection within 3\% for \nuc{12}{C} and 6\% for \nuc4{He}. The division by a Gaussian with the width of the c.o.m.\ distribution, the direct generalization of Eq.~\eqref{eq:cmF}, does not yield a converged result for the pairs: the Woods-Saxon functions fall off more slowly than a Gaussian, and the division enhances their tail without limit.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{\nuc4{He}} & \multicolumn{2}{c}{\nuc{12}{C}}\\
+& $n(p)$ & np, $P=0$ & $n(p)$ & np, $P=0$\\ \midrule
+c.o.m.\ motion included & 0.64--3.7 & 0.33 & 0.93--1.33 & 0.77--1.13\\
+Eq.~\eqref{eq:wscm} & 0.98--1.05 & 0.94 & 0.98--1.00 & 0.97--1.01\\ \bottomrule
+\end{tabular}
+\caption{IPM distributions with Woods-Saxon functions, divided by the exact projection on $\vec P_A=0$: protons with $p\le1.5\fmi$, and np pairs at rest with $k\le2\fmi$.}
+\label{tab:wscm}
+\end{table}
+
+The correction of the correlated part has been tested with an HO mean field for which $\nu$ differs by 7\% from the one of the reference. The np pairs at rest then deviate by at most 1\% from the exact result, and the pp pairs by at most 9\%, near their minimum. The integral of $n(p)$ over the momentum changes by less than 0.4\% for \nuc4{He}, \nuc{12}{C} and \nuc{48}{Ca}. At large $P$, where the distribution is dominated by the tail of the mean field, the correction is less accurate.
+
+For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{obmd} and \code{tbmd\_td}, without a selection of the correlated pair.
+
 \subsection{Size of the effect}
 For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
-\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the c.o.m.\ correction and the split by shells in combination with a selection of pair states.
+\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is approximate and limited to the momentum distributions of nucleons and pairs.

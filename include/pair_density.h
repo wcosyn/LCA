@@ -254,6 +254,8 @@ std::vector<int> spectator_channels(PairDensity::Type type);
  * @throws lca::Error if out.type is ALL, the file cannot be written, or density or three do not have what out asks for
  */
 void write_pair_density( const std::string& file, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z );
+/// The same with given columns, e.g. of driver::PairCalculation::table(); density has the grid
+void write_pair_density( const std::string& file, const PairTable& table, const PairDensity& density, const SpectatorGrid* three, const PairOutput& out, const options::Settings& s, int A, int Z );
 
 }
 #endif

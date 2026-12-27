@@ -267,8 +267,8 @@ class Runner:
         if not set(names(self.a.steps)) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
         if self.a.cm == "yes":
-            if self.a.meanfield != "ho":
-                sys.exit("--cm yes is only there for --meanfield ho")
+            if self.a.meanfield != "ho" and not set(names(self.a.steps)) <= {"obmd", "tbmd_td", "tbmd_rel", ANGLES}:
+                sys.exit("--cm yes with --meanfield ws (an approximation) is only there for the steps obmd, tbmd_td, tbmd_rel, " + ANGLES)
             if names(self.a.steps) == ["obwd"]:
                 sys.exit("the step obwd is only there for --cm no")
             if {"tbmd_td", ANGLES} & set(names(self.a.steps)) and any(A < 3 for _, A, _ in nuclei):

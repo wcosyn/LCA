@@ -36,7 +36,8 @@ int main(int argc, char* argv[]) {
                           "        triplets=no: leaves out the columns with the three-body part split by correlated pair + spectator, 3b[pp+p], 3b[np+p], ...;\n"
                           "        terms=no: leaves out the correlated part per correlation function (central, tensor, spiniso and the interference terms);\n"
                           "        relative=yes: also writes the files of tbmd_rel, n2(k), with hardly any extra time (kmax=, kstep= then hold for both, without them each has its own default);\n"
-                          "        cm=yes: without the motion of the centre of mass of the nucleus, P is relative to the nucleus at rest (n2(k) does not change; meanfield=ho only);\n"
+                          "        cm=yes: without the motion of the centre of mass of the nucleus, P is relative to the nucleus at rest (n2(k) does not change);\n"
+                          "        with meanfield=ws an approximation (correction of the oscillator with the same radius), not with a selection nA=, ..., T=;\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 30);
@@ -63,7 +64,7 @@ int main(int argc, char* argv[]) {
             calculation.select(type);
             const lca::PairOutput& out = calculation.out;
             driver::print_pair_norms("tbmd_td", calculation.integrals, out, run.three_body);
-            lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z);
+            lca::write_pair_density(lca::pair_density_file(".", spec.name, run.settings, run.grid, out, run.three_body), calculation.table(), *calculation.density, calculation.three.get(), out, run.settings, spec.A, spec.Z);
         }
     }
     run.settings.grid = relative;

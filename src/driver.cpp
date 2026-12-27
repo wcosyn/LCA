@@ -103,7 +103,7 @@ std::vector<lca::MeasuredPair> PairRun::measured_pairs() const {
 
 PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run) {
     const std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, keys);
-    cli::apply_run_options(given, run.settings);
+    cli::apply_run_options(given, run.settings, true); // cm is an option of tbmd_td only
     PairSelection& sel = run.sel;
     cli::apply_selection(given, sel);
     const std::map<std::string, double*> momenta = {{"kmax", &run.grid.kmax}, {"kstep", &run.grid.kstep}, {"Pmax", &run.grid.Pmax}, {"Pstep", &run.grid.Pstep}};
@@ -293,7 +293,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     if (run.settings.mean_field != options::MeanField::Oscillator) provenance::set("mean field", "Woods-Saxon");
-    if (run.settings.cm) provenance::set("centre of mass", "motion of the nucleus removed");
+    if (run.settings.cm) provenance::set("centre of mass", std::string(run.settings.mean_field == options::MeanField::Oscillator ? "motion of the nucleus removed" : "motion of the nucleus removed approximately, correction of the oscillator with the same radius"));
     provenance::set("normalised", run.normalised ? "yes" : "no");
     if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");
     if (!run.triplets) provenance::set("triplets", "no");
