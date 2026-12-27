@@ -350,6 +350,7 @@ td["np"]["total@90"]
 c12.tbmd_rel(measured={"S": 1, "T": 1})["pp"]       # only measured pairs with this total spin and isospin
 ca48 = lca.Nucleus(48, 20).tbmd_td(Kmax=1, odd=True)["np"]        # k = (k_n - k_p)/2: ca48["mf1"] / (3 * ca48["mf"]) is the mean cos(theta)
 lca.add_pairs(d.normalise() for d in rel.values())  # all pairs
+lca.correlation_functions(r, central="vmc")          # arrays "central" (= -g_c), "tensor", "spinisospin" at the distances r = |r1 - r2| [fm]
 
 for a in (40, 45, 50):                              # every method takes the settings of the drivers
     print(a, c12.radius(a=a, b=25, central="vmc", correlations=["central", "tensor"])["all"]["LCA3"])
@@ -380,7 +381,7 @@ with variational Monte Carlo. Also which relative states make the tail, Woods-Sa
 `notebooks/wigner.ipynb`: Wigner distributions of 12C, 40Ca and 48Ca: where the high-momentum nucleons are, kinetic energy as a function of r, radius as a function of k, neutron skin. The figures and Table 2 of
 arXiv:2106.01249 with the present code, and the same with Woods-Saxon functions (about a minute, no input files).
 
-`notebooks/two_body.ipynb`: two-body momentum distributions n2(k), n2(k, P) and the angle: the parts and correlation functions, np against pp pairs, ppp against ppn triplets, the two- and three-body parts of pairs at rest and of all pairs, pairs closer than 2.5 fm, selections, the relation with the one-body
+`notebooks/two_body.ipynb`: two-body momentum distributions n2(k), n2(k, P) and the angle: the parts and correlation functions, np against pp pairs, ppp against ppn triplets, the two- and three-body parts of pairs at rest and of all pairs, pairs closer than 2.5 fm, the correlation functions against the deuteron, selections, the relation with the one-body
 distribution at large momentum, a comparison with variational Monte Carlo, and Woods-Saxon functions (about a minute).
 
 `notebooks/spectral.ipynb`: spectral functions P(p, E): one hole and two holes, the energy of the high-momentum nucleons, neutrons (40Ar, 48Ca), heavy nuclei (108Ag, 208Pb), the energies of the shells as input, hard core against VMC function, Woods-Saxon against oscillator functions, without the motion of the centre of mass, and a comparison with the tables of

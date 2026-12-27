@@ -23,6 +23,18 @@ def available():
     return _core is not None
 
 
+def correlation_functions(r, central="hardcore"):
+    """The correlation functions at the distances ``r`` = |r1 - r2| [fm] between two nucleons, as a dictionary of arrays.
+
+    The correlation operator is 1 + ``central`` + ``tensor`` S12 (tau1.tau2) + ``spinisospin`` (sigma1.sigma2)(tau1.tau2), so ``central`` is
+    -g_c and goes to -1 for a hard core. ``central="hardcore"`` or ``"vmc"`` selects the central function; the other two are the same for both."""
+    if not available():
+        raise ImportError("lca._core is not available (%s)" % _import_error)
+    r = np.asarray(r, dtype=float)
+    values = _core.correlation_functions(r.ravel(), central)
+    return {name: v.reshape(r.shape) for name, v in zip(("central", "tensor", "spinisospin"), values)}
+
+
 class Nucleus:
     """A nucleus with mass number ``A`` and proton number ``Z``. The pair data are kept, so several calculations share them.
 

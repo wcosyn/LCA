@@ -41,6 +41,8 @@ Pairs of nucleons with the Norfolk interactions, paper [2]:
 | `he4_ias.momenta2` | 4He | NV2+3-Ia* | np, pp pairs, function of q | 25-Jun-19 |
 | `he4_iibs.momenta2` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
 | `c12_ias.momenta2` | 12C | NV2+3-Ia* | the same, integrated over Q < 4 fm^-1 only | 11-May-19 |
+| `he4_ias.tabtot.table` | 4He | NV2+3-Ia* | np, pp pairs, function of q for every Q, averaged over the angle | 28 May 2022 |
+| `c12_ias.tabtot.table` | 12C | NV2+3-Ia* | the same, Q up to 4 fm^-1 | 07-Nov-19 |
 | `he4_ias.qST` | 4He | NV2+3-Ia* | pairs with spin S and isospin T, function of q | 25-Jun-19 |
 | `he4_iibs.qST` | 4He | NV2+3-IIb* | the same | 25-Jun-19 |
 

@@ -106,6 +106,24 @@ class TestCore(unittest.TestCase):
             self.compare_pairs(n.tbmd_rel(measured={"S": 0}, parts="2b"), r.tbmd_rel(7, 3, "Li7", mS=0, parts="2b"))
             self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
 
+    def test_correlation_functions(self):
+        """The n(k, P = 0) of a T = 0 pair of 4He in closed form: 0s state times the functions, S and D wave (sees the argument, signs and factors)."""
+        k, r = np.arange(9) * 0.5, np.arange(1, 1601) * 0.01
+        nu = 938 * (45 * 4**(-1 / 3) - 25 * 4**(-2 / 3)) / 197.327**2
+        phi = np.exp(-nu * r**2 / 4)
+        x = np.outer(np.maximum(k, 1e-3), r)
+        j0, j2 = np.sin(x) / x, (3 / x**2 - 1) * np.sin(x) / x - 3 * np.cos(x) / x**2
+        for central in ("hardcore", "vmc"):
+            f = lca.correlation_functions(r, central=central)
+            s, d = 1 + f["central"] - 3 * f["spinisospin"], -3 * np.sqrt(8) * f["tensor"]
+            expected = (j0 @ (r**2 * phi * s))**2 + (j2 @ (r**2 * phi * d))**2
+            n = self.nucleus(4, 2, "He4").tbmd_td(k=k, P=[0.], central=central, parts="2b")
+            n = (n["np"]["total"] - n["pp"]["total"])[0]
+            np.testing.assert_allclose(n / n[0], expected / expected[0], rtol=1e-4)
+        self.assertEqual(lca.correlation_functions(1.).keys(), {"central", "tensor", "spinisospin"})
+        with self.assertRaises(ValueError):
+            lca.correlation_functions([1.], central="none")
+
     def test_separation(self):
         """The part of the close pairs grows to everything, also with the norm divided out; the other columns do not change."""
         n = self.nucleus(7, 3, "Li7")
