@@ -768,7 +768,7 @@ Part of the nucleons in the two-hole part, and mean removal energy of all nucleo
 
 
 - **VMC:** the two-hole part is the same to 5% (relative), its mean energy is 22 to 28 MeV lower and the mean energy of all nucleons 2 to 3 MeV lower.
-- **Motion of the centre of mass:** without it the mean removal energy is lower, by 1.7 MeV for 8Be, 1.3 MeV for 12C, 0.5 MeV for 48Ca and 0.1 to 0.2 MeV for 208Pb. The two-hole part decreases by 3 to 4% for 4He and by at most 0.5% for the other nuclei.
+- **Motion of the centre of mass:** without it the mean removal energy is lower, by 1.7 MeV for 8Be, 1.3 MeV for 12C, 0.5 MeV for 48Ca and 0.1 to 0.2 MeV for 208Pb. The two-hole part decreases by 3 to 4% for 4He and by at most 1% for the other nuclei.
 - **Woods-Saxon functions:** the two-hole part is up to 7% larger, except for the neutrons of 9Be, 10Be and 11Be (2 to 6% smaller) and the protons of 11Be (0.5% smaller). The mean removal energy is up to 1.1 MeV higher; it is lower for the neutrons of 9Be, 10Be and 11Be (0.1 to 0.8 MeV) and for A > 180 (0.1 to 0.3 MeV).
 
 Checks, for all 420 files, against `obmd` with the same settings (calculated for this, code of #224):
