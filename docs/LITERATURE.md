@@ -36,6 +36,7 @@ Other calculations to compare with (not LCA; tables on the website of the Argonn
 | Paper | Content |
 |---|---|
 | Wiringa, Schiavilla, Pieper, Carlson, PRC 89, 024305 (2014), arXiv:1309.3794, *Nucleon and nucleon-pair momentum distributions in A <= 12 nuclei* | variational Monte Carlo with AV18 + Urbana X: single nucleons for A <= 12, pp and pn pairs for A <= 8 |
+| Forest, Pandharipande, Pieper, Wiringa, Schiavilla, Arriaga, PRC 54, 646 (1996), arXiv:nucl-th/9603035, *Femtometer toroidal structures in nuclei* | overlap of 6Li with alpha + deuteron (`notebooks/vmc_tables/li6.ad`), used in `two_body.ipynb` section 8 |
 | Piarulli, Pastore, Wiringa, Brusilow, Lim, PRC 107, 014314 (2023), arXiv:2210.02421, *Densities and momentum distributions in A <= 12 nuclei from chiral effective field theory interactions* | the same method with the Norfolk interactions, one- and two-body |
 | Lonardoni, Lovato, Pieper, Wiringa, PRC 96, 024326 (2017), arXiv:1705.04337, *Variational calculation of the ground state of closed-shell nuclei up to A = 40* | cluster variational Monte Carlo with AV18 + Urbana IX: 16O, 40Ca |
 
