@@ -169,7 +169,7 @@ using RunOptions = options::Settings; ///< the parsed run parameters are an opti
  * @brief Take over the run parameters from the key=value options; other keys are ignored.
  * @param m the options, from parse_keyvalues()
  * @param r the parameters, those without option keep their value
- * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference)
+ * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference, lca::MeanField::centre_of_mass)
  * @throws Error on a malformed or out-of-range value
  */
 inline void apply_run_options(const std::map<std::string, std::string>& m, RunOptions& r, bool approximate_cm = false) {
@@ -224,7 +224,7 @@ inline void apply_selection(const std::map<std::string, std::string>& m, lca::St
  * @param grid_keys options for the grids that the driver has: {"kmax", "kstep"} for `obmd`, also "rmax", "rstep" for `obwd`; the others reject them
  * @param[out] selection receives the options nA, lA, nB, lB, S, T; nullptr: the driver does not have them
  * @param[out] shells receives the option shells=no|yes|pairs; nullptr: the driver does not have it
- * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference)
+ * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference, lca::MeanField::centre_of_mass)
  * @return the parameters, defaults filled in (check the grids with check_grid())
  * @throws Error on a malformed, unknown, repeated or out-of-range option
  */

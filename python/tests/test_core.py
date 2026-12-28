@@ -178,7 +178,7 @@ class TestCore(unittest.TestCase):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
-        for wrong in (lambda: ws.radius(), lambda: ws.kinenergy(), lambda: ws.obdens(), lambda: ws.charge(), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
+        for wrong in (lambda: ws.obdens(), lambda: ws.charge(), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
                       lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
@@ -192,6 +192,15 @@ class TestCore(unittest.TestCase):
         self.assertIn("approximately", momentum["all_p"].provenance["centre of mass"])
         np.testing.assert_allclose(momentum["all_p"].total, n.obmd()["all_p"].total, rtol=2e-3, atol=1e-9)
         k, P = np.arange(5) * 0.5, np.arange(3) * 0.5
+        with lca.Runner() as r:
+            kinetic = r.kinenergy(4, 2, "He4", meanfield="ws", cm=True)
+        moving, own = lca.Nucleus(4, 2, "He4", meanfield="ws"), n.kinenergy()
+        self.assertIn("second moments", kinetic.provenance["centre of mass"])
+        self.assertEqual(kinetic.provenance["centre of mass"], own.provenance["centre of mass"])
+        for column in ("T_IPM", "T_LCA"):
+            self.assertAlmostEqual(kinetic["all"][column], own["all"][column], delta=1e-4)
+        self.assertAlmostEqual(moving.kinenergy()["all"]["T_IPM"] - own["all"]["T_IPM"], 3.516, delta=0.002)
+        self.assertAlmostEqual(n.radius()["p"]["IPM"], 1.59937, delta=1e-5)
         both, free = n.tbmd_td(k=k, P=P)["np"], lca.Nucleus(4, 2, "He4", meanfield="ws").tbmd_td(k=k, P=P)["np"]
         np.testing.assert_allclose(pairs["np"]["total"], both["total"], rtol=1e-3, atol=1e-9)
         self.assertTrue(np.all(both["total"][0] > 2.4 * free["total"][0]))

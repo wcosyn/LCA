@@ -55,6 +55,9 @@ struct Radii {
 
 /**
  * @brief The rms radii.
+ *
+ * With Settings::cm relative to the centre of mass: <(r-R)^2>, with the second moments of R in the mean field (lca::MeanField::centre_of_mass; exact for the oscillator with
+ * correlations too, for other functions the change of <R^2> by the correlations is left out).
  * @param nuc the nucleus
  * @param s settings
  * @param norms from compute_norms() with the same settings
@@ -73,7 +76,7 @@ struct KineticEnergy {
 /**
  * @brief The kinetic energies in the order of layout::channels() (pp, nn, np_p, np_n, all_p, all_n, all).
  *
- * all_p and all_n are per proton and per neutron, the others per nucleon of the nucleus. Arguments as compute_radii().
+ * all_p and all_n are per proton and per neutron, the others per nucleon of the nucleus. Arguments and Settings::cm as compute_radii(): the sum is T - P^2/2AM.
  */
 std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::Settings& s, const Norms& norms);
 

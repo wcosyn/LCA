@@ -58,6 +58,45 @@ $q$ & $k=0.5$ & 1.5 & $3\fmi$ & norm & time & memory\\ \midrule
 \label{tab:wsresults}
 \end{table}
 
+\subsection{Radii and kinetic energy without the c.o.m.\ motion}
+\label{app:ws_cm}
+\paragraph{Operators.} With $\vec S_\tau=\sum_{i\in\tau}\vec r_i$ the position of the c.o.m.\ is $\vec R_A=(\vec S_p+\vec S_n)/A$, and for the $Z$ protons
+\begin{align}
+\sum_{i\in p}(\vec r_i-\vec R_A)^2=\sum_{i\in p}r_i^2-2\vec S_p\cdot\vec R_A+Z\,R_A^2\, .
+\end{align}
+The Slater determinant is a product of a proton and a neutron part. Each shell has a definite parity, so that $\braket{\alpha|\vec r|\alpha}=0$ and $\braket{\vec S_p\cdot\vec S_n}=\braket{\vec S_p}\cdot\braket{\vec S_n}=0$. This gives $\braket{\vec S_p\cdot\vec R_A}=X_p/A$ and $\braket{R_A^2}=(X_p+X_n)/A^2$ with $X_\tau=\braket{S_\tau^2}$, and division by $Z$ results in Eq.~\eqref{eq:wsmoments}. The average over all nucleons is $\braket{r^2}-\braket{R_A^2}$. The same steps with $\vec p_i$ and $\vec P_A/A$ give the momenta, and the sum over all nucleons is $\sum_ip_i^2-P_A^2/A$, i.e.\ the kinetic energy $T-P_A^2/2AM$.
+
+\paragraph{Exchange term.} The terms $i\ne j$ of $S_\tau^2$ have the expectation value
+\begin{align}
+\Big\langle\sum_{i\neq j}\vec r_i\cdot\vec r_j\Big\rangle=\sum_{\alpha\beta}\Big[\braket{\alpha|\vec r|\alpha}\cdot\braket{\beta|\vec r|\beta}-|\braket{\alpha|\vec r|\beta}|^2\Big]=-\sum_{\alpha\beta}|\braket{\alpha|\vec r|\beta}|^2\, .
+\end{align}
+For two shells $a$ and $b$ with $|l_a-l_b|=1$ the sum over the projections follows from the reduced matrix element of $\hat r$,
+\begin{align}\label{eq:wsdipole}
+\sum_{m_am_b}|\braket{a\,m_a|\vec r|b\,m_b}|^2=(2j_a+1)(2j_b+1)\begin{pmatrix}j_a&1&j_b\\\frac12&0&-\frac12\end{pmatrix}^2D_{ab}^2\,,\qquad D_{ab}=\int_0^\infty\!\dd r\,r^3R_a(r)R_b(r)\, .
+\end{align}
+In a shell with $N_a$ nucleons each projection is occupied with probability $N_a/(2j_a+1)$. The occupations of two different shells are independent in the average over the projections, and matrix elements within a shell vanish because of parity. Equation~\eqref{eq:wsdipole} is therefore multiplied by $N_aN_b/[(2j_a+1)(2j_b+1)]$, and
+\begin{align}
+X_\tau=\sum_aN_a\braket{r^2}_a-2\sum_{a<b}N_aN_b\begin{pmatrix}j_a&1&j_b\\\frac12&0&-\frac12\end{pmatrix}^2D_{ab}^2\, .
+\end{align}
+
+\paragraph{Radial integrals.} For $R_a=\sum_nc_nR_{nl}$ and $R_b=\sum_nd_nR_{n,l+1}$, the relation $\sqrt\nu\,r\,R_{nl}=\sqrt{n+l+\frac32}\,R_{n,l+1}-\sqrt n\,R_{n-1,l+1}$ gives
+\begin{align}
+\sqrt\nu\,D_{ab}\,,\ \frac{D^{(p)}_{ab}}{\sqrt\nu}=\sum_nc_n\Big[\sqrt{n+l+\tfrac32}\;d_n\mp\sqrt n\;d_{n-1}\Big]\, ,
+\end{align}
+with the upper sign for $r$ and the lower one for $p$, as in Section~\ref{app:ws}. The sign changes because the HO functions in momentum space contain the factor $(-1)^n$.
+
+\paragraph{HO.} In the state $\phi_{0s}(\vec R_A)$ of Eq.~\eqref{eq:cmstate} one has $\nu\braket{R_A^2}=3/(2A)$. The protons alone also fill the lowest shells, so that $\nu X_p=\frac32Z$ and likewise $\nu X_n=\frac32N$. For each species the correction is then $3/(A\nu)-3/(2A\nu)=3/(2A\nu)$, as in Section~\ref{ssec:cm}. A simple example is \nuc{12}{C}: the six protons in $0s_{1/2}$ and $0p_{3/2}$ have $\nu\sum r^2=2\cdot\frac32+4\cdot\frac52=13$ and an exchange term $2\cdot2\cdot4\cdot\frac16\cdot\frac32=4$, which gives $\nu X_p=9$.
+
+\paragraph{Projection on $\vec P_A=0$.} With the shifted determinant $\ket{\Phi_a}=e^{i\vec a\cdot\vec P_A}\ket\Phi$ the expectation value of an operator $\widehat O$ that commutes with $\vec P_A$ is
+\begin{align}\label{eq:wsprojection}
+\braket{\widehat O}_{\vec P_A=0}=\frac{\int\dd^3a\braket{\Phi|\widehat O|\Phi_a}}{\int\dd^3a\braket{\Phi|\Phi_a}}\, .
+\end{align}
+For each species the overlap is $\det B$, with $B_{\alpha\beta}=\braket{\alpha|e^{i\vec a\cdot\vec p}|\beta}$. One-body and two-body operators follow from Wick's theorem with $G(\hat o)_{\alpha\beta}=\sum_\gamma(B^{-1})_{\alpha\gamma}\braket{\gamma|\hat o\,e^{i\vec a\cdot\vec p}|\beta}$,
+\begin{align}
+\frac{\braket{\Phi|\sum_i\hat o_i|\Phi_a}}{\braket{\Phi|\Phi_a}}=\mathrm{Tr}\,G(\hat o)\,,\qquad\frac{\braket{\Phi|S_\tau^2|\Phi_a}}{\braket{\Phi|\Phi_a}}=\mathrm{Tr}\,G(r^2)+\sum_{k=x,y,z}\Big[\big(\mathrm{Tr}\,G(r_k)\big)^2-\mathrm{Tr}\,G(r_k)^2\Big]\, .
+\end{align}
+For $\vec a\neq0$ the traces of $G(\vec r)$ do not vanish, and $\vec S_p\cdot\vec S_n$ contributes. At $\vec a=0$ the expressions reduce to the average over $\vec P_A$ discussed above. For closed shells the integrand depends only on $|\vec a|$, and one integral remains. The script \code{manual/checks/woods\_saxon\_cm\_checks.py} constructs the matrices for \nuc4{He} and \nuc{12}{C} in the HO basis, without using the code. It verifies Eq.~\eqref{eq:wsdipole}, the average over a partially filled shell, the HO results for both definitions and Eq.~\eqref{eq:wsmoments}, and prints the numbers of Table~\ref{tab:wsmoments}.
+
 \subsection{Pairs at zero distance}
 \label{app:zero}
 In the variable $\vec r=(\vec r_1-\vec r_2)/\sqrt2$ one has $\delta^{(3)}(\vec r_1-\vec r_2)=2^{-3/2}\delta^{(3)}(\vec r)$. The left-hand side of Eq.~\eqref{eq:zd_np} is $\sum|\psi(\vec r=0)|^2$, summed over all np pairs and integrated over the c.o.m.\ coordinate. The c.o.m.\ functions are orthogonal, and states with the same energy but different $n$ do not interfere. The right-hand side is the same quantity in terms of the single-particle densities, and holds for each mean field. For like nucleons the exchange term removes the $S=1$ states, which form half of the direct term at $r=0$ (two of the four combinations of spin projections, for which the wave function vanishes). The number of pp pairs at zero distance is $\frac12\cdot\frac12\int\dd^3r\rho_p^2$, and each contains two protons, which gives the factor $\frac12$ in Eq.~\eqref{eq:zd_estimate}. Of the np pairs at zero distance, $\frac34$ have $S=1$, $T=0$. The tensor operator acts on these pairs, and different constants $c_{\np}$ and $c_{\pp}$ are needed.

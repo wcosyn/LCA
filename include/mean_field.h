@@ -107,6 +107,24 @@ public:
      * @return the sum over the pairs of the operator of both nucleons, as OneBodyDensity::mean_field(): divide by A-1 for the value of the nucleus
      */
     IsoMatrixElement sum_over_pairs( int A, int Z, const std::function<double( const Expansion&, int )>& value ) const;
+    /// What the motion of the centre of mass adds to the mean square radius or momentum of a nucleon, see centre_of_mass()
+    struct Centre {
+        double all; ///< average over all nucleons
+        double p;   ///< protons, 0 without protons
+        double n;   ///< neutrons, 0 without neutrons
+    };
+    /**
+     * @brief The motion of the centre of mass in the Slater determinant: <r^2> - <(r-R)^2> per nucleon, or <p^2> - <(p-P/A)^2>.
+     *
+     * With X_t = <(sum of r over the nucleons of species t)^2> = sum <r^2> - exchange terms it is <R^2> = (X_p + X_n)/A^2 for all nucleons and 2 X_p/(ZA) - <R^2> for the protons. The
+     * exchange terms are dipole matrix elements between shells of different parity; partially filled shells are averaged over the projections. For the oscillator all three are
+     * 3/(2A) (manual, section "Woods-Saxon mean field").
+     * @param A mass number
+     * @param Z number of protons
+     * @param sign -1 for r, +1 for p, as in mean_square()
+     * @return nu <...> for r, <...>/nu for p
+     */
+    Centre centre_of_mass( int A, int Z, int sign ) const;
 
 private:
     std::array<std::vector<Expansion>, 2> functions; ///< empty: oscillator
@@ -141,6 +159,15 @@ double momentum_function( const MeanField::Expansion& c, int l, double nu, doubl
  * @return nu <r^2> or <p^2>/nu
  */
 double mean_square( const MeanField::Expansion& c, int l, int sign );
+/**
+ * @brief Radial matrix element of r (sign = -1) or p (sign = +1) between functions with l and l+1, in units of the oscillator.
+ * @param c the coefficients of the function with l
+ * @param l orbital angular momentum of the first function
+ * @param d the coefficients of the function with l+1
+ * @param sign as in mean_square()
+ * @return sqrt(nu) times the integral of r^3 R_c R_d, or the one in momentum space divided by sqrt(nu)
+ */
+double dipole( const MeanField::Expansion& c, int l, const MeanField::Expansion& d, int sign );
 
 }
 

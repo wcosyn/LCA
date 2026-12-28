@@ -29,6 +29,7 @@ int main(int argc, char* argv[]) {
     const std::string usage = "radius A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [cm=no|yes]\n"
         "       norms and rms radii of one nucleus (any A, Z): mean-field, correlated and total norm and the IPM and LCA3 radii of the all-nucleon, proton and neutron sums\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; qmax is not used;\n"
+        "        cm=yes removes the motion of the centre of mass from the radii, with meanfield=ws with its second moments in the mean field;\n"
         "        writes <outputdir>/<name>/<settings>/radius.dat; layout=legacy: <outputdir>/radius.<name>.<settings>.dat)";
     driver::NucleusSpec spec;
     std::string outputdir;
@@ -37,7 +38,7 @@ int main(int argc, char* argv[]) {
         cli::take_central_key(argc, argv, 4); // central=hardcore|vmc may replace the positional argument
         cli::check_argc(argc, 5, 12);
         spec = driver::parse_nucleus(argv, 1);
-        run = cli::parse_run_options(argv, 6, argc);
+        run = cli::parse_run_options(argv, 6, argc, {}, nullptr, nullptr, true);
         run.central = cli::parse_central(argv[4]);
         outputdir = argv[5];
         cli::check_dir(outputdir, "output directory");

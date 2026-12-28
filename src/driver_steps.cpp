@@ -48,43 +48,74 @@ Norms compute_norms(NucleusIso& nuc, const options::Settings& settings) {
     return n;
 }
 
+namespace {
+/**
+ * @brief What the motion of the centre of mass adds to <r^2> (sign = -1) or <p^2> (sign = +1) of a nucleon.
+ * @param nuc the nucleus
+ * @param s settings
+ * @param sign see MeanField::centre_of_mass()
+ * @return [fm^2] or [fm^-2]; 0 without the option cm
+ */
+lca::MeanField::Centre centre_of_mass(const NucleusIso& nuc, const options::Settings& s, int sign) {
+    const lca::MeanField& field = nuc.mean_field();
+    if (!s.cm) return {0., 0., 0.};
+    const double nu = field.oscillator() ? s.nu(nuc.getA()) : field.nu();
+    lca::MeanField::Centre c = field.centre_of_mass(nuc.getA(), nuc.getZ(), sign);
+    const double unit = sign < 0 ? 1. / nu : nu;
+    return {c.all * unit, c.p * unit, c.n * unit};
+}
+
+/** @brief The settings for operators whose value is corrected afterwards. @param s settings @return without cm */
+options::Settings moving(options::Settings s) {
+    s.cm = false;
+    return s;
+}
+
+/** @brief Write into the provenance how the motion of the centre of mass was removed for functions that are not those of the oscillator. @param s settings @param how the method */
+void record_centre(const options::Settings& s, const std::string& how) {
+    if (s.cm && s.mean_field != options::MeanField::Oscillator) provenance::set("centre of mass", "motion of the nucleus removed " + how);
+}
+const std::string MOMENTS = "with the second moments of the centre of mass in the mean field";
+const std::string APPROXIMATELY = "approximately, correction of the oscillator with the same radius";
+} // namespace
+
 Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     const IsoMatrixElement& norm = norms.total;
-    rms_iso_ob rms(&nuc, norm, s);
+    rms_iso_ob rms(&nuc, norm, moving(s));
     lca::RelativeSelection rp = {-1, -1, -1, -1};
     const IsoMatrixElement ra = rms.sum_me_coefs(rp), rca = rms.sum_me_corr(rp);
-    const double centre = 3. * s.centre_of_mass(A);
+    const lca::MeanField::Centre centre = centre_of_mass(nuc, s, -1);
     // nucleons: number of nucleons of the species, A for all; index: see IsoMatrixElement::getValue
-    auto radius = [&](int index, int nucleons) {
+    auto radius = [&](int index, int nucleons, double centre) {
         if (nucleons == 0) return Radii::Species{NAN, NAN};
         const double weight = double(A) / nucleons;
         return Radii::Species{std::sqrt((ra * norm).getValue(index) * weight - centre), std::sqrt((ra + rca).getValue(index) * weight - centre)};
     };
-    return {radius(6, A), radius(4, Z), radius(5, N)};
+    return {radius(6, A, centre.all), radius(4, Z, centre.p), radius(5, N, centre.n)};
 }
 
 std::array<KineticEnergy, 7> compute_kinenergy(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
-    kinenergy_iso_ob kin(&nuc, norms.total, s);
+    kinenergy_iso_ob kin(&nuc, norms.total, moving(s));
     lca::RelativeSelection kp = {-1, -1, -1, -1};
     const IsoMatrixElement mf = kin.sum_me_coefs(kp), co = kin.sum_me_corr(kp); // channel normalised (hbar^2/2m, summed over all A nucleons)
     const double hb2m = 20.7498; // hbar^2/2m [MeV fm^2], the value used throughout the code
     // all_p / all_n are per proton / per neutron, the others per nucleon
     const double per[7] = {double(A), double(A), double(A), double(A), double(Z), double(N), double(A)};
+    const lca::MeanField::Centre centre = centre_of_mass(nuc, s, 1);
+    // <p^2> of the centre of mass for the nucleons of every channel, divided over the two parts as the norm
+    const IsoMatrixElement motion = IsoMatrixElement(Z * (Z - 1.) * centre.p, N * (N - 1.) * centre.n, double(N) * Z * centre.p, double(N) * Z * centre.n) * (hb2m / (A - 1));
     std::array<KineticEnergy, 7> rows;
     for (int i = 0; i < 7; i++) {
         if (per[i] <= 0) continue; // no such nucleons: stays nan
         rows[i].ipm = (mf * norms.total).getValue(i) * hb2m / per[i];
         rows[i].mf = mf.getValue(i) * hb2m / per[i];
         rows[i].corr = co.getValue(i) * hb2m / per[i];
-        if (s.cm) { // the same <p^2> of the c.m. for every nucleon, divided over the channels and over the two parts as the norm
-            const double centre = 3. * s.nu(A) * s.nu(A) * s.centre_of_mass(A) * hb2m;
-            IsoMatrixElement nucleons(Z * (Z - 1.), N * (N - 1.), double(N) * Z, double(N) * Z);
-            nucleons = nucleons * (1. / (A - 1));
-            rows[i].ipm -= centre * nucleons.getValue(i) / per[i];
-            rows[i].mf -= centre * (nucleons * norms.mf / norms.total).getValue(i) / per[i];
-            rows[i].corr -= centre * (nucleons * norms.corr / norms.total).getValue(i) / per[i];
+        if (s.cm) {
+            rows[i].ipm -= motion.getValue(i) / per[i];
+            rows[i].mf -= (motion * norms.mf / norms.total).getValue(i) / per[i];
+            rows[i].corr -= (motion * norms.corr / norms.total).getValue(i) / per[i];
         }
         rows[i].lca = rows[i].mf + rows[i].corr;
     }
@@ -95,6 +126,7 @@ void write_radius(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     const int A = spec.A, Z = spec.Z, N = A - Z;
     const IsoMatrixElement &norm_mf = norms.mf, &norm_corr = norms.corr, &norm = norms.total;
     const Radii radii = compute_radii(nuc, s, norms);
+    record_centre(s, MOMENTS);
 
     std::ostringstream body;
     body << std::setprecision(10);
@@ -129,6 +161,7 @@ void write_kinenergy(NucleusIso& nuc, const NucleusSpec& spec, const options::Se
     // proton / neutron / all-nucleon sums. Every isospin channel is divided by its own norm (the LCA3 definition of rms_calc),
     // IPM = mean field with the unit norm.
     const std::array<KineticEnergy, 7> rows = compute_kinenergy(nuc, run, norms);
+    record_centre(run, MOMENTS);
     const std::vector<std::string>& channels = layout::channels();
     std::ostringstream body;
     body << std::setprecision(8);
@@ -158,6 +191,7 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     density_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
     if (s.layout == options::Layout::Tree) dob3.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
+    record_centre(s, APPROXIMATELY);
     record_grid("momentum grid", "fm^-1", s.grid.k());
     provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative momentum, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     double mf, corr;

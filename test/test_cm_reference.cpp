@@ -3,6 +3,7 @@
 //     all isospin channels, columns, multipoles, angles and measured pairs, open shells too.
 // (2) 4He with Woods-Saxon functions without correlations: against the exact projection of the Slater determinant on P = 0, which follows from the densities of the nucleons in p.
 // (3) Woods-Saxon functions: columns and channels add up, n2(k) is not changed, what is refused.
+// (4) Radii and kinetic energy from the second moments of the centre of mass (lca::MeanField::centre_of_mass).
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
@@ -214,11 +215,64 @@ void woods_saxon() {
         w[0].select(type);
         CHECK(deviation(w[0].table().values[0], mf) < 1e-6);
     }
-    expect_error("radius", [&] { driver::compute_radii(*nucleus, s, norms); });
-    expect_error("kinetic energy", [&] { driver::compute_kinenergy(*nucleus, s, norms); });
     expect_error("density", [&] { density_iso_ob3(nucleus.get(), norms.total, s).compute_density({0., 1.}); });
     expect_error("pair states, one-body", [&] { density_iso_ob3(nucleus.get(), norms.total, s).compute(k, 0, 0, 0, 0); });
     expect_error("pair states, two-body", [&] { r.sel.S = 1; driver::compute_tbmd(*nucleus, r, all, k, P, {}); });
+}
+
+/// Second moments of the centre of mass: oscillator, also with open shells, and an independent projection
+void moments() {
+    // for the oscillator the centre of mass is in the state 0s, whatever the number of nucleons in the last shell
+    for (const auto& AZ : std::vector<std::pair<int, int>>{{2, 1}, {3, 1}, {6, 2}, {7, 3}, {13, 6}, {16, 8}, {18, 8}, {27, 13}, {48, 20}, {108, 47}, {208, 82}})
+        for (const int sign : {-1, 1}) {
+            const lca::MeanField::Centre c = lca::MeanField().centre_of_mass(AZ.first, AZ.second, sign);
+            for (const double x : {c.all, c.p, c.n}) CHECK_NEAR(x * AZ.first, 1.5, 1e-11);
+        }
+    // oscillator functions of another nu, with correlations, against the ordinary calculation with cm
+    const int A = 7, Z = 3, shells = 2;
+    options::Settings s;
+    s.cm = true;
+    const double nu = s.nu(A), nu2 = 1.07 * nu;
+    options::Settings other = s;
+    other.a = s.a * nu2 / nu;
+    other.b = s.b * nu2 / nu;
+    const std::vector<lca::MeanField::Expansion> f = scaled(shells, nu2, nu, 25);
+    NucleusIso exact(paths::cache_dir(), paths::cache_dir(), A, Z);
+    NucleusIso expanded(paths::cache_dir(), paths::cache_dir(), A, Z, std::make_shared<const lca::MeanField>(std::array<std::vector<lca::MeanField::Expansion>, 2>{{f, f}}, nu, "scaled"), 1e-13);
+    const driver::Norms n1 = driver::compute_norms(exact, other), n2 = driver::compute_norms(expanded, s);
+    const driver::Radii r1 = driver::compute_radii(exact, other, n1), r2 = driver::compute_radii(expanded, s, n2);
+    CHECK_NEAR(r1.p.ipm, r2.p.ipm, 1e-7);
+    CHECK_NEAR(r1.n.ipm, r2.n.ipm, 1e-7);
+    CHECK_NEAR(r1.p.lca, r2.p.lca, 1e-4);
+    CHECK_NEAR(r1.n.lca, r2.n.lca, 1e-4);
+    const auto t1 = driver::compute_kinenergy(exact, other, n1), t2 = driver::compute_kinenergy(expanded, s, n2);
+    for (int i = 0; i < 7; i++) {
+        CHECK_NEAR(t1[i].ipm, t2[i].ipm, 1e-6 * t1[6].ipm);
+        CHECK_NEAR(t1[i].lca, t2[i].lca, 1e-3 * t1[6].lca);
+    }
+}
+
+/// 4He and 12C with Woods-Saxon functions: values of a separate calculation with the matrices of r, p and their products between the occupied states (script, not in the repository)
+void moments_woods_saxon() {
+    const double reference[2][4] = {{1.599368, 1.594353, 10.51428, 10.57655}, {2.362163, 2.332455, 15.67865, 16.06031}}; // r_p, r_n [fm], T_p, T_n [MeV]; 10 and 11 quanta, the default
+    const int nuclei[2][2] = {{4, 2}, {12, 6}};
+    for (int i = 0; i < 2; i++) {
+        options::Settings s;
+        s.cm = true;
+        s.mean_field = options::MeanField::WoodsSaxon;
+        const int A = nuclei[i][0], Z = nuclei[i][1];
+        const auto nucleus = driver::make_nucleus({A, Z, "x"}, s);
+        const driver::Norms norms = driver::compute_norms(*nucleus, s);
+        const driver::Radii r = driver::compute_radii(*nucleus, s, norms);
+        const auto T = driver::compute_kinenergy(*nucleus, s, norms);
+        std::printf("A = %d: r_p %.4f r_n %.4f fm, T_p %.3f T_n %.3f MeV; LCA %.4f %.4f %.3f %.3f\n", A, r.p.ipm, r.n.ipm, T[4].ipm, T[5].ipm, r.p.lca, r.n.lca, T[4].lca, T[5].lca);
+        CHECK_NEAR(r.p.ipm, reference[i][0], 2e-6);
+        CHECK_NEAR(r.n.ipm, reference[i][1], 2e-6);
+        CHECK_NEAR(T[4].ipm, reference[i][2], 2e-5);
+        CHECK_NEAR(T[5].ipm, reference[i][3], 2e-5);
+        CHECK_NEAR((Z * T[4].lca + (A - Z) * T[5].lca) / A, T[6].lca, 1e-10); // T - P^2/2AM
+        CHECK_NEAR((Z * r.p.ipm * r.p.ipm + (A - Z) * r.n.ipm * r.n.ipm) / A, r.all.ipm * r.all.ipm, 1e-10);
+    }
 }
 } // namespace
 
@@ -228,5 +282,7 @@ int main() {
     other_parameter(7, 3, 17, 1e-5);
     projection();
     woods_saxon();
+    moments();
+    moments_woods_saxon();
     return test_report();
 }

@@ -4,6 +4,7 @@
 #include "log.h"
 #include "pair_waves.h"
 #include "shell.h"
+#include "threej.h"
 
 #include <algorithm>
 #include <cmath>
@@ -182,6 +183,37 @@ IsoMatrixElement MeanField::sum_over_pairs( int A, int Z, const std::function<do
     return IsoMatrixElement( ( Z-1 )*sum[0], ( N-1 )*sum[1], N*sum[0], Z*sum[1] );
 }
 
+MeanField::Centre MeanField::centre_of_mass( int A, int Z, int sign ) const
+{
+    struct Occupied {
+        Expansion c;
+        int l, two_j, nucleons;
+    };
+    const std::array<int, 2> number = {{ Z, A-Z }};
+    std::array<double, 2> X = {{ 0., 0. }}; // <(sum of r)^2> of a species
+    for( int t= 0; t < 2; t++ ) {
+        std::vector<Occupied> shells;
+        for( int shell= 0, left= number[t]; left > 0; shell++ ) {
+            const Shell& s = Shell::shells.at( shell );
+            const Occupied a = { expansion( Species( t ), shell ), s.getL(), s.getTwo_j(), std::min( left, s.getTwo_j()+1 ) };
+            left-= a.nucleons;
+            X[t]+= a.nucleons*mean_square( a.c, a.l, sign );
+            for( const Occupied& b : shells ) { // exchange, both orders
+                if( std::abs( a.l-b.l ) != 1 ) continue;
+                const double radial = a.l < b.l ? dipole( a.c, a.l, b.c, sign ) : dipole( b.c, b.l, a.c, sign );
+                const double angular = threej::local().get( a.two_j, 2, b.two_j, 1, 0, -1 );
+                X[t]-= 2.*a.nucleons*b.nucleons*radial*radial*angular*angular;
+            }
+            shells.push_back( a );
+        }
+    }
+    Centre result;
+    result.all = ( X[0]+X[1] )/A/A;
+    result.p = number[0] > 0 ? 2.*X[0]/number[0]/A-result.all : 0.;
+    result.n = number[1] > 0 ? 2.*X[1]/number[1]/A-result.all : 0.;
+    return result;
+}
+
 double radial_function( const MeanField::Expansion& c, int l, double nu, double r )
 {
     std::vector<double> R( c.size() );
@@ -204,6 +236,16 @@ double mean_square( const MeanField::Expansion& c, int l, int sign )
     for( size_t n= 0; n < c.size(); n++ ) {
         sum+= c[n]*c[n]*( 2.*n+l+1.5 );
         if( n > 0 ) sum+= 2.*sign*c[n]*c[n-1]*std::sqrt( n*( n+l+0.5 ) );
+    }
+    return sum;
+}
+
+double dipole( const MeanField::Expansion& c, int l, const MeanField::Expansion& d, int sign )
+{
+    double sum= 0.;
+    for( size_t n= 0; n < c.size(); n++ ) {
+        if( n < d.size() ) sum+= c[n]*d[n]*std::sqrt( n+l+1.5 );
+        if( n > 0 && n-1 < d.size() ) sum+= sign*c[n]*d[n-1]*std::sqrt( double( n ) );
     }
     return sum;
 }
