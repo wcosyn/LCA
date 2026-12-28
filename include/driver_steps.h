@@ -200,6 +200,8 @@ struct PairCalculation {
     bool three_body = true;                         ///< the three-body part was calculated
     std::unique_ptr<PairCalculation> moving;        ///< `tbmd_td` with Settings::cm and functions that are not those of the oscillator: the oscillator of lca::OscillatorReference; otherwise null
     std::unique_ptr<PairCalculation> at_rest;       ///< the same without the motion of the centre of mass
+    std::shared_ptr<const PairCalculation> all_moving;  ///< with a selection of the correlated or measured pair: as moving, for all pairs (the ratio of the correction, so that selections add up); otherwise null
+    std::shared_ptr<const PairCalculation> all_at_rest; ///< the same without the motion of the centre of mass
 
     /**
      * @brief Choose the pair type of the output: sets out.type, and with out.normalised out.norm, otherwise the notes for the header.
@@ -267,7 +269,7 @@ struct PairDistributions {
  * @param P [fm^-1] pair momenta of n2(k, P), ascending
  * @param k_relative [fm^-1] relative momenta of n2(k), ascending; empty: leave it out
  * @return the calculations. With Settings::cm and functions that are not those of the oscillator n2(k, P) is corrected with lca::OscillatorReference, by two more calculations
- * @throws lca::Error in this case for a selection of the correlated pair
+ * (four with a selection of the correlated or measured pair)
  */
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative);
 

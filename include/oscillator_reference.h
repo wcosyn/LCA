@@ -6,7 +6,7 @@
  * then taken from the oscillator with the same mean square radius. For the pair distributions (tbmd_td), with x the result of the mean field, h and h_int the ones of this oscillator with and without the motion,
  *   x_int = h_int + (x - h) q,
  * where q is the ratio without / with the motion of a positive quantity of the oscillator: the mean field (IPM) for the mean-field columns, the total for all correlated columns. For a
- * column that is q itself this is x q. All values are divided by the norm of their own mean field, and columns that add up still do so afterwards. For an oscillator the result is exact.
+ * column that is q itself this is x q. With a selection of the correlated or measured pair q is still the ratio for all pairs, so selections add up. All values are divided by the norm of their own mean field, and columns that add up still do so afterwards. For an oscillator the result is exact.
  */
 #ifndef OSCILLATOR_REFERENCE_H
 #define OSCILLATOR_REFERENCE_H

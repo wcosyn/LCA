@@ -37,7 +37,7 @@ int main(int argc, char* argv[]) {
                           "        terms=no: leaves out the correlated part per correlation function (central, tensor, spiniso and the interference terms);\n"
                           "        relative=yes: also writes the files of tbmd_rel, n2(k), with hardly any extra time (kmax=, kstep= then hold for both, without them each has its own default);\n"
                           "        cm=yes: without the motion of the centre of mass of the nucleus, P is relative to the nucleus at rest (n2(k) does not change);\n"
-                          "        with meanfield=ws an approximation (correction of the oscillator with the same radius), not with a selection nA=, ..., T=;\n"
+                          "        with meanfield=ws an approximation (correction of the oscillator with the same radius), A >= 3;\n"
                           "        normalised=yes: pp, nn and np pairs are each divided by their own norm and integrate to the number of pairs;\n"
                           "        without it the files have the norms and how to apply them in the header", [&] {
         cli::check_argc(argc, 3, 30);

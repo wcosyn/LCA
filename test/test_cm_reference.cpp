@@ -2,8 +2,9 @@
 // (1) Oscillator functions of another nu', expanded in those of nu: the reference is the oscillator with nu', so the result must be the exact one of the ordinary calculation with cm, for
 //     all isospin channels, columns, multipoles, angles and measured pairs, open shells too.
 // (2) 4He with Woods-Saxon functions without correlations: against the exact projection of the Slater determinant on P = 0, which follows from the densities of the nucleons in p.
-// (3) Woods-Saxon functions: columns and channels add up, n2(k) is not changed, what is refused.
-// (4) Radii and kinetic energy from the second moments of the centre of mass (lca::MeanField::centre_of_mass).
+// (3) Woods-Saxon functions: columns, channels and selections of the correlated pair add up, n2(k) is not changed, what is refused.
+// (4) Size of the error for selections of the correlated pair: an oscillator corrected with the reference of a nu that is 7% too large.
+// (5) Radii and kinetic energy from the second moments of the centre of mass (lca::MeanField::centre_of_mass).
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
@@ -68,8 +69,8 @@ driver::PairRun pair_run(const options::Settings& s) {
     return r;
 }
 
-/// (1)
-void other_parameter(int A, int Z, int quanta, double tolerance) {
+/// (1) @param selected with selections of the correlated pair
+void other_parameter(int A, int Z, int quanta, double tolerance, bool selected) {
     options::Settings s, t;
     t.cm = s.cm = true;
     s.a *= 1.06; // nu = 1.06 nu'
@@ -88,6 +89,8 @@ void other_parameter(int A, int Z, int quanta, double tolerance) {
         r.normalised = q.normalised = normalised;
         r.two_body = q.two_body = !normalised; // also parts=3b
         if (normalised) r.separation = q.separation = 0.;
+        if (selected && !normalised) r.sel.lA = q.sel.lA = r.sel.lB = q.sel.lB = A > 4 ? 1 : 0; // of the correlated pair
+        if (selected && normalised) r.sel.S = q.sel.S = 1;
         const std::vector<lca::MeasuredPair> measured = {lca::MeasuredPair(), {1, 0}};
         std::vector<driver::PairCalculation> u = driver::compute_tbmd_td(a, r, measured, k, P), v = driver::compute_tbmd_td(b, q, measured, k, P);
         for (size_t m = 0; m < measured.size(); m++)
@@ -218,7 +221,105 @@ void woods_saxon() {
         w[0].select(type);
         CHECK(deviation(w[0].table().values[0], mf) < 1e-6);
     }
-    expect_error("pair states, two-body", [&] { r.sel.S = 1; driver::compute_tbmd(*nucleus, r, all, k, P, {}); });
+    // the four S, T of the measured pair add up to all pairs
+    std::vector<driver::PairCalculation> spins = driver::compute_tbmd_td(*nucleus, r, {{0, 0}, {0, 1}, {1, 0}, {1, 1}}, k, P);
+    x = driver::compute_tbmd(*nucleus, r, all, k, P, {});
+    for (int type = 0; type < 3; type++) {
+        x.grid[0].select(type);
+        const lca::PairTable g = x.grid[0].table();
+        const auto column = [](const lca::PairTable& t, const char* name) { return t.values[std::find(t.columns.begin(), t.columns.end(), name) - t.columns.begin()]; };
+        for (const char* name : {"mf", "corr", "3b", "total"}) {
+            std::vector<double> sum = column(g, name);
+            const std::vector<double> whole = sum;
+            for (driver::PairCalculation& c : spins) {
+                c.select(type);
+                const std::vector<double> part = column(c.table(), name);
+                for (size_t i = 0; i < sum.size(); i++) sum[i] -= part[i];
+            }
+            for (size_t i = 0; i < sum.size(); i++) CHECK_NEAR(sum[i], 0., 1e-9 * std::fabs(whole[0]));
+        }
+    }
+    // selections of the correlated pair add up to all pairs (not together with S, T of the measured pair: interference in the three-body part)
+    const std::vector<lca::MeasuredPair> measured = {lca::MeasuredPair()};
+    std::vector<driver::PairCalculation> parts[3];
+    for (int S = -1; S < 2; S++) {
+        r.sel.S = S;
+        parts[S + 1] = driver::compute_tbmd_td(*nucleus, r, measured, k, P);
+    }
+    double difference = 0.;
+    for (size_t m = 0; m < measured.size(); m++)
+        for (int type = 0; type < 3; type++) {
+            lca::PairTable x[3];
+            for (int i = 0; i < 3; i++) {
+                parts[i][m].select(type);
+                x[i] = parts[i][m].table();
+            }
+            for (size_t c = 0; c < x[0].columns.size(); c++) {
+                std::vector<double> sum(x[0].values[c].size(), 0.);
+                for (int i = 1; i < 3; i++) {
+                    const auto found = std::find(x[i].columns.begin(), x[i].columns.end(), x[0].columns[c]);
+                    if (found != x[i].columns.end()) std::transform(sum.begin(), sum.end(), x[i].values[found - x[i].columns.begin()].begin(), sum.begin(), std::plus<double>());
+                }
+                difference = std::max(difference, deviation(sum, x[0].values[c]));
+            }
+        }
+    std::printf("7Li, Woods-Saxon: S = 0 and S = 1 of the correlated pair add up to %.1e of the largest value of a column\n", difference);
+    CHECK(difference < 1e-9);
+    expect_error("deuteron", [&] {
+        const std::unique_ptr<NucleusIso> deuteron = driver::make_nucleus({2, 1, "d"}, s);
+        r.sel.S = 1;
+        driver::compute_tbmd_td(*deuteron, r, all, k, P);
+    });
+}
+
+/// Size of the error for selections: an oscillator corrected with the reference of a nu that is 7% too large, against the exact result
+void wrong_reference(int A, int Z) {
+    options::Settings s;
+    const NucleusIso nucleus(paths::cache_dir(), paths::cache_dir(), A, Z);
+    const std::vector<double> k = {0., 0.5, 1., 1.5, 2., 2.5, 3., 4.}, P = {0., 0.5, 1., 1.5};
+    driver::PairRun r;
+    r.normalised = true;
+    r.triplets = false;
+    const auto calculate = [&](double scale, bool cm, const driver::PairSelection& selection, const lca::MeasuredPair& measured = lca::MeasuredPair()) {
+        driver::PairRun one = r;
+        one.settings = s;
+        one.settings.a *= scale;
+        one.settings.b *= scale;
+        one.settings.cm = cm;
+        one.sel = selection;
+        one.measured = measured;
+        return driver::compute_tbmd_td(nucleus, one, k, P);
+    };
+    driver::PairSelection all, swave, pwave, triplet;
+    swave.lA = swave.lB = 0;
+    pwave.lA = pwave.lB = 1;
+    triplet.S = 1;
+    const auto make = [&](bool cm, const driver::PairSelection& x, const lca::MeasuredPair& m = lca::MeasuredPair()) { return std::make_unique<driver::PairCalculation>(calculate(1.07, cm, x, m)); };
+    struct Case {
+        const char* name;
+        driver::PairSelection correlated;
+        lca::MeasuredPair measured;
+    };
+    for (const Case& x : {Case{"l=0", swave, {}}, Case{"l=1", pwave, {}}, Case{"S=1", triplet, {}}, Case{"mS=1 mT=0", all, {1, 0}}, Case{"mS=0", all, {0, -1}}}) {
+        driver::PairCalculation u = calculate(1., false, x.correlated, x.measured), exact = calculate(1., true, x.correlated, x.measured), whole = calculate(1., true, all), before = calculate(1., false, x.correlated, x.measured);
+        u.moving = make(false, x.correlated, x.measured);
+        u.at_rest = make(true, x.correlated, x.measured);
+        u.all_moving = make(false, all);
+        u.all_at_rest = make(true, all);
+        for (const int type : {0, 2}) {
+            for (driver::PairCalculation* c : {&u, &exact, &whole, &before}) c->select(type);
+            const lca::PairTable a = u.table(), b = exact.table(), w = whole.table(), m = before.table();
+            const size_t total = std::find(b.columns.begin(), b.columns.end(), "total") - b.columns.begin();
+            double worst[2] = {}, was[2] = {}; // P = 0 and the other P, relative to all pairs at the same k and P
+            for (size_t i = 0; i < b.values[total].size(); i++) {
+                const int moving = i < k.size() ? 0 : 1; // all k for the first P come first
+                worst[moving] = std::max(worst[moving], std::fabs(a.values[total][i] - b.values[total][i]) / w.values[total][i]);
+                was[moving] = std::max(was[moving], std::fabs(m.values[total][i] - b.values[total][i]) / w.values[total][i]);
+            }
+            std::printf("A = %d, %s, %s: deviation from the exact result %.4f (P = 0), %.4f (P up to 1.5 fm^-1) of all pairs; with the motion %.3f, %.3f\n", A, x.name, type == 0 ? "pp" : "np", worst[0], worst[1], was[0], was[1]);
+            CHECK(worst[0] < 0.1);
+        }
+    }
 }
 
 /// Second moments of the centre of mass: oscillator, also with open shells, and an independent projection
@@ -280,11 +381,17 @@ void moments_woods_saxon() {
 int main(int argc, char* argv[]) {
     paths::setup();
     const std::string part = argc > 1 ? argv[1] : "all";
-    if (part == "all" || part == "oscillator4") other_parameter(4, 2, 16, 1e-5);
-    if (part == "all" || part == "oscillator7") other_parameter(7, 3, 17, 1e-5);
+    if (part == "all" || part == "oscillator4") other_parameter(4, 2, 16, 1e-5, false);
+    if (part == "all" || part == "oscillator7") other_parameter(7, 3, 17, 1e-5, false);
+    if (part == "all" || part == "selection4") other_parameter(4, 2, 16, 1e-5, true);
+    if (part == "all" || part == "selection7") other_parameter(7, 3, 17, 1e-5, true);
     if (part == "all" || part == "woods-saxon") {
         projection();
         woods_saxon();
+    }
+    if (part == "all" || part == "reference") {
+        wrong_reference(7, 3);
+        wrong_reference(12, 6);
     }
     if (part == "all" || part == "moments") {
         moments();

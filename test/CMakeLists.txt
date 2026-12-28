@@ -150,7 +150,7 @@ set_tests_properties(test_tbmd_closed_shells_O22 test_tbmd_closed_shells_S32 PRO
 add_executable(test_cm_reference test_cm_reference.cpp)
 target_link_libraries(test_cm_reference ${LIBS} nmd)
 target_compile_definitions(test_cm_reference PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
-foreach(part oscillator4 oscillator7 woods-saxon moments)
+foreach(part oscillator4 oscillator7 selection4 selection7 woods-saxon reference moments)
     add_test(NAME test_cm_reference_${part} COMMAND test_cm_reference ${part})
 endforeach()
 

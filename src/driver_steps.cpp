@@ -634,11 +634,15 @@ lca::PairTable PairCalculation::table() const {
         wanted.Kmax = c.out.Kmax;
         wanted.two_body = wanted.two_body || all;
         if (all) wanted.terms = wanted.triplets = false;
-        if (all) wanted.separation = c.density->separation();
+        if (all) {
+            wanted.separation = c.density->separation();
+            wanted.angles = c.out.angles;
+            wanted.odd = c.out.odd;
+        }
         wanted.norm = c.norms.relative(type);
         return lca::pair_table(*c.density, c.three.get(), wanted);
     };
-    const lca::PairTable h = columns(*moving, false), rest = columns(*at_rest, false), h_all = columns(*moving, true), rest_all = columns(*at_rest, true);
+    const lca::PairTable h = columns(*moving, false), rest = columns(*at_rest, false), h_all = columns(all_moving ? *all_moving : *moving, true), rest_all = columns(all_at_rest ? *all_at_rest : *at_rest, true);
     const auto find = [](const lca::PairTable& t, const std::string& name) -> const std::vector<double>* {
         const auto found = std::find(t.columns.begin(), t.columns.end(), name);
         return found == t.columns.end() ? nullptr : &t.values[found - t.columns.begin()];
@@ -766,8 +770,6 @@ std::vector<PairCalculation> compute_tbmd_rel(const NucleusIso& nuc, const PairR
 
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative) {
     if (lca::OscillatorReference::needed(nuc, run.settings)) {
-        if (run.sel.any())
-            throw lca::Error("the motion of the centre of mass can be removed from a selection of the correlated pair for the oscillator mean field only");
         const lca::OscillatorReference reference(nuc, run.settings);
         PairRun one = run;
         one.settings.cm = false;
@@ -777,6 +779,15 @@ PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const 
             PairDistributions oscillator = compute_tbmd(*reference.nucleus, one, measured, k, P, {});
             for (size_t i = 0; i < measured.size(); i++)
                 (cm ? result.grid[i].at_rest : result.grid[i].moving) = std::make_unique<PairCalculation>(std::move(oscillator.grid[i]));
+            if (!run.sel.any() && std::none_of(measured.begin(), measured.end(), [](const lca::MeasuredPair& m) { return m.any(); })) continue;
+            PairRun whole = one; // all pairs, only the K = 0 columns mf and total
+            whole.sel = PairSelection();
+            whole.Kmax = 0;
+            whole.odd = whole.terms = whole.triplets = false;
+            whole.angles.clear();
+            whole.two_body = true;
+            const std::shared_ptr<const PairCalculation> all = std::make_shared<PairCalculation>(std::move(compute_tbmd(*reference.nucleus, whole, {lca::MeasuredPair()}, k, P, {}).grid.front()));
+            for (PairCalculation& c : result.grid) (cm ? c.all_at_rest : c.all_moving) = all;
         }
         return result;
     }

@@ -179,7 +179,7 @@ class TestCore(unittest.TestCase):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
         for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obmd_shells(selection={"S": 1}),
-                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
+                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
 
