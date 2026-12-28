@@ -1,7 +1,7 @@
-# LCA: Low-order Correlation Operator Approach
+# LCA: Low-order Correlation Operator Approximation
 
 C++17 code that computes nuclear short-range-correlation observables of closed- and open-shell nuclei in the
-**Low-order Correlation Operator Approach**: a harmonic-oscillator (HO) mean field dressed with central, tensor and
+**Low-order Correlation Operator Approximation**: a harmonic-oscillator (HO) mean field dressed with central, tensor and
 spin-isospin correlation operators, expanded to low order. Per isospin channel (pp, nn, np; protons, neutrons, all) it gives
 
 - one-body **momentum distributions** n(k) (`obmd`), **densities** rho(r) (`obdens`) and **Wigner distributions** W(k, r) (`obwd`),
