@@ -13,7 +13,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "spectral A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file] [pke=no|yes] [cm=no|yes] [meanfield=ho|ws] [quanta=N]\n"
+    const std::string usage = "spectral A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file] [pke=no|yes] [cm=no|yes] [meanfield=ho|ws|wsfit] [quanta=N]\n"
                               "        spectral function P(p,E) of the protons and neutrons: one hole (by shell) and two holes with a nucleon in the continuum; the integral over E is the\n"
                               "        momentum distribution of obmd; A >= 3;\n"
                               "        cm=yes: without the motion of the centre of mass of the nucleus (meanfield=ws: approximately, the integral over E is obmd);\n"

@@ -58,6 +58,44 @@ $q$ & $k=0.5$ & 1.5 & $3\fmi$ & norm & time & memory\\ \midrule
 \label{tab:wsresults}
 \end{table}
 
+\subsection{Fit of the potential with correlations}
+\label{app:wsfit}
+The parameters in Table~\ref{tab:wsfit} minimize
+\begin{align}
+\chi^2=\sum_{\rm nuclei}\bigg[&\Big(\frac{r_{\rm ch}-r_{\rm ch}^{\rm exp}}{0.02\,{\rm fm}}\Big)^2+\sum_{t=p,n}\Big(\frac{e_t+S_t}{1\,{\rm MeV}}\Big)^2\nonumber\\
+&+w\int_0^{14\,{\rm fm}}\!\dd r\,\Big(\frac{r^2(\rho_{\rm ch}-\rho_{\rm ch}^{\rm exp})}Z\Big)^2\bigg]\,,\qquad w=6\times10^4\ {\rm fm}\,,
+\end{align}
+with $e_t$ the energy of the last occupied shell and $S_t$ the separation energy from AME2020, which is included for the six nuclei for which it is available in the code. A displaced charge of 1\% contributes about 4 to $\chi^2$. The weights are a choice, because the experimental errors are much smaller than the accuracy of the model. For every set of parameters the orbitals, the pair strengths, the norm and the charge density of all nuclei are calculated again with the correlations, and the minimum follows from Gauss-Newton steps with numerical derivatives. The minimum is $\chi^2=163$ (HC) and 158 (VMC), compared to $3.0\times10^3$ and $1.8\times10^3$ for the original parameters. A fit of the IPM to the same data gives $\chi^2=152$ (from 282) with $V=51.3$~MeV, $\kappa=0.61$, $r_0=1.247$~fm, $r_1=0.12$~fm and $a_0=0.684$~fm, close to the original values. The change of the parameters is therefore caused by the SRCs. Table~\ref{tab:wsfitnuclei} lists the results per nucleus. The program is \code{tools/fit/fit\_woods\_saxon.py}.
+
+\begin{table}[htb]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l|ccc|cc|cc|ccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{$r_{\rm ch}$ [fm]} & \multicolumn{2}{c|}{displaced [\%]} & \multicolumn{2}{c|}{$\rho/\rho^{\rm exp}$, $r<1$~fm} & \multicolumn{3}{c|}{$e_p$ [MeV]} & \multicolumn{3}{c}{$e_n$ [MeV]}\\
+& exp. & HC & VMC & HC & VMC & HC & VMC & HC & VMC & $-S_p$ & HC & VMC & $-S_n$\\ \midrule
+\nuc{208}{Pb} & 5.501 & 5.504 & 5.507 & 0.9 & 1.3 & 1.12 & 1.14 & $-4.52$ & $-5.34$ & $-8.00$ & $-6.81$ & $-6.58$ & $-7.37$\\
+\nuc{124}{Sn} & 4.673 & 4.666 & 4.660 & 0.8 & 0.9 & 1.06 & 1.08 & $-10.06$ & $-10.98$ &  & $-7.07$ & $-7.08$ & \\
+\nuc{88}{Sr} & 4.224 & 4.216 & 4.203 & 0.9 & 1.2 & 1.05 & 1.09 & $-8.67$ & $-9.15$ &  & $-10.45$ & $-10.45$ & \\
+\nuc{58}{Ni} & 3.776 & 3.836 & 3.825 & 2.1 & 1.8 & 0.99 & 1.03 & $-8.13$ & $-8.29$ & $-8.17$ & $-10.43$ & $-10.12$ & $-12.22$\\
+\nuc{48}{Ca} & 3.477 & 3.469 & 3.453 & 1.2 & 1.4 & 1.15 & 1.21 & $-14.86$ & $-15.29$ & $-15.80$ & $-9.69$ & $-9.34$ & $-9.95$\\
+\nuc{40}{Ca} & 3.478 & 3.430 & 3.423 & 1.8 & 1.7 & 1.17 & 1.19 & $-8.69$ & $-8.55$ & $-8.33$ & $-15.66$ & $-15.65$ & $-15.63$\\
+\nuc{16}{O} & 2.699 & 2.667 & 2.664 & 2.2 & 1.9 & 1.05 & 1.04 & $-14.29$ & $-13.89$ & $-12.13$ & $-17.65$ & $-17.35$ & $-15.66$\\
+\nuc{12}{C} & 2.470 & 2.517 & 2.519 & 2.0 & 2.1 & 1.00 & 0.97 & $-17.65$ & $-17.32$ & $-15.96$ & $-20.22$ & $-19.96$ & $-18.72$\\
+\midrule
+\nuc{196}{Pt} & 5.431 & 5.379 & 5.382 & 1.6 & 1.9 & 1.23 & 1.25 & $-4.18$ & $-4.94$ & $-8.24$ & $-6.12$ & $-5.87$ & $-7.92$\\
+\nuc{116}{Sn} & 4.625 & 4.624 & 4.618 & 0.8 & 0.9 & 0.95 & 1.00 & $-7.69$ & $-8.43$ &  & $-7.69$ & $-7.45$ & \\
+\nuc{92}{Mo} & 4.315 & 4.317 & 4.307 & 1.6 & 1.8 & 1.08 & 1.11 & $-4.56$ & $-5.03$ &  & $-12.09$ & $-12.22$ & \\
+\nuc{56}{Fe} & 3.738 & 3.757 & 3.745 & 1.3 & 1.2 & 1.05 & 1.10 & $-8.92$ & $-9.14$ & $-10.18$ & $-9.33$ & $-8.93$ & $-11.20$\\
+\nuc{32}{S} & 3.261 & 3.244 & 3.245 & 2.2 & 1.7 & 1.26 & 1.24 & $-8.56$ & $-8.15$ &  & $-14.34$ & $-14.04$ & \\
+\nuc{28}{Si} & 3.122 & 3.156 & 3.147 & 2.2 & 2.0 & 0.71 & 0.75 & $-11.61$ & $-11.43$ &  & $-16.78$ & $-16.70$ & \\
+\nuc{27}{Al} & 3.061 & 3.099 & 3.088 & 2.0 & 1.7 & 0.77 & 0.81 & $-12.21$ & $-12.08$ & $-8.27$ & $-14.33$ & $-14.02$ & $-13.06$\\
+\nuc{4}{He} & 1.675 & 1.803 & 1.815 & 7.0 & 7.9 & 0.94 & 0.87 & $-28.84$ & $-28.71$ & $-19.81$ & $-29.56$ & $-29.47$ & $-20.58$\\
+\bottomrule
+\end{tabular}
+\caption{Nuclei calculated with \code{wsfit}, all with correlations and without the c.o.m.\ motion: the eight nuclei of the fit, and below the line nuclei that are not in the fit.}
+\label{tab:wsfitnuclei}
+\end{table}
+
 \subsection{Radii and kinetic energy without the c.o.m.\ motion}
 \label{app:ws_cm}
 \paragraph{Operators.} With $\vec S_\tau=\sum_{i\in\tau}\vec r_i$ the position of the c.o.m.\ is $\vec R_A=(\vec S_p+\vec S_n)/A$, and for the $Z$ protons

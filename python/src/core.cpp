@@ -410,7 +410,7 @@ private:
      */
     void prepare(const options::Settings& s) {
         const int A = nucleus->getA(), Z = nucleus->getZ();
-        const std::string wanted = s.mean_field == options::MeanField::Oscillator ? "" : std::to_string(s.largest_quanta(A, Z)) + " " + std::to_string(s.nu(A));
+        const std::string wanted = s.mean_field == options::MeanField::Oscillator ? "" : std::to_string(s.largest_quanta(A, Z)) + " " + std::to_string(s.nu(A)) + " " + s.field_name();
         if (wanted == made) return;
         nucleus = driver::make_nucleus({A, Z, ""}, s);
         made = wanted;
@@ -534,7 +534,32 @@ PYBIND11_MODULE(_core, m) {
                  s.mean_field = options::parse_mean_field(mean_field);
                  s.quanta = quanta;
                  if (quanta > 0 && s.mean_field == options::MeanField::Oscillator) throw py::value_error("quanta needs the Woods-Saxon mean field");
-             }, py::arg("mean_field"), py::arg("quanta"), "ho or ws; quanta = 0: chosen by the code")
+             }, py::arg("mean_field"), py::arg("quanta"), "ho, ws or wsfit; quanta = 0: chosen by the code")
+        .def("set_potential", [](options::Settings& s, double V, double kappa, double radius, double offset, double a, double lambda, double radius_so) {
+                 if (s.mean_field != options::MeanField::WoodsSaxon) throw py::value_error("own parameters of the potential need the mean field ws");
+                 if (!(V > 0. && radius > 0. && a > 0. && radius_so > 0.)) throw py::value_error("V, radius, a and radius_so must be positive");
+                 lca::WoodsSaxon w;
+                 w.V = V;
+                 w.kappa = kappa;
+                 w.radius = radius;
+                 w.offset = offset;
+                 w.a = a;
+                 w.lambda = lambda;
+                 w.radius_so = radius_so;
+                 s.potential = std::make_shared<const lca::WoodsSaxon>(w);
+             }, py::arg("V"), py::arg("kappa"), py::arg("radius"), py::arg("offset"), py::arg("a"), py::arg("lambda_"), py::arg("radius_so"), "Own parameters of the Woods-Saxon potential (lca::WoodsSaxon)")
+        .def("woods_saxon", [](const options::Settings& s) {
+                 const lca::WoodsSaxon w = s.woods_saxon();
+                 py::dict d;
+                 d["V"] = w.V;
+                 d["kappa"] = w.kappa;
+                 d["radius"] = w.radius;
+                 d["offset"] = w.offset;
+                 d["a"] = w.a;
+                 d["lambda_"] = w.lambda;
+                 d["radius_so"] = w.radius_so;
+                 return d;
+             }, "The parameters of the Woods-Saxon potential")
         .def_readwrite("cm", &options::Settings::cm, "Remove the motion of the centre of mass")
         .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
         .def("tag", &options::Settings::tag, "Directory name of the tree layout")

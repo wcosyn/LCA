@@ -26,7 +26,7 @@ copies of files while they are written; archive.py collects finished series in z
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it; another place with --cache-dir)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
 Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a<a>_b<b>_ws/, and for other values of a or b: suffix _a<a>_b<b>, for example
-timing_vmc_a48_b20_ws.tsv. --cm yes takes the motion of the centre of mass out (`cm=yes` of the drivers): suffix _cm, results in <central>_all_a<a>_b<b>_cm/. With --meanfield ws
+timing_vmc_a48_b20_ws.tsv. --meanfield wsfit (potential fitted with correlations, meant for --cm yes): suffix _wsfit. --cm yes takes the motion of the centre of mass out (`cm=yes` of the drivers): suffix _cm, results in <central>_all_a<a>_b<b>_cm/. With --meanfield ws
 only the steps radius, kinenergy, obmd, tbmd_td, tbmd_rel, tbmd_angles, spectral. A > 2 in tbmd_td and obwd; tbmd_rel does not depend on it. So any number of settings can share one output directory.
 
 Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
@@ -34,7 +34,7 @@ Safety: the drivers run in their own process group; SIGINT/SIGTERM of this scrip
 would take the desktop with it; only where /proc/meminfo exists, on Linux). `--dry-run` only prints the plan.
 
 Needs the installed drivers (`make install`, bin/) or --bindir. Python 3 standard library only.
-Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws] [--a 45] [--b 25] [--cm no|yes] [--pke yes|no] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
+Usage: regenerate.py [--out DIR] [--threads 4] [--central hardcore|vmc] [--meanfield ho|ws|wsfit] [--a 45] [--b 25] [--cm no|yes] [--pke yes|no] [--only He4,C12] [--wigner all|C12,Ca40] [--no-wigner] [--steps radius,obmd,tbmd_td,...] [--bindir DIR] [--mosh-dir DIR] [--cache-dir DIR] [--min-free-mb MB] [--protect DIR] [--config FILE] [--force] [--dry-run]
 """
 import argparse
 import configparser
@@ -265,7 +265,7 @@ class Runner:
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
         if self.a.cm == "yes":
             if self.a.meanfield != "ho" and not set(names(self.a.steps)) <= {"radius", "kinenergy", "obmd", "tbmd_td", "tbmd_rel", ANGLES, SPECTRAL}:
-                sys.exit("--cm yes with --meanfield ws is only there for the steps radius, kinenergy, obmd, tbmd_td, tbmd_rel, " + ANGLES + ", " + SPECTRAL)
+                sys.exit("--cm yes with --meanfield ws or wsfit is only there for the steps radius, kinenergy, obmd, tbmd_td, tbmd_rel, " + ANGLES + ", " + SPECTRAL)
             if {"tbmd_td", ANGLES} & set(names(self.a.steps)) and any(A < 3 for _, A, _ in nuclei):
                 sys.exit("--cm yes: no tbmd_td for A = 2, the pair is the whole nucleus")
             if any(A < 3 and "obwd" in self.steps_for(n) for n, A, _ in nuclei):
@@ -353,7 +353,7 @@ def main():
     ap.add_argument("--out", default=OUT, help="output directory (created; default %(default)s)")
     ap.add_argument("--threads", type=int, default=4, help="OMP_NUM_THREADS of every driver (default 4)")
     ap.add_argument("--central", choices=("hardcore", "vmc"), default="hardcore", help="central correlation function (default %(default)s; vmc is the softer one)")
-    ap.add_argument("--meanfield", choices=("ho", "ws"), default="ho", help="oscillator or Woods-Saxon functions (default %(default)s)")
+    ap.add_argument("--meanfield", choices=("ho", "ws", "wsfit"), default="ho", help="oscillator functions, Woods-Saxon functions, or those of the potential fitted with correlations (default %(default)s)")
     ap.add_argument("--a", type=float, default=A_B[0], help="hbar omega = a A^(-1/3) - b A^(-2/3) MeV (default %(default)g)")
     ap.add_argument("--b", type=float, default=A_B[1], help="see --a (default %(default)g)")
     ap.add_argument("--cm", choices=("no", "yes"), default="no", help="yes: without the motion of the centre of mass (default %(default)s)")

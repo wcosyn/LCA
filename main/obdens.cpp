@@ -12,7 +12,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "obdens A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=] [rmax=15] [rstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [cm=no|yes] [charge=no|yes]\n"
+    const std::string usage = "obdens A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws|wsfit] [quanta=] [rmax=15] [rstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [cm=no|yes] [charge=no|yes]\n"
                               "        density rho(r) of the protons and neutrons, per isospin channel and correlation function; int r^2 rho(r) dr is the number of nucleons;\n"
                               "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection;\n"
                               "        cm=yes removes the motion of the centre of mass (meanfield=ws: approximately from the correlated part and selections, A >= 3); charge=yes: also obdens.charge.dat, the charge density, with the rms charge radius;\n"

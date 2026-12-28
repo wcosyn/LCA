@@ -33,12 +33,12 @@ _NAME_RE = re.compile(
 
 #: file of the tree layout (``layout=tree``): ``<name>/<tag>/obmd.<channel>.dat``, see include/output_layout.h
 _TREE_RE = re.compile(r"^(?P<kind>obmd|obwd|obdens)\.(?P<channel>pp|nn|np_p|np_n|all_p|all_n|all|charge)(?P<selection>(?:_(?:nA|lA|nB|lB|S|T)\d+)*)\.dat$")
-_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+?)(?:_q(?P<qmax>\d+))?(?P<ws>_ws)?(?:_quanta(?P<quanta>\d+))?(?P<cm>_cm)?"
+_TAG_RE = re.compile(r"^(?P<central>hardcore|vmc)_(?P<corr>all|none|[cts]+)_a(?P<a>[0-9.eE+-]+)_b(?P<b>[0-9.eE+-]+?)(?:_q(?P<qmax>\d+))?(?P<ws>_ws(?:fit|own)?)?(?:_quanta(?P<quanta>\d+))?(?P<cm>_cm)?"
                      r"(?:_kmax(?P<kmax>[0-9.eE+-]+))?(?:_kstep(?P<kstep>[0-9.eE+-]+))?(?:_rmax(?P<rmax>[0-9.eE+-]+))?(?:_rstep(?P<rstep>[0-9.eE+-]+))?$")
 
 
 def parse_tag(tag):
-    """Settings encoded in the directory name ``<central>_<correlations>_a<a>_b<b>[_ws][_cm][_kmax<>][_kstep<>][_rmax<>][_rstep<>]`` of the tree
+    """Settings encoded in the directory name ``<central>_<correlations>_a<a>_b<b>[_ws|_wsfit|_wsown][_cm][_kmax<>][_kstep<>][_rmax<>][_rstep<>]`` of the tree
     layout (``options::Settings::tag()``): dict with hard, central, tensor, spinisospin, a, b, qmax, kmax, kstep, rmax, rstep
     (grids that are not in the name: the default; rmax, rstep: None, they depend on A). Directories from before #152 have ``_q<qmax>`` after b; without it qmax is None."""
     m = _TAG_RE.match(tag)
@@ -48,7 +48,7 @@ def parse_tag(tag):
     corr = {"all": "cts", "none": ""}.get(d["corr"], d["corr"])
     return {"hard": d["central"] == "hardcore", "central": "c" in corr, "tensor": "t" in corr, "spinisospin": "s" in corr,
             "a": float(d["a"]), "b": float(d["b"]), "qmax": int(d["qmax"]) if d["qmax"] else None,
-            "meanfield": "ws" if d["ws"] else "ho", "quanta": int(d["quanta"]) if d["quanta"] else None, "cm": bool(d["cm"]),
+            "meanfield": (d["ws"] or "_ho")[1:], "quanta": int(d["quanta"]) if d["quanta"] else None, "cm": bool(d["cm"]),
             "kmax": float(d["kmax"] or 4.9), "kstep": float(d["kstep"] or 0.1),
             "rmax": float(d["rmax"]) if d["rmax"] else None, "rstep": float(d["rstep"]) if d["rstep"] else None}
 
@@ -61,7 +61,7 @@ def make_tag(central="hardcore", a=None, b=None, correlations=None, kmax=None, k
     corr = "all" if "all" in names or letters == "cts" else letters or "none"
     grid = "".join("_%s%g" % (name, value) for name, value, standard in (("kmax", kmax, 4.9), ("kstep", kstep, 0.1), ("rmax", rmax, None), ("rstep", rstep, None))
                    if value is not None and value != standard)
-    field = "" if meanfield in (None, "ho") else "_ws" + ("_quanta%d" % quanta if quanta else "")
+    field = "" if meanfield in (None, "ho") else "_" + meanfield + ("_quanta%d" % quanta if quanta else "")
     field += "_cm" if cm else ""
     return "%s_%s_a%g_b%g%s%s" % (central, corr, 45 if a is None else a, 25 if b is None else b, field, grid)
 

@@ -17,15 +17,32 @@ enum class Species { Proton = 0, Neutron = 1 };
  * @brief Parameters of the Woods-Saxon potential for one nucleon: central, spin-orbit and Coulomb part.
  *
  * V(r) = -V0 f(r; R) + (lambda V/2) (hbar/(mu c))^2 (1/r) df(r; R_so)/dr l.s + V_C(r), with f(r; R) = 1/(1+exp((r-R)/a)); see woods_saxon_potential() and the manual, section
- * "Woods-Saxon mean field". The defaults are the ones of WSWF (Schwierz, Wiedenhoever, Volya, arXiv:0709.3525).
+ * "Woods-Saxon mean field". The defaults are the ones of WSWF (Schwierz, Wiedenhoever, Volya, arXiv:0709.3525), fitted to single-nucleon spectra without correlations; see also fitted().
  */
 struct WoodsSaxon {
     double V = 52.06;       ///< [MeV] depth for N = Z without the isospin term
     double kappa = 0.639;   ///< strength of the isospin term t.T
-    double radius = 1.26;   ///< [fm] R = radius A^(1/3), also of the Coulomb potential of a charged sphere
+    double radius = 1.26;   ///< [fm] R = radius A^(1/3) + offset, also of the Coulomb potential of a charged sphere
     double a = 0.662;       ///< [fm] diffuseness of the central and the spin-orbit part
     double lambda = 24.1;   ///< strength of the spin-orbit part in units of V
     double radius_so = 1.16; ///< [fm] radius of the spin-orbit part, divided by A^(1/3)
+    double offset = 0.;     ///< [fm] part of the radius of the central potential that does not depend on A
+
+    /**
+     * @brief The radius of the central and of the Coulomb potential.
+     * @param A mass number
+     * @return [fm]
+     */
+    double R( int A ) const;
+    /**
+     * @brief Parameters for calculations with correlations (`meanfield=wsfit`).
+     *
+     * Fitted with tools/fit/fit_woods_saxon.py to charge densities, charge radii and separation energies of 12C to 208Pb. The calculated densities contain all correlations and
+     * no motion of the centre of mass (`cm=yes`), so the parameters are for such calculations. The spin-orbit part (lambda V, radius_so) is the one of the default.
+     * @param hard hard-core (true) or VMC central correlation function; the parameters are different
+     * @return the parameters
+     */
+    static WoodsSaxon fitted( bool hard );
 };
 
 /**
@@ -70,10 +87,11 @@ public:
      * @param nu [fm^-2] parameter of the oscillator functions
      * @param quanta largest number of oscillator quanta of the functions; the result does not depend on it and on nu if it is large enough
      * @param w parameters of the potential
+     * @param name of the mean field, see name()
      * @return the functions of all shells with nucleons
      * @throws lca::Error if one of them is not bound or has more than quanta quanta itself
      */
-    static MeanField woods_saxon( int A, int Z, double nu, int quanta, const WoodsSaxon& w = WoodsSaxon() );
+    static MeanField woods_saxon( int A, int Z, double nu, int quanta, const WoodsSaxon& w = WoodsSaxon(), const std::string& name = "woods-saxon" );
 
     /// @return true for the oscillator mean field
     bool oscillator() const { return functions[0].empty() && functions[1].empty(); }

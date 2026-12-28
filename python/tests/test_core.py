@@ -441,6 +441,23 @@ class TestCore(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(bad)):
                 n.obwd(**bad)
 
+    def test_fitted_potential(self):
+        """meanfield="wsfit" and own parameters of the potential."""
+        fit = lca.Nucleus(4, 2, "He4", cache=self.cache, meanfield="wsfit", cm=True)
+        parameters = fit._settings("vmc").woods_saxon()
+        self.assertNotEqual(parameters, fit._settings().woods_saxon())   # not the same as for the hard core
+        own = lca.Nucleus(4, 2, "He4", cache=self.cache, meanfield="ws", cm=True, potential=parameters)
+        soft, hard = fit.obmd(central="vmc", kmax=2., kstep=0.5)["all"], fit.obmd(kmax=2., kstep=0.5)["all"]   # the functions are made again
+        self.assertEqual(soft.meta["tag"], "vmc_all_a45_b25_wsfit_cm_kmax2_kstep0.5")
+        self.assertEqual(soft.meta["meanfield"], "wsfit")
+        np.testing.assert_allclose(own.obmd(central="vmc", kmax=2., kstep=0.5)["all"].mf, soft.mf, rtol=1e-12)
+        self.assertGreater(np.max(abs(hard.mf / soft.mf - 1)), 1e-3)
+        self.assertEqual(own.shell_energies(), fit.shell_energies(central="vmc"))
+        with lca.Runner() as r:
+            np.testing.assert_allclose(r.obmd(4, 2, "He4", central="vmc", kmax=2., kstep=0.5, meanfield="wsfit", cm=True)["all"].total, soft.total, rtol=2e-3)
+        for wrong in (dict(meanfield="ws", potential={"depth": 50.}), dict(meanfield="ho", potential={"V": 50.}), dict(meanfield="ws", potential={"a": -1.})):
+            with self.assertRaises(ValueError): lca.Nucleus(4, 2, **wrong)
+
     def test_woods_saxon(self):
         """The Woods-Saxon mean field: against the drivers, energies, the nucleus is made again for another a, and what is not there for it."""
         n = lca.Nucleus(7, 3, "Li7", threads=2, cache=self.cache, meanfield="ws", quanta=5)

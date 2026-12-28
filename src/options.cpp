@@ -96,10 +96,11 @@ int grid_precision(const std::vector<double>& values) {
 }
 
 namespace {
-/** @brief The mean field in a file name. @param s the settings @return "_ws", "_ws_quanta14", empty for the oscillator */
+/** @brief The mean field in a file name. @param s the settings @return "_ws", "_wsfit", "_wsown" (own parameters), "_ws_quanta14", empty for the oscillator */
 std::string mean_field_tag(const Settings& s) {
     if (s.mean_field == MeanField::Oscillator) return "";
-    return s.quanta > 0 ? "_ws_quanta" + std::to_string(s.quanta) : "_ws";
+    const std::string field = s.potential ? "_wsown" : std::string("_") + name(s.mean_field);
+    return s.quanta > 0 ? field + "_quanta" + std::to_string(s.quanta) : field;
 }
 }
 
@@ -113,6 +114,24 @@ int Settings::largest_quanta(int A, int Z) const {
         for (int i = 0; i <= last; i++) highest = std::max(highest, 2 * Shell::shells[i].getN() + Shell::shells[i].getL());
     }
     return highest + 10;
+}
+
+lca::WoodsSaxon Settings::woods_saxon() const {
+    if (mean_field == MeanField::Oscillator) throw lca::Error("the oscillator mean field has no Woods-Saxon potential");
+    if (potential) return *potential;
+    return mean_field == MeanField::WoodsSaxon ? lca::WoodsSaxon() : lca::WoodsSaxon::fitted(hard());
+}
+
+std::string Settings::field_name() const {
+    if (mean_field == MeanField::Oscillator) return "oscillator";
+    if (potential) {
+        std::ostringstream s;
+        const lca::WoodsSaxon& w = *potential;
+        s << std::setprecision(17) << "woods-saxon own";
+        for (double x : {w.V, w.kappa, w.radius, w.offset, w.a, w.lambda, w.radius_so}) s << " " << x;
+        return s.str();
+    }
+    return mean_field == MeanField::WoodsSaxon ? "woods-saxon" : std::string("woods-saxon fit ") + name(central);
 }
 
 std::string Settings::tag() const {
@@ -131,7 +150,7 @@ std::string Settings::difference(const Settings& standard) const {
     if (a != standard.a) s << "_a" << a;
     if (b != standard.b) s << "_b" << b;
     if (qmax != standard.qmax) s << "_q" << qmax;
-    if (mean_field != standard.mean_field || quanta != standard.quanta) s << mean_field_tag(*this);
+    if (mean_field != standard.mean_field || quanta != standard.quanta || potential != standard.potential) s << mean_field_tag(*this);
     if (cm && !standard.cm) s << "_cm";
     return s.str() + grid.tag();
 }
@@ -169,7 +188,8 @@ Layout parse_layout(const std::string& s) {
 MeanField parse_mean_field(const std::string& s) {
     if (s == "ho") return MeanField::Oscillator;
     if (s == "ws") return MeanField::WoodsSaxon;
-    throw std::invalid_argument("'" + s + "' is not one of ho (harmonic oscillator) or ws (Woods-Saxon)");
+    if (s == "wsfit") return MeanField::WoodsSaxonFit;
+    throw std::invalid_argument("'" + s + "' is not one of ho (harmonic oscillator) , ws (Woods-Saxon) or wsfit (Woods-Saxon, fitted with correlations)");
 }
 
 Nucleon parse_nucleon(const std::string& s) {

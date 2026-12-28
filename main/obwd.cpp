@@ -18,7 +18,7 @@
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
-    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [cm=no|yes] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
+    const std::string usage = "obwd A Z name hardcore|vmc [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws|wsfit] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [cm=no|yes] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
         "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection; qmax has no effect;\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; legacy: two numbers `a b` instead of the key=value options;\n"
         "        run from a directory such that ../data/mosh resolves; output is written to the current directory,\n"

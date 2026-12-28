@@ -129,7 +129,7 @@ class Runner:
         ``central`` is ``"hardcore"`` or ``"vmc"``; the other options default to the driver defaults
         (a=45, b=25, qmax=18, all correlations). ``layout="legacy"`` writes the old file names instead of one directory per run (see include/output_layout.h).
         ``kmax``, ``kstep``: the momentum grid (default 4.9 and 0.1 fm^-1).
-        ``meanfield``: "ho" (default) or "ws" (Woods-Saxon; also in ``obdens``, ``obwd``, ``kinenergy``), ``quanta``: size of its expansion.
+        ``meanfield``: "ho" (default) or "ws" (Woods-Saxon; "wsfit": potential fitted with correlations; also in ``obdens``, ``obwd``, ``kinenergy``), ``quanta``: size of its expansion.
         ``selection``: only these pair states, e.g. ``{"lA": 0, "lB": 0, "S": 1}`` (keys nA, lA, nB, lB, S, T; needs ``layout="tree"``).
         ``shells``: "yes" or "pairs", also write the split by pairs of shells (into the run directory below ``outdir``; ``read_shell_table``, ``read_shell_columns``)."""
         outdir = os.path.abspath(outdir or os.path.join(self.workdir, "out", "obmd_%s_%s" % (name, central)))
