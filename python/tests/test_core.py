@@ -195,7 +195,7 @@ class TestCore(unittest.TestCase):
         with lca.Runner() as r:
             self.compare(w, r.obwd(4, 2, "He4", meanfield="ws", cm=True, **grid))
         p = w["all_p"]
-        self.assertIn("approximately", p.header["provenance"]["centre of mass"])
+        self.assertIn("approximately", p.provenance["centre of mass"])
         np.testing.assert_allclose((p.r ** 2 * p.total).sum(axis=1) * 0.25, momentum["all_p"].total, rtol=1e-5)
 
     def test_parts_at_rest(self):
