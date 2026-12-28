@@ -97,6 +97,35 @@ For each species the overlap is $\det B$, with $B_{\alpha\beta}=\braket{\alpha|e
 \end{align}
 For $\vec a\neq0$ the traces of $G(\vec r)$ do not vanish, and $\vec S_p\cdot\vec S_n$ contributes. At $\vec a=0$ the expressions reduce to the average over $\vec P_A$ discussed above. For closed shells the integrand depends only on $|\vec a|$, and one integral remains. The script \code{manual/checks/woods\_saxon\_cm\_checks.py} constructs the matrices for \nuc4{He} and \nuc{12}{C} in the HO basis, without using the code. It verifies Eq.~\eqref{eq:wsdipole}, the average over a partially filled shell, the HO results for both definitions and Eq.~\eqref{eq:wsmoments}, and prints the numbers of Table~\ref{tab:wsmoments}. The momentum distribution and the np pairs with $P=0$ of Table~\ref{tab:wscm} follow in the same way from the density matrices $\sum_{\alpha\beta}\phi_\alpha^*(\vec p)\,(B^{-1})_{\beta\alpha}\,\phi_\beta(\vec p)\,e^{i\vec a\cdot\vec p}$ of protons and neutrons, for the pairs from their product at $\vec k$ and $-\vec k$, where the phases cancel.
 
+\subsection{Density relative to the c.o.m.}
+\label{app:ws_density}
+\paragraph{Determinant.} With $\vec R_A=\sum_j\vec r_j/A$ the operator in Eq.~\eqref{eq:wsformfactor} is
+\begin{align}
+\sum_{i\in p}e^{i\vec q\cdot(\vec r_i-\vec R_A)}=\sum_{i\in p}e^{i(1-\frac1A)\vec q\cdot\vec r_i}\prod_{j\ne i}e^{-\frac iA\vec q\cdot\vec r_j}\, .
+\end{align}
+The expectation value of a product of one-body operators is the determinant of their matrix elements. With
+\begin{align}
+B_{\alpha\beta}=\braket{\alpha|e^{-\frac iA\vec q\cdot\vec r}|\beta}\,,\qquad M_{\alpha\beta}=\braket{\alpha|e^{i(1-\frac1A)\vec q\cdot\vec r}|\beta}
+\end{align}
+for the occupied states of one species, and one row of $B$ after the other replaced by the one of $M$,
+\begin{align}
+F_p(q)=\frac1Z\det B_p\ \mathrm{Tr}\big(B_p^{-1}M_p\big)\,\det B_n\, .
+\end{align}
+For $\vec q$ along the $z$ axis the matrices are diagonal in $m_j$ and equal for $\pm m_j$, and each block has the dimension of the number of shells with $j\ge|m_j|$. The matrix elements are
+\begin{align}
+\braket{ljm|e^{iqz}|l'j'm}=&\sum_L(2L+1)\,i^L\int_0^\infty\!\dd r\,r^2R(r)\,R'(r)\,j_L(qr)\nonumber\\
+&\times\sqrt{(2j+1)(2j'+1)}\,(-1)^{m-\frac12}\begin{pmatrix}j&L&j'\\\frac12&0&-\frac12\end{pmatrix}\begin{pmatrix}j&L&j'\\m&0&-m\end{pmatrix}
+\end{align}
+with $l+l'+L$ even, up to a phase of each state which drops out.
+
+\paragraph{Partially filled shell.} For a shell with $N$ nucleons in $d=2j+1$ states the average over the $\binom dN$ choices of the occupied projections is required. The sum of the principal minors of a matrix with $N$ rows is the coefficient of $z^N$ in $\det(1+zB)$. When the rows of the filled shells ($c$) are kept and those of the open shell ($o$) are multiplied by $z$,
+\begin{align}
+\overline{\det B}=\binom dN^{-1}[z^N]\,\det\begin{pmatrix}B_{cc}&B_{co}\\zB_{oc}&1+zB_{oo}\end{pmatrix}\, ,
+\end{align}
+and likewise for the product with the trace, where the rows of the open shell in $M$ also obtain a factor $z$. The coefficient follows from the values at the $d+1$ roots of unity. This average has a fixed number of nucleons, as the occupation in the pair sums.
+
+\paragraph{Checks.} For the HO $F_p(q)$ equals $e^{q^2/(4A\nu)}$ times the ordinary form factor, to $10^{-11}$ or better for nuclei from the deuteron to \nuc{208}{Pb} with open and closed shells. The second moments reproduce Eq.~\eqref{eq:wsmoments} to $10^{-8}\ \mathrm{fm}^2$. The projection on $\vec P_A=0$ requires in addition the shift $e^{i\vec a\cdot\vec p}$ of Eq.~\eqref{eq:wsprojection} in $B$ and $M$ and the integral over $\vec a$. The script \code{manual/checks/woods\_saxon\_density\_checks.py} calculates both for \nuc4{He} and \nuc{12}{C} in a Cartesian HO basis, where the operators factorize in $x$, $y$ and $z$, and prints the numbers of Table~\ref{tab:wsdensity}.
+
 \subsection{Pairs at zero distance}
 \label{app:zero}
 In the variable $\vec r=(\vec r_1-\vec r_2)/\sqrt2$ one has $\delta^{(3)}(\vec r_1-\vec r_2)=2^{-3/2}\delta^{(3)}(\vec r)$. The left-hand side of Eq.~\eqref{eq:zd_np} is $\sum|\psi(\vec r=0)|^2$, summed over all np pairs and integrated over the c.o.m.\ coordinate. The c.o.m.\ functions are orthogonal, and states with the same energy but different $n$ do not interfere. The right-hand side is the same quantity in terms of the single-particle densities, and holds for each mean field. For like nucleons the exchange term removes the $S=1$ states, which form half of the direct term at $r=0$ (two of the four combinations of spin projections, for which the wave function vanishes). The number of pp pairs at zero distance is $\frac12\cdot\frac12\int\dd^3r\rho_p^2$, and each contains two protons, which gives the factor $\frac12$ in Eq.~\eqref{eq:zd_estimate}. Of the np pairs at zero distance, $\frac34$ have $S=1$, $T=0$. The tensor operator acts on these pairs, and different constants $c_{\np}$ and $c_{\pp}$ are needed.

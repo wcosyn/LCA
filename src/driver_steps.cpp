@@ -76,6 +76,7 @@ void record_centre(const options::Settings& s, const std::string& how) {
     if (s.cm && s.mean_field != options::MeanField::Oscillator) provenance::set("centre of mass", "motion of the nucleus removed " + how);
 }
 const std::string MOMENTS = "with the second moments of the centre of mass in the mean field";
+const std::string DENSITY = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)";
 const std::string APPROXIMATELY = "approximately, correction of the oscillator with the same radius";
 } // namespace
 
@@ -259,6 +260,7 @@ void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     density_iso_ob3 density(&nuc, norms.total, s);
     density.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
+    record_centre(s, DENSITY);
     record_grid("radius grid", "fm", s.grid.density_r());
     provenance::set("integrals", "Gauss-Legendre over the relative position and the Fourier variable, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     density.write_density_files(layout::tree_files("obdens", outputdir, spec.name, s, selection));
@@ -297,6 +299,7 @@ void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     if (spec.Z == 0) throw lca::Error("there is no charge density without protons");
     const std::vector<double> r = s.grid.density_r();
     const ChargeDensity charge = compute_charge(nuc, s, norms, r);
+    record_centre(s, DENSITY);
     const std::string file = layout::run_dir(outputdir, spec.name, s) + "/obdens.charge.dat";
     std::ofstream out;
     lca::open_out(out, file);

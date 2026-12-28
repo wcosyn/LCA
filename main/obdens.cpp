@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
     const std::string usage = "obdens A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws] [quanta=] [rmax=15] [rstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [cm=no|yes] [charge=no|yes]\n"
                               "        density rho(r) of the protons and neutrons, per isospin channel and correlation function; int r^2 rho(r) dr is the number of nucleons;\n"
                               "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection;\n"
-                              "        cm=yes removes the motion of the centre of mass (meanfield=ho); charge=yes: also obdens.charge.dat, the charge density, with the rms charge radius;\n"
+                              "        cm=yes removes the motion of the centre of mass (not with a selection); charge=yes: also obdens.charge.dat, the charge density, with the rms charge radius;\n"
                               "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
                               "        writes <outputdir>/<name>/<settings>/obdens.<channel>.dat)";
     cli::RunOptions run;
@@ -28,10 +28,11 @@ int main(int argc, char* argv[]) {
         cli::take_central_key(argc, argv, 4);
         cli::check_argc(argc, 5, 20);
         spec = driver::parse_nucleus(argv, 1);
-        run = cli::parse_run_options(argv, 6, argc, {"rmax", "rstep"}, &selection);
+        run = cli::parse_run_options(argv, 6, argc, {"rmax", "rstep"}, &selection, nullptr, true);
         run.central = cli::parse_central(argv[4]);
         if (run.layout != options::Layout::Tree) throw cli::Error("obdens has the tree layout only");
         cli::check_density_grid(run.grid);
+        if (run.cm && run.mean_field != options::MeanField::Oscillator && spec.A < 3) throw cli::Error("cm=yes with meanfield=ws needs A >= 3");
         if (charge && selection.any()) throw cli::Error("charge=yes: the charge density is there for the sum over all pair states only");
         if (charge && spec.Z == 0) throw cli::Error("charge=yes: there is no charge density without protons");
         outputdir = argv[5];

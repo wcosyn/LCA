@@ -84,7 +84,35 @@ c.o.m.\ removed, projection on $\vec P_A=0$ & 1.652 & 9.76 & 2.376 & 15.47\\ \bo
 \label{tab:wsmoments}
 \end{table}
 
+\paragraph{Density.} The density relative to the c.o.m.\ is the Fourier transform of the form factor
+\begin{align}\label{eq:wsformfactor}
+F_p(q)=\frac1Z\Big\langle\sum_{i\in p}e^{i\vec q\cdot(\vec r_i-\vec R_A)}\Big\rangle\,,\qquad\rho_p(r)=\frac{2Z}\pi\int_0^\infty\!\dd q\,q^2j_0(qr)\,F_p(q)\, .
+\end{align}
+The operator is a product of one-body operators, $e^{-i\vec q\cdot\vec r/A}$ for each nucleon and an additional $e^{i\vec q\cdot\vec r}$ for one of the protons. In the IPM $F_p$ is therefore a determinant of single-particle matrix elements (Appendix~\ref{app:ws_density}), which is calculated without approximations for all nuclei, including those with open shells. Its second moment is Eq.~\eqref{eq:wsmoments}, and the density is thus consistent with the radii. The ratio of the HO densities, which was used for $n(p)$, is not suited here: the Woods-Saxon density decreases exponentially at large $r$, and the ratio of two Gaussians would change its norm by 1\% and its radius by 0.04~fm for \nuc4{He}.
+
+The correlated part $x$ is written as its integral $w$ times the normalized IPM density $I$, plus a remainder with vanishing integral. With the same decomposition $h=w'H+\ldots$ of the HO with $\nu_{\rm ref}$ of Eq.~\eqref{eq:nuref},
+\begin{align}\label{eq:wsdensity}
+x_{\rm int}=w\,I_{\rm int}+(h-w'H)_{\rm int}+\mathcal D\big[(x-w\,I)-(h-w'H)\big]\, .
+\end{align}
+The operation $\mathcal D$ multiplies the Fourier transform by $\exp[\lambda/(1+\lambda/2)]$ with $\lambda=q^2/(4A\nu_{\rm ref})$. For small $q$ this is the factor $e^\lambda$ of the HO, Eq.~\eqref{eq:cmF}, and for large $q$ it is bounded by $e^2$, because the form factor of the Woods-Saxon functions decreases more slowly than a Gaussian. As the integral of the remainder is zero, neither the norm nor $\braket{r^2}$ depend on $\mathcal D$. The number of nucleons and the radii of Section~\ref{ssec:ws_cm} are reproduced exactly, with correlations as well. For HO functions with a value of $\nu$ that differs by 7\% from the reference, the largest deviation from the exact density is 1.3\% (hard core) and 2.6\% (VMC) of the maximum for \nuc4{He}, and at most 0.3\% for \nuc7{Li} and \nuc{12}{C}. For the deuteron the method fails, and the combination is excluded.
+
+Table~\ref{tab:wsdensity} compares the IPM density of the protons with the projection on $\vec P_A=0$. For \nuc{12}{C} the two definitions agree to about 1\% up to 3~fm, and the difference with the density that contains the c.o.m.\ motion is 3 to 6\%. For \nuc4{He} the c.o.m.\ motion reduces the central density by 31\% with respect to the average over $\vec P_A$, and the two definitions differ by 9\%. The charge density follows from Eq.~\eqref{eq:wsformfactor} and the nucleon form factors as in Section~\ref{ssec:charge}. The options are \code{meanfield=ws} and \code{cm=yes} in \code{obdens}.
+
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{l|ccccc|ccccc}
+\toprule
+& \multicolumn{5}{c|}{\nuc4{He}, $r$ [fm]} & \multicolumn{5}{c}{\nuc{12}{C}, $r$ [fm]}\\
+& 0 & 1 & 2 & 3 & 4 & 0 & 1 & 2 & 3 & 4\\ \midrule
+c.o.m.\ motion included & 0.75 & 0.83 & 1.10 & 1.68 & 3.12 & 1.06 & 0.97 & 0.96 & 1.04 & 1.17\\
+c.o.m.\ removed, average over $\vec P_A$ & 1.09 & 1.06 & 0.95 & 0.82 & 0.71 & 1.00 & 1.01 & 1.01 & 0.99 & 0.95\\
+\bottomrule
+\end{tabular}
+\caption{Density of the protons in the IPM with Woods-Saxon functions, divided by the projection on $\vec P_A=0$.}
+\label{tab:wsdensity}
+\end{table}
+
 \subsection{Size of the effect}
 For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
-\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is limited to radii, kinetic energies and the momentum distributions of nucleons and pairs.
+\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is limited to radii, kinetic energies, densities and the momentum distributions of nucleons and pairs.

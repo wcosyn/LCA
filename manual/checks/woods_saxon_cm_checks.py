@@ -21,6 +21,7 @@ from sympy.physics.wigner import wigner_3j
 from sympy import Rational
 
 HBARC, M_P, M_N, HB2M = 197.327, 938.272, 939.566, 20.7498
+QUANTA_DEFAULT = {4: 10, 12: 11}                          # those of the code for these nuclei
 failed = 0
 
 
@@ -226,70 +227,74 @@ def momentum_densities(m, occupied, p):
     return np.stack([moving, projected], axis=1)
 
 
-# (1) ---------------------------------------------------------------------------------------------------------------------------------------------------------
-m = Matrices(4)
-one = [np.array([1.]), np.array([0., 1.]), np.array([0.6, 0.8])]
-for la, lb in ((0, 1), (1, 2)):
-    for ca, cb in ((one[0], one[1]), (one[2], one[0]), (one[1], one[2])):
-        a, b = (m.states(c, l, 2 * l + 1) for c, l in ((ca, la), (cb, lb)))
-        both = np.array(a + b)
-        ok = True
-        for v, sign in ((m.r, -1), (m.p, 1)):
-            total = sum((abs(bracket(both, x)[:len(a), len(a):])**2).sum() for x in v)
-            ok = ok and abs(total - len(a) * len(b) * three_j(2 * la + 1, 2 * lb + 1)**2 * dipole(ca, la, cb, sign)**2) < 1e-12
-        check("exchange term, l = %d and %d, %d and %d functions" % (la, lb, len(ca), len(cb)), ok)
-# 0s1/2 full, 2 of the 4 states of 0p3/2: average over the 6 choices
-s, p = m.states(one[0], 0, 1), m.states(one[0], 1, 3)
-values = []
-for choice in combinations(p, 2):
-    states = np.array(s + list(choice))
-    G = [bracket(states, x) for x in m.r]
-    values.append(np.real(np.trace(bracket(states, m.r2)) + sum(np.trace(g)**2 - np.trace(g @ g) for g in G)))
-check("partially filled 0p3/2 shell, average over the occupied projections", abs(np.mean(values) - species([(one[0], 0, 1, 2), (one[0], 1, 3, 2)], -1)) < 1e-12)
+def main():
+    # (1) ---------------------------------------------------------------------------------------------------------------------------------------------------------
+    m = Matrices(4)
+    one = [np.array([1.]), np.array([0., 1.]), np.array([0.6, 0.8])]
+    for la, lb in ((0, 1), (1, 2)):
+        for ca, cb in ((one[0], one[1]), (one[2], one[0]), (one[1], one[2])):
+            a, b = (m.states(c, l, 2 * l + 1) for c, l in ((ca, la), (cb, lb)))
+            both = np.array(a + b)
+            ok = True
+            for v, sign in ((m.r, -1), (m.p, 1)):
+                total = sum((abs(bracket(both, x)[:len(a), len(a):])**2).sum() for x in v)
+                ok = ok and abs(total - len(a) * len(b) * three_j(2 * la + 1, 2 * lb + 1)**2 * dipole(ca, la, cb, sign)**2) < 1e-12
+            check("exchange term, l = %d and %d, %d and %d functions" % (la, lb, len(ca), len(cb)), ok)
+    # 0s1/2 full, 2 of the 4 states of 0p3/2: average over the 6 choices
+    s, p = m.states(one[0], 0, 1), m.states(one[0], 1, 3)
+    values = []
+    for choice in combinations(p, 2):
+        states = np.array(s + list(choice))
+        G = [bracket(states, x) for x in m.r]
+        values.append(np.real(np.trace(bracket(states, m.r2)) + sum(np.trace(g)**2 - np.trace(g @ g) for g in G)))
+    check("partially filled 0p3/2 shell, average over the occupied projections", abs(np.mean(values) - species([(one[0], 0, 1, 2), (one[0], 1, 3, 2)], -1)) < 1e-12)
 
-# (2) - (5) ---------------------------------------------------------------------------------------------------------------------------------------------------
-QUANTA = {4: 10, 12: 11}
-TABLE = {4: ((1.848, 14.00), (1.599, 10.51), (1.652, 9.76)), 12: ((2.436, 16.61), (2.362, 15.68), (2.376, 15.47))}
-# smallest and largest ratio to the projection: n(p) for p <= 1.5 fm^-1, np pairs for k <= 2 fm^-1
-RATIOS = {4: (((0.64, 3.7), (0.33, 0.33)), ((0.98, 1.05), (0.94, 0.94))), 12: (((0.93, 1.33), (0.77, 1.14)), ((0.98, 1.00), (0.97, 1.01)))}
-for A, name in ((4, "4He"), (12, "12C")):
-    nu = 938 * (45 * A**(-1 / 3) - 25 * A**(-2 / 3)) / HBARC**2
-    shells = [(0, 1, 2)] + ([(1, 3, 4)] if A == 12 else [])
-    unit = np.array([1 / nu, 1 / nu, HB2M * nu, HB2M * nu])
-    oscillator = [[(np.array([1.]), l, tj, N) for l, tj, N in shells]] * 2
-    saxon = [[(woods_saxon(A, A // 2, proton, l, tj, nu, QUANTA[A]), l, tj, N) for l, tj, N in shells] for proton in (True, False)]
-    for text, mean_field in (("oscillator", oscillator), ("Woods-Saxon", saxon)):
-        m = Matrices(max(len(s[0]) for s in mean_field[0]) + 1)
-        occupied = [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in mean_field]
-        moving = np.array([sum(N * mean_square(c, l, sign) for c, l, _, N in s) / (A / 2) for sign in (-1, 1) for s in mean_field])
-        formula = np.concatenate([average(*mean_field, sign) for sign in (-1, 1)])
-        projected = projection(m, occupied)
-        check("%s, %s: formula and matrices agree" % (name, text), abs(kernel(m, occupied, 0.)[1] - formula).max() < 1e-10)
-        if text == "oscillator":
-            check("%s, oscillator: the c.o.m. motion is 3/(2A) for the average and for the projection" % name, max(abs(moving - x - 1.5 / A).max() for x in (formula, projected)) < 1e-9)
-            continue
-        print("\n%s, IPM with Woods-Saxon functions    r_p [fm]   r_n [fm]  T_p [MeV]  T_n [MeV]" % name)
-        for row, x, reference in zip(("c.o.m. motion included", "c.o.m. removed, average over P", "c.o.m. removed, projection P = 0"), (moving, formula, projected), TABLE[A]):
-            v = x * unit
-            v[:2] = np.sqrt(v[:2])
-            print("  %-34s %9.4f  %9.4f  %9.3f  %9.3f" % ((row,) + tuple(v)))
-            check("  protons as in the table of the manual", abs(v[0] - reference[0]) < 6e-4 and abs(v[2] - reference[1]) < 6e-3)
-        # nu of the reference from the mean square radius of all nucleons
-    reference = nu * sum(N * (l + 1.5) for l, _, N in shells) / (A / 2) / moving[:2].mean()
-    p = np.arange(9) * 0.25                               # [fm^-1]
-    m = Matrices(max(len(s[0]) for s in saxon[0]) + 1)
-    x = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in saxon], p / sqrt(nu))
-    m = Matrices(2)
-    h = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in oscillator], p / sqrt(reference))
-    if A == 4:                                            # only the 0s shell
-        check("  oscillator: projected n(p) is the Gaussian with nu (1-1/A)", abs(h[0, 1] / (h[0, 0] * np.exp(-p * p / reference / (A - 1)) * (1 - 1 / A)**-1.5) - 1).max() < 1e-9)
-    print("  divided by the projection:         %s fm^-1" % "".join("%7.2f" % v for v in p))
-    for row, reference_row in zip(("with the c.o.m. motion", "ratio of the oscillator"), RATIOS[A]):
-        for i, (text, last) in enumerate((("n(p)", 7), ("np, P=0", 9))):
-            ratio = x[i, 0] / x[i, 1] * (h[i, 1] / h[i, 0] if row.startswith("ratio") else 1.)
-            print("  %-24s %-8s  %s" % (row, text, "".join("%7.3f" % v for v in ratio)))
-            low, high = ratio[:last].min(), ratio[:last].max()
-            check("  range as in the table of the manual", abs(low - reference_row[i][0]) < 6e-3 and abs(high - reference_row[i][1]) < (6e-3 if high < 2 else 6e-2))
-    print()
-print("%d checks failed" % failed)
-sys.exit(failed > 0)
+    # (2) - (5) ---------------------------------------------------------------------------------------------------------------------------------------------------
+    TABLE = {4: ((1.848, 14.00), (1.599, 10.51), (1.652, 9.76)), 12: ((2.436, 16.61), (2.362, 15.68), (2.376, 15.47))}
+    # smallest and largest ratio to the projection: n(p) for p <= 1.5 fm^-1, np pairs for k <= 2 fm^-1
+    RATIOS = {4: (((0.64, 3.7), (0.33, 0.33)), ((0.98, 1.05), (0.94, 0.94))), 12: (((0.93, 1.33), (0.77, 1.14)), ((0.98, 1.00), (0.97, 1.01)))}
+    for A, name in ((4, "4He"), (12, "12C")):
+        nu = 938 * (45 * A**(-1 / 3) - 25 * A**(-2 / 3)) / HBARC**2
+        shells = [(0, 1, 2)] + ([(1, 3, 4)] if A == 12 else [])
+        unit = np.array([1 / nu, 1 / nu, HB2M * nu, HB2M * nu])
+        oscillator = [[(np.array([1.]), l, tj, N) for l, tj, N in shells]] * 2
+        saxon = [[(woods_saxon(A, A // 2, proton, l, tj, nu, QUANTA_DEFAULT[A]), l, tj, N) for l, tj, N in shells] for proton in (True, False)]
+        for text, mean_field in (("oscillator", oscillator), ("Woods-Saxon", saxon)):
+            m = Matrices(max(len(s[0]) for s in mean_field[0]) + 1)
+            occupied = [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in mean_field]
+            moving = np.array([sum(N * mean_square(c, l, sign) for c, l, _, N in s) / (A / 2) for sign in (-1, 1) for s in mean_field])
+            formula = np.concatenate([average(*mean_field, sign) for sign in (-1, 1)])
+            projected = projection(m, occupied)
+            check("%s, %s: formula and matrices agree" % (name, text), abs(kernel(m, occupied, 0.)[1] - formula).max() < 1e-10)
+            if text == "oscillator":
+                check("%s, oscillator: the c.o.m. motion is 3/(2A) for the average and for the projection" % name, max(abs(moving - x - 1.5 / A).max() for x in (formula, projected)) < 1e-9)
+                continue
+            print("\n%s, IPM with Woods-Saxon functions    r_p [fm]   r_n [fm]  T_p [MeV]  T_n [MeV]" % name)
+            for row, x, reference in zip(("c.o.m. motion included", "c.o.m. removed, average over P", "c.o.m. removed, projection P = 0"), (moving, formula, projected), TABLE[A]):
+                v = x * unit
+                v[:2] = np.sqrt(v[:2])
+                print("  %-34s %9.4f  %9.4f  %9.3f  %9.3f" % ((row,) + tuple(v)))
+                check("  protons as in the table of the manual", abs(v[0] - reference[0]) < 6e-4 and abs(v[2] - reference[1]) < 6e-3)
+            # nu of the reference from the mean square radius of all nucleons
+        reference = nu * sum(N * (l + 1.5) for l, _, N in shells) / (A / 2) / moving[:2].mean()
+        p = np.arange(9) * 0.25                               # [fm^-1]
+        m = Matrices(max(len(s[0]) for s in saxon[0]) + 1)
+        x = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in saxon], p / sqrt(nu))
+        m = Matrices(2)
+        h = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in oscillator], p / sqrt(reference))
+        if A == 4:                                            # only the 0s shell
+            check("  oscillator: projected n(p) is the Gaussian with nu (1-1/A)", abs(h[0, 1] / (h[0, 0] * np.exp(-p * p / reference / (A - 1)) * (1 - 1 / A)**-1.5) - 1).max() < 1e-9)
+        print("  divided by the projection:         %s fm^-1" % "".join("%7.2f" % v for v in p))
+        for row, reference_row in zip(("with the c.o.m. motion", "ratio of the oscillator"), RATIOS[A]):
+            for i, (text, last) in enumerate((("n(p)", 7), ("np, P=0", 9))):
+                ratio = x[i, 0] / x[i, 1] * (h[i, 1] / h[i, 0] if row.startswith("ratio") else 1.)
+                print("  %-24s %-8s  %s" % (row, text, "".join("%7.3f" % v for v in ratio)))
+                low, high = ratio[:last].min(), ratio[:last].max()
+                check("  range as in the table of the manual", abs(low - reference_row[i][0]) < 6e-3 and abs(high - reference_row[i][1]) < (6e-3 if high < 2 else 6e-2))
+        print()
+    print("%d checks failed" % failed)
+    sys.exit(failed > 0)
+
+
+if __name__ == "__main__":
+    main()
