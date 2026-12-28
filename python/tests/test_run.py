@@ -197,7 +197,7 @@ class TestRun(unittest.TestCase):
             for col, v in row.items():
                 if col[0] != "s" and "LCA2" not in col:
                     self.assertAlmostEqual(ref[(label, A, Z)][col] ** 2 - v ** 2, centre, delta=1e-3)
-        radii = [lca.Nucleus(A, Z, cm=True).radius() for A, Z in ((4, 2), (9, 4))] if lca._core else []
+        radii = [lca.Nucleus(A, Z, cm=True).radius() for A, Z in ((4, 2), (9, 4))] if lca.nucleus.available() else []
         for (A, Z), radius in zip(((4, 2), (9, 4)), radii):
             self.assertAlmostEqual(rest[("hard", A, Z)]["pLCA3"], radius["p"]["LCA3"], delta=1e-4)
         self.assertEqual(set(plain[(4, 2)]), {"IPM", "LCA", "passed"})
