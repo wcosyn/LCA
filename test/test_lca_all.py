@@ -227,7 +227,8 @@ os.remove(os.path.join(batch, "logs_cm", "He4.tbmd_rel.done"))
 check("ok 1" in regenerate("--cm", "yes", "--steps", "tbmd_rel").stdout, "--cm: tbmd_rel alone")
 code, text = plan("--config", settings("[regenerate]\ncm = yes\na = 48\nonly = He4\nsteps = tbmd_rel\n", os.path.join(tmp, "own", "cm.ini")))
 check(code == 0 and "tbmd_rel 4 2" in text and "cm=yes" not in text, "--cm in the settings file: " + text)
-for bad in (("--meanfield", "ws"), ("--steps", "obwd", "--meanfield", "ws"), ("--only", "H2")):
+check(plan("--cm", "yes", "--meanfield", "ws", "--steps", "obwd", "--only", "He4")[0] == 0, "--cm: obwd with Woods-Saxon")
+for bad in (("--steps", "obwd", "--only", "H2", "--meanfield", "ws"), ("--only", "H2")):
     code, text = plan("--cm", "yes", *bad)
     check(code != 0 and "Traceback" not in text, "--cm yes rejected with %s: %s" % (bad, text[-200:]))
 check(plan("--cm", "yes", "--only", "H2", "--steps", "radius,tbmd_rel")[0] == 0 and plan("--cm", "perhaps")[0] != 0, "--cm: deuteron without tbmd_td, bad value")

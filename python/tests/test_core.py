@@ -184,9 +184,19 @@ class TestCore(unittest.TestCase):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
         for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obmd_shells(selection={"S": 1}),
-                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: ws.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
+                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obwd(), lambda: lca.Nucleus(2, 1, cm=True).obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
+
+    def test_wigner_at_rest_woods_saxon(self):
+        """obwd with cm and Woods-Saxon functions: driver and Python agree, the integral over r is obmd with cm."""
+        n, grid = lca.Nucleus(4, 2, "He4", meanfield="ws", cm=True), dict(kmax=1., kstep=0.5, rmax=12., rstep=0.25)
+        w, momentum = n.obwd(**grid), n.obmd(kmax=1., kstep=0.5)
+        with lca.Runner() as r:
+            self.compare(w, r.obwd(4, 2, "He4", meanfield="ws", cm=True, **grid))
+        p = w["all_p"]
+        self.assertIn("approximately", p.provenance["centre of mass"])
+        np.testing.assert_allclose((p.r ** 2 * p.total).sum(axis=1) * 0.25, momentum["all_p"].total, rtol=1e-5)
 
     def test_parts_at_rest(self):
         """cm with a selection of pair states and with the split by shells: files and Python results agree, the parts add up."""

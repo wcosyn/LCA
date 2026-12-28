@@ -264,8 +264,6 @@ class Runner:
         if not set(names(self.a.steps)) <= set(ONE_BODY + TWO_BODY + OPTIONAL):
             sys.exit("unknown step in --steps; known: %s" % ", ".join(ONE_BODY + TWO_BODY + OPTIONAL))
         if self.a.cm == "yes":
-            if self.a.meanfield != "ho" and not set(names(self.a.steps)) <= {"radius", "kinenergy", "obmd", "tbmd_td", "tbmd_rel", ANGLES, SPECTRAL}:
-                sys.exit("--cm yes with --meanfield ws or wsfit is only there for the steps radius, kinenergy, obmd, tbmd_td, tbmd_rel, " + ANGLES + ", " + SPECTRAL)
             if {"tbmd_td", ANGLES} & set(names(self.a.steps)) and any(A < 3 for _, A, _ in nuclei):
                 sys.exit("--cm yes: no tbmd_td for A = 2, the pair is the whole nucleus")
             if any(A < 3 and "obwd" in self.steps_for(n) for n, A, _ in nuclei):

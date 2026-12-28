@@ -604,6 +604,7 @@ void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::
 void write_obwd(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const lca::StateSelection& selection) {
     record_grid("momentum grid", "fm^-1", s.grid.k());
     record_grid("radius grid", "fm", s.grid.r(spec.A));
+    record_centre(s, selection.any() ? SELECTED : DENSITY);
     wigner_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
     if (s.layout == options::Layout::Tree) dob3.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));

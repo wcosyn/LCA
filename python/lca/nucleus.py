@@ -65,8 +65,8 @@ class Nucleus:
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
     correction of the oscillator with the same radius; a selection of pair states in ``obmd`` and ``obdens`` and the parts of ``obmd_shells`` approximately,
-    their sums are ``obmd`` and ``obdens``; ``obwd`` exact for the oscillator, not available with
-    ``meanfield="ws"``; ``obwd``, ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
+    their sums are ``obmd`` and ``obdens``; ``obwd`` as ``obmd``: exact for the mean field, approximate for the correlated part and for
+    selections; ``obwd``, ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
@@ -254,7 +254,7 @@ class Nucleus:
         With ``cm=True`` k and r are the momentum and the position with respect to the centre of mass, the integrals over r and k are those of ``obmd`` and ``obdens``."""
         s = self._settings(central, correlations, a, b, qmax, kmax, kstep, rmax, rstep)
         result = self._nucleus.obwd(s, self.threads, self._selection(selection))
-        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta), centre=DENSITY_AT_REST)
 
     def _pair_distributions(self, s, selection, measured, k, P, Kmax, odd, angles, parts, triplets, terms, separation=None):
         if P is not None and len(np.shape(P)) != 1 or len(np.shape(k)) != 1:
