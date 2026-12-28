@@ -194,7 +194,7 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
         r.cm = it->second == "yes";
     }
     if (r.cm && r.mean_field != options::MeanField::Oscillator && !approximate_cm)
-        throw Error("cm=yes is here only for meanfield=ho: the motion of the centre of mass does not factorise for other functions (an approximation is in obmd and tbmd_td)");
+        throw Error("cm=yes is here only for meanfield=ho: the motion of the centre of mass does not factorise for other functions (radius, kinenergy, obmd, obdens and tbmd_td have own methods)");
     if (r.cm && r.layout == options::Layout::Legacy) throw Error("cm=yes needs layout=tree, the old file names have no place for it");
     if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);

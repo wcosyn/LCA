@@ -178,7 +178,7 @@ class TestCore(unittest.TestCase):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
-        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
+        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
                       lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
@@ -189,7 +189,8 @@ class TestCore(unittest.TestCase):
         with lca.Runner() as r:
             momentum = r.obmd(4, 2, "He4", meanfield="ws", cm=True)
             pairs = r.tbmd_td(4, 2, "He4", meanfield="ws", cm="yes", kmax=2., kstep=0.5, Pmax=1., Pstep=0.5)
-        self.assertIn("approximately", momentum["all_p"].provenance["centre of mass"])
+        self.assertIn("exactly from the mean field", momentum["all_p"].provenance["centre of mass"])
+        self.assertEqual(momentum["all_p"].provenance["centre of mass"], n.obmd()["all_p"].provenance["centre of mass"])
         np.testing.assert_allclose(momentum["all_p"].total, n.obmd()["all_p"].total, rtol=2e-3, atol=1e-9)
         k, P = np.arange(5) * 0.5, np.arange(3) * 0.5
         with lca.Runner() as r:

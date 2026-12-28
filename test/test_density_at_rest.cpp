@@ -1,7 +1,9 @@
-// Test: densities relative to the centre of mass for a mean field that is not an oscillator (lca::DensityAtRest, density_iso_ob3::compute_density() with cm)
+// Test [momentum]: densities and momentum distributions relative to the centre of mass for a mean field that is not an oscillator (lca::DensityAtRest, density_iso_ob3::compute_density() and
+// compute() with cm)
 // (1) Form factors: Gaussian factor for the oscillator with closed and open shells, a separate calculation with Woods-Saxon functions, radii from the second moments.
 // (2) Oscillator functions of another nu, expanded: all channels and columns against the ordinary calculation with cm.
 // (3) Woods-Saxon functions with correlations: norms, radii, charge radius, sums of columns.
+// (4) n(p): values of a separate calculation, norm and kinetic energy, large momenta. (Expanded oscillator functions: test_cm_reference.)
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_at_rest.h"
@@ -10,6 +12,7 @@
 #include "driver_steps.h"
 #include "lca_error.h"
 #include "mean_field.h"
+#include "oscillator_reference.h"
 #include "paths.h"
 #include "shell.h"
 #include "sphbessel.h"
@@ -17,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace {
@@ -178,10 +182,67 @@ void woods_saxon(int A, int Z) {
     const D one = density_iso_ob3(nucleus.get(), norms.total, s).compute_density({r.x[20]});
     CHECK_NEAR(one.values[4][D::TOTAL][0], n.values[4][D::TOTAL][20], 1e-9);
 }
+
+/// (4) Mean field: int p^2 n dp = 1 for the protons at p = 0, 1, 2 fm^-1, from manual/checks/woods_saxon_cm_checks.py
+void momentum_mean_field(int A, int Z, const std::vector<double>& reference) {
+    options::Settings s;
+    s.mean_field = options::MeanField::WoodsSaxon;
+    const auto nucleus = driver::make_nucleus({A, Z, "x"}, s);
+    const lca::DensityAtRest rest(nucleus->mean_field(), A, Z, s.nu(A), lca::Space::Momentum);
+    for (size_t i = 0; i < reference.size(); i++) CHECK_NEAR(rest.density(lca::Species::Proton, double(i)), reference[i], 1e-7);
+}
+
+/// (4)
+void momentum(int A, int Z) {
+    options::Settings s;
+    s.cm = true;
+    s.mean_field = options::MeanField::WoodsSaxon;
+    const auto nucleus = driver::make_nucleus({A, Z, "x"}, s);
+    const driver::Norms norms = driver::compute_norms(*nucleus, s);
+    const std::array<driver::KineticEnergy, 7> energy = driver::compute_kinenergy(*nucleus, s, norms);
+    const lca::Nodes p = lca::gauss_legendre(160, 0., options::Grid::K_LIMIT);
+    const D n = density_iso_ob3(nucleus.get(), norms.total, s).compute(p.x);
+    const int nucleons[2] = {Z, A - Z};
+    for (int species = 0; species < 2; species++)
+        for (const bool ipm : {true, false}) {
+            const std::vector<double>& column = n.values[4 + species][ipm ? D::MF : D::TOTAL];
+            double norm = 0., square = 0.;
+            for (size_t i = 0; i < p.x.size(); i++) {
+                norm += p.w[i] * std::pow(p.x[i], 2) * column[i];
+                square += p.w[i] * std::pow(p.x[i], 4) * column[i];
+            }
+            const double T = 20.7498 * square / norm, t = ipm ? energy[4 + species].ipm : energy[4 + species].lca;
+            std::printf("A = %d, Z = %d, species %d, %s: norm %.7f, T %.5f and %.5f MeV\n", A, Z, species, ipm ? "IPM" : "LCA", norm, T, t);
+            CHECK_NEAR(T, t, ipm ? 1e-5 : 3e-4); // the correlated part above 20 fm^-1 is missing
+            if (!ipm) CHECK_NEAR(norm, nucleons[species], 1e-6);
+        }
+    // large p: the change is that of the oscillator with the same radius, except near the minimum of n(p) at 7.3 fm^-1, where a small shift is a large relative change
+    const lca::OscillatorReference reference(*nucleus, s);
+    const IsoMatrixElement total = driver::compute_norms(*reference.nucleus, reference.settings).total;
+    const D h = density_iso_ob3(reference.nucleus.get(), total, reference.with(false)).compute(p.x), h_rest = density_iso_ob3(reference.nucleus.get(), total, reference.with(true)).compute(p.x);
+    s.cm = false;
+    const D moving = density_iso_ob3(nucleus.get(), norms.total, s).compute(p.x);
+    double worst = 0., minimum = 0.;
+    for (size_t i = 0; i < p.x.size(); i++)
+        if (p.x[i] > 5. && p.x[i] < 16.) {
+            double& largest = p.x[i] > 6.4 && p.x[i] < 8.2 ? minimum : worst;
+            largest = std::max(largest, std::fabs(n.values[4][D::TOTAL][i] / moving.values[4][D::TOTAL][i] / (h_rest.values[4][D::TOTAL][i] / h.values[4][D::TOTAL][i]) - 1.));
+        }
+    std::printf("A = %d: change of the tail differs from that of the oscillator by %.4f, near the minimum %.4f\n", A, worst, minimum);
+    CHECK(worst < 0.01);
+    CHECK(minimum < 0.15);
+}
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
     paths::setup();
+    if (argc > 1 && std::string(argv[1]) == "momentum") {
+        momentum_mean_field(4, 2, {13.11990835, 0.55770177, 0.00034424});
+        momentum_mean_field(12, 6, {3.23645108, 0.94430666, 0.00096870});
+        momentum(4, 2);
+        momentum(7, 3);
+        return test_report();
+    }
     form_factors();
     other_parameter(4, 2);
     other_parameter(7, 3);
@@ -194,6 +255,13 @@ int main() {
     bool thrown = false;
     try {
         density_iso_ob3(deuteron.get(), driver::compute_norms(*deuteron, s).total, s).compute_density({0., 1.});
+    } catch (const lca::Error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+    thrown = false;
+    try {
+        density_iso_ob3(deuteron.get(), driver::compute_norms(*deuteron, s).total, s).compute({0., 1.});
     } catch (const lca::Error&) {
         thrown = true;
     }

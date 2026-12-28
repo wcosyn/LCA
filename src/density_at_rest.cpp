@@ -178,7 +178,9 @@ private:
 
 } // namespace
 
-DensityAtRest::DensityAtRest(const MeanField& field, int A, int Z, double nu) {
+DensityAtRest::DensityAtRest(const MeanField& field, int A, int Z, double oscillator, Space space) {
+    const bool momentum = space == Space::Momentum;
+    const double nu = momentum ? 1. / oscillator : oscillator; // the functions of p are oscillator functions with 1/nu
     if (A < 2) throw Error("DensityAtRest: a nucleus needs at least two nucleons");
     int quanta = 0;
     std::array<std::vector<Level>, 2> levels;
@@ -198,7 +200,7 @@ DensityAtRest::DensityAtRest(const MeanField& field, int A, int Z, double nu) {
         F[t].assign(rule.x.size(), 0.);
         for (size_t shell = 0; shell < levels[t].size(); shell++)
             for (double x : r.x)
-                levels[t][shell].wave.push_back(radial_function(field.expansion(Species(t), shell), levels[t][shell].l, nu, x));
+                levels[t][shell].wave.push_back((momentum ? momentum_function : radial_function)(field.expansion(Species(t), shell), levels[t][shell].l, oscillator, x));
     }
     std::array<std::vector<Overlaps>, 2> overlaps;
     for (int t = 0; t < 2; t++)
