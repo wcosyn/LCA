@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Motion of the centre of mass with Woods-Saxon functions: radii and kinetic energy (manual, Sec. "Center-of-mass motion" of the Woods-Saxon chapter and the appendix
+"""Motion of the centre of mass with Woods-Saxon functions: radii, kinetic energy, n(p) and np pairs at rest without correlations (manual, Sec. "Center-of-mass motion" of the Woods-Saxon chapter and the appendix
 "Radii and kinetic energy without the c.o.m. motion"). numpy, scipy and sympy (3j symbols), nothing from the code of this repository.
 
 The occupied states of 4He and 12C are vectors in a basis of oscillator functions with spin, the operators are matrices. Checked are
 (1) the exchange term with the 3j symbol against the sum over the projections, and the average over partially filled shells,
 (2) the value 3/(2A) for the oscillator, for the average over all momenta P_A of the nucleus and for the projection on P_A = 0,
 (3) the closed formula against the matrices for Woods-Saxon functions,
-(4) the numbers of the table "Root-mean-square radius and kinetic energy per proton", which are printed: with the c.o.m. motion, average over P_A, projection on P_A = 0.
+(4) the numbers of the table "Root-mean-square radius and kinetic energy per proton", which are printed: with the c.o.m. motion, average over P_A, projection on P_A = 0,
+(5) the numbers of the table "IPM distributions with Woods-Saxon functions, divided by the exact projection": n(p) of the protons and np pairs with P = 0, with the c.o.m. motion and
+    with the correction by the ratio of the oscillator with the same radius.
 A few seconds. Exits with status 1 if a check fails.
 """
 import sys
@@ -199,6 +201,31 @@ def projection(m, occupied):
     return np.real(total / norm)
 
 
+def momentum_densities(m, occupied, p):
+    """Dimensionless n(p) of the protons and np pairs with momenta p and -p, averaged over the direction: with the c.o.m. motion and projected on P_A = 0. [distribution][with, projected][p]"""
+    c, w = np.polynomial.legendre.leggauss(40)
+    basis = np.zeros((len(m.index), len(p), len(c)), complex)
+    for (n, l, mm), i in m.index.items():
+        basis[i] = (-1)**n * (-1j)**l * np.outer(radial(n, l, p), np.real(harmonic(l, mm, c, 0.)))
+    waves = [np.einsum("asi,ipc->aspc", states, basis) for states in occupied]
+
+    def between(a):
+        """The densities of protons and neutrons between the determinant and the one shifted by a, for the momentum p, and the overlap."""
+        E = m.shift(a) if a else np.eye(len(m.index))
+        overlaps = [bracket(states, E) for states in occupied]
+        phase = np.exp(1j * a * np.outer(p, c))
+        densities = [np.einsum("aspc,ba,bspc->pc", np.conj(f), np.linalg.inv(o), f) * phase for f, o in zip(waves, overlaps)]
+        # the neutron has the opposite momentum: c -> -c, the nodes are symmetric
+        return np.array([densities[0] @ w, (densities[0] * densities[1][:, ::-1]) @ w]) / 2, np.prod([np.linalg.det(o) for o in overlaps])
+
+    norm, total = 0., 0.
+    for a, wa in zip(*gauss(60, 0, 16)):
+        x, D = between(a)
+        norm, total = norm + wa * a * a * D, total + wa * a * a * D * x
+    moving, projected = np.real(between(0.)[0]), np.real(total / norm)
+    return np.stack([moving, projected], axis=1)
+
+
 # (1) ---------------------------------------------------------------------------------------------------------------------------------------------------------
 m = Matrices(4)
 one = [np.array([1.]), np.array([0., 1.]), np.array([0.6, 0.8])]
@@ -220,9 +247,11 @@ for choice in combinations(p, 2):
     values.append(np.real(np.trace(bracket(states, m.r2)) + sum(np.trace(g)**2 - np.trace(g @ g) for g in G)))
 check("partially filled 0p3/2 shell, average over the occupied projections", abs(np.mean(values) - species([(one[0], 0, 1, 2), (one[0], 1, 3, 2)], -1)) < 1e-12)
 
-# (2) - (4) ---------------------------------------------------------------------------------------------------------------------------------------------------
+# (2) - (5) ---------------------------------------------------------------------------------------------------------------------------------------------------
 QUANTA = {4: 10, 12: 11}
 TABLE = {4: ((1.848, 14.00), (1.599, 10.51), (1.652, 9.76)), 12: ((2.436, 16.61), (2.362, 15.68), (2.376, 15.47))}
+# smallest and largest ratio to the projection: n(p) for p <= 1.5 fm^-1, np pairs for k <= 2 fm^-1
+RATIOS = {4: (((0.64, 3.7), (0.33, 0.33)), ((0.98, 1.05), (0.94, 0.94))), 12: (((0.93, 1.33), (0.77, 1.14)), ((0.98, 1.00), (0.97, 1.01)))}
 for A, name in ((4, "4He"), (12, "12C")):
     nu = 938 * (45 * A**(-1 / 3) - 25 * A**(-2 / 3)) / HBARC**2
     shells = [(0, 1, 2)] + ([(1, 3, 4)] if A == 12 else [])
@@ -245,6 +274,22 @@ for A, name in ((4, "4He"), (12, "12C")):
             v[:2] = np.sqrt(v[:2])
             print("  %-34s %9.4f  %9.4f  %9.3f  %9.3f" % ((row,) + tuple(v)))
             check("  protons as in the table of the manual", abs(v[0] - reference[0]) < 6e-4 and abs(v[2] - reference[1]) < 6e-3)
-        print()
+        # nu of the reference from the mean square radius of all nucleons
+    reference = nu * sum(N * (l + 1.5) for l, _, N in shells) / (A / 2) / moving[:2].mean()
+    p = np.arange(9) * 0.25                               # [fm^-1]
+    m = Matrices(max(len(s[0]) for s in saxon[0]) + 1)
+    x = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in saxon], p / sqrt(nu))
+    m = Matrices(2)
+    h = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in oscillator], p / sqrt(reference))
+    if A == 4:                                            # only the 0s shell
+        check("  oscillator: projected n(p) is the Gaussian with nu (1-1/A)", abs(h[0, 1] / (h[0, 0] * np.exp(-p * p / reference / (A - 1)) * (1 - 1 / A)**-1.5) - 1).max() < 1e-9)
+    print("  divided by the projection:         %s fm^-1" % "".join("%7.2f" % v for v in p))
+    for row, reference_row in zip(("with the c.o.m. motion", "ratio of the oscillator"), RATIOS[A]):
+        for i, (text, last) in enumerate((("n(p)", 7), ("np, P=0", 9))):
+            ratio = x[i, 0] / x[i, 1] * (h[i, 1] / h[i, 0] if row.startswith("ratio") else 1.)
+            print("  %-24s %-8s  %s" % (row, text, "".join("%7.3f" % v for v in ratio)))
+            low, high = ratio[:last].min(), ratio[:last].max()
+            check("  range as in the table of the manual", abs(low - reference_row[i][0]) < 6e-3 and abs(high - reference_row[i][1]) < (6e-3 if high < 2 else 6e-2))
+    print()
 print("%d checks failed" % failed)
 sys.exit(failed > 0)
