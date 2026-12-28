@@ -4,9 +4,9 @@ This code calculates nuclear short-range correlations in the low-order correlati
 
 | Author | Period | Contribution |
 |---|---|---|
-| Maarten Vanhalst | 2011-2014 | Original code (PhD thesis, Ghent University): pairs of nucleons in relative and center-of-mass coordinates, Moshinsky brackets, correlation operators, norms, pair counting, momentum distributions, Woods-Saxon functions |
 | Camille Colle | 2014-2017 | Restructuring of the code, build system, documentation of the code, first manual |
-| Wim Cosyn | since 2017 | All isospin channels in one calculation, Wigner distributions, radii and kinetic energy; revision of 2026: new calculation of the one- and two-body distributions, spectral functions, Woods-Saxon mean field, center-of-mass corrections, tests, Python module, manual and notebooks. Present maintainer |
+| Wim Cosyn (maintainer) | since 2017 | All isospin channels in one calculation, Wigner distributions, radii and kinetic energy; revision of 2026: new calculation of the one- and two-body distributions, spectral functions, Woods-Saxon mean field, center-of-mass corrections, tests, Python module, manual and notebooks |
+| Maarten Vanhalst | 2011-2014 | Original code (PhD thesis, Ghent University): pairs of nucleons in relative and center-of-mass coordinates, Moshinsky brackets, correlation operators, norms, pair counting, momentum distributions, Woods-Saxon functions |
 
 Maarten Vanhalst's code was imported into this repository by others, so the git history does not show Vanhalst as an author.
 

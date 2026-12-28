@@ -8,22 +8,28 @@ abstract: >-
   Calculates properties of nuclei with short-range correlations in the low-order correlation operator approximation (LCA):
   one- and two-body momentum distributions, Wigner distributions, spectral functions, densities, radii and kinetic energies,
   for harmonic-oscillator and Woods-Saxon mean fields. C++17 library with command-line programs and a Python module.
-authors:
+authors:   # alphabetical
+  - family-names: Colle
+    given-names: Camille
+    affiliation: "Ghent University (at the time of the work)"
   - family-names: Cosyn
     given-names: Wim
     affiliation: "Florida International University"
     orcid: "https://orcid.org/0000-0002-9312-8569"
     email: wcosyn@fiu.edu
-  - family-names: Vanhalst
-    given-names: Maarten
-    affiliation: "Ghent University (at the time of the work)"
-  - family-names: Colle
-    given-names: Camille
-    affiliation: "Ghent University (at the time of the work)"
   - family-names: Ryckebusch
     given-names: Jan
     affiliation: "Ghent University"
     orcid: "https://orcid.org/0000-0001-7750-1522"
+  - family-names: Vanhalst
+    given-names: Maarten
+    affiliation: "Ghent University (at the time of the work)"
+contact:   # the maintainer
+  - family-names: Cosyn
+    given-names: Wim
+    affiliation: "Florida International University"
+    orcid: "https://orcid.org/0000-0002-9312-8569"
+    email: wcosyn@fiu.edu
 repository-code: "https://github.com/wcosyn/LCA"
 keywords:
   - nuclear physics
@@ -32,6 +38,39 @@ keywords:
   - spectral function
   - Wigner distribution
 references:
+  - type: thesis
+    thesis-type: "PhD thesis"
+    title: "Quantifying short-range correlations in nuclei"
+    authors:
+      - {family-names: Vanhalst, given-names: Maarten}
+    institution: {name: "Ghent University"}
+    year: 2014
+  - type: article
+    title: "Counting the number of correlated pairs in a nucleus"
+    authors:
+      - {family-names: Vanhalst, given-names: Maarten}
+      - {family-names: Cosyn, given-names: Wim}
+      - {family-names: Ryckebusch, given-names: Jan}
+    journal: "Physical Review C"
+    volume: 84
+    start: "031302"
+    year: 2011
+    doi: 10.1103/PhysRevC.84.031302
+    identifiers:
+      - {type: other, value: "arXiv:1105.1038"}
+  - type: article
+    title: "Quantifying short-range correlations in nuclei"
+    authors:
+      - {family-names: Vanhalst, given-names: Maarten}
+      - {family-names: Ryckebusch, given-names: Jan}
+      - {family-names: Cosyn, given-names: Wim}
+    journal: "Physical Review C"
+    volume: 86
+    start: "044619"
+    year: 2012
+    doi: 10.1103/PhysRevC.86.044619
+    identifiers:
+      - {type: other, value: "arXiv:1206.5151"}
   - type: article
     title: "Stylized features of single-nucleon momentum distributions"
     authors:
@@ -43,6 +82,38 @@ references:
     start: "055104"
     year: 2015
     doi: 10.1088/0954-3899/42/5/055104
+    identifiers:
+      - {type: other, value: "arXiv:1405.3814"}
+  - type: article
+    title: "The isospin and neutron-to-proton excess dependence of short-range correlations"
+    authors:
+      - {family-names: Ryckebusch, given-names: Jan}
+      - {family-names: Cosyn, given-names: Wim}
+      - {family-names: Stevens, given-names: Sam}
+      - {family-names: Casert, given-names: Corneel}
+      - {family-names: Nys, given-names: Jannes}
+    journal: "Physics Letters B"
+    volume: 792
+    start: "21"
+    end: "28"
+    year: 2019
+    doi: 10.1016/j.physletb.2019.03.016
+    identifiers:
+      - {type: other, value: "arXiv:1808.09859"}
+  - type: article
+    title: "Isospin composition of the high-momentum fluctuations in nuclei from asymptotic momentum distributions"
+    authors:
+      - {family-names: Ryckebusch, given-names: Jan}
+      - {family-names: Cosyn, given-names: Wim}
+      - {family-names: Vieijra, given-names: Tom}
+      - {family-names: Casert, given-names: Corneel}
+    journal: "Physical Review C"
+    volume: 100
+    start: "054620"
+    year: 2019
+    doi: 10.1103/PhysRevC.100.054620
+    identifiers:
+      - {type: other, value: "arXiv:1907.07259"}
   - type: article
     title: "Phase-space distributions of nuclear short-range correlations"
     authors:
@@ -53,3 +124,5 @@ references:
     start: "136526"
     year: 2021
     doi: 10.1016/j.physletb.2021.136526
+    identifiers:
+      - {type: other, value: "arXiv:2106.01249"}
