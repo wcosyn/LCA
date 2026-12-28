@@ -23,7 +23,7 @@ int main(int argc,char* argv[]){
         Z = cli::parse_int(argv[2], "Z", 0, 300);
         cli::check_nucleus(A, Z);
         cli::check_data_dir();
-        cli::check_dir(paths::results_dir(), "results directory", "Moshinsky files are written there");
+        cli::check_dir(paths::results_dir(), "results directory", "the tables of pairs are written there");
     });
     provenance::init(argc, argv);
     provenance::set("A", A); provenance::set("Z", Z);

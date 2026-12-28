@@ -203,12 +203,6 @@ void Nucleus::maketriplets( int t3 )
                             triplet1->setfnorm( factor1*factor2*factor3 );
 
 
-                            /* De fermi test werkt hier niet. Wel voor (12) maar niet met de derde erbij.
-                             * dit lost zichzefk wel op later
-                             * Nu is de vraag, hoe zorgen we ervoor dat dit wel zou werken
-                             * en niet later opgelost zou worden.
-                             */
-                            //                        if( t1 == t2 && n1==n2 && l1==l2 && twoj1==twoj2 && two_mj2 == two_mj1 ) cerr << "FERMI TEST sum = " << sum << endl;
 
 
                             // Two tests

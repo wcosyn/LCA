@@ -7,7 +7,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "lca"
 dynamic = ["version"]
-description = "Low-order Correlation Operator Approach: momentum distributions and other properties of nuclei with short-range correlations"
+description = "Low-order Correlation Operator Approximation: momentum distributions and other properties of nuclei with short-range correlations"
 readme = "README.md"
 requires-python = ">=3.8"
 dependencies = ["numpy"]

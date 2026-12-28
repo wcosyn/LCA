@@ -23,14 +23,12 @@ namespace lca { class ProjectedLinks; }
 /**
  * \brief Class that combines the Paircoefs functionality of the different isospin combination other classes. 
  * 
- *  Only paircoefs implemented for now.
- * We don't cair about the pairs as computing matrix elements is quicker using paircoefs.
- * Triples later.  Use this to calculate matrix elements of operators, it does not store Pair information any more!  For that use the nucleus derived classes!!
+ * Used to calculate matrix elements of operators. It does not store the pairs themselves; the classes derived from Nucleus do.
  *
- * - Contrary to the other nucleus classes the IsoPaircoefs list is made the moment the object is instantiated.  Since we use it to compute matrix elements we will need it anyway.
- * - Makes all Paircoefs for the given nucleus and distinguishes different isospin pairs .  Since we don't use the pairs explicitly any more these are not stored.
- * - Pairs will have common paircoefs, so working with paircoefs is to prevent calculating the same ME multiple times.  
- * - Idem for triplets and tripletscoefs [TODO]
+ * - The calculations use projected_links(), the strengths without the projections of the angular momenta, made from the pairs of shells at the first call.
+ * - The pair states with projections (getIsoPaircoefs()) are made only when they are asked for (reference sums and tests). Pairs have common states, so every
+ *   matrix element is calculated once.
+ * - There are no three-nucleon states here: the three-body part of the two-body distributions is calculated from pairs and spectators (lca::SpectatorDensity).
  */
 class NucleusIso
 {

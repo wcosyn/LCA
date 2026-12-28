@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
     run.each_allowed = true;
     options::Grid relative; // of n2(k)
     run.sel.pairs = "each";
-    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws|wsfit] [quanta=] [cm=no|yes]\n"
+    driver::parse_or_fail("tbmd_td A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|none|central,tensor,spinisospin] [meanfield=ho|ws|wsfit] [quanta=] [cm=no|yes]\n"
                           "        [normalised=no|yes] [kmax=4.95] [kstep=0.05] [Pmax=4.95] [Pstep=0.05] [Kmax=0] [odd=no|yes] [angles=0,30,90] [separation=] [triplets=yes|no] [terms=yes|no] [relative=no|yes]\n"
                           "        [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"

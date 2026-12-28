@@ -1,5 +1,6 @@
 #include "cliargs.h"
 #include "driver.h"
+#include "lca_error.h"
 #include "log.h"
 #include "paths.h"
 #include "provenance.h"
@@ -17,135 +18,14 @@
 
 using namespace std;
 
-/* check for the results agains
- * table in Journal of Physics G: Particles and Nuclei 42 (2015) 055104
- */
-bool normsRun(int max){
-    int A[12] = {2,4,9,12,16,27,40,48,56,108,197,208};
-    int Z[12] = {1,2,4,6,8,13,20,20,26,47,79,82};
-    // previousResults are the results calculated by Maarten with this code
-    double previousResults[12] = {1.128,1.327,1.384,1.435,1.527,1.545,1.637,1.629,1.638,1.704,1.745,1.741};
-    double prevpp[12] = {0,0.210957,0.214777,0.296781,0.319414,0.308498,0.353073,0.253469,0.309483,0.287373,0.254999,0.247148};
-    double prevnn[12] = {0,0.210957,0.349298,0.296781,0.319414,0.356264,0.353073,0.471284,0.406294,0.468221,0.537516,0.547708};
-    static const double prevnp[12] = {1.12834,0.904869,0.819557,0.841379,0.887783,0.880689,0.930634,0.903798,0.922473,0.94831,0.952202,0.945304};
-    double prevnpp[12] = {0.56417,0.452434,0.409779,0.42069,0.443892,0.440344,0.465317,0.451899,0.461236,0.474155,0.476101,0.472652};
-    static const double prevallp[12]={0.56417,0.663392,0.624556,0.717471,0.763306,0.748842,0.818391,0.705368,0.77072,0.761528,0.7311,0.7198};
-    static const double prevalln[12]={0.56417,0.663392,0.759076,0.717471,0.763306,0.796608,0.818391,0.923183,0.86753,0.942376,1.01362,1.02036};
-    (void)prevnp; (void)prevallp; (void)prevalln; // reference values of the other channels, not used by the active checks
-    time_t now = time(nullptr);
-    struct tm tstruct;
-    char buf[100];
-    tstruct = *localtime(&now);
-    strftime(buf, sizeof(buf), "%Y-%m-%d.%X", &tstruct );
-
-
-    bool allpass = true;
-    for (int i=1;i<max;i++){
-        IsoMatrixElement norm_mf,norm_corr;
-        bool pass=0;
-        NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
-        IsoMatrixElement prenorm= driver::pair_weights(A[i],Z[i],false); // plain weights (no placeholder): the tables are defined with them
-        norm_iso_ob nopp(&nuc, prenorm, options::Settings());
-        lca::RelativeSelection nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-        norm_mf  = nopp.sum_me_coefs( nob );
-        norm_corr= nopp.sum_me_corr( nob );
-        std::cout << "2pp all " << (norm_mf*prenorm).pp_res << " " << (norm_corr*prenorm).pp_res << " " << (norm_mf*prenorm).pp_res+(norm_corr*prenorm).pp_res <<std::endl;
-        pass = ( fabs((norm_mf*prenorm).pp_res-double(Z[i]*(Z[i]-1))/(A[i]*(A[i]-1))) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK pp(all)mf]  \n");
-        } else {
-            printf("[FAIL  pp(all)mf]\n");
-        }
-        pass = ( fabs((norm_mf*prenorm).pp_res+(norm_corr*prenorm).pp_res-prevpp[i]) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK]  \n");
-        } else {
-            printf("[FAIL]\n");
-        }
-        
-
-
-        std::cout << "2nn all " << (norm_mf*prenorm).nn_res << " " << (norm_corr*prenorm).nn_res << " " << (norm_mf*prenorm).nn_res+(norm_corr*prenorm).nn_res <<std::endl;
-        pass = ( fabs((norm_mf*prenorm).nn_res-double((A[i]-Z[i])*(A[i]-Z[i]-1))/(A[i]*(A[i]-1))) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK nn(all)mf]  \n");
-        } else {
-            printf("[FAIL  nn(all)mf]\n");
-        }
-        pass = ( fabs((norm_mf*prenorm).nn_res+(norm_corr*prenorm).nn_res-prevnn[i]) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK]  \n");
-        } else {
-            printf("[FAIL]\n");
-        }
-
-        std::cout << "2np n " << (norm_mf*prenorm).np_n_res << " " << (norm_corr*prenorm).np_n_res << " " << (norm_mf*prenorm).np_n_res+(norm_corr*prenorm).np_n_res <<std::endl;
-        pass = ( fabs((norm_mf*prenorm).np_n_res-double(Z[i]*(A[i]-Z[i]))/(A[i]*(A[i]-1))) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK np(n)mf]  \n");
-        } else {
-            printf("[FAIL  np(n)mf]\n");
-        }
-
-
-        std::cout << "2np p " << (norm_mf*prenorm).np_p_res << " " << (norm_corr*prenorm).np_p_res << " " << (norm_mf*prenorm).np_p_res+(norm_corr*prenorm).np_p_res <<std::endl;
-        pass = ( fabs((norm_mf*prenorm).np_p_res-double(Z[i]*(A[i]-Z[i]))/(A[i]*(A[i]-1))) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK np(p)mf]  \n");
-        } else {
-            printf("[FAIL  np(p)mf]\n");
-        }
-        pass = ( fabs((norm_mf*prenorm).np_p_res+(norm_corr*prenorm).np_p_res-prevnpp[i]) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK]  \n");
-        } else {
-            printf("[FAIL]\n");
-        }
-
-        double totalmf=(norm_mf*prenorm).pp_res+(norm_mf*prenorm).nn_res+(norm_mf*prenorm).np_p_res+(norm_mf*prenorm).np_n_res;
-        double totalcorr=(norm_corr*prenorm).pp_res+(norm_corr*prenorm).nn_res+(norm_corr*prenorm).np_p_res+(norm_corr*prenorm).np_n_res;
-        double norm_res=totalmf+totalcorr;
-        std::cout << "2all all " << totalmf << " " << totalcorr << " " << totalmf+totalcorr <<std::endl;
-        pass = ( fabs(totalmf-1.) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK all(all)mf]  \n");
-        } else {
-            printf("[FAIL all(all)mf]\n");
-        }
-        printf("[norm]  %3d  %3d  %5.3f    [diff] : %.2e ",A[i],Z[i],norm_res,norm_res-previousResults[i]);
-        pass = ( fabs(norm_res-previousResults[i]) < 1e-3); // results rounded to 1e-3, so difference can be up to 1e-3
-        allpass = allpass && pass;
-        if (pass){
-            printf("[OK]  \n");
-        } else {
-            printf("[FAIL]\n");
-        }
-
-    }
-    if (allpass){
-        printf("[norm] all test passed!\n");
-    }
-    std::cout << "# elapsed time is: " << std::fixed << difftime(time(nullptr), now) << " s " << std::endl;
-    return allpass;
-}
-
 void normscalc(int max, bool hard){
-    int A[19] = {2,4,9,12,16,18,27,40,40,48,56,63,84,108,124,142,184,197,208}; //D,He4,Be9,C12,O16,O18,Al27,Ar40,Ca40,Ca48,Fe56,Cu63, Kr84,Fe108,Xe142,Nd142,W184,Au197,Pb208
+    int A[19] = {2,4,9,12,16,18,27,40,40,48,56,63,84,108,124,142,184,197,208}; //D,He4,Be9,C12,O16,O18,Al27,Ar40,Ca40,Ca48,Fe56,Cu63, Kr84,Ag108,Xe124,Nd142,W184,Au197,Pb208
     int Z[19] = {1,2,4,6,8,8,13,18,20,20,26,29,36,47,54,60,74,79,82};
     // standard (hard-core) correlations -> norms.dat, VMC central correlation -> norms_VMC.dat;
     // the file name must depend on the flag or one table silently overwrites the other
     ofstream file(hard ? (paths::results_dir()+"/norms.dat") : (paths::results_dir()+"/norms_VMC.dat"));
     if (!file) {
-        std::cerr << "[Error] cannot open output file in ../results (run from a directory like bin/ that has ../results)" << std::endl;
-        exit(1);
+        throw lca::Error("cannot open the table of norms in the results directory " + paths::results_dir());
     }
     file << std::setw(13) << "A";
     file << std::setw(13) << "Z";
@@ -199,42 +79,8 @@ void normscalc(int max, bool hard){
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
-
-    // int A[5]={40,84,124,142,184};
-    // int Z[5]={18,36,54,60,74};
-
-    // for(int i=0;i<5;i++){
-    //     IsoMatrixElement norm_mf,norm_corr;
-    //     bool pass=0;
-    //     NucleusIso nuc(paths::cache_dir(),paths::cache_dir(),A[i],Z[i]);
-
-    //     norm_iso_ob nopp(&nuc);
-    //     lca::RelativeSelection nob= {-1, -1, -1, -1}; // nA,lA,nB,lB,t
-    //     norm_mf  = nopp.sum_me_coefs( nob );
-    //     norm_corr= nopp.sum_me_corr( nob );
-
-    //     std::cout << "A: " << A[i] << "\tZ: " << Z[i] << std::endl;
-    //     std::cout << "pp norm: " << (norm_mf*prenorm).pp_res << " " << (norm_corr*prenorm).pp_res << " " << (norm_mf*prenorm).pp_res + (norm_corr*prenorm).pp_res << std::endl;
-    //     std::cout << "nn norm: " << (norm_mf*prenorm).nn_res << " " << (norm_corr*prenorm).nn_res << " " << (norm_mf*prenorm).nn_res + (norm_corr*prenorm).nn_res << std::endl;
-    //     std::cout << "np_p norm: " << (norm_mf*prenorm).np_p_res << " " << (norm_corr*prenorm).np_p_res << " " << (norm_mf*prenorm).np_p_res + (norm_corr*prenorm).np_p_res << std::endl;
-    //     std::cout << "np_n norm: " << (norm_mf*prenorm).np_n_res << " " << (norm_corr*prenorm).np_n_res << " " << (norm_mf*prenorm).np_n_res + (norm_corr*prenorm).np_n_res << std::endl;
-    //     std::cout << "p norm: " << (norm_mf*prenorm).pp_res+(norm_mf*prenorm).np_p_res << " " << (norm_corr*prenorm).pp_res+(norm_corr*prenorm).np_p_res << " " 
-    //         << (norm_mf*prenorm).pp_res + (norm_corr*prenorm).pp_res + (norm_mf*prenorm).np_p_res + (norm_corr*prenorm).np_p_res << std::endl;
-    //     std::cout << "n norm: " << (norm_mf*prenorm).nn_res+(norm_mf*prenorm).np_n_res << " " << (norm_corr*prenorm).nn_res+(norm_corr*prenorm).np_n_res << " " 
-    //         << (norm_mf*prenorm).nn_res + (norm_corr*prenorm).nn_res + (norm_mf*prenorm).np_n_res + (norm_corr*prenorm).np_n_res << std::endl;
-    //     std::cout << "total norm: " << (norm_mf*prenorm).norm() << " " << (norm_corr*prenorm).norm() << " " 
-    //         << (norm_mf*prenorm).norm()+(norm_corr*prenorm).norm() << std::endl;
-    // }    
-
-    // bool succes = normsRun(atoi(argv[1]));
-    // printf("[norm] normsRun() ");
-    // if (succes){
-    //     printf("[OK]  \n");
-    // } else {
-    //     printf("[FAIL]\n");
-    // }
     int nnuclei; bool hard;
-    driver::parse_or_fail("normob_iso [number of nuclei 1-19, from the list in normscalc] [hard: 1|hard (standard) or 0|vmc]", [&] {
+    driver::parse_or_fail("normob_iso <number of nuclei 1-19> hardcore|vmc", [&] {
         cli::check_argc(argc, 2, 2);
         nnuclei = cli::parse_int(argv[1], "number of nuclei", 1, 19);
         hard = cli::parse_hard(argv[2]);

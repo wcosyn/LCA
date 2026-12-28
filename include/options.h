@@ -120,7 +120,7 @@ struct Settings {
     int quanta = 0;                      ///< Woods-Saxon: largest number of oscillator quanta in the expansion of its functions; 0: largest_quanta() chooses
     std::shared_ptr<const lca::WoodsSaxon> potential = nullptr; ///< own parameters of the potential, for `mean_field` = WoodsSaxon; empty: the ones that belong to `mean_field`
 
-    bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd`, `obdens` and `tbmd_td`; Woods-Saxon: radii and kinetic energy with lca::MeanField::centre_of_mass, `obmd` and `obdens` with lca::DensityAtRest for the mean field, `tbmd_td` approximately with lca::OscillatorReference
+    bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd`, `obdens`, `obwd`, `tbmd_td` and `spectral`; Woods-Saxon: radii and kinetic energy with lca::MeanField::centre_of_mass, `obmd` and `obdens` with lca::DensityAtRest and `obwd` with lca::WignerAtRest for the mean field, `tbmd_td` and the division of `spectral` over shells and energies approximately with lca::OscillatorReference
 
     /**
      * @brief Mean square of one coordinate of the c.m. of the nucleus, which is in the state 0s of an oscillator with A times the mass.
@@ -227,7 +227,7 @@ Central parse_central(const std::string& s);
 Layout parse_layout(const std::string& s);
 /**
  * @brief Parse a mean field.
- * @param s ho or ws
+ * @param s ho, ws or wsfit
  * @return the enum value
  * @throws std::invalid_argument if s is not accepted
  */

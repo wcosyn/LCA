@@ -26,8 +26,8 @@ copies of files while they are written; archive.py collects finished series in z
     <out>/mosh_cache     Moshinsky brackets (persist between runs, new nuclei fill it; another place with --cache-dir)
 With --central vmc the logs, markers and tables are separate: timing_vmc.tsv, run_vmc.log, logs_vmc/ (the results are separate anyway). The same for the
 Woods-Saxon mean field, --meanfield ws: suffix _ws, results in <central>_all_a<a>_b<b>_ws/, and for other values of a or b: suffix _a<a>_b<b>, for example
-timing_vmc_a48_b20_ws.tsv. --meanfield wsfit (potential fitted with correlations, meant for --cm yes): suffix _wsfit. --cm yes takes the motion of the centre of mass out (`cm=yes` of the drivers): suffix _cm, results in <central>_all_a<a>_b<b>_cm/. With --meanfield ws
-only the steps radius, kinenergy, obmd, tbmd_td, tbmd_rel, tbmd_angles, spectral. A > 2 in tbmd_td and obwd; tbmd_rel does not depend on it. So any number of settings can share one output directory.
+timing_vmc_a48_b20_ws.tsv. --meanfield wsfit (potential fitted with correlations, meant for --cm yes): suffix _wsfit. --cm yes takes the motion of the centre of mass out (`cm=yes` of the drivers): suffix _cm, results in <central>_all_a<a>_b<b>_cm/;
+the steps obwd, tbmd_td and tbmd_angles then need A > 2, and tbmd_rel does not depend on it. So any number of settings can share one output directory.
 
 Safety: the drivers run in their own process group; SIGINT/SIGTERM of this script stops the running driver and logs it as
 `interrupted`. A watchdog kills the driver (`lowmem`) if the available memory falls below --min-free-mb (an out-of-memory kill

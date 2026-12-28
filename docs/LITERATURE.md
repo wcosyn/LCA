@@ -1,8 +1,8 @@
 # Literature guide
 
 Which papers, theses and notes stand behind the LCA code, and where each
-ingredient lives in the earlier manual (`manual/manual.tex`) and the code; the
-references of the present manual are in `manual/chapters/references.tex`.
+ingredient lives in the manual (`manual/lca_manual.tex`) and the code; the
+references of the manual are in `manual/chapters/references.tex`.
 Bibliographic data (journal, arXiv id) were checked against INSPIRE; items
 marked *(unverified)* were not.
 
@@ -14,8 +14,7 @@ marked *(unverified)* were not.
 | 2014-09 to 2017-09 | Camille Colle | Restructuring (CMake, class layout 2015), the manual (`manual/`, derivations in Maarten's notation, "Rewriting Maartens summations"), tensor-product and Green's-function notes, FSI work for two-nucleon knockout. Jarrick Nys (2014-15) added two-body momentum distributions and helium work. |
 | 2017-11 onward | Wim Cosyn | The `_iso_` classes (all isospin channels in one pass: `IsoPaircoef`, `Isolinkstrength`, `IsoMatrixElement`), Wigner distributions (`wigner_iso_ob3`), rms and kinetic energy (`rms_iso_ob`, `kinenergy_iso_ob`), tests, performance, provenance, Python wrapper. Dylan Jeff (2021) added the `a`, `b` HO parameters and `fitcode`. |
 
-The manual cites only the Vanhalst thesis; everything below is the wider
-context.
+The manual cites the papers it uses; the list below is the wider context.
 
 ## 2. Core papers (LCA and what it was applied to)
 
@@ -47,33 +46,29 @@ Other calculations to compare with (not LCA; tables on the website of the Argonn
 | Moshinsky / Talmi-Brody transformation brackets | Moshinsky, Nucl. Phys. 13, 104 (1959); Moshinsky and Brody, Nucl. Phys. 17, 16 (1960); Lejeune, CPC 2, 231 (1971); Feng and Tamura, CPC 10, 87 (1975); Buck and Merchant, NPA 600, 387 (1996); Ursescu et al, CPC 173, 140 (2005) (symbolic brackets) | `recmosh.h`, cache `data/mosh/` |
 | Group theory of the HO | Moshinsky, Nucl. Phys. 82, 241 (1966) | `shell.h`, `wavefunctionp.h` |
 | Angular momentum recoupling | Racah, Phys. Rev. 62, 438 (1942); Rasch and Yu (3j storage scheme) | `threej.h` |
-| HO overview, UCOM comparison | `~/writings/Articles/2012 - Pairspaper/Overview.pdf` (Maarten's HO/Moshinsky notes), `UCOMnotes`; Roth, Neff, Feldmeier, Prog. Part. Nucl. Phys. 65, 50 (2010) | manual "Fourier transform of HO wave functions" |
+| HO overview, UCOM comparison | `~/writings/Articles/2012 - Pairspaper/Overview.pdf` (Maarten's HO/Moshinsky notes), `UCOMnotes`; Roth, Neff, Feldmeier, Prog. Part. Nucl. Phys. 65, 50 (2010) | manual, App. Conventions |
 | Wigner function with SRC (comparison) | Neff, Feldmeier, arXiv:1610.04066 (deuteron) | `wigner_iso_ob3` |
-| Hankel transforms of correlation functions | thesis App. C, manual "Optimizing code" | `density_ob_integrand_cf` |
+| Hankel transforms of correlation functions | thesis App. C, manual, App. One-body distributions ("Previous expressions") | `density_ob_integrand_cf` |
 
 ## 4. Mapping thesis, manual and code
 
-| Topic | Thesis | Manual | Code |
+| Topic | Thesis | Manual (`lca_manual.tex`) | Code |
 |---|---|---|---|
-| HO single-particle states, shells | 2.1.1 | Nucleus | `shell.h`, `nucleus*.h` |
-| Two-nucleon states, Moshinsky | 2.1.2, App. A | Pair coupling | `pair.h`, `newcoef.h`, `paircoef.h`, `isopaircoef.h`, `recmosh.h` |
-| Three-nucleon states | 2.1.3 | (short) | `triplet*.h`, `threebodycoef` |
-| Woods-Saxon | 2.1.4, App. B | none | `wswf.h`, `wsnucleus*.h`, `wspair.h` |
-| LCA operator | 2.2.1 | Definitions | `operator_virtual*.h` |
-| LCA matrix elements | 2.2.2, App. D | Matrix elements, One body operators on coupled states | `norm_iso_ob`, `density_*_integrand*`, `isolinkstrength.h` |
-| Correlation functions | App. C | Definitions | `correlation_functions.h`, `fitcode` |
-| Momentum distribution | 3.4 | One body momentum distribution | `density_iso_ob3`, `density_ob_integrand_cf` |
-| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Two-body operators | `density_rel`, `density_td`, `lca::PairDensity`, `norm_tb` |
-| Wigner, rms, kinetic energy | not in thesis | not in manual, handwritten notes | `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
-
-Gaps worth closing: the Wigner/rms/kinetic-energy derivations exist only as
-handwritten notes (ROADMAP section 2); the iso classes (carrying pp, nn, np, pn
-strengths) are described only in the code and README.
+| HO single-particle states, shells | 2.1.1 | App. Conventions | `shell.h`, `nucleus*.h` |
+| Two-nucleon states, Moshinsky | 2.1.2, App. A | Sec. on pairs, App. Pair matrix elements and strengths | `projected_links.h`, `pair.h`, `newcoef.h`, `paircoef.h`, `isopaircoef.h`, `recmosh.h` |
+| Three-nucleon states | 2.1.3 | replaced by pair + spectator (Sec. Two-body momentum distributions) | `spectator_density.h`; reference: `triplet*.h`, `threebodycoef` |
+| Woods-Saxon | 2.1.4, App. B | Sec. Woods-Saxon mean field, App. Mean field and estimates of the tail | `mean_field.h`; old side branch: `wswf.h`, `wsnucleus*.h`, `wspair.h` |
+| LCA operator, norms, isospin channels | 2.2.1 | Sec. The low-order correlation operator approximation | `operator_virtual*.h` |
+| LCA matrix elements | 2.2.2, App. D | App. Pair matrix elements and strengths | `norm_iso_ob`, `isolinkstrength.h`, `projected_links.h` |
+| Correlation functions | App. C | Sec. The low-order correlation operator approximation, App. Conventions | `correlation_functions.h`, `fitcode` |
+| Momentum distribution, density | 3.4 | Sec. One-body observables, App. One-body distributions | `one_body_density.h`, `density_iso_ob3` |
+| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Sec. Two-body momentum distributions, App. Two-body distributions | `pair_density.h`, `spectator_density.h`, `norm_tb`; reference: `density_rel`, `density_td` |
+| Wigner distribution, radii, kinetic energy | not in the thesis | Sec. One-body observables, App. One-body distributions | `wigner_density.h`, `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
+| Spectral function | not in the thesis | Sec. and App. Spectral function | `spectral_function.h`, `two_hole_density.h`, `hole_energies.h` |
 
 ## 5. Spectral function
 
-Used for the approach of ROADMAP section 4 (steps 1 to 3: `lca::HoleStrength`,
-`lca::TwoHoleDensity`, `lca::SpectralFunction`):
+Used for `lca::HoleStrength`, `lca::TwoHoleDensity` and `lca::SpectralFunction`:
 
 - Ryckebusch et al., PRC 49, 2704 (1994), nucl-th/9310027: energy distribution
   of a hole state (Breit-Wigner, width growing with the distance to the Fermi
@@ -81,7 +76,7 @@ Used for the approach of ROADMAP section 4 (steps 1 to 3: `lca::HoleStrength`,
 - Banerjee, McKean (2026), arXiv:2612.14266: mean-field part per shell with
   Gaussian widths plus a correlated part (convolution of Ciofi degli Atti and
   Simula, pn pairs only); thresholds and tables for 12C, 16O, 40Ar. Compared
-  with our two-hole part in the manual (`new_spectral.tex`, "Comparison with a
+  with our two-hole part in the manual (section "Comparison with a
   convolution model").
 - Energies and widths of the shells in `data/energies`: Jiang et al., PRD 105,
   112002 (2022), arXiv:2203.01748 (40Ar(e,e'p)); Ankowski, Sobczyk, PRC 77,

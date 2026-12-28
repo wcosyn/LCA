@@ -1,6 +1,6 @@
 /**
  * @file projected_links.h
- * @brief Sums over the angular momentum projections of the pair states for scalar one-body operators (manual, section "Sums over the projections").
+ * @brief Sums over the angular momentum projections of the pair states for scalar one-body operators (manual, section "Projection on the total angular momentum").
  *
  * The momentum distribution is averaged over the direction of the momentum and summed over spin, so its matrix elements between the
  * pair states |n (l S) j mj, N L ML, T> are diagonal in the total angular momentum J (j + L) and M, and independent of M. Only the
@@ -175,7 +175,7 @@ public:
      * @brief The strengths of a set of shell pairs, computed from the coupled two-nucleon states (without the projections of the single nucleons).
      *
      * With R_J(a; alpha1 alpha2) the overlap of the pair state (a; J M) with the antisymmetrised two-nucleon state |alpha1 alpha2; J M>,
-     * s_J(a,b) = (2J+1) sum over the shell pairs of weight*R_J(a)*R_J(b) (manual, section "Sums over the projections"). The strengths are additive
+     * s_J(a,b) = (2J+1) sum over the shell pairs of weight*R_J(a)*R_J(b) (manual, section "Projection on the total angular momentum"). The strengths are additive
      * in the shell pairs: a subset gives the part of the strength that comes from these shells. No small coefficients are dropped.
      * @param pairs shell_pairs() of a nucleus or a part of them
      * @param mosh_path directory of the Moshinsky brackets

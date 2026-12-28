@@ -36,7 +36,15 @@ $n_2(k)$ & \eqref{eq:n3brel} & \code{lca::RelativeDensity} (\code{relative\_dens
 norms of pairs and triplets & \eqref{eq:pairnorm}, \eqref{eq:tripletnorm} & \code{driver::pair\_norms} & header of the files / \code{normalise}\\
 two holes, $n_{hc}(p,q)$ & \eqref{eq:sf_wave}, \eqref{eq:sf_projection} & \code{lca::TwoHoleDensity} (\code{two\_hole\_density.h}) & \\
 $P(p,E)$ & \eqref{eq:sf} & \code{lca::SpectralFunction}, \code{lca::HoleEnergies} & \code{spectral} / \code{spectral}\\
-Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} (\code{mean\_field.h}) & \code{meanfield=ws}\\
+\midrule
+\multicolumn{4}{l}{\emph{without the c.o.m.\ motion (Table~\ref{tab:cmoverview})}}\\
+HO & \eqref{eq:cmF}, \eqref{eq:cmwigner}, \eqref{eq:tb_cm} & in the classes above & \code{cm=yes} / \code{cm=True}\\
+pair states at rest & Appendix~\ref{app:sf_cm} & \code{lca::PairsAtRest}, \code{shell\_numbers\_at\_rest} (\code{pairs\_at\_rest.h}) & \\
+Woods-Saxon, $n(p)$, $\rho(r)$ & \eqref{eq:wsformfactor}, \eqref{eq:wsdensity}, \eqref{eq:wsparts} & \code{lca::DensityAtRest}, \code{lca::PartsAtRest} (\code{density\_at\_rest.h}, \code{parts\_at\_rest.h}) & \\
+Woods-Saxon, $w(p,r)$ & \eqref{eq:wswigner} & \code{lca::WignerAtRest} (\code{wigner\_at\_rest.h}) & \\
+Woods-Saxon, $n_2(k,P)$ & \eqref{eq:wscm} & \code{lca::OscillatorReference} & \\
+Woods-Saxon, $P(p,E)$ & Appendix~\ref{app:sf_wscm} & \code{lca::spectral\_parts\_at\_rest} (\code{spectral\_parts.h}) & \\ \midrule
+Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} (\code{mean\_field.h}) & \code{meanfield=ws}, \code{wsfit}\\
 \bottomrule
 \end{tabular}
 \caption{Implementation of the observables.}
@@ -94,7 +102,7 @@ Table~\ref{tab:time} gives the wall time with 4 threads on a laptop. For compari
 norms, radii, $T$, $n(p)$ & 0.3 s & 0.9 s & 4 s & \multicolumn{3}{c}{$n(p)$: 2 s, 7 s, 27 s}\\
 $w(p,r)$ & 0.4 s & 0.9 s & 5 s & 18 s & 37 s & 2.7 min\\
 $n_2(k,P)$ and $n_2(k)$, all $S$, $T$ & 2 s & 7 s & 1 min & 43 s & 95 s & 25 min\\
-$P(p,E)$ & & 4 min & 21 min & \multicolumn{3}{c}{---}\\
+$P(p,E)$ & 4 s & 48 s & 4.4 min & 14 s & 68 s & 4.2 min\\
 \bottomrule
 \end{tabular}
 \caption{Computing time with 4 threads. The largest memory use is 1.9~GB (HO) and 4~GB (Woods-Saxon), for the two-body distributions of \nuc{208}{Pb} with all $S$ and $T$ of the measured pair.}
@@ -103,7 +111,7 @@ $P(p,E)$ & & 4 min & 21 min & \multicolumn{3}{c}{---}\\
 
 \subsection{Extensions}
 \begin{itemize}
-\item \emph{Other correlation functions.} The expansion coefficients of Eq.~\eqref{eq:fits} are added to the file \code{correlation\_functions.h}. The functions are defined in terms of $r=|\vec r_1-\vec r_2|/\sqrt2$.
+\item \emph{Other correlation functions.} The expansion coefficients of Eq.~\eqref{eq:fits} are added to the file \code{src/correlation\_functions.cpp} (Table~\ref{tab:cf}). The functions are defined in terms of $r=|\vec r_1-\vec r_2|/\sqrt2$.
 \item \emph{Another one-body operator.} An operator that is a rotational scalar needs its matrix elements between the states \eqref{eq:pairstate}. The classes for the norm and the radius (\code{norm\_iso\_ob}, \code{rms\_iso\_ob}) can be used as a template; the sums over the strengths are inherited from \code{operator\_virtual\_iso\_ob}.
 \item \emph{Another mean field.} Any set of radial functions can be provided as expansion coefficients in \code{lca::MeanField}.
 \item \emph{A new quantity in the output.} The calculation belongs in a function of the library that returns numbers. The driver and the Python module (\code{python/src/core.cpp}) both call this function, and the reader in \code{python/lca/io.py} has to follow the format of the file.

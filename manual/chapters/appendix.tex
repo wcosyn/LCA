@@ -23,6 +23,34 @@ Integrals of products of these functions are finite sums of
 \end{align}
 For integrals up to a finite limit (or above it) the $\Gamma$ function is replaced by the incomplete $\Gamma$ function.
 
+\subsection{Correlation functions}
+\label{app:cf}
+Table~\ref{tab:cf} contains the parameters of Eq.~\eqref{eq:fits}, rounded to nine decimals. The coordinate is $r=|\vec r_1-\vec r_2|/\sqrt2$ in fm. The function $g_c$ enters Eq.~\eqref{eq:l} with a minus sign. In Python, \code{lca.correlation\_functions(r)} returns the three functions $-g_c$, $f_{\sigma\tau}$ and $f_{t\tau}$ for a distance $r=|\vec r_1-\vec r_2|$. The three operators can be switched on separately (\code{correlations=}), with the restriction that the tensor operator requires the central one.
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{l|rr|r|r}
+\toprule
+& \multicolumn{2}{c|}{$g_c$} & \multicolumn{1}{c|}{$f_{\sigma\tau}$} & \multicolumn{1}{c}{$f_{t\tau}$}\\
+& hard core & VMC & & \\ \midrule
+$b_x$ [$\mathrm{fm}^{-2}$] & $3.871487617$ & $1.288069536$ & $4.924525018$ & $1.918971448$\\ \midrule
+$\lambda$ & \multicolumn{4}{c}{$a^x_\lambda$ [$\mathrm{fm}^{-\lambda}$]}\\
+0 & $1.000000000$ & $0.735441290$ & $0.010367640$ & 0\\
+1 & $0.242591985$ & $0.052726141$ & $-0.015011793$ & $-0.014792249$\\
+2 & $-5.659767100$ & $-1.706916410$ & $0.402817522$ & $-0.128305207$\\
+3 & $125.462069938$ & $7.546805572$ & $-6.267727260$ & $-0.510569507$\\
+4 & $-791.088106337$ & $-30.383063316$ & $38.913658454$ & $0.227251464$\\
+5 & $2320.032495246$ & $58.542055906$ & $-147.138160991$ & $1.708273026$\\
+6 & $-3916.607340150$ & $-61.772570788$ & $309.698004401$ & $-2.564631204$\\
+7 & $4029.447497350$ & $38.555665680$ & $-370.982120960$ & $1.029697645$\\
+8 & $-2493.546793079$ & $-14.332044095$ & $236.624583559$ & $0.128780795$\\
+9 & $847.209859791$ & $2.940751859$ & $-64.172341186$ & $-0.135688620$\\
+10 & $-121.830895978$ & $-0.255724230$ & 0 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Parameters of the correlation functions, Eq.~\eqref{eq:fits}.}
+\label{tab:cf}
+\end{table}
+
 \subsection{Angular momentum}
 We use the Condon-Shortley phase convention, $\hat\jmath=\sqrt{2j+1}$, and
 \begin{align}

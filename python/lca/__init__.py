@@ -1,9 +1,10 @@
 """Thin Python wrapper around the LCA drivers.
 
-Reading (``lca.io``): momentum distributions, Wigner distributions and norm tables, including the
+Reading (``lca.io``): one- and two-body momentum distributions, densities, Wigner distributions, spectral functions, radii, kinetic energies and norm tables, including the
 ``# provenance:`` header written by the drivers, as numpy arrays.
 
-Calculating in the Python process (``lca.nucleus``): ``Nucleus`` with norms, radii, kinetic energy, momentum and Wigner distributions;
+Calculating in the Python process (``lca.nucleus``): ``Nucleus`` with norms, radii, kinetic energy, one- and two-body momentum distributions, densities, Wigner distributions and
+spectral functions;
 needs the compiled module ``lca._core`` (``pip install .`` in the repository, or ``cmake -DNMD_PYTHON=ON``).
 
 Running (``lca.run``): call the ``obmd``/``obdens``/``obwd``/``normob_iso``/``rms_calc``/``kinenergy``/``spectral``/``pairs`` executables in a scratch sandbox and

@@ -29,7 +29,7 @@ This expansion was used for the first version of the separation, and is kept as 
 \caption{Contributions to the norm per nucleon (IPM part equal to 1, hard core). The last column is the fraction of the two-hole part for the VMC correlation function.}
 \label{tab:sfparts}
 \end{table}
-Table~\ref{tab:sfparts} lists the contributions to the norm. The largest correction is the linear term, which belongs to the one-hole part. In the LCA the quadratic one-hole part is the sum of the squares $X_{hc}^2$, as the cross terms between different $c$ involve three nucleons. The one-hole part is consequently not a square and not positive by construction. With central correlations only it becomes negative for \nuc4{He} above $2\fmi$ (2\% of $n(p)$, VMC). With all correlation operators no negative values were found.
+Table~\ref{tab:sfparts} lists the contributions to the norm. The largest correction is the linear term, which belongs to the one-hole part. In the LCA the quadratic one-hole part is the sum of the squares $X_{hc}^2$, as the cross terms between different $c$ involve three nucleons. The one-hole part is consequently not a square and not positive by construction. With central correlations only it becomes negative for \nuc4{He} above $2\fmi$ (2\% of $n(p)$, VMC). With all correlation operators and HO functions no negative values were found. With Woods-Saxon functions or \code{cm=yes}, contributions of single shells become slightly negative near the nodes of their functions, down to $-8\times10^{-4}$ of $n(p)$ ($0g_{9/2}$ in \nuc{108}{Ag}).
 
 \paragraph{Occupied shells.} Table~\ref{tab:blocked} gives the contribution of the terms in which the second nucleon ends up in a shell that is occupied by the other nucleons (Section~\ref{ssec:sf_holes}). It is calculated with Eq.~\eqref{eq:app_sfme} for a final state $c'\ne c$.
 \begin{table}[htb]
@@ -230,20 +230,20 @@ The values are of the correct size, but the comparison does not constitute a tes
 
 \subsection{Comparison with the tables in GENIE}
 \label{app:genie}
-Table~\ref{tab:genie} compares the proton spectral functions with those of Ref.~\cite{Benhar:1994hw} that are distributed with GENIE. They combine data from $(e,e'p)$ for the shells with a correlated part from nuclear matter in the local density approximation. No parameter of the LCA was adjusted. The strength above 200~MeV and that above 400~MeV/$c$ agree within 20\%. Between 80 and 200~MeV the table for \nuc{16}{O} contains about twice the strength of the LCA, mainly at momenta between 200 and 400~MeV/$c$. The choice of the energies of the shells changes $\braket E$ by 1.5~MeV and does not affect the high-energy part.
+Table~\ref{tab:genie} compares the proton spectral functions with those of Ref.~\cite{Benhar:1994hw} that are distributed with GENIE. They combine data from $(e,e'p)$ for the shells with a correlated part from nuclear matter in the local density approximation. No parameter of the LCA was adjusted. The energies from the literature are, however, not independent of these tables: the position and width of the $0s$ shell in \nuc{12}{C} and \nuc{16}{O} were adjusted to them in Ref.~\cite{McKean:2025}. The strength above 200~MeV and that above $2\fmi$ agree within 20\%. Between 80 and 200~MeV the table for \nuc{16}{O} contains about twice the strength of the LCA, mainly at momenta between 200 and 400~MeV/$c$. The choice of the energies of the shells changes $\braket E$ by 1.5~MeV and does not affect the high-energy part.
 \begin{table}[htb]
 \centering
 \begin{tabular}{ll|cccc}
 \toprule
-& & $\braket E$ [MeV] & $E>80$~MeV & $E>200$~MeV & $p>400$~MeV/$c$\\ \midrule
+& & $\braket E$ [MeV] & $E>80$~MeV & $E>200$~MeV & $p>2\fmi$\\ \midrule
 \nuc{12}{C} & table & 40.9 & 10.0\% & 2.5\% & 5.8\%\\
-& LCA, hard core & 38.0 / 39.3 & 7.8 / 7.3\% & 2.8 / 2.8\% & 5.1\%\\
-& LCA, VMC & 37.8 / 39.1 & 8.3 / 7.9\% & 2.4 / 2.5\% & 5.4\%\\ \midrule
+& LCA, hard core & 38.0 / 39.3 & 7.8 / 7.3\% & 2.8 / 2.8\% & 5.3\%\\
+& LCA, VMC & 37.8 / 39.1 & 8.3 / 7.9\% & 2.4 / 2.5\% & 5.6\%\\ \midrule
 \nuc{16}{O} & table & 42.2 & 13.3\% & 2.5\% & 6.4\%\\
-& LCA, hard core & 36.9 / 38.4 & 7.9 / 7.7\% & 2.9 / 3.0\% & 5.4\%\\
-& LCA, VMC & 36.8 / 38.3 & 8.5 / 8.3\% & 2.6 / 2.7\% & 5.7\%\\
+& LCA, hard core & 36.9 / 38.4 & 7.9 / 7.7\% & 2.9 / 3.0\% & 5.6\%\\
+& LCA, VMC & 36.8 / 38.3 & 8.5 / 8.3\% & 2.6 / 2.7\% & 5.9\%\\
 \bottomrule
 \end{tabular}
-\caption{Proton spectral functions for $p<800$~MeV/$c$ and $E<400$~MeV, relative to the strength in this range. Two values correspond to the default energies and to those from the literature in \code{data/energies}.}
+\caption{Proton spectral functions for $p<800$~MeV/$c$ and $E<400$~MeV, relative to the strength in this range. Two values correspond to the default energies and to those from the literature in \code{data/energies}. C.o.m.\ motion included.}
 \label{tab:genie}
 \end{table}

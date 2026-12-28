@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     driver::PairRun run;
     run.each_allowed = true;
     run.sel.pairs = "each";
-    driver::parse_or_fail("tbmd_rel A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [meanfield=ho|ws|wsfit] [quanta=]\n"
+    driver::parse_or_fail("tbmd_rel A Z name [pairs=each|pp|nn|np] [parts=all|2b|3b] [central=hardcore|vmc] [a=45] [b=25] [correlations=all|none|central,tensor,spinisospin] [meanfield=ho|ws|wsfit] [quanta=]\n"
                           "        [normalised=no|yes] [kmax=4.9] [kstep=0.1] [triplets=yes|no] [terms=yes|no] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [mS=0|1|each] [mT=0|1|each]\n"
                           "        type of the measured pair, pairs=each (default): the files of pp, nn and np from one calculation; add them for all pairs (python: lca.add_pairs);\n"
                           "        parts=2b: without the three-body part (fast for heavy nuclei), parts=3b: the three-body part only;\n"
