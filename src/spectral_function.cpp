@@ -4,7 +4,9 @@
 #include "lca_error.h"
 #include "paths.h"
 #include "projected_links.h"
+#include "oscillator_reference.h"
 #include "shell.h"
+#include "spectral_parts.h"
 #include "two_hole_density.h"
 
 #include <algorithm>
@@ -55,7 +57,10 @@ double SpectralFunction::Species::one_hole(size_t ip, size_t iE, size_t energies
 
 SpectralFunction::SpectralFunction(const NucleusIso& nucleus, const options::Settings& s, const IsoMatrixElement& norms, const HoleEnergies& energies, const std::vector<double>& p, double step, int bins)
     : momenta(p), width(step) {
-    nucleus.check(s);
+    const bool approximate = OscillatorReference::needed(nucleus, s);
+    options::Settings moving = s;
+    moving.cm = s.cm && !approximate;
+    nucleus.check(moving);
     const int A = nucleus.getA(), Z = nucleus.getZ();
     if (A < 3)
         throw Error("the spectral function needs at least three nucleons");
@@ -87,7 +92,11 @@ SpectralFunction::SpectralFunction(const NucleusIso& nucleus, const options::Set
     std::vector<double> q;
     for (int i = 0; i * dq < std::sqrt(size * d / recoil) + 6 * dq; i++)
         q.push_back(i * dq);
-    const TwoHoleDensity density(pairs, paths::cache_dir(), s, s.nu(A), A, p, q, TwoHoleDensity::TWO_HOLES, 48, nucleus.mean_field());
+    const ObDistribution complete = density_iso_ob3(nucleus.share().get(), norms, s).compute(p);
+    for (int t = 0; t < 2; t++)
+        result[t].n = complete.values[4 + t][ObDistribution::TOTAL];
+    const std::vector<TwoHolePart> parts = approximate ? spectral_parts_at_rest(nucleus, s, norms, p, q, complete)
+                                                       : TwoHoleDensity(pairs, paths::cache_dir(), s, s.nu(A), A, p, q, TwoHoleDensity::TWO_HOLES, 48, nucleus.mean_field()).parts();
 
     // the distribution of the recoil energy: integrals of q^2 n(q) dq over the fine bins with 3 Gauss points, as weights of the values n(q)
     std::vector<std::vector<std::pair<int, double>>> recoil_weights(size); // [bin] index of q, weight
@@ -117,7 +126,6 @@ SpectralFunction::SpectralFunction(const NucleusIso& nucleus, const options::Set
     };
 #pragma omp parallel
     {
-        const std::vector<TwoHolePart>& parts = density.parts();
 #pragma omp for schedule(dynamic, 1)
         for (size_t ip = 0; ip < p.size(); ip++)
             for (int channel = 0; channel < 4; channel++) {
@@ -153,9 +161,6 @@ SpectralFunction::SpectralFunction(const NucleusIso& nucleus, const options::Set
                     deposit(smooth, energies.threshold[channel < 2 ? channel : 2], 1. / norm / step, &result[t].two[channel < 2 ? 0 : 1][ip * bins]);
             }
     }
-    const ObDistribution complete = density_iso_ob3(nucleus.share().get(), norms, s).compute(p);
-    for (int t = 0; t < 2; t++)
-        result[t].n = complete.values[4 + t][ObDistribution::TOTAL];
 }
 
 double SpectralFunction::integral(int t, size_t ip) const {

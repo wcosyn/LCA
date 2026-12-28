@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #236 (#237 to #239 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #238 (#239 and #240 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -18,7 +18,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 **C. Features**
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
-  - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238) and `tbmd_td` (#233, approximation) have it. `spectral` does not; no method yet;
+  - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238), `tbmd_td` (#233, approximation) and `spectral` (#240, approximation for the division over shells and energies) have it;
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). On hold until the owner is on a fast network again (2026-12-28). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
@@ -262,6 +262,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #237 | Spectral notebook, section 1: the strength of the 0p3/2 hole at the energy of the 0s shell was attributed to a bound partner in another shell; it is the background of the Breit-Wigner form of the hole (12% between 25 and 60 MeV for 12C). Numbers added to the manual, ssec:sf_energies. Notebook section 9 and ssec:sf_cm explain why the 0p shell of 16O has 6.4 protons without the c.o.m. motion |
 | #238 | `obmd` with `cm=yes` and `meanfield=ws`: the IPM part is exact, n(p) of p - P/A averaged over P, with the determinants of #236 in momentum space, and the correlated part as for the density; replaces the approximation of #233 (4He IPM -10% at p = 0, +24% at 1.5 fm^-1; 12C at most 4%). Kinetic energy from n(p) = `kinenergy`; A >= 3. `test_density_at_rest momentum`, `woods_saxon_cm_checks.py` |
 | #239 | `AUTHORS.md`: who wrote what, files from other sources, use of AI tools; preparation of the licence |
+| #240 | `spectral` with `cm=yes` and `meanfield=ws`, also in Python and `regenerate.py`: `lca::spectral_parts_at_rest`, numbers of nucleons in the shells and correction of the correlated parts from the oscillator with the same radius, integral over E = `obmd`; exact for oscillator functions. The exact density matrix relative to the centre of mass (conjugate variables p - P/A and r - R of the others, determinants; `manual/checks/woods_saxon_spectral_checks.py`) gives the same numbers in the shells within 0.3% (12C, 16O). `test_spectral_parts` |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

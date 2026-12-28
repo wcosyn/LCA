@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
     const std::string usage = "spectral A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [kmax=4.9] [kstep=0.1] [Emax=600] [Estep=1] [energies=file] [pke=no|yes] [cm=no|yes] [meanfield=ho|ws] [quanta=N]\n"
                               "        spectral function P(p,E) of the protons and neutrons: one hole (by shell) and two holes with a nucleon in the continuum; the integral over E is the\n"
                               "        momentum distribution of obmd; A >= 3;\n"
-                              "        cm=yes: without the motion of the centre of mass of the nucleus (oscillator mean field only);\n"
+                              "        cm=yes: without the motion of the centre of mass of the nucleus (meanfield=ws: approximately, the integral over E is obmd);\n"
                               "        meanfield=ws: Woods-Saxon functions, expanded in oscillator functions with up to quanta quanta;\n"
                               "        energies=file: changes of the energies of the holes, one per line: '0s1/2 p mean=38 width=8 shape=auto|bw|gauss' [MeV, full width at half maximum],\n"
                               "        'separation p|n 15.9', 'threshold pp|nn|np 27.4'. Defaults: measured masses, Woods-Saxon eigenvalues, shape=auto (the header of the output has the table);\n"
@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
         cli::check_argc(argc, 5, 14);
         spec = driver::parse_nucleus(argv, 1);
         if (spec.A < 3) throw cli::Error("the spectral function needs at least three nucleons");
-        run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep"});
+        run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep"}, nullptr, nullptr, true);
         run.central = cli::parse_central(argv[4]);
         if (run.layout != options::Layout::Tree) throw cli::Error("spectral has the tree layout only");
         outputdir = argv[5];

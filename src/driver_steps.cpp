@@ -76,6 +76,7 @@ void record_centre(const options::Settings& s, const std::string& how) {
     if (s.cm && s.mean_field != options::MeanField::Oscillator) provenance::set("centre of mass", "motion of the nucleus removed " + how);
 }
 const std::string MOMENTS = "with the second moments of the centre of mass in the mean field";
+const std::string PARTS = "approximately, strengths of the shells and correlated parts from the oscillator with the same radius, sum as obmd";
 const std::string DENSITY = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)";
 } // namespace
 
@@ -324,9 +325,9 @@ void write_charge(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
 }
 
 void write_spectral(NucleusIso& nuc, const NucleusSpec& spec, const options::Settings& s, const Norms& norms, const std::string& outputdir, const SpectralOptions& options) {
-    nuc.check(s);
     const lca::HoleEnergies energies = lca::HoleEnergies::standard(spec.A, spec.Z, s.nu(spec.A), options.energies);
     const std::vector<double> p = s.grid.k();
+    record_centre(s, PARTS);
     record_grid("momentum grid", "fm^-1", p);
     provenance::set("energies", options.energies.empty() ? "defaults" : options.energies);
     const lca::SpectralFunction spectral(nuc, s, norms.total, energies, p, options.Estep, int(std::lround(options.Emax / options.Estep)));

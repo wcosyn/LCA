@@ -8,6 +8,7 @@ set( SRC
 	pairs_at_rest.cpp
 	hole_energies.cpp
 	spectral_function.cpp
+	spectral_parts.cpp
 	one_body_density.cpp
 	wigner_density.cpp
 	shifted_products.cpp

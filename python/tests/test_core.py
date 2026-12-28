@@ -178,7 +178,7 @@ class TestCore(unittest.TestCase):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
-        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
+        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.obmd(selection={"S": 1}),
                       lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
@@ -580,6 +580,18 @@ class TestCore(unittest.TestCase):
         new = n.spectral(p=np.arange(5) * 0.5, Emax=300., Estep=2., energies=change)["n"]
         for name in new.columns:
             np.testing.assert_allclose(new[name], old[name], rtol=5.1e-4, atol=1e-15, err_msg=name)
+
+    def test_spectral_woods_saxon_at_rest(self):
+        """Woods-Saxon functions without the motion of the centre of mass: obmd with the same settings, and the driver."""
+        n = lca.Nucleus(12, 6, "C12", cache=self.cache, meanfield="ws", cm=True)
+        f, whole = n.spectral(p=np.arange(5) * 0.5, Emax=300., Estep=2.), n.obmd(kstep=0.5)
+        np.testing.assert_allclose(f["p"].momentum()[:4], whole["all_p"].total[:4], rtol=1e-3)
+        with lca.Runner(threads=2) as r:
+            old = r.spectral(12, 6, "C12", kmax=2., kstep=0.5, Emax=300., Estep=2., meanfield="ws", cm=True)["p"]
+        self.assertIn("sum as obmd", old.provenance["centre of mass"])
+        self.assertEqual(old.provenance["centre of mass"], f["p"].provenance["centre of mass"])
+        for name in f["p"].columns:
+            np.testing.assert_allclose(f["p"][name], old[name], rtol=1e-3, atol=1e-10, err_msg=name)
 
     def test_energies_files(self):
         """The files in data/energies belong to their nucleus and change the energies."""
