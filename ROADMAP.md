@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #235 (#236 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #236 (#237 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -259,6 +259,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #234 | `cm=yes` with `meanfield=ws` for `radius` and `kinenergy` (also `lca_all`, Python, `regenerate.py`): operators relative to the centre of mass, with its second moments in the mean field (`lca::MeanField::centre_of_mass`). IPM: 4He r_p 1.848 -> 1.599 fm, T_p 14.0 -> 10.5 MeV; projection on P = 0: 1.652 fm, 9.76 MeV; 12C 2.436 -> 2.362 fm (2.376), 16.6 -> 15.7 MeV (15.5). Derivation in the manual (app:ws_cm), numbers from `manual/checks/woods_saxon_cm_checks.py` |
 | #235 | `manual/checks/woods_saxon_cm_checks.py` also reproduces the comparison of n(p) and the np pairs at rest with the projection on P = 0 (manual tab:wscm, one number corrected: 1.13 -> 1.14, the value at k = 0) |
 | #236 | `cm=yes` with `meanfield=ws` for `obdens` and the charge density: IPM density relative to the centre of mass exact, from determinants (`lca::DensityAtRest`), remainder of the correlated part approximate; norms, radii and charge radius equal those of `radius`. Appendix and check script with the projection on P = 0 |
+| #237 | Spectral notebook, section 1: the strength of the 0p3/2 hole at the energy of the 0s shell was attributed to a bound partner in another shell; it is the background of the Breit-Wigner form of the hole (12% between 25 and 60 MeV for 12C). Numbers added to the manual, ssec:sf_energies |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
