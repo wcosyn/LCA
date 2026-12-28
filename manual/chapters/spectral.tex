@@ -86,7 +86,7 @@ With \code{meanfield=ws} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:s
 \nuc{48}{Ca} & n & no & 8.8 & 9.0 & 37.1 & 37.3 & 3.0 & 3.0 & & & \\
 \bottomrule
 \end{tabular}
-\caption{Spectral functions with HO and Woods-Saxon functions, hard-core correlations, $a=45$, $b=25$: fraction of the two-hole part for $E<600$~MeV, mean removal energy and fraction above 200~MeV (both for $p<800$~MeV/$c$ and $E<400$~MeV), and the ratio of the two-hole parts integrated over $E$. All without the correction for the motion of the center of mass, which is available for the HO only.}
+\caption{Spectral functions with HO and Woods-Saxon functions, hard-core correlations, $a=45$, $b=25$: fraction of the two-hole part for $E<600$~MeV, mean removal energy and fraction above 200~MeV (both for $p<800$~MeV/$c$ and $E<400$~MeV), and the ratio of the two-hole parts integrated over $E$. All without the correction for the motion of the center of mass, see Table~\ref{tab:sfwscm} for the results with it.}
 \label{tab:sfws}
 \end{table}
 
@@ -121,7 +121,30 @@ where $c_h$ is the number of nucleons in the shell $h$. For a filled $p$ shell $
 \caption{Effect of the c.o.m.\ correction on the proton spectral function (hard core, default energies, $p\le4.9\fmi$, $E\le600$~MeV): number of protons in the one-hole part by shell, fraction of the two-hole part, its mean energy at two momenta, and the mean removal energy for $p<800$~MeV/$c$ and $E<400$~MeV.}
 \label{tab:sfcm}
 \end{table}
-Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreases by 16\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and is found in the higher shells. The fraction of the two-hole part changes by at most 0.3 percentage points, as the norms are unaffected. Its mean energy is lower, in particular at small $p$, because the kinetic energy of the second nucleon relative to the residual system no longer contains the motion of the nucleus. The mean removal energy decreases by 0.5 to 1.1~MeV. For $A\ge40$ the correction of the high-energy part is smaller than the difference between the two central correlation functions. The one-hole part is positive for all nuclei and momenta in the table. The energies of the holes are the same with and without the correction. In Ref.~\cite{Dieperink:1974} the removal of the spurious components increases the binding of the $0s$ shell in \nuc{16}{O}, as calculated with the shell-model hole state, by an estimated 4 to 5~MeV. The correction is switched on with \code{cm=yes}. The other tables of this section and of Appendix~\ref{app:spectral} do not include it. Results: \nb{spectral}{9}.
+Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreases by 16\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and is found in the higher shells. The fraction of the two-hole part changes by at most 0.3 percentage points, as the norms are unaffected. Its mean energy is lower, in particular at small $p$, because the kinetic energy of the second nucleon relative to the residual system no longer contains the motion of the nucleus. The mean removal energy decreases by 0.5 to 1.1~MeV. For $A\ge40$ the correction of the high-energy part is smaller than the difference between the two central correlation functions. The one-hole part is positive for all nuclei and momenta in the table. The energies of the holes are the same with and without the correction. In Ref.~\cite{Dieperink:1974} the removal of the spurious components increases the binding of the $0s$ shell in \nuc{16}{O}, as calculated with the shell-model hole state, by an estimated 4 to 5~MeV. The correction is switched on with \code{cm=yes}. The other tables of this section and of Appendix~\ref{app:spectral} do not include it, with the exception of Tables~\ref{tab:sfwscm} and \ref{tab:sfoccupation}. Results: \nb{spectral}{9}.
+
+\paragraph{Woods-Saxon functions.} With Woods-Saxon functions the c.o.m.\ does not separate, and the hole states of the nucleus relative to its c.o.m.\ have to be calculated from the one-nucleon density matrix. This is possible without approximation in the IPM (Appendix~\ref{app:sf_wscm}). The resulting numbers of nucleons in the shells differ by at most 0.3\% from those of the HO for \nuc{12}{C} and \nuc{16}{O}. The spectral function therefore uses the HO numbers $c_h$ with the Woods-Saxon functions in Eq.~\eqref{eq:sf_cmmf}. The correlated parts are corrected as the pair distributions in Section~\ref{ssec:ws_cm}, with the HO of the same radius as reference, and the sum over all parts is normalized at every momentum to the $n(p)$ of Section~\ref{ssec:ws_cm}. The division over shells and energies is thus approximate, and the integral over $E$ is $n(p)$.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|cccc|c|cc|c}
+\toprule
+&&\multicolumn{4}{c|}{one hole}&two holes&\multicolumn{2}{c|}{$\braket E$, two holes [MeV]}&$\braket E$\\
+&c.o.m.\ removed&$0s$&$0p$&$0d$&$1s$&&$p=0$&$p=2\fmi$&[MeV]\\ \midrule
+\nuc4{He}&no&1.84&&&&7.5\%&109&125&32.4\\
+&yes&1.85&&&&7.2\%&72&109&31.8\\
+\nuc{12}{C}&no&1.98&3.48&&&8.8\%&93&151&38.6\\
+&yes&1.65&3.81&&&8.8\%&83&145&37.4\\
+\nuc{16}{O}&no&1.95&5.27&&&9.4\%&85&150&37.5\\
+&yes&1.59&5.63&&&9.3\%&79&145&36.6\\
+\nuc{40}{Ca}&no&2.01&5.56&8.57&1.75&10.2\%&89&151&36.4\\
+&yes&1.88&5.17&9.01&1.84&10.2\%&86&149&35.9\\
+\bottomrule
+\end{tabular}
+\caption{As Table~\ref{tab:sfcm}, with Woods-Saxon functions.}
+\label{tab:sfwscm}
+\end{table}
+Table~\ref{tab:sfwscm} shows that the correction has the same size for both mean fields. The $0s$ strength decreases by 17\% for \nuc{12}{C}, 18\% for \nuc{16}{O} and 7\% for \nuc{40}{Ca}, and the mean removal energy by 0.5 to 1.2~MeV. The two-hole fraction changes by at most 0.3 percentage points, and its mean energy decreases most at small $p$, as for the HO. The increase of the two-hole part by the Woods-Saxon functions remains the same after the correction.
 
 \subsection{Comparison with a convolution model}
 \label{ssec:sf_convolution}

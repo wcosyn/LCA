@@ -535,7 +535,7 @@ PYBIND11_MODULE(_core, m) {
                  s.quanta = quanta;
                  if (quanta > 0 && s.mean_field == options::MeanField::Oscillator) throw py::value_error("quanta needs the Woods-Saxon mean field");
              }, py::arg("mean_field"), py::arg("quanta"), "ho or ws; quanta = 0: chosen by the code")
-        .def_readwrite("cm", &options::Settings::cm, "Remove the motion of the centre of mass (oscillator only)")
+        .def_readwrite("cm", &options::Settings::cm, "Remove the motion of the centre of mass")
         .def("nu", &options::Settings::nu, py::arg("A"), "Oscillator parameter [fm^-2]")
         .def("tag", &options::Settings::tag, "Directory name of the tree layout")
         .def_property_readonly("hard", &options::Settings::hard)

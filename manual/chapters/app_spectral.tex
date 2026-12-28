@@ -136,6 +136,58 @@ The uncorrelated amplitude requires no expansion. For a pair state of like nucle
 \end{align}
 up to the phases of the momentum-space functions, and with the factor $-(-1)^{j_h+j_c-J}$ when $h$ is the second shell of the pair. For $h=c$ the state is $\ket{hh;J}$ with even $J$ and there is no factor $1/\sqrt2$, and for np pairs there is no antisymmetrization. The mean-field part $\phi_h^2$ and the factor $\phi_h$ of the linear terms are therefore exact for every mean field, and $\epsilon$ enters $X_{hc}$ and the two-hole part only.
 
+\subsection{Woods-Saxon functions without the c.o.m.\ motion}
+\label{app:sf_wscm}
+\paragraph{Density matrix.} The momentum of a nucleon relative to the c.o.m.\ and its distance from the c.o.m.\ of the other nucleons,
+\begin{align}
+\vec\kappa_i=\vec p_i-\frac1A\sum_j\vec p_j\,,\qquad\vec\rho_i=\vec r_i-\frac1{A-1}\sum_{j\ne i}\vec r_j\, ,
+\end{align}
+are canonically conjugate, and both commute with the position and the momentum of the c.o.m.\ of the nucleus. The operator $e^{i(\vec x\cdot\vec\kappa_i+\vec y\cdot\vec\rho_i)}$ contains every nucleon linearly in the exponent, and is a product of one-body operators,
+\begin{align}
+e^{i(\vec x\cdot\vec\kappa_i+\vec y\cdot\vec\rho_i)}=e^{i\left((1-\frac1A)\vec x\cdot\vec p_i+\vec y\cdot\vec r_i\right)}\prod_{j\ne i}e^{-i\left(\frac1A\vec x\cdot\vec p_j+\frac1{A-1}\vec y\cdot\vec r_j\right)}\, .
+\end{align}
+Its expectation value in a Slater determinant is a determinant, as in Appendix~\ref{app:ws_density}. With the matrices $B$ and $M$ of the two types of factors between the occupied states,
+\begin{align}\label{eq:app_weyl}
+G(\vec x,\vec y)=\Big\langle\sum_{i\in p}e^{i(\vec x\cdot\vec\kappa_i+\vec y\cdot\vec\rho_i)}\Big\rangle=\det B_p\,\mathrm{Tr}\big(B_p^{-1}M_p\big)\,\det B_n\, .
+\end{align}
+The function $G$ for all $\vec x$ and $\vec y$ is equivalent to the density matrix of the protons in the variable $\vec\kappa$,
+\begin{align}\label{eq:app_rhoweyl}
+\rho_{\rm int}=\int\!\frac{d^3x\,d^3y}{(2\pi)^3}\,G(\vec x,\vec y)\,e^{-i(\vec x\cdot\vec\kappa+\vec y\cdot\vec\rho)}\, ,
+\end{align}
+averaged over the momentum of the nucleus, as the momentum distribution of Appendix~\ref{app:ws_density}, which is its diagonal. For a given $l$ its eigenvalues are the numbers of protons in the hole states of the nucleus at rest, summed over $j$, and its eigenfunctions are the momentum-space functions of these states. For the HO this gives Eq.~\eqref{eq:app_occupation}.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{ll|cc|cccccc}
+\toprule
+&&\multicolumn{2}{c|}{protons}&\multicolumn{6}{c}{approximate/exact $n_l(p)$ at $p$ [$\mathrm{fm}^{-1}$]}\\
+&&HO&WS&0.25&0.5&1&1.25&1.5&1.75\\ \midrule
+\nuc{12}{C}&$l=0$&1.636&1.636&0.98&0.98&1.02&1.02&1.00&0.92\\
+&$l=1$&4.364&4.353&1.06&1.02&1.00&1.00&1.00&1.01\\
+\nuc{16}{O}&$l=0$&1.600&1.601&0.98&0.98&1.01&1.01&0.97&0.81\\
+&$l=1$&6.400&6.387&1.04&1.01&1.00&1.00&1.00&1.01\\
+\bottomrule
+\end{tabular}
+\caption{Protons in the hole states of the nucleus at rest in the IPM (c.o.m.\ motion removed in all columns): largest eigenvalue of the density matrix \eqref{eq:app_rhoweyl} for every $l$ with HO and with Woods-Saxon functions, and the momentum distributions for given $l$ in the approximation of the code, with Woods-Saxon functions, divided by the exact ones.}
+\label{tab:sfoccupation}
+\end{table}
+
+Table~\ref{tab:sfoccupation} contains the results for \nuc{12}{C} and \nuc{16}{O} with Woods-Saxon functions. One eigenvalue dominates for $l=0$ and 1, and it agrees with the HO value within 0.3\%. The other eigenvalues, including $l=2$, amount to 0.2\% of the protons.
+
+\paragraph{Approximation.} In the IPM we use Eq.~\eqref{eq:sf_cmmf} with the HO numbers $c_h$ and the Woods-Saxon functions with their argument scaled,
+\begin{align}
+n_h^{\rm IPM}(p)=f(p)\,c_h\,t^{-3/2}\,\big|\Pi_h(p/\sqrt t)\big|^2\,,\qquad t=1-\frac1A\, ,
+\end{align}
+which for the HO replaces $\nu$ by $\nu t$. The factor $f(p)$ is the same for all shells and makes the sum over $h$ equal to the exact IPM $n(p)$. It differs from 1 by at most 4\% for $p\le1.5\fmi$ in the two nuclei of the table. The momentum distributions for given $l$ then deviate from the exact ones by at most 3\%, except for $l=1$ at $p=0.25\fmi$, where it contributes 30 to 40\% of the IPM $n(p)$ and is 4 to 6\% too large. Above $1.5\fmi$ the $l=0$ part is too small, by up to 19\% at $1.75\fmi$, where it contributes less than 7\% of the IPM $n(p)$.
+
+The correlated part with one hole and the two-hole part of every pair of shells, as a function of $p$ and $q$, follow from
+\begin{align}
+n_{\rm int}=h_{\rm int}+(n-h)\,\frac{H_{\rm int}}{H}\, ,
+\end{align}
+where $n$ is the Woods-Saxon result with the c.o.m.\ motion, $h$ and $h_{\rm int}$ are the same part for the HO with the same radius with and without this motion, calculated as in Appendix~\ref{app:sf_cm}, and every calculation is divided by its own norm. $H$ and $H_{\rm int}$ are the total $n(p)$ of the channel for the one-hole part, and the two-hole parts summed over the pairs of shells at the same $p$ and $q$ for the other one. Finally all parts of a channel are multiplied by a common function of $p$, for which the integral over $E$ is the $n(p)$ of Section~\ref{ssec:ws_cm}. For \nuc{12}{C} this factor differs from 1 by at most 2\%, for \nuc{48}{Ca} by at most 1\%.
+
+\paragraph{Checks.} For HO functions the method is exact. With HO functions of a value of $\nu$ that differs by 6\%, expanded as the Woods-Saxon functions, every part of the spectral function of \nuc7{Li} agrees with the calculation of Appendix~\ref{app:sf_cm} within $4\times10^{-5}$ of $n(p)$ (\code{test\_spectral\_parts}). When the radius of the reference is deliberately changed by using a $\nu$ that is 7\% off, the dominant parts of \nuc{12}{C} change by less than 1\%, and the mean energy of the two-hole part by at most 0.7~MeV. For \nuc4{He} (VMC) the two-hole part changes by 1 to 3.4\%. The numbers of Table~\ref{tab:sfoccupation} are calculated by \code{manual/checks/woods\_saxon\_spectral\_checks.py} without using the code.
+
 \subsection{Energy sum rule}
 \label{app:koltun}
 For a Hamiltonian $H=T+V$ with two-body interactions the binding energy is determined by the spectral function \cite{Koltun:1972}. We give the derivation, as it shows which assumptions enter. For annihilation operators $a_\alpha$ in an arbitrary basis,

@@ -38,6 +38,9 @@ def correlation_functions(r, central="hardcore"):
 # how cm=True treats the densities and momentum distributions with a Woods-Saxon mean field (text of the provenance, as src/driver_steps.cpp)
 DENSITY_AT_REST = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)"
 
+# the same for the spectral function
+PARTS_AT_REST = "approximately, strengths of the shells and correlated parts from the oscillator with the same radius, sum as obmd"
+
 
 class Nucleus:
     """A nucleus with mass number ``A`` and proton number ``Z``. The pair data are kept, so several calculations share them.
@@ -54,7 +57,7 @@ class Nucleus:
     with it: ``obmd_shells`` with a selection of pair states.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
-    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` not ``spectral``; ``radius`` and ``kinenergy`` with the second moments of the centre of
+    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
     correction of the oscillator with the same radius, not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
     distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
@@ -216,7 +219,7 @@ class Nucleus:
         if bins < 1 or abs(bins * Estep - Emax) > 1e-6 * Emax:
             raise ValueError("Emax must be a multiple of Estep")
         result = self._nucleus.spectral(s, self.threads, lio.energies_text(energies), list(p), Estep, bins)
-        used, header, functions = lio.parse_energies(result["energies"]), self._header(s, self._norms(s)["total"]), {}
+        used, header, functions = lio.parse_energies(result["energies"]), self._header(s, self._norms(s)["total"], centre=PARTS_AT_REST), {}
         for species, other, d in zip("pn", "np", result["species"]):
             if not d:
                 continue

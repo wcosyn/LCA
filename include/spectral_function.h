@@ -23,7 +23,8 @@ namespace lca {
  *
  * n_h, n_hh': TwoHoleDensity; S_h: HoleEnergies::excitation(); S_hh' is the folding of S_h and S_h'; S and E2: separation energies of one and of two nucleons. The energy distributions are
  * normalised to 1, so the integral over E is the momentum distribution of `obmd`, every channel divided by its own norm: int p^2 dp dE P = Z or N.
- * The one-hole functions are those of the mean field of the nucleus, oscillator or Woods-Saxon. With Settings::cm (oscillator only) the motion of the centre of mass of the nucleus is taken out (TwoHoleDensity), and the integral over E is `obmd` with cm=yes.
+ * The one-hole functions are those of the mean field of the nucleus, oscillator or Woods-Saxon. With Settings::cm the motion of the centre of mass of the nucleus is taken out (exactly for the oscillator, see TwoHoleDensity;
+ * otherwise spectral_parts_at_rest()), and the integral over E is `obmd` with cm=yes.
  */
 class SpectralFunction {
 public:
