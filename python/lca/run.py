@@ -12,6 +12,8 @@ import os
 import subprocess
 import tempfile
 
+import numpy as np
+
 from . import io as lio
 
 
@@ -25,6 +27,32 @@ def data_path(*names):
         if os.path.exists(path):
             return path
     raise FileNotFoundError("no %s in the data of the LCA installation" % os.path.join(*names))
+
+
+def measured_charge_density(A, Z, r, path=None):
+    """Charge densities from elastic electron scattering (de Vries, de Jager, de Vries 1987): {"SOG", "FB"}, sum of Gaussians and Fourier-Bessel fit, as arrays at the radii ``r`` (fm).
+
+    Normalised as ``Nucleus.charge`` (int r^2 rho dr = Z; divide by 4 pi for e fm^-3). A nucleus can have one or both fits, their difference is a measure of the
+    uncertainty; the r.m.s. radii are in ``data/radii``. ``ValueError`` without a fit. ``path``: another file in the format of ``data/densities/charge_densities.txt``."""
+    r, fits = np.asarray(r, dtype=float), {}
+    with open(path or data_path("densities", "charge_densities.txt")) as f:
+        rows = [line.split() for line in f if line.strip() and not line.startswith("#")]
+    for a, z, kind, *numbers in rows:
+        if (int(a), int(z)) != (A, Z):
+            continue
+        if kind == "SOG":
+            gamma, density = float(numbers[1]) * np.sqrt(2. / 3), np.zeros_like(r)
+            for R, Q in (map(float, pair.split(":")) for pair in numbers[2:]):
+                density += Z * Q / (2 * np.pi ** 1.5 * gamma ** 3 * (1 + 2 * (R / gamma) ** 2)) * (np.exp(-((r - R) / gamma) ** 2) + np.exp(-((r + R) / gamma) ** 2))
+        elif kind == "FB":
+            R, *a = map(float, numbers)
+            density = np.where(r < R, sum(c * np.sinc((n + 1) * r / R) for n, c in enumerate(a)), 0.)
+        else:
+            raise ValueError("unknown kind of fit %r" % kind)
+        fits[kind] = 4 * np.pi * density
+    if not fits:
+        raise ValueError("no measured charge density for A = %d, Z = %d" % (A, Z))
+    return fits
 
 
 def find_root(root=None):

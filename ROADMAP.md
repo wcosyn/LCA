@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #246 (#247 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #247 (#248 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -24,7 +24,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
   - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242) and approximately for Woods-Saxon functions (#243); selections of the correlated pair in `tbmd_td` too (#244).
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`spectral_v3` was added on 2026-12-28, #245).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
-- **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
+- **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential to radii with the correlations included. The comparison with electron scattering (#248) shows that it is needed: without correlations the densities agree with the data (1 to 3% of the charge displaced), with them the radii are 4 to 8% too small (A >= 12, hard core) and the density in the center too high. Trial (hard core, no c.o.m. motion, radius of the potential scaled per nucleus with V R^2 fixed until the LCA charge radius is the measured one): 3.5% (208Pb) to 10% (16O) wider, displaced charge 5-10% -> 1-2%, first zero of F(q) within 7% (12C) or 2% (others) of the data, density in the center still 10 to 15% too high for 12C, Ca and Pb, proton Fermi energies stay between -7 and -15 MeV. One scale factor for all nuclei is not enough. With the depth fixed the wells are 11 to 26% wider and bind too strongly. The oscillator refitted in the same way keeps the wrong shape (208Pb: 9% displaced, center 60% too high). The effect on the tail of n(p) was not calculated.
 
 **D. Performance (only if needed)**
 - Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
@@ -270,6 +270,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #245 | docs: spectral functions `spectral_v3` (35 nuclei, 316 MB compressed) are in the archive in place of `spectral_2026-12-26`; the archive has 1.9 GB |
 | #246 | `cm=yes` for the Wigner distribution (`obwd`, `lca_all`, `lca.Nucleus.obwd`, `regenerate.py`; oscillator, A >= 3): distribution of p - P/A and r - R, factor exp(nu x^2/4A + y^2/4A nu) in the Fourier integrals; integrals over r and p = `obmd` and `obdens` with `cm=yes`. Folded with the motion of the nucleus it is the former result to 1e-9 for every channel and column (`test_wigner_density cm`) |
 | #247 | manual: table of the corrections for the motion of the centre of mass, per quantity and mean field, exact or approximate (`tab:cmoverview`) |
+| #248 | charge densities compared with elastic electron scattering: fits of de Vries, de Jager, de Vries (1987) for 67 nuclei in `data/densities/`, `lca.measured_charge_density` in Python, table and figures (density, form factor) in `one_body.ipynb` section 13, table in the manual (ssec:charge) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
