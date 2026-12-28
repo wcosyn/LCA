@@ -8,7 +8,7 @@ The occupied states of 4He and 12C are vectors in a basis of oscillator function
 (3) the closed formula against the matrices for Woods-Saxon functions,
 (4) the numbers of the table "Root-mean-square radius and kinetic energy per proton", which are printed: with the c.o.m. motion, average over P_A, projection on P_A = 0,
 (5) the numbers of the table "IPM distributions with Woods-Saxon functions, divided by the exact projection": n(p) of the protons and np pairs with P = 0, with the c.o.m. motion and
-    with the correction by the ratio of the oscillator with the same radius.
+    with the correction by the ratio of the oscillator with the same radius; for n(p) also the average over P_A, which is what `obmd` gives (its values are printed for test_density_at_rest).
 A few seconds. Exits with status 1 if a check fails.
 """
 import sys
@@ -139,7 +139,7 @@ class Matrices:
                             self.r[d][self.index[nn, k, q], i] += angle * v
         self.p = np.array([0.5j * (self.p2 @ x - x @ self.p2) for x in self.r])   # p = i[p^2/2, r]
         self.q, self.wq = gauss(200, 0, 11)
-        self.c, self.wc = np.polynomial.legendre.leggauss(40)
+        self.c, self.wc = np.polynomial.legendre.leggauss(80)
         self.f = np.array([[(-1)**n * radial(n, l, self.q) for n in range(size)] for l in range(3)])
 
     def shift(self, a):
@@ -227,6 +227,17 @@ def momentum_densities(m, occupied, p):
     return np.stack([moving, projected], axis=1)
 
 
+def momentum_average(m, occupied, p, A):
+    """Dimensionless n(p) of the protons relative to the centre of mass, p - P_A/A, averaged over P_A: Fourier transform of <sum over the protons of exp(i x.(p_i - P_A/A))>."""
+    x, w = gauss(160, 0, 24)
+    F = []
+    for a in x:
+        E = m.shift(-a / A)
+        overlaps = [bracket(states, E) for states in occupied]
+        F.append(np.real(np.prod([np.linalg.det(o) for o in overlaps]) * np.trace(np.linalg.inv(overlaps[0]) @ bracket(occupied[0], m.shift(a * (1 - 1 / A))))))
+    return np.array([(w * x * x * np.sinc(q * x / pi) * F).sum() / (2 * pi * pi) for q in p])
+
+
 def main():
     # (1) ---------------------------------------------------------------------------------------------------------------------------------------------------------
     m = Matrices(4)
@@ -251,6 +262,7 @@ def main():
 
     # (2) - (5) ---------------------------------------------------------------------------------------------------------------------------------------------------
     TABLE = {4: ((1.848, 14.00), (1.599, 10.51), (1.652, 9.76)), 12: ((2.436, 16.61), (2.362, 15.68), (2.376, 15.47))}
+    AVERAGE = {4: (0.88, 1.30), 12: (0.97, 1.04)}         # n(p) averaged over P_A, divided by the projection
     # smallest and largest ratio to the projection: n(p) for p <= 1.5 fm^-1, np pairs for k <= 2 fm^-1
     RATIOS = {4: (((0.64, 3.7), (0.33, 0.33)), ((0.98, 1.05), (0.94, 0.94))), 12: (((0.93, 1.33), (0.77, 1.14)), ((0.98, 1.00), (0.97, 1.01)))}
     for A, name in ((4, "4He"), (12, "12C")):
@@ -279,12 +291,20 @@ def main():
         reference = nu * sum(N * (l + 1.5) for l, _, N in shells) / (A / 2) / moving[:2].mean()
         p = np.arange(9) * 0.25                               # [fm^-1]
         m = Matrices(max(len(s[0]) for s in saxon[0]) + 1)
-        x = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in saxon], p / sqrt(nu))
+        occupied = [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in saxon]
+        x = momentum_densities(m, occupied, p / sqrt(nu))
+        average_ws = momentum_average(m, occupied, p / sqrt(nu), A)
         m = Matrices(2)
-        h = momentum_densities(m, [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in oscillator], p / sqrt(reference))
+        occupied = [np.array(sum((m.states(c, l, tj) for c, l, tj, _ in s), [])) for s in oscillator]
+        h = momentum_densities(m, occupied, p / sqrt(reference))
+        check("  oscillator: n(p) averaged over P_A and projected agree", abs(momentum_average(m, occupied, p / sqrt(reference), A) / h[0, 1] - 1).max() < 1e-5)
         if A == 4:                                            # only the 0s shell
             check("  oscillator: projected n(p) is the Gaussian with nu (1-1/A)", abs(h[0, 1] / (h[0, 0] * np.exp(-p * p / reference / (A - 1)) * (1 - 1 / A)**-1.5) - 1).max() < 1e-9)
         print("  divided by the projection:         %s fm^-1" % "".join("%7.2f" % v for v in p))
+        ratio = average_ws / x[0, 1]
+        print("  %-24s %-8s  %s" % ("average over P_A", "n(p)", "".join("%7.3f" % v for v in ratio)))
+        check("  range as in the table of the manual", abs(ratio[:7].min() - AVERAGE[A][0]) < 6e-3 and abs(ratio[:7].max() - AVERAGE[A][1]) < 6e-3)
+        print("  n(p) per proton averaged over P_A, int p^2 n dp = 1, p = 0, 1, 2 fm^-1: " + " ".join("%.8f" % v for v in average_ws[::4] / nu**1.5 * 4 * pi / (A / 2)))
         for row, reference_row in zip(("with the c.o.m. motion", "ratio of the oscillator"), RATIOS[A]):
             for i, (text, last) in enumerate((("n(p)", 7), ("np, P=0", 9))):
                 ratio = x[i, 0] / x[i, 1] * (h[i, 1] / h[i, 0] if row.startswith("ratio") else 1.)

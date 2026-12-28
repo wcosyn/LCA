@@ -32,8 +32,8 @@ public:
     /**
      * @brief The distributions of all isospin channels on a grid of momenta; write_files() writes these numbers.
      *
-     * Calculated by lca::OneBodyDensity: no sum over multipoles is cut off, qmax is not used. With Settings::cm and functions that are not those of the oscillator the motion of the
-     * centre of mass is removed approximately, see lca::OscillatorReference; that takes two more calculations.
+     * Calculated by lca::OneBodyDensity: no sum over multipoles is cut off, qmax is not used. With Settings::cm and functions that are not those of the oscillator see
+     * at_rest(); that takes two more calculations.
      * @param k [fm^-1] momenta
      * @param nA selects contributions with HO relative quantum number n of A (bra) (-1 = all); the same for lA, nB, lB
      * @param lA see nA
@@ -48,7 +48,7 @@ public:
      * @param r [fm] distances from the centre of the oscillator potential
      * @return [fm^-3] the values with full precision (r is set, k is empty), every channel divided by its norm; the integral of r^2 rho is the number of nucleons.
      *         The selection of select() applies. With Settings::cm r is the distance from the centre of mass; for functions that are not those of the oscillator see
-     *         density_at_rest().
+     *         at_rest().
      */
     lca::ObDistribution compute_density(const std::vector<double>& r);
 
@@ -85,20 +85,19 @@ private:
     void one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
     /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
-    /// Replaces the values of a result by those without the motion of the centre of mass, from an oscillator (lca::OscillatorReference)
-    void correct_centre(lca::ObDistribution& result) const;
     /**
-     * @brief Replaces the densities by those relative to the centre of mass, for functions that are not those of the oscillator.
+     * @brief The distributions relative to the centre of mass, for functions that are not those of the oscillator.
      *
      * A column c with integral w is w times the mean field, plus the rest. The mean field relative to the centre of mass is exact (lca::DensityAtRest). The rest, which has the integral 0,
      * is corrected with the oscillator of lca::OscillatorReference: c_int = w I_int + (h - w' H)_int + D, with I the normalised mean field and h, w', H the same quantities of the oscillator.
-     * D is (c - w I) - (h - w' H), its Fourier transform multiplied by exp(l/(1+l/2)), l = q^2/(4 A nu): the factor exp(l) of the oscillator for small q, but bounded, because functions
-     * that are not Gaussians would be enhanced without limit. Norms and second moments are not changed by it. Exact without correlations and for the oscillator, columns that add up still do.
-     * @param result the densities with the motion, at the radii result.r
-     * @param rule integration rule whose nodes are among these radii
-     * @param node index in result.r of every node
+     * D is (c - w I) - (h - w' H), its Fourier transform multiplied by exp(l/(1+l/2)), l = q^2/(4 A nu) (momentum distribution: nu x^2/(4A)): the factor exp(l) of the oscillator for small q,
+     * but bounded, because functions that are not Gaussians would be enhanced without limit. Norms and second moments are not changed by it. Exact without correlations and for the oscillator,
+     * columns that add up still do.
+     * @param points [fm^-1] momenta or [fm] radii
+     * @param space momentum distribution or density
+     * @return the distributions, k and r are not set
      */
-    void density_at_rest(lca::ObDistribution& result, const lca::Nodes& rule, const std::vector<size_t>& node) const;
+    lca::ObDistribution at_rest(const std::vector<double>& points, lca::Space space);
     /// The settings; cm: remove the motion of the centre of mass (not in compute_multipoles())
     options::Settings settings;
     /// The correction for the centre of mass comes from an oscillator

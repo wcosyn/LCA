@@ -35,7 +35,7 @@ def correlation_functions(r, central="hardcore"):
     return {name: v.reshape(r.shape) for name, v in zip(("central", "tensor", "spinisospin"), values)}
 
 
-# how cm=True treats the densities with a Woods-Saxon mean field (text of the provenance, as src/driver_steps.cpp)
+# how cm=True treats the densities and momentum distributions with a Woods-Saxon mean field (text of the provenance, as src/driver_steps.cpp)
 DENSITY_AT_REST = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)"
 
 
@@ -55,8 +55,8 @@ class Nucleus:
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` not ``spectral``; ``radius`` and ``kinenergy`` with the second moments of the centre of
-    mass in the mean field, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``obmd`` and ``tbmd_td`` approximately: the
-    correction of the oscillator with the same radius, ``tbmd_td`` not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
+    mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
+    correction of the oscillator with the same radius, not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
     distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
@@ -163,7 +163,7 @@ class Nucleus:
         correlation operator acts). The norms stay those of all states. ``qmax`` has no effect here, it is kept for scripts."""
         s = self._settings(central, correlations, a, b, qmax, kmax, kstep)
         result = self._nucleus.obmd(s, self.threads, self._selection(selection))
-        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Distribution(result["k"], cols, header, meta), centre=DENSITY_AT_REST)
 
     def obdens(self, central="hardcore", correlations="all", a=45., b=25., r=None, selection=None):
         """Densities rho(r) in fm^-3, {channel: Density}, at the distances ``r`` (fm, ascending, <= 20; default 0 to 15 in steps of 0.1). The integral of r^2 rho(r)

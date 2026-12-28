@@ -77,7 +77,6 @@ void record_centre(const options::Settings& s, const std::string& how) {
 }
 const std::string MOMENTS = "with the second moments of the centre of mass in the mean field";
 const std::string DENSITY = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)";
-const std::string APPROXIMATELY = "approximately, correction of the oscillator with the same radius";
 } // namespace
 
 Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
@@ -192,7 +191,7 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     density_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
     if (s.layout == options::Layout::Tree) dob3.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
-    record_centre(s, APPROXIMATELY);
+    record_centre(s, DENSITY);
     record_grid("momentum grid", "fm^-1", s.grid.k());
     provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative momentum, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     double mf, corr;

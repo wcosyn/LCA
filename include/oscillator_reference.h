@@ -3,7 +3,7 @@
  * @brief Approximate removal of the motion of the centre of mass for a mean field that is not an oscillator (manual, section "Center-of-mass motion").
  *
  * For oscillator functions the c.m. of the nucleus is in the state 0s and its motion can be removed exactly. For other functions the wave function does not factorise. The correction is
- * then taken from the oscillator with the same mean square radius: with x the result of the mean field, h and h_int the ones of this oscillator with and without the motion,
+ * then taken from the oscillator with the same mean square radius. For the pair distributions (tbmd_td), with x the result of the mean field, h and h_int the ones of this oscillator with and without the motion,
  *   x_int = h_int + (x - h) q,
  * where q is the ratio without / with the motion of a positive quantity of the oscillator: the mean field (IPM) for the mean-field columns, the total for all correlated columns. For a
  * column that is q itself this is x q. All values are divided by the norm of their own mean field, and columns that add up still do so afterwards. For an oscillator the result is exact.

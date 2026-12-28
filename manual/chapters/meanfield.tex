@@ -32,7 +32,7 @@ These quantities use the pair states themselves (Section~\ref{ssec:tb_3b}). Stat
 
 \subsection{Center-of-mass motion}
 \label{ssec:ws_cm}
-For Woods-Saxon functions the c.o.m.\ of the nucleus is not in a $0s$ state, and Eq.~\eqref{eq:cmstate} does not hold. We correct $n(p)$ and $n_2(k,P)$ with the ratio of the HO results without and with the c.o.m.\ motion. The HO parameter is determined by the mean square radius of all nucleons in the IPM,
+For Woods-Saxon functions the c.o.m.\ of the nucleus is not in a $0s$ state, and Eq.~\eqref{eq:cmstate} does not hold. For the one-body observables the IPM part can be calculated relative to the c.o.m.\ without approximations, as described in the second half of this section. We correct $n_2(k,P)$ with the ratio of the HO results without and with the c.o.m.\ motion. The HO parameter is determined by the mean square radius of all nucleons in the IPM,
 \begin{align}\label{eq:nuref}
 \nu_{\rm ref}=\frac1{\braket{r^2}_{\rm WS}}\,\frac1A\sum_\alpha\Big(2n_\alpha+l_\alpha+\frac32\Big)\, ,
 \end{align}
@@ -42,7 +42,7 @@ x_{\rm int}=h_{\rm int}+(x-h)\,\frac{H_{\rm int}}H\, .
 \end{align}
 Here $H$ is the IPM distribution of the HO for the IPM part, for which Eq.~\eqref{eq:wscm} reduces to $x_{\rm int}=xH_{\rm int}/H$. For the correlated contributions, which can change sign, $H$ is the full distribution. Every distribution is divided by the norm of its own mean field, for each isospin channel separately. Contributions that add up before the correction do so afterwards, and the result is exact if $x$ is an HO distribution.
 
-For the IPM the correction can be compared with the exact projection of the Slater determinant on $\vec P_A=0$. For a nucleus in which all nucleons are in $0s$ states this only requires convolutions of the momentum densities $\rho$ of the nucleons, e.g.\ $n(p)\propto\rho(p)\,(\rho*\rho*\rho)(p)$ for \nuc4{He}. For \nuc{12}{C} it is an integral over the displacement $\vec a$ in $\braket{\Phi|e^{i\vec a\cdot\vec P_A}\,\widehat O\,|\Phi}$. Table~\ref{tab:wscm} shows that the ratio of the HO reproduces the projection within 3\% for \nuc{12}{C} and 6\% for \nuc4{He}. The division by a Gaussian with the width of the c.o.m.\ distribution, the direct generalization of Eq.~\eqref{eq:cmF}, does not yield a converged result for the pairs: the Woods-Saxon functions fall off more slowly than a Gaussian, and the division enhances their tail without limit.
+For the IPM the correction can be compared with the exact projection of the Slater determinant on $\vec P_A=0$. For a nucleus in which all nucleons are in $0s$ states this only requires convolutions of the momentum densities $\rho$ of the nucleons, e.g.\ $n(p)\propto\rho(p)\,(\rho*\rho*\rho)(p)$ for \nuc4{He}. For \nuc{12}{C} it is an integral over the displacement $\vec a$ in $\braket{\Phi|e^{i\vec a\cdot\vec P_A}\,\widehat O\,|\Phi}$. Table~\ref{tab:wscm} shows that the ratio of the HO reproduces the projection for the np pairs within 3\% for \nuc{12}{C} and 6\% for \nuc4{He}. Applied to $n(p)$, for which it is not used, it has the same accuracy. The other row for $n(p)$ is the average over $\vec P_A$ defined below, which is the result of the code. The division by a Gaussian with the width of the c.o.m.\ distribution, the direct generalization of Eq.~\eqref{eq:cmF}, does not yield a converged result for the pairs: the Woods-Saxon functions fall off more slowly than a Gaussian, and the division enhances their tail without limit.
 
 \begin{table}[htb]
 \centering
@@ -51,15 +51,16 @@ For the IPM the correction can be compared with the exact projection of the Slat
 & \multicolumn{2}{c|}{\nuc4{He}} & \multicolumn{2}{c}{\nuc{12}{C}}\\
 & $n(p)$ & np, $P=0$ & $n(p)$ & np, $P=0$\\ \midrule
 c.o.m.\ motion included & 0.64--3.7 & 0.33 & 0.93--1.33 & 0.77--1.14\\
-Eq.~\eqref{eq:wscm} & 0.98--1.05 & 0.94 & 0.98--1.00 & 0.97--1.01\\ \bottomrule
+c.o.m.\ removed, Eq.~\eqref{eq:wscm} & 0.98--1.05 & 0.94 & 0.98--1.00 & 0.97--1.01\\
+c.o.m.\ removed, average over $\vec P_A$ & 0.88--1.30 & & 0.97--1.04 & \\ \bottomrule
 \end{tabular}
 \caption{IPM distributions with Woods-Saxon functions, divided by the exact projection on $\vec P_A=0$: protons with $p\le1.5\fmi$, and np pairs at rest with $k\le2\fmi$.}
 \label{tab:wscm}
 \end{table}
 
-The correction of the correlated part has been tested with an HO mean field for which $\nu$ differs by 7\% from the one of the reference. The np pairs at rest then deviate by at most 1\% from the exact result, and the pp pairs by at most 9\%, near their minimum. The integral of $n(p)$ over the momentum changes by less than 0.4\% for \nuc4{He}, \nuc{12}{C} and \nuc{48}{Ca}. At large $P$, where the distribution is dominated by the tail of the mean field, the correction is less accurate.
+The correction of the correlated part has been tested with an HO mean field for which $\nu$ differs by 7\% from the one of the reference. The np pairs at rest then deviate by at most 1\% from the exact result, and the pp pairs by at most 9\%, near their minimum. At large $P$, where the distribution is dominated by the tail of the mean field, the correction is less accurate.
 
-For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{obmd} and \code{tbmd\_td}, without a selection of the correlated pair.
+For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{tbmd\_td}, without a selection of the correlated pair.
 
 \paragraph{Radii and kinetic energy.} For these observables the operators themselves can be taken relative to the c.o.m., without a reference to the HO. The mean square radius of the protons is
 \begin{align}\label{eq:wsmoments}
@@ -68,7 +69,7 @@ X_\tau&=\Big\langle\Big(\sum_{i\in\tau}\vec r_i\Big)^2\Big\rangle=\sum_{\alpha\i
 \end{align}
 and the kinetic energy $T-\vec P_A^2/2AM$ follows from the same expressions with $\vec p$ in place of $\vec r$. The exchange term connects shells of opposite parity and equal species. For partially filled shells it is averaged over the projections (Appendix~\ref{app:ws_cm}). For the HO, Eq.~\eqref{eq:wsmoments} reproduces the corrections of Section~\ref{ssec:cm} for all nuclei. The correlation operators commute with $\vec R_A$ and $\vec P_A$, and we use the $X_\tau$ of the IPM for the correlated state as well, which neglects the influence of the correlations on the c.o.m.\ motion for functions other than those of the HO.
 
-Because the c.o.m.\ motion and the relative motion do not factorize, the result depends on how the nucleus at rest is defined. Equation~\eqref{eq:wsmoments} is an average over all $\vec P_A$ in the Slater determinant, and Table~\ref{tab:wsmoments} compares it with the projection on $\vec P_A=0$, Eq.~\eqref{eq:wsprojection}. The latter gives larger radii and smaller kinetic energies, by 3\% and 7\% for \nuc4{He} and 0.6\% and 1.3\% for \nuc{12}{C}. The difference is a measure of the uncertainty of the correction. As Eq.~\eqref{eq:wscm} approximates the projection, the kinetic energy obtained by integrating $n(p)$ with \code{cm=yes} is lower than that of \code{kinenergy}, in the IPM by 6\% for \nuc4{He} and 1\% for \nuc{12}{C}, and equal to it within 0.1\% for \nuc{48}{Ca}.
+Because the c.o.m.\ motion and the relative motion do not factorize, the result depends on how the nucleus at rest is defined. Equation~\eqref{eq:wsmoments} is an average over all $\vec P_A$ in the Slater determinant, and Table~\ref{tab:wsmoments} compares it with the projection on $\vec P_A=0$, Eq.~\eqref{eq:wsprojection}. The latter gives larger radii and smaller kinetic energies, by 3\% and 7\% for \nuc4{He} and 0.6\% and 1.3\% for \nuc{12}{C}. The difference is a measure of the uncertainty of the correction. All one-body observables are averages over $\vec P_A$ and therefore consistent with each other, whereas Eq.~\eqref{eq:wscm} for the pairs approximates the projection.
 
 \begin{table}[htb]
 \centering
@@ -88,7 +89,7 @@ c.o.m.\ removed, projection on $\vec P_A=0$ & 1.652 & 9.76 & 2.376 & 15.47\\ \bo
 \begin{align}\label{eq:wsformfactor}
 F_p(q)=\frac1Z\Big\langle\sum_{i\in p}e^{i\vec q\cdot(\vec r_i-\vec R_A)}\Big\rangle\,,\qquad\rho_p(r)=\frac{2Z}\pi\int_0^\infty\!\dd q\,q^2j_0(qr)\,F_p(q)\, .
 \end{align}
-The operator is a product of one-body operators, $e^{-i\vec q\cdot\vec r/A}$ for each nucleon and an additional $e^{i\vec q\cdot\vec r}$ for one of the protons. In the IPM $F_p$ is therefore a determinant of single-particle matrix elements (Appendix~\ref{app:ws_density}), which is calculated without approximations for all nuclei, including those with open shells. Its second moment is Eq.~\eqref{eq:wsmoments}, and the density is thus consistent with the radii. The ratio of the HO densities, which was used for $n(p)$, is not suited here: the Woods-Saxon density decreases exponentially at large $r$, and the ratio of two Gaussians would change its norm by 1\% and its radius by 0.04~fm for \nuc4{He}.
+The operator is a product of one-body operators, $e^{-i\vec q\cdot\vec r/A}$ for each nucleon and an additional $e^{i\vec q\cdot\vec r}$ for one of the protons. In the IPM $F_p$ is therefore a determinant of single-particle matrix elements (Appendix~\ref{app:ws_density}), which is calculated without approximations for all nuclei, including those with open shells. Its second moment is Eq.~\eqref{eq:wsmoments}, and the density is thus consistent with the radii. The ratio of the HO densities, in analogy with Eq.~\eqref{eq:wscm}, is not suited here: the Woods-Saxon density decreases exponentially at large $r$, and the ratio of two Gaussians would change its norm by 1\% and its radius by 0.04~fm for \nuc4{He}.
 
 The correlated part $x$ is written as its integral $w$ times the normalized IPM density $I$, plus a remainder with vanishing integral. With the same decomposition $h=w'H+\ldots$ of the HO with $\nu_{\rm ref}$ of Eq.~\eqref{eq:nuref},
 \begin{align}\label{eq:wsdensity}
@@ -111,6 +112,14 @@ c.o.m.\ removed, average over $\vec P_A$ & 1.09 & 1.06 & 0.95 & 0.82 & 0.71 & 1.
 \caption{Density of the protons in the IPM with Woods-Saxon functions, divided by the projection on $\vec P_A=0$.}
 \label{tab:wsdensity}
 \end{table}
+
+\paragraph{Momentum distribution.} The momentum distribution of $\vec p-\vec P_A/A$ follows from Eqs.~\eqref{eq:wsformfactor} and \eqref{eq:wsdensity} when $\vec r$ is replaced by $\vec p$ and $\vec q$ by a distance $\vec x$,
+\begin{align}\label{eq:wsmomentum}
+n_p(p)=\frac{2Z}\pi\int_0^\infty\!\dd x\,x^2j_0(px)\,\frac1Z\Big\langle\sum_{i\in p}e^{i\vec x\cdot(\vec p_i-\vec P_A/A)}\Big\rangle\,,\qquad\lambda=\frac{\nu_{\rm ref}\,x^2}{4A}\, .
+\end{align}
+The norm is that of the correlated state, and the kinetic energy obtained by integrating $p^4n(p)$ equals the one from Eq.~\eqref{eq:wsmoments}: for the protons in \nuc4{He}, \nuc7{Li} and \nuc{12}{C} to all printed digits in the IPM, and within $2\times10^{-4}$~MeV with correlations for momenta up to $20\fmi$. For HO functions with a value of $\nu$ that differs by 7\% from the reference the correlated $n(p)$ deviates by at most 1\% from the exact result up to $5\fmi$ ($A=4$, 7 and 12, hard core and VMC). In the tail between 5 and $16\fmi$ the ratio of the distributions without and with the c.o.m.\ motion agrees with that of the HO within 1\% for \nuc4{He} and \nuc7{Li}. Larger differences, up to 12\% for \nuc4{He}, only occur near the minimum of $n(p)$ at $7.3\fmi$, where a small shift of the minimum causes a large relative change. The transform of a Woods-Saxon momentum distribution decreases only exponentially in $x$, because of the exponential tail of the functions at large $r$, and the integral extends to 40~fm.
+
+According to Table~\ref{tab:wscm} the average over $\vec P_A$ and the projection differ by at most 4\% for \nuc{12}{C} up to $1.5\fmi$. For \nuc4{He} the average is 12\% smaller at $p=0$ and 30\% larger at $1.5\fmi$, where $n^{\rm IPM}$ has decreased by a factor of 600 and the correlated part is of the same size. The options are \code{meanfield=ws} and \code{cm=yes} in \code{obmd}, for $A\ge3$ and without a selection of the correlated pair.
 
 \subsection{Size of the effect}
 For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.

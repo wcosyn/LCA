@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace {
@@ -145,7 +146,9 @@ void projection() {
             std::printf("4He, k = %.1f, %s the motion, relative to the projection: n(p) %.3f, np pairs with P = 0 %.3f\n", k[i], cm ? "without" : "with", one, two);
             CHECK(table.columns[0] == "mf");
             if (cm) {
-                CHECK_NEAR(one, 1., 0.07);
+                // n(p) is the average over the momenta of the nucleus: values of manual/checks/woods_saxon_cm_checks.py
+                const double average[4] = {0.87989, 0.95194, 1.12344, 1.30466};
+                CHECK_NEAR(one, average[i], 1e-3);
                 CHECK_NEAR(two, 0.94, 0.01);
             } else {
                 CHECK_NEAR(two, 0.332, 0.01);
@@ -275,13 +278,18 @@ void moments_woods_saxon() {
 }
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
     paths::setup();
-    other_parameter(4, 2, 16, 1e-5);
-    other_parameter(7, 3, 17, 1e-5);
-    projection();
-    woods_saxon();
-    moments();
-    moments_woods_saxon();
+    const std::string part = argc > 1 ? argv[1] : "all";
+    if (part == "all" || part == "oscillator4") other_parameter(4, 2, 16, 1e-5);
+    if (part == "all" || part == "oscillator7") other_parameter(7, 3, 17, 1e-5);
+    if (part == "all" || part == "woods-saxon") {
+        projection();
+        woods_saxon();
+    }
+    if (part == "all" || part == "moments") {
+        moments();
+        moments_woods_saxon();
+    }
     return test_report();
 }
