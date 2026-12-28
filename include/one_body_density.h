@@ -124,9 +124,11 @@ public:
      * @param cut [fm^-1] lower limit of ShellPart::high
      * @param selection selection of the pair states before the correlation operator
      * @param refine as in OneBodyDensity
+     * @param A mass number (at least 3) to remove the motion of the centre of mass of the nucleus, 0: keep it. The pairs of shells are then the states of PairsAtRest,
+     * ShellPart::pairs is their number, and the sum of the parts is OneBodyDensity with the same A
      */
     ShellPairDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, double cut,
-                     const StateSelection& selection = StateSelection(), double refine = 1.);
+                     const StateSelection& selection = StateSelection(), double refine = 1., int A = 0);
 
     /**
      * @brief The same for the mean field of the nucleus, with any radial functions (defined in spectator_density.cpp).

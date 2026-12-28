@@ -157,12 +157,18 @@ class Runner:
         fn = "norms.dat" if central in ("hardcore", "hard", "1") else "norms_VMC.dat"
         return lio.read_norms(os.path.join(self.workdir, "results", fn))
 
-    def rms_calc(self, nuclei, variants="lca3"):
+    def rms_calc(self, nuclei, variants="lca3", cm=False):
         """Run ``rms_calc <nuclei>`` (first `nuclei` entries of 4He 9Be 12C 16O 27Al 40Ca 48Ca 56Fe 108Ag 197Au 208Pb, 1-11) and
         return {(label, A, Z): {column: rms in fm}}, see ``lca.read_rms``. Takes under a second for the light nuclei.
-        ``variants`` is ``"lca3"`` (default: the definition) or ``"all"`` (also the LCA1 and LCA2 normalisations)."""
-        self._run("rms_calc", [nuclei, "variants=" + variants])
-        return lio.read_rms(os.path.join(self.bindir, "rms4.txt"))
+        ``variants`` is ``"lca3"`` (default: the definition) or ``"all"`` (also the LCA1 and LCA2 normalisations).
+        ``cm``: radii relative to the centre of mass of the nucleus."""
+        self._run("rms_calc", [nuclei, "variants=" + variants] + (["cm=yes"] if cm else []))
+        return lio.read_rms(os.path.join(self.bindir, "rms4_cm.txt" if cm else "rms4.txt"))
+
+    def rms_iso(self, nuclei, cm=False):
+        """Run ``rms_iso <nuclei>``, the check of the radii of the first `nuclei` entries of the list of ``rms_calc`` (standard parameters, hard core) against stored values, and return
+        {(A, Z): {"IPM", "LCA", "passed"}}, see ``lca.parse_rms_check``; with ``cm`` also "IPM_cm" and "LCA_cm", the radii relative to the centre of mass."""
+        return lio.parse_rms_check(self._run("rms_iso", [nuclei] + (["cm=yes"] if cm else [])))
 
     def kinenergy(self, A, Z, name, central="hardcore", a=None, b=None, correlations=None, outdir=None, layout="tree", meanfield=None, quanta=None, cm=False):
         """Run ``kinenergy A Z name <central> <outdir> [options]`` and return a ``KinEnergy`` (kinetic energy per nucleon in MeV per

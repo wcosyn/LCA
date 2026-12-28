@@ -171,7 +171,7 @@ for the momentum distribution and the density. The second moments become
 \begin{align}
 \braket{r^2}_{\rm int}=\braket{r^2}-\frac3{2A\nu}\,,\qquad\braket{p^2}_{\rm int}=\braket{p^2}-\frac{3\nu}{2A}\, ,
 \end{align}
-which lowers the total kinetic energy by $\frac34\hbar\omega$. The norms are unaffected. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, radii and kinetic energies. For the spectral function it also changes the number of nucleons in the shells, see Section~\ref{ssec:sf_cm}. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion, and the corresponding correction of $n_2(k,P)$ is the subject of Section~\ref{ssec:tb_cm}. For the Wigner distribution and for one-body distributions with a selection of pair states or shells the correction is not available. For Woods-Saxon wave functions it is available for radii, kinetic energies, densities and $n(p)$, and approximately for $n_2(k,P)$ and the spectral function, see Sections~\ref{ssec:ws_cm} and \ref{ssec:sf_cm}. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
+which lowers the total kinetic energy by $\frac34\hbar\omega$. The norms are unaffected. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, radii and kinetic energies. For the spectral function it also changes the number of nucleons in the shells, see Section~\ref{ssec:sf_cm}. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion, and the corresponding correction of $n_2(k,P)$ is the subject of Section~\ref{ssec:tb_cm}. For the Wigner distribution the correction is not available. A selection of pair states (Section~\ref{ssec:selections}) acts on the relative motion of the pair only, so that Eq.~\eqref{eq:cmF} holds for every selected part. The split by pairs of shells requires the redistribution of strength of Appendix~\ref{app:sf_cm}, which is discussed in Section~\ref{ssec:selections}. For Woods-Saxon wave functions the correction is available for radii, kinetic energies, densities and $n(p)$, and approximately for $n_2(k,P)$ and the spectral function, see Sections~\ref{ssec:ws_cm} and \ref{ssec:sf_cm}. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
 
 \subsection{Charge density}
 \label{ssec:charge}
@@ -193,4 +193,20 @@ The strengths are sums over pairs of shells, Eq.~\eqref{eq:sJ}, and so are the d
 \begin{align}
 \int_{k_c}^\infty\!\dd p\,p^2n(p)=2F(0)-\frac4\pi\int_0^\infty\!\dd x\,x\,k_c^2\,j_1(k_cx)\,F(x)\, .
 \end{align}
+
+Without the c.o.m.\ motion of the nucleus (\code{cm=yes}, HO only) the pairs of shells are the states $\ket{\widetilde{hc}}$ of Eq.~\eqref{eq:app_restpair}. These are the pair states relative to the c.o.m.\ of the nucleus that are closest to the original shells. Their sum is the corrected $n(p)$ of Eq.~\eqref{eq:cmF} in every channel and for every selection, which was verified to a relative accuracy of $10^{-12}$. The number of pairs in a pair of shells is no longer an integer for filled shells. In \nuc{16}{O} the number of pairs in $0s$--$0s$ decreases from 6 to 3.8 and in $0s$--$0p$ from 48 to 40.4, while it increases from 66 to 75.8 in $0p$--$0p$. The contributions to the nucleons with $p>2\fmi$ change accordingly, as shown in Table~\ref{tab:shellscm}. For a single shell the IPM part is the term $c_h|\Pi_h|^2$ of Eq.~\eqref{eq:sf_cmmf}, and the correlated part is the sum over the pairs with the same convention as above. Its label is that of the pair state, as for the two-hole part of the spectral function.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc|ccc}
+\toprule
+&\multicolumn{3}{c|}{number of pairs}&\multicolumn{3}{c}{share of $p>2\fmi$ [\%]}\\
+c.o.m.\ removed&$0s$--$0s$&$0s$--$0p$&$0p$--$0p$&$0s$--$0s$&$0s$--$0p$&$0p$--$0p$\\ \midrule
+no&6.0&48.0&66.0&12.1&39.6&48.3\\
+yes&3.8&40.4&75.8&7.7&32.4&60.0\\
+\bottomrule
+\end{tabular}
+\caption{Pairs of shells in \nuc{16}{O} (pp, nn and np together, hard core, $a=45$, $b=25$): number of pairs and share of the nucleons with $p>2\fmi$, with and without the c.o.m.\ motion of the nucleus.}
+\label{tab:shellscm}
+\end{table}
 Results: \nb{one\_body}{8}.

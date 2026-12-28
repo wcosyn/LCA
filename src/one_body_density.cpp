@@ -3,6 +3,7 @@
 #include "flat_key_map.h"
 #include "log.h"
 #include "pair_waves.h"
+#include "pairs_at_rest.h"
 #include "shell.h"
 #include "shifted_products.h"
 #include "sphbessel.h"
@@ -13,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <memory>
 #include <omp.h>
 
 namespace lca {
@@ -164,8 +166,9 @@ struct Wave {
 /// The relative functions and the c.m. states of a list of pair states, with the integration rules and the integrals that do not depend on the strengths
 class Basis {
 public:
-    /// Arguments as OneBodyDensity. For the density kappa, K are the positions, and everything that depends on nu alone has 1/nu
-    Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space = Space::Momentum);
+    /// Arguments as OneBodyDensity. For the density kappa, K are the positions, and everything that depends on nu alone has 1/nu. With A > 0 (momentum space only) the
+    /// c.m. functions are those relative to the A-2 other nucleons, for the states of PairsAtRest
+    Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space = Space::Momentum, int A = 0);
 
     /// @brief Number of a c.m. pair in centre_pairs(), which is made if it is new. @param a, b indices of the pair states @return the number
     int centre_pair(int a, int b) {
@@ -222,10 +225,11 @@ private:
     std::map<std::array<int, 2>, int> known_pair;
     std::vector<std::vector<double>> centre_waves;
     int quanta = 0; // largest number of oscillator quanta of a pair
+    double nu_nucleon; // oscillator parameter of the functions of one nucleon
 };
 
-Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space)
-    : waves(states.size()), settings(s), nu(space == Space::Momentum ? nu : 1. / nu) {
+Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Settings& s, double nu, const std::vector<double>& p, double refine, Space space, int A)
+    : waves(states.size()), settings(s), nu(space == Space::Momentum ? nu : 1. / nu), nu_nucleon(A > 0 ? this->nu * (1. - 1. / A) : this->nu) {
     std::map<std::array<int, 4>, int> known_function;
     std::map<std::array<int, 2>, int> known_centre;
     for (size_t i = 0; i < states.size(); i++) {
@@ -240,7 +244,7 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
         quanta = std::max(quanta, 2 * a.n + a.l + 2 * a.N + a.L);
     }
 
-    Rules rules(this->nu, quanta, p, refine);
+    Rules rules(this->nu, quanta, p, refine, A > 0 ? 1. / std::sqrt(1. - 2. / A) : 1.);
     x = std::move(rules.x);
     kappa = std::move(rules.kappa);
     K = std::move(rules.K);
@@ -280,9 +284,10 @@ Basis::Basis(const std::vector<ProjectedLinks::State>& states, const options::Se
                 functions[i].f[f].push_back(q[0] ? wf.tensor.get(q[1], q[2], q[3], k) : on[f] ? plain[f]->get(q[1], q[2], q[3], k)
                                                                                               : 0.);
     }
+    const WavefunctionP at_rest(s.central, A > 0 ? nu * (1. - 2. / A) : nu);
     for (size_t c = 0; c < centre.size(); c++)
         for (double q : K.x)
-            centre_waves[c].push_back(wf.bare.get(centre[c][0], centre[c][1], centre[c][1], q));
+            centre_waves[c].push_back(at_rest.bare.get(centre[c][0], centre[c][1], centre[c][1], q));
 }
 
 void Basis::bessel(int ix, int umax, std::vector<std::vector<double>>& jrel, std::vector<std::vector<double>>& jcm) const {
@@ -362,7 +367,7 @@ void fourier_transform(const Nodes& x, double nu, int quanta, const std::vector<
 
 template <class Store>
 void Basis::transform(const std::vector<double>& p, const std::vector<double>& F, size_t M, Store store) const {
-    fourier_transform(x, nu, quanta, p, F, M, store);
+    fourier_transform(x, nu_nucleon, quanta, p, F, M, store);
 }
 
 /// The strengths of all links with the same relative functions (after the correlation operators) and multipole u, times the c.m. integrals E^u at the nodes
@@ -903,20 +908,51 @@ struct ShellEntry {
 } // namespace
 
 ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const std::string& mosh_path, const options::Settings& s, double nu, const std::vector<double>& p, double cut,
-                                   const StateSelection& selection, double refine) {
+                                   const StateSelection& selection, double refine, int A) {
     if (pairs.empty())
         return;
     typedef ProjectedLinks::State State;
-    // different pairs of shells i <= j, those with the same energy next to each other
-    std::map<int, std::vector<std::array<int, 2>>> by_energy;
+    /*
+     * The states of the pairs, those with the same energy next to each other. With the motion of the nucleus pp, nn and np pairs in the same shells have the same state, and
+     * the order of the shells is only a sign: one state for i <= j. Without it the states depend on the kind of nucleons and contain the weights.
+     */
+    std::unique_ptr<PairsAtRest> rest;
+    if (A > 0)
+        rest = std::make_unique<PairsAtRest>(pairs, A, mosh_path);
+    struct Item {
+        int i1, i2;
+        const std::vector<double>* overlaps; ///< if they are known already
+    };
+    std::map<int, std::vector<Item>> by_energy;
+    std::map<std::array<int, 3>, std::pair<int, int>> item_of; // [channel, i1, i2] energy and position there
     {
-        std::map<std::array<int, 2>, bool> seen;
-        for (const ShellPair& pair : pairs) {
-            const std::array<int, 2> key = {{std::min(pair.i1, pair.i2), std::max(pair.i1, pair.i2)}};
-            if (!seen.insert({key, true}).second)
+        std::map<std::array<int, 2>, std::pair<int, int>> seen;
+        for (size_t i = 0; i < pairs.size(); i++) {
+            const ShellPair& pair = pairs[i];
+            const Shell &a = Shell::shells[pair.i1], &b = Shell::shells[pair.i2];
+            const int E = 2 * a.getN() + a.getL() + 2 * b.getN() + b.getL();
+            std::vector<Item>& items = by_energy[E];
+            if (!rest) {
+                const std::array<int, 2> key = {{std::min(pair.i1, pair.i2), std::max(pair.i1, pair.i2)}};
+                const auto found = seen.insert({key, {E, (int)items.size()}});
+                if (found.second)
+                    items.push_back({key[0], key[1], nullptr});
+                for (int channel = 0; channel < CHANNELS; channel++)
+                    item_of[{{channel, pair.i1, pair.i2}}] = found.first->second;
                 continue;
-            const Shell &a = Shell::shells[key[0]], &b = Shell::shells[key[1]];
-            by_energy[2 * a.getN() + a.getL() + 2 * b.getN() + b.getL()].push_back(key);
+            }
+            const std::vector<double>*known[3] = {&rest->overlaps(PairsAtRest::PP, i), &rest->overlaps(PairsAtRest::NN, i), &rest->overlaps(PairsAtRest::NP, i)};
+            for (int type = 0; type < 3; type++) {
+                if (known[type]->empty())
+                    continue;
+                if (type == 1 && *known[0] == *known[1]) { // N = Z
+                    item_of[{{1, pair.i1, pair.i2}}] = item_of.at({{0, pair.i1, pair.i2}});
+                    continue;
+                }
+                for (int channel = type; channel < (type == 2 ? CHANNELS : type + 1); channel++)
+                    item_of[{{channel, pair.i1, pair.i2}}] = {E, (int)items.size()};
+                items.push_back({pair.i1, pair.i2, known[type]});
+            }
         }
     }
     std::vector<EnergyShell> energies;
@@ -927,23 +963,24 @@ ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const st
     }
     std::vector<double> momenta = p;
     momenta.push_back(cut);
-    Basis basis(states, s, nu, momenta, refine);
+    Basis basis(states, s, nu, momenta, refine, Space::Momentum, A);
 
     // strengths, as in OneBodyDensity but for every pair of shells and S
-    std::map<std::array<int, 2>, int> number; // of a pair of shells
+    std::map<int, int> first_of; // number of the first pair of shells with this energy
+    int npair = 0;
     std::map<std::array<int, 3>, std::vector<ShellEntry::Block>> total;
     int umax = 0, offset = 0;
     size_t ie = 0;
     for (const auto& by : by_energy) {
         const EnergyShell& energy = energies[ie++];
-        const std::vector<std::array<int, 2>>& shells = by.second;
-        const int first = number.size(), count = shells.size(), n = energy.states.size();
+        const std::vector<Item>& shells = by.second;
+        const int first = npair, count = shells.size(), n = energy.states.size();
         std::vector<std::vector<double>> R(count);
-        for (const auto& key : shells)
-            number.insert({key, (int)number.size()});
+        first_of[by.first] = first;
+        npair += count;
 #pragma omp parallel for schedule(dynamic, 1)
         for (int k = 0; k < count; k++)
-            R[k] = pair_overlaps(energy, Shell::shells[shells[k][0]], Shell::shells[shells[k][1]], mosh_path);
+            R[k] = shells[k].overlaps ? *shells[k].overlaps : pair_overlaps(energy, Shell::shells[shells[k].i1], Shell::shells[shells[k].i2], mosh_path);
 
         struct Pair {
             int a, b, centre;
@@ -1026,7 +1063,7 @@ ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const st
         entries.push_back({entry.first, std::move(entry.second)});
     total.clear();
 
-    const size_t npair = number.size(), M = ISOSPINS * npair, centres = basis.centre_pairs().size();
+    const size_t M = ISOSPINS * npair, centres = basis.centre_pairs().size();
     const int nx = basis.x.x.size();
     logger::debug() << "[ShellPairDensity] " << npair << " pairs of shells, " << entries.size() << " relative integrals and " << centres << " c.m. pairs, u <= " << umax << std::endl;
 
@@ -1115,7 +1152,8 @@ ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const st
     // the channels: occupation times the isospin factors <1/2 t1 1/2 t2|T MT> <1/2 t1 1/2 t2|T' MT> (np: projected on the proton or on the neutron)
     std::vector<std::array<double, ISOSPINS>> factors; // of every part
     const auto combine = [&](size_t i, const std::vector<double>& values) {
-        const size_t k = number.at({{std::min(list[i].i1, list[i].i2), std::max(list[i].i1, list[i].i2)}});
+        const std::pair<int, int>& item = item_of.at({{list[i].channel, list[i].i1, list[i].i2}});
+        const size_t k = first_of.at(item.first) + item.second;
         std::array<double, PARTS> sum{};
         for (int part = 0; part < PARTS; part++)
             for (int t = 0; t < ISOSPINS; t++)
@@ -1126,23 +1164,25 @@ ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const st
         return result;
     };
     for (int channel = 0; channel < CHANNELS; channel++)
-        for (const ShellPair& pair : pairs) {
+        for (size_t ipair = 0; ipair < pairs.size(); ipair++) {
+            const ShellPair& pair = pairs[ipair];
             const double w = channel == 0 ? pair.pp : channel == 1 ? pair.nn
                                                                    : pair.np;
             if (!(w > 0.))
                 continue;
             const double q1 = Shell::shells[pair.i1].getTwo_j() + 1., q2 = Shell::shells[pair.i2].getTwo_j() + 1.;
             const bool like = channel < 2;
-            const double sign = (channel == 2) == (pair.i1 <= pair.i2) ? -1. : 1.; // proton or neutron, and which of them is in the first shell
+            const double sign = (channel == 2) == (rest || pair.i1 <= pair.i2) ? -1. : 1.; // proton or neutron, and which of them is in the first shell
+            const double occupied = rest ? 1. : w;
             if (like)
-                factors.push_back({{w, 0., 0.}});
+                factors.push_back({{occupied, 0., 0.}});
             else
-                factors.push_back({{0.25 * w, 0.25 * w, 0.25 * w * sign}});
+                factors.push_back({{0.25 * occupied, 0.25 * occupied, 0.25 * occupied * sign}});
             ShellPart part;
             part.channel = channel;
             part.i1 = pair.i1;
             part.i2 = pair.i2;
-            part.pairs = w * q1 * (like && pair.i1 == pair.i2 ? q2 - 1. : q2);
+            part.pairs = rest ? rest->number(PairsAtRest::Type(std::min(channel, 2)), ipair) : w * q1 * (like && pair.i1 == pair.i2 ? q2 - 1. : q2);
             part.n.resize(p.size());
             list.push_back(part);
             list.back().norm = combine(list.size() - 1, F0);

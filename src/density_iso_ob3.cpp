@@ -133,7 +133,8 @@ void density_iso_ob3::one_body(lca::ObDistribution& result, const std::vector<do
     options::Settings s;
     s.central = central_type;
     s.corr = options::Correlations(bcentral, tensor, spinisospin);
-    if (settings.cm && (selected.any() || selection.any())) throw lca::Error("the motion of the centre of mass cannot be removed from a selection of pair states");
+    // a selection acts on the relative motion of the pair, the motion of the nucleus is a factor for it too (oscillator only)
+    if (approximate && (selected.any() || selection.any())) throw lca::Error("the motion of the centre of mass cannot be removed from a selection of pair states with other functions than those of the oscillator");
     const lca::OneBodyDensity density(links(), s, nu, points, selected, 1., space, cm ? A : 0);
     // The mean field of all states from the occupied functions, if there are links that are left out: they matter where it is very small
     const bool functions = nucleus->mean_field_from_functions() && !selected_links && !selected.any();

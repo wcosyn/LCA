@@ -58,11 +58,28 @@ public:
      * @return sum of (2J+1) W^J_ab,ab, before the factors t^(-N/2)
      */
     double weight(Type type, std::size_t ipair) const { return weights[type][ipair]; }
+    /**
+     * @brief Number of pairs that have the state of a pair of shells, the norm of overlaps().
+     * @param type kind of nucleons
+     * @param ipair index in the list of pairs
+     * @return the number; the sum over the pairs of shells is the number of pairs in the nucleus
+     */
+    double number(Type type, std::size_t ipair) const { return numbers[type][ipair]; }
 
 private:
     std::array<std::vector<std::vector<double>>, TYPES> result;
-    std::array<std::vector<double>, TYPES> weights;
+    std::array<std::vector<double>, TYPES> weights, numbers;
 };
+
+/**
+ * @brief Numbers of nucleons of one species in the shells, relative to the centre of mass of the nucleus.
+ *
+ * The same expression as in PairsAtRest for a single nucleon (t = 1-1/A, lambda = 1/(A-1)). The density matrix is diagonal in the shells, whose functions belong to nu t.
+ * @param occupation occupied fraction of every shell, in the order of Shell::shells (lca::shell_occupation())
+ * @param A mass number, at least 2
+ * @return number of nucleons in every shell; their sum is the number of nucleons
+ */
+std::vector<double> shell_numbers_at_rest(const std::vector<double>& occupation, int A);
 
 } // namespace lca
 #endif // PAIRS_AT_REST_H

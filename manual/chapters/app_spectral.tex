@@ -122,6 +122,14 @@ with $\vec x^\dagger$ for $\vec p$ and $\vec y^\dagger$ for $\vec q$. The functi
 \end{align}
 where $s$ runs over all HO states with the remaining quanta, occupied or not. The IPM part $\sum_sB_{h's}^2\,\Pi_{h'}^2$ and the terms linear in $\hat l$, $2\sum_sB_{h's}\Pi_{h'}(p)\braket{p,s|\hat l|\widetilde{hc}}$, are assigned to the hole $h'$. The quadratic term is divided as in Eq.~\eqref{eq:sf_projection}, with projections on the shells of the pair as functions of $\vec q$, and both of its parts keep the labels $h$ and $c$. For $A\to\infty$ all expressions reduce to those of Section~\ref{ssec:sf_holes}.
 
+\paragraph{Numbers of nucleons in the shells.} For a single nucleon ($m=1$) the matrix $W$ is diagonal in the shells, because $\sum_qb_q\rho\,b_q^\dagger$ is a scalar and shells with the same $l$ and $j$ differ in energy. With $f_h$ the occupied fraction of the shell $h$, the numbers $c_h$ of Eq.~\eqref{eq:sf_cmmf} follow from a recursion over the major shells,
+\begin{align}\label{eq:app_ch}
+c_h&=(2j_h+1)\Big(\frac A{A-1}\Big)^{2n_h+l_h}\sum_{k\ge0}f^{(k)}_h\, ,\nonumber\\
+f^{(k)}_h&=-\frac1{k(A-1)}\sum_{h'}(2j_{h'}+1)\begin{Bmatrix}l_h&j_h&\frac12\\j_{h'}&l_{h'}&1\end{Bmatrix}^2\big|\braket{n_hl_h||b||n_{h'}l_{h'}}\big|^2f^{(k-1)}_{h'}\, ,
+\end{align}
+with $f^{(0)}_h=f_h$. The code is \code{shell\_numbers\_at\_rest}. For \nuc{16}{O} it gives the 3.2 and 12.8 nucleons of Section~\ref{ssec:sf_cm}. The numbers agree with the expansion of the pair states in Eq.~\eqref{eq:app_modes} for closed and open shells
+(\code{test\_shell\_pair\_density}).
+
 \paragraph{Checks.} The sum of all parts reproduces $n(p)$ from Eq.~\eqref{eq:cmF} with a relative accuracy of $10^{-9}$ or better, for nuclei from \nuc3{He} to \nuc{108}{Ag} and in every channel. The square of the complete pair state $(1+\hat l)\ket{\widetilde{hc}}$ agrees with $n_2(k,P,\theta)$ from Section~\ref{ssec:tb_cm}. The linear term of the $1s$ hole in \nuc{40}{Ca} vanishes at the node of its radial function (\code{test\_two\_hole\_density}). Equations~\eqref{eq:app_channel} to \eqref{eq:app_modes} are verified in one dimension by \code{appendix\_checks.py}.
 
 \subsection{Calculation with Woods-Saxon functions}

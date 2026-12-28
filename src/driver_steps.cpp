@@ -2,6 +2,7 @@
 #include "spectral_function.h"
 #include "density_iso_ob3.h"
 #include "form_factors.h"
+#include "hole_strength.h"
 #include "integration_params.h"
 #include "kinenergy_iso_ob.h"
 #include "lca_error.h"
@@ -11,6 +12,7 @@
 #include "output_layout.h"
 #include "provenance.h"
 #include "pair_waves.h"
+#include "pairs_at_rest.h"
 #include "paths.h"
 #include "rms_iso_ob.h"
 #include "shell.h"
@@ -216,14 +218,15 @@ void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
 ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
     nuc.check(s);
-    if (s.cm) throw lca::Error("the motion of the centre of mass cannot be removed from the split by shells");
     const bool oscillator = nuc.mean_field().oscillator();
+    if (s.cm && !oscillator) throw lca::Error("the motion of the centre of mass can be removed from the split by shells for the oscillator mean field only");
     if (!oscillator && selection.any()) throw lca::Error("the split by pairs of shells with a selection of pair states is only there for the oscillator mean field");
     ShellSplit result;
     result.k = k;
     result.cut = cut;
-    result.pairs = oscillator ? lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection).parts() : lca::ShellPairDensity(nuc, s, k, cut).parts();
+    result.pairs = oscillator ? lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection, 1., s.cm ? A : 0).parts() : lca::ShellPairDensity(nuc, s, k, cut).parts();
     std::map<std::pair<bool, int>, ShellSplit::Single> shells; // neutrons (true) after protons
+    const bool by_function = s.cm && !selection.any();         // mean field of a shell from its function relative to the centre of mass
     for (lca::ShellPart& part : result.pairs) {
         const double norm = norms.total.getValue(part.channel);
         for (Terms& x : part.n)
@@ -240,7 +243,7 @@ ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, cons
             add(single.high, part.high, mean_field, correlated);
         };
         if (part.channel < 2) {
-            const double mean_field = selection.any() || N == 0 || Z == 0 ? 0.5 : 0.; // otherwise from the np pairs
+            const double mean_field = !by_function && (selection.any() || N == 0 || Z == 0) ? 0.5 : 0.; // otherwise from the np pairs
             to(part.channel == 1, part.i1, mean_field, 0.5);
             to(part.channel == 1, part.i2, mean_field, 0.5);
         } else {
@@ -248,7 +251,27 @@ ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, cons
             const bool neutron = part.channel == 3;
             const int same = neutron ? N : Z, other = neutron ? Z : N;
             const double like = selection.any() || same < 2 ? 0. : (same - 1.) / other * norm / norms.total.getValue(neutron ? 1 : 0);
-            to(neutron, neutron ? part.i1 : part.i2, 1. + like, 1.);
+            to(neutron, neutron ? part.i1 : part.i2, by_function ? 0. : 1. + like, 1.);
+        }
+    }
+    if (by_function) {
+        const lca::Occupation occupied = lca::shell_occupation(A, Z);
+        const double nu = s.nu(A) * (1. - 1. / A);
+        const lca::Nodes below = lca::gauss_legendre(80, 0., cut);
+        for (const bool neutron : {false, true}) {
+            const int same = neutron ? N : Z, other = neutron ? Z : N;
+            if (same == 0) continue;
+            const std::vector<double> numbers = lca::shell_numbers_at_rest(neutron ? occupied.neutrons : occupied.protons, A);
+            // the pairs with like and unlike nucleons, each divided by its own norm
+            const double weight = ((same > 1 ? (same - 1.) / norms.total.getValue(neutron ? 1 : 0) : 0.) + (other > 0 ? other / norms.total.getValue(neutron ? 3 : 2) : 0.)) / (A - 1);
+            for (size_t i = 0; i < numbers.size(); i++) {
+                ShellSplit::Single& single = shells.at({neutron, i});
+                const Shell& shell = Shell::shells[i];
+                const auto value = [&](double p) { return numbers[i] * weight * std::pow(lca::momentum_function(lca::MeanField().expansion(lca::Species(0), i), shell.getL(), nu, p), 2); };
+                for (size_t ik = 0; ik < k.size(); ik++) single.n[ik].mf = value(k[ik]);
+                single.norm.mf = single.high.mf = numbers[i] * weight;
+                for (size_t ip = 0; ip < below.x.size(); ip++) single.high.mf -= below.w[ip] * below.x[ip] * below.x[ip] * value(below.x[ip]);
+            }
         }
     }
     for (auto& shell : shells)
@@ -427,6 +450,7 @@ void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::
     lca::open_out(out, stem + ".dat");
     out << provenance::header()
         << "# One-body momentum distribution by pair of shells (of the two nucleons before the correlation operator), n counts from 0, every channel divided by its own norm.\n"
+        << (s.cm ? "# Relative to the centre of mass of the nucleus: a pair of shells is the state of the pair without the motion of the nucleus that is closest to the two shells (lca::PairsAtRest).\n" : "")
         << "# pairs: number of pairs; mf, corr: integral of k^2 n(k) over all k, the parts of the mean field and of the correlations (together they add up to the number of nucleons);\n"
         << "# high: the same integral for k > " << cut << " fm^-1, mf + corr; share: its part of all pairs of shells [%], the rows are in this order; sum: of the shares up to this row [%];\n"
         << "# " << terms << ": the correlated part of high per correlation function\n"

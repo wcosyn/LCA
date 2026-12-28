@@ -186,6 +186,28 @@ class TestRun(unittest.TestCase):
             self.assertEqual(set(row), set(lca.RMS_COLUMNS))
             for col, v in row.items():
                 self.assertAlmostEqual(v, ref[key][col], delta=1e-4)
+        with lca.Runner(threads=2) as r:                    # without the motion of the centre of mass
+            rest, check = r.rms_calc(2, variants="all", cm=True), r.rms_iso(2, cm=True)
+            plain = r.rms_iso(1)
+        for (label, A, Z), row in rest.items():
+            a, b = {"hard": (45., 25.), "MFfit": (41.5063, 15.8653)}.get(label, (None, None))
+            if a is None:
+                continue
+            centre = 1.5 / (A * 938. * (a * A ** (-1. / 3) - b * A ** (-2. / 3)) / 197.327 ** 2)
+            for col, v in row.items():
+                if col[0] != "s" and "LCA2" not in col:
+                    self.assertAlmostEqual(ref[(label, A, Z)][col] ** 2 - v ** 2, centre, delta=1e-3)
+        radii = [lca.Nucleus(A, Z, cm=True).radius() for A, Z in ((4, 2), (9, 4))] if lca._core else []
+        for (A, Z), radius in zip(((4, 2), (9, 4)), radii):
+            self.assertAlmostEqual(rest[("hard", A, Z)]["pLCA3"], radius["p"]["LCA3"], delta=1e-4)
+        self.assertEqual(set(plain[(4, 2)]), {"IPM", "LCA", "passed"})
+        self.assertEqual(list(check), [(4, 2), (9, 4)])
+        for (A, Z), row in check.items():
+            self.assertTrue(row["passed"])
+            for kind, col in (("IPM", "allIPM"), ("LCA", "allLCA2")):
+                self.assertAlmostEqual(row[kind], ref[("hard", A, Z)][col], delta=1e-4)
+                self.assertAlmostEqual(row[kind + "_cm"], rest[("hard", A, Z)][col], delta=1e-4)
+        self.assertFalse(lca.parse_rms_check("A: 4\tZ: 2\nMF 1.8\t CORR 1.7\n[OK mf]\n[FAIL corr]")[(4, 2)]["passed"])
         self.assertEqual(set(t3), set(t))                  # default table: IPM and LCA3 columns only, same numbers
         for key, row in t3.items():
             self.assertEqual(set(row), set(lca.RMS_COLUMNS_LCA3))

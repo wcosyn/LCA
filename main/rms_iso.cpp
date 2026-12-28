@@ -10,20 +10,27 @@
 #include "isomatrixelement.h"
 #include "driver.h"
 
+#include <map>
+#include <string>
+
 
 int main(int argc,char* argv[]){
     driver::start(argc, argv);
 
     int limit;
-    driver::parse_or_fail("rms_iso [number of nuclei 1-11, from the list in the source: 4He ... 208Pb]", [&] {
-        cli::check_argc(argc, 1, 1);
+    bool cm = false;
+    driver::parse_or_fail("rms_iso <number of nuclei 1-11, from the list in the source: 4He ... 208Pb> [cm=no|yes]\n       cm=yes: also the radii relative to the centre of mass; the comparison with the stored values is always the one of the radii with its motion", [&] {
+        cli::check_argc(argc, 1, 2);
         limit = cli::parse_int(argv[1], "number of nuclei", 1, 11);
+        std::map<std::string, std::string> kv = cli::parse_keyvalues(argv, 2, argc, {"cm"});
+        if (kv.count("cm")) cm = cli::parse_choice(kv["cm"], "cm", {"no", "yes"}) == 1;
         cli::check_data_dir();
     });
     provenance::init(argc, argv);
     provenance::set("number of nuclei", limit);
     provenance::set("a", 45.); provenance::set("b", 25.);
     provenance::set("correlations", "central, tensor, spin-isospin; hard-core central correlation");
+    if (cm) provenance::set("centre of mass", "motion of the nucleus removed, only in the lines with this text");
     paths::setup();
     std::cout << provenance::header(); // stdout only: the lines start with '# '
 
@@ -58,6 +65,10 @@ int main(int argc,char* argv[]){
         std::cout << "\t CORR " << rLCA;
         std::cout << std::endl;
         std::cout << "ratio " << rLCA / rIPM << std::endl;
+        if (cm) {
+            const double centre = 1.5 / (A[i] * options::Settings().nu(A[i])); // <R^2> [fm^2] of the centre of mass in the state 0s
+            std::cout << "motion of the nucleus removed: MF " << sqrt(rIPM * rIPM - centre) << "\t CORR " << sqrt(rLCA * rLCA - centre) << std::endl;
+        }
         bool pass = ( fabs(mf[i]-rIPM) < 1e-2); // results rounded to 1e-2, so difference can be up to 1e-2
         allpass = allpass && pass;
         if (pass){

@@ -59,8 +59,8 @@ class Nucleus:
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
-    correction of the oscillator with the same radius, not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
-    distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
+    correction of the oscillator with the same radius, not with a selection; ``obmd_shells`` and a selection of pair states in ``obmd`` and ``obdens`` have it for the oscillator
+    only, ``obwd`` not at all; ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
@@ -188,7 +188,8 @@ class Nucleus:
 
     def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
         """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one
-        calculation: less than a second up to A = 48, about 15 s for 208Pb. ``cut`` (fm^-1): the integrals ``high`` are over k > cut; the other arguments as in ``obmd``."""
+        calculation: less than a second up to A = 48, about 15 s for 208Pb. ``cut`` (fm^-1): the integrals ``high`` are over k > cut; the other arguments as in ``obmd``.
+        With ``cm=True`` (oscillator) a pair of shells is the state of the pair without the motion of the nucleus that is closest to these shells, ``numbers`` is the number of such pairs."""
         s = self._settings(central, correlations, a, b, 18, kmax, kstep)
         result = self._nucleus.obmd_shells(s, self.threads, self._selection(selection), cut)
         columns = lambda values: dict(zip(("mf",) + lio.COLUMNS[3:], values))
