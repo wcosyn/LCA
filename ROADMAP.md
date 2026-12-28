@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #243 (#244 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #244 (#245 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -21,7 +21,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238), `tbmd_td` (#233, approximation) and `spectral` (#240, approximation for the division over shells and energies) have it;
   - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242) and approximately for Woods-Saxon functions (#243); selections of the correlated pair in `tbmd_td` too (#244).
-- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). On hold until the owner is on a fast network again (2026-12-28). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
+- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`spectral_v3` was added on 2026-12-28, #245).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 
@@ -266,6 +266,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #242 | `cm=yes` (oscillator) for selections of pair states in `obmd` / `obdens` (the same factor, a selection acts on the relative motion only) and for the split by shells (`obmd shells=`, `obmd_shells`: pair states of `lca::PairsAtRest`, numbers of nucleons `lca::shell_numbers_at_rest`); `rms_calc cm=yes` (`rms4_cm.txt`) and `rms_iso cm=yes`; `Runner.rms_iso` in Python. Sum of the parts = `obmd` to 1e-12 (`test_shell_pair_density`), selected parts folded with the motion of the nucleus (`test_cm`) |
 | #243 | `cm=yes` with Woods-Saxon functions for selections of pair states (`obmd`, `obdens`) and for the split by shells (`obmd shells=`, `obmd_shells`), as an approximation: `lca::PartsAtRest` corrects every part with the oscillator of the same radius, the parts add up to the exact mean field and to `obmd` / `obdens`; exact for expanded oscillator functions (`test_parts_at_rest`). `test_lca_all` removes its output (40 MB per run in `/tmp`). 48Ca 8 s (selection), 16 s (shells). Speeding up the old classes `WSNucleus` (1.3 min for the np pairs of 16O) is not planned (owner), only the tests use them |
 | #244 | `tbmd_td cm=yes` with Woods-Saxon functions for selections of the correlated pair (approximation, ratio of the oscillator for all pairs, so the parts add up). The same ratio now for S, T of the measured pair (`mS= mT=`), whose four parts did not add up before (1% for the mean field, up to 17% for the three-body part at large k) |
+| #245 | docs: spectral functions `spectral_v3` (35 nuclei, 316 MB compressed) are in the archive in place of `spectral_2026-12-26`; the archive has 1.9 GB |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
