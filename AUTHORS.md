@@ -22,8 +22,6 @@ The form in which the code should be cited, with affiliations and ORCID iDs, is 
 
 The revision that started in December 2026 was written to a large extent with Claude (Anthropic), at the request and under the direction of Wim Cosyn. The commits concerned have a `Co-Authored-By: Claude` line.
 
-## Files from other sources
-
-- `cmake/Modules/FindGSL.cmake`: Felix Woelk (2004), with corrections by Jan Woetzel.
+## Libraries
 
 The library uses the GNU Scientific Library (GSL), which is not part of this repository.

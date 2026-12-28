@@ -8,7 +8,6 @@ set (NuclearMomentumDistributions_VERSION_MAJOR 1)
 set (NuclearMomentumDistributions_VERSION_MINOR 0)
 set (nmd_version "${NuclearMomentumDistributions_VERSION_MAJOR}.${NuclearMomentumDistributions_VERSION_MINOR}")
 
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/Modules/")
 #set(EXECUTABLE_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/bin)
 
 
@@ -40,7 +39,19 @@ MESSAGE(" -- [info] c++ ${CMAKE_CXX_COMPILER}")
 MESSAGE(" -- [info] c ${CMAKE_C_COMPILER}")
 MESSAGE(" -- [info] Type ${CMAKE_BUILD_TYPE}")
 
+# FindGSL of CMake takes the GSL in GSL_ROOT_DIR (option or environment). Without it: that of the gsl-config in GSL_HOME/bin or the PATH, e.g. of a module on a cluster
+if(NOT GSL_ROOT_DIR AND NOT DEFINED ENV{GSL_ROOT_DIR})
+  find_program(GSL_CONFIG gsl-config HINTS ENV GSL_HOME PATH_SUFFIXES bin)
+  if(GSL_CONFIG)
+    execute_process(COMMAND ${GSL_CONFIG} --prefix OUTPUT_VARIABLE GSL_ROOT_DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+  endif()
+endif()
 find_package(GSL REQUIRED)
+message(STATUS "GSL ${GSL_VERSION}: ${GSL_LIBRARIES}")
+if(STATIC_BUILD)   # by name: the linker takes the static library for programs with -static, the shared one for libnmd.so
+  get_filename_component(GSL_LIBRARY_DIR "${GSL_LIBRARY}" DIRECTORY)
+  set(GSL_LIBRARIES "-L${GSL_LIBRARY_DIR}" gsl gslcblas m)
+endif()
 find_package(Doxygen)
 find_package(OpenMP REQUIRED)
 

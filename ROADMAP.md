@@ -3,14 +3,14 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #238 (#239 and #240 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #238 (#239 to #241 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors whose code is in the present version (`AUTHORS.md`, #239). Jan Ryckebusch has agreed for all (former) Ghent authors (2026-12-28), which covers Maarten Vanhalst (original code) and Camille Colle; of Dylan Jeff's code only 30 lines are left (`#include`, braces, empty lines). `cmake/Modules/FindGSL.cmake` is from another source and has no licence text; the module that comes with CMake can replace it. The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
+- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors whose code is in the present version (`AUTHORS.md`, #239). Jan Ryckebusch has agreed for all (former) Ghent authors (2026-12-28), which covers Maarten Vanhalst (original code) and Camille Colle; of Dylan Jeff's code only 30 lines are left (`#include`, braces, empty lines). The present version has no files from other sources any more (#241). The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
 - **Zenodo** (owner's request), after the licence: add `license:` to `CITATION.cff`, switch the repository on in Zenodo, then make the GitHub release of `v2.0` (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
 
 **B. Correctness checks (small, could change results)**
@@ -264,6 +264,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #238 | `obmd` with `cm=yes` and `meanfield=ws`: the IPM part is exact, n(p) of p - P/A averaged over P, with the determinants of #236 in momentum space, and the correlated part as for the density; replaces the approximation of #233 (4He IPM -10% at p = 0, +24% at 1.5 fm^-1; 12C at most 4%). Kinetic energy from n(p) = `kinenergy`; A >= 3. `test_density_at_rest momentum`, `woods_saxon_cm_checks.py` |
 | #239 | `AUTHORS.md`: who wrote what, files from other sources, use of AI tools; draft of `CITATION.cff` (authors for Zenodo and GitHub); preparation of the licence |
 | #240 | `spectral` with `cm=yes` and `meanfield=ws`, also in Python and `regenerate.py`: `lca::spectral_parts_at_rest`, numbers of nucleons in the shells and correction of the correlated parts from the oscillator with the same radius, integral over E = `obmd`; exact for oscillator functions. The exact density matrix relative to the centre of mass (conjugate variables p - P/A and r - R of the others, determinants; `manual/checks/woods_saxon_spectral_checks.py`) gives the same numbers in the shells within 0.3% (12C, 16O). `test_spectral_parts` |
+| #241 | GSL found with the module of CMake in place of `cmake/Modules/FindGSL.cmake` (a file from another source without licence text); a GSL in another directory through `gsl-config` in the `PATH`, `GSL_HOME` or `GSL_ROOT_DIR`; `STATIC_BUILD` works as before. `spectral.ipynb`, section 9: Woods-Saxon functions without the motion of the centre of mass (4He, 12C, 16O) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
