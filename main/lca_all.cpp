@@ -78,7 +78,9 @@ int main(int argc, char* argv[]) {
         const bool charge = std::count(steps.begin(), steps.end(), "charge") > 0;
         if (charge && spec.Z == 0) throw cli::Error("the step charge needs protons");
         if (run.cm && std::count(steps.begin(), steps.end(), "obwd")) throw cli::Error("cm=yes is not there for the step obwd");
-        if (run.cm && run.mean_field != options::MeanField::Oscillator && steps != std::vector<std::string>{"obmd"}) throw cli::Error("cm=yes with meanfield=ws is there for the step obmd only (steps=obmd)");
+        if (run.cm && run.mean_field != options::MeanField::Oscillator)
+            for (const char* step : {"obdens", "charge"})
+                if (std::count(steps.begin(), steps.end(), step)) throw cli::Error("cm=yes with meanfield=ws is there for the steps radius, kinenergy and obmd only");
         if (charge || std::count(steps.begin(), steps.end(), "obdens")) {
             cli::check_density_grid(run.grid);
             if (run.layout != options::Layout::Tree) throw cli::Error("the steps obdens and charge have the tree layout only");

@@ -50,8 +50,8 @@ class Nucleus:
     with it: ``obmd_shells`` with a selection of pair states.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
-    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` only ``obmd`` and ``tbmd_td``, approximately: the correction of the oscillator with the same radius, not
-    with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
+    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` only ``radius`` and ``kinenergy``, with the second moments of the centre of
+    mass in the mean field, and ``obmd`` and ``tbmd_td``, approximately: the correction of the oscillator with the same radius, not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
     distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
@@ -81,7 +81,7 @@ class Nucleus:
         s.cm = self.cm
         return s
 
-    def _header(self, s, norms=None):
+    def _header(self, s, norms=None, centre="approximately, correction of the oscillator with the same radius"):
         """The information that the readers take from the header of a file."""
         params = {"A": self.A, "Z": self.Z, "qmax": s.qmax}
         prov = {"command": "lca.Nucleus (Python)", "A": str(self.A), "Z": str(self.Z), "name": self.name,
@@ -91,7 +91,7 @@ class Nucleus:
         if self.meanfield != "ho":
             prov["mean field"] = "Woods-Saxon"
         if self.cm:
-            prov["centre of mass"] = "motion of the nucleus removed" + ("" if self.meanfield == "ho" else " approximately, correction of the oscillator with the same radius")
+            prov["centre of mass"] = "motion of the nucleus removed" + ("" if self.meanfield == "ho" else " " + centre)
         return {"norms": norms or {}, "provenance": prov, "params": params, "timestamp": None}
 
     def _meta(self, s, channel=None):
@@ -116,7 +116,7 @@ class Nucleus:
 
     def radius(self, central="hardcore", correlations="all", a=45., b=25.):
         """Root-mean-square radii in fm: {"all", "p", "n"} -> {"IPM", "LCA3"}. IPM = mean field; LCA3 = with correlations, every isospin
-        channel divided by its own norm (the definition)."""
+        channel divided by its own norm (the definition). With ``cm=True`` relative to the centre of mass."""
         radii = self._nucleus.radii(self._settings(central, correlations, a, b), self.threads)
         return {species: {"IPM": r[0], "LCA3": r[1]} for species, r in radii.items()}
 
@@ -124,7 +124,8 @@ class Nucleus:
         """Kinetic energy in MeV as a ``KinEnergy``: ``kin["all"]["T_LCA"]``."""
         s = self._settings(central, correlations, a, b)
         rows = self._nucleus.kinenergy(s, self.threads)
-        return lio.KinEnergy({ch: dict(zip(lio.KIN_COLUMNS, r)) for ch, r in zip(lio.KIN_CHANNELS, rows)}, self._header(s), self._meta(s))
+        return lio.KinEnergy({ch: dict(zip(lio.KIN_COLUMNS, r)) for ch, r in zip(lio.KIN_CHANNELS, rows)},
+                             self._header(s, centre="with the second moments of the centre of mass in the mean field"), self._meta(s))
 
     @staticmethod
     def _selection(selection):

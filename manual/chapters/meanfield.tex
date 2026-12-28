@@ -61,7 +61,30 @@ The correction of the correlated part has been tested with an HO mean field for 
 
 For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{obmd} and \code{tbmd\_td}, without a selection of the correlated pair.
 
+\paragraph{Radii and kinetic energy.} For these observables the operators themselves can be taken relative to the c.o.m., without a reference to the HO. The mean square radius of the protons is
+\begin{align}\label{eq:wsmoments}
+\frac1Z\Big\langle\sum_{i\in p}(\vec r_i-\vec R_A)^2\Big\rangle&=\braket{r^2}_p-\frac{2X_p}{ZA}+\frac{X_p+X_n}{A^2}\,,\nonumber\\
+X_\tau&=\Big\langle\Big(\sum_{i\in\tau}\vec r_i\Big)^2\Big\rangle=\sum_{\alpha\in\tau}\braket{\alpha|r^2|\alpha}-\sum_{\alpha\beta\in\tau}|\braket{\alpha|\vec r\,|\beta}|^2\, ,
+\end{align}
+and the kinetic energy $T-\vec P_A^2/2AM$ follows from the same expressions with $\vec p$ in place of $\vec r$. The exchange term connects shells of opposite parity and equal species. For partially filled shells it is averaged over the projections. For the HO, Eq.~\eqref{eq:wsmoments} reproduces the corrections of Section~\ref{ssec:cm} for all nuclei. The correlation operators commute with $\vec R_A$ and $\vec P_A$, and we use the $X_\tau$ of the IPM for the correlated state as well, which neglects the influence of the correlations on the c.o.m.\ motion for functions other than those of the HO.
+
+Because the c.o.m.\ motion and the relative motion do not factorize, the result depends on how the nucleus at rest is defined. Equation~\eqref{eq:wsmoments} is an average over all $\vec P_A$ in the Slater determinant, and Table~\ref{tab:wsmoments} compares it with the projection on $\vec P_A=0$. The latter gives larger radii and smaller kinetic energies, by 3\% and 7\% for \nuc4{He} and 0.6\% and 1.3\% for \nuc{12}{C}. The difference is a measure of the uncertainty of the correction. As Eq.~\eqref{eq:wscm} approximates the projection, the kinetic energy obtained by integrating $n(p)$ with \code{cm=yes} is lower than that of \code{kinenergy}, in the IPM by 6\% for \nuc4{He} and 1\% for \nuc{12}{C}, and equal to it within 0.1\% for \nuc{48}{Ca}.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{\nuc4{He}} & \multicolumn{2}{c}{\nuc{12}{C}}\\
+& $r_p$ [fm] & $T_p$ [MeV] & $r_p$ [fm] & $T_p$ [MeV]\\ \midrule
+c.o.m.\ motion included & 1.848 & 14.00 & 2.436 & 16.61\\
+c.o.m.\ removed, Eq.~\eqref{eq:wsmoments} & 1.599 & 10.51 & 2.362 & 15.68\\
+c.o.m.\ removed, projection on $\vec P_A=0$ & 1.652 & 9.76 & 2.376 & 15.47\\ \bottomrule
+\end{tabular}
+\caption{Root-mean-square radius and kinetic energy per proton in the IPM with Woods-Saxon functions.}
+\label{tab:wsmoments}
+\end{table}
+
 \subsection{Size of the effect}
 For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
-\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is approximate and limited to the momentum distributions of nucleons and pairs.
+\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is limited to radii, kinetic energies and the momentum distributions of nucleons and pairs.

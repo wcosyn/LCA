@@ -117,7 +117,7 @@ struct Settings {
     MeanField mean_field = MeanField::Oscillator; ///< radial functions of the mean field
     int quanta = 0;                      ///< Woods-Saxon: largest number of oscillator quanta in the expansion of its functions; 0: largest_quanta() chooses
 
-    bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd`, `obdens` and `tbmd_td`; Woods-Saxon: `obmd` and `tbmd_td`, approximately, see lca::OscillatorReference
+    bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd`, `obdens` and `tbmd_td`; Woods-Saxon: radii and kinetic energy with lca::MeanField::centre_of_mass, `obmd` and `tbmd_td` approximately with lca::OscillatorReference
 
     /**
      * @brief Mean square of one coordinate of the c.m. of the nucleus, which is in the state 0s of an oscillator with A times the mass.

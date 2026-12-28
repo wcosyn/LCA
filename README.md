@@ -180,7 +180,9 @@ that is not bound gives an error. Compared with the oscillator (A >= 12): radii 
 (A >= 3, all options, 10% more time): <P^2> of s-wave nucleons decreases by the factor 1-2/A, and there are more pairs with P = 0 (4He 2.8 times, 12C 1.3 times).
 In `spectral` strength also moves from the deep shells to the higher ones (0s protons of 12C 1.97 -> 1.65, 16O 1.95 -> 1.60, 40Ca 2.05 -> 1.91), and the mean removal energy decreases by 0.5 to 1.1 MeV; up to 30% more time. Not available for `obmd` and `obdens` with a selection
 of pair states, for `shells=` and `obwd`.
-With `meanfield=ws` only `obmd` and `tbmd_td` have it (also `lca_all steps=obmd`), as an approximation: the correction is the one of the oscillator with the same mean square radius (manual, section "Woods-Saxon mean field").
+With `meanfield=ws` it is there for `radius`, `kinenergy`, `obmd` and `tbmd_td` (`lca_all` with these steps). Radii and kinetic energy are those of r - R and T - P^2/2AM, with the second moments of R and P in the mean field (IPM: 4He protons 1.85 -> 1.60 fm, 14.0 -> 10.5 MeV; 12C 2.44 -> 2.36 fm, 16.6 -> 15.7 MeV).
+The projection of the mean field on P = 0, another definition of the nucleus at rest, gives 1.65 fm and 9.8 MeV, 2.38 fm and 15.5 MeV.
+`obmd` and `tbmd_td` are approximations: the correction is the one of the oscillator with the same mean square radius (manual, section "Woods-Saxon mean field").
 Without correlations it agrees with the exact projection on P = 0 within 3% for 12C and 6% for 4He (n(p) up to 1.5 fm^-1, np pairs at rest). `tbmd_td` then has no selection of the correlated pair (`nA=` ... `T=`); `mS= mT=` and the other options work. Section 8 has fitted `a`, `b` for calculations with and without it. Manual, sections "Center-of-mass motion", "Pairs in a nucleus at rest", "Motion of the center of mass" (spectral function) and "Charge density".
 
 **Charge density.** `obdens charge=yes` folds the densities of protons and neutrons with the charge distributions of the nucleons (form factors of Kelly, Phys. Rev. C 70, 068202, and the Darwin-Foldy term; no spin-orbit term, no meson-exchange currents). Use it with `cm=yes` to compare with electron scattering.
@@ -274,7 +276,7 @@ It calculates the results of a list of nuclei (by default 35 from 4He to 208Pb; 
 | `--only`, `--steps` | nuclei; `radius,kinenergy,obmd,obwd,tbmd_td,tbmd_rel`, also `tbmd_angles,spectral` | 35 nuclei, the first six steps |
 | `--central`, `--meanfield` | `hardcore` or `vmc`; `ho` or `ws` | `hardcore`, `ho` |
 | `--a`, `--b` | hbar omega = a A^(-1/3) - b A^(-2/3) MeV | 45, 25 |
-| `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; `obwd` is left out; with `--meanfield ws` only the steps `obmd`, `tbmd_td`, `tbmd_rel`, `tbmd_angles`, approximately; `tbmd_rel` does not depend on it) | `no` |
+| `--cm` | `yes`: without the motion of the c.m. (`cm=yes` of the drivers; `obwd` is left out; with `--meanfield ws` only the steps `radius`, `kinenergy`, `obmd`, `tbmd_td`, `tbmd_rel`, `tbmd_angles`; `tbmd_rel` does not depend on it) | `no` |
 | `--pke` | step `spectral`: also the tables for event generators (`spectral pke=yes`), three times the time | `yes` |
 | `--wigner` | nuclei with a Wigner distribution: `all`, `none` or a list | `all` |
 | `--force`, `--dry-run` | calculate finished steps again; only show the plan (not in the file) | |
