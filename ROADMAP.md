@@ -3,14 +3,14 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #236 (#237, #238 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #236 (#237 to #239 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors (Maarten Vanhalst wrote the original code). The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
+- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors whose code is in the present version (`AUTHORS.md`, #239): Maarten Vanhalst (original code), Camille Colle, Dylan Jeff (a few lines). `cmake/Modules/FindGSL.cmake` is from another source and has no licence text; the module that comes with CMake can replace it. The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
 
 **B. Correctness checks (small, could change results)**
 - none
@@ -261,6 +261,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #236 | `cm=yes` with `meanfield=ws` for `obdens` and the charge density: IPM density relative to the centre of mass exact, from determinants (`lca::DensityAtRest`), remainder of the correlated part approximate; norms, radii and charge radius equal those of `radius`. Appendix and check script with the projection on P = 0 |
 | #237 | Spectral notebook, section 1: the strength of the 0p3/2 hole at the energy of the 0s shell was attributed to a bound partner in another shell; it is the background of the Breit-Wigner form of the hole (12% between 25 and 60 MeV for 12C). Numbers added to the manual, ssec:sf_energies. Notebook section 9 and ssec:sf_cm explain why the 0p shell of 16O has 6.4 protons without the c.o.m. motion |
 | #238 | `obmd` with `cm=yes` and `meanfield=ws`: the IPM part is exact, n(p) of p - P/A averaged over P, with the determinants of #236 in momentum space, and the correlated part as for the density; replaces the approximation of #233 (4He IPM -10% at p = 0, +24% at 1.5 fm^-1; 12C at most 4%). Kinetic energy from n(p) = `kinenergy`; A >= 3. `test_density_at_rest momentum`, `woods_saxon_cm_checks.py` |
+| #239 | `AUTHORS.md`: who wrote what, files from other sources, use of AI tools; preparation of the licence |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list
