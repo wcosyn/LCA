@@ -41,9 +41,12 @@ public:
      * @param refine factor for the numbers of nodes and the limits of the integrals (1: the standard rules; larger to check them)
      * @param A mass number to remove the motion of the centre of mass of the nucleus: w is then the distribution of p1 - P_A/A and r1 - R_A. It holds for
      * oscillator functions and any selection. 0: with this motion
+     * @param reference_nu [fm^-2] 0: the exact factor for oscillator functions. Otherwise the factor is lca::bounded_factor() of x and of y for this oscillator parameter, a part of the
+     * approximation for other functions (wigner_iso_ob3)
      * @throws lca::Error for A = 1 and 2 (the relative motion of the deuteron alone has no c.m. Gaussian to integrate over)
      */
-    WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection = StateSelection(), double refine = 1., int A = 0);
+    WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection = StateSelection(), double refine = 1., int A = 0,
+                  double reference_nu = 0.);
 
     /**
      * @brief Mean field.

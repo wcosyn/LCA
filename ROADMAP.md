@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #248 (#249 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #249 (#250 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -17,11 +17,6 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `obwd` (#246), `tbmd_td`, `spectral`; exact for the oscillator). Left:
-  - `obwd` with Woods-Saxon functions: the ratios of the approximation diverge at the zeros of the Wigner distribution. Not tried: the determinants of `lca::DensityAtRest` for exp(i(x.p' + y.r')), with an average over the angle between x and y;
-  - overview of all corrections: manual, tab:cmoverview;
-  - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238), `tbmd_td` (#233, approximation) and `spectral` (#240, approximation for the division over shells and energies) have it;
-  - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242) and approximately for Woods-Saxon functions (#243); selections of the correlated pair in `tbmd_td` too (#244).
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`spectral_v3` was added on 2026-12-28, #245).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **Woods-Saxon mean field**: the potential is fitted with correlations (`meanfield=wsfit`, #249). Open: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), the density in the center is 12 to 20% too high for Ca and Pb; 4He has no fit; the notebooks other than section 13 of `one_body.ipynb` use `ho` and `ws`.
@@ -272,6 +267,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #247 | manual: table of the corrections for the motion of the centre of mass, per quantity and mean field, exact or approximate (`tab:cmoverview`) |
 | #248 | charge densities compared with elastic electron scattering: fits of de Vries, de Jager, de Vries (1987) for 67 nuclei in `data/densities/`, `lca.measured_charge_density` in Python, table and figures (density, form factor) in `one_body.ipynb` section 13, table in the manual (ssec:charge) |
 | #249 | `meanfield=wsfit`: Woods-Saxon potential fitted with all correlations and without the motion of the centre of mass to charge radii, charge densities and separation energies (8 nuclei, one parameter set per central correlation function), radius R = r0 A^(1/3) + offset; own parameters of the potential in Python (`potential=`); `tools/fit/fit_woods_saxon.py`; manual ssec:wsfit, app:wsfit; `one_body.ipynb` section 13. Radii within 2%, displaced charge 5-10% -> 1-2%. Default unchanged |
+| #250 | `cm=yes` for the Wigner distribution with Woods-Saxon functions (`obwd`, `lca_all`, `regenerate.py`, Python): the mean field exactly from determinants of exp(i(x.p' + y.r')) averaged over the angle between x and y (`lca::WignerAtRest`), the correlated part with the oscillator of the same radius; integrals over r and k = `obmd` and `obdens` with `cm=yes` for every channel and column. With this every quantity has the correction for both mean fields (manual, tab:cmoverview) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

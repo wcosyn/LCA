@@ -5,6 +5,7 @@
 #include "pair_waves.h"
 #include "shifted_products.h"
 #include "sphbessel.h"
+#include "wigner_at_rest.h"
 #include "tensor_me.h"
 
 #include <gsl/gsl_sf_coupling.h>
@@ -217,7 +218,7 @@ IsoMatrixElement to_matrix_element(const double* v) {
 
 } // namespace
 
-WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection, double refine, int A)
+WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection, double refine, int A, double reference_nu)
     : nr(r.size()), mf(p.size() * r.size()), corr(p.size() * r.size()) {
     if (A == 1 || A == 2)
         throw Error("WignerDensity: without the motion of the centre of mass at least three nucleons are needed");
@@ -227,8 +228,12 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
      * Without the motion of the centre of mass (0s state) the expectation value of exp(i(x.p1+y.r1)) is multiplied with exp(nu x^2/(4A) + y^2/(4A nu)): the
      * Gaussians of a nucleon get the factor 1-1/A in the exponent, those of the c.m. of a pair 1-2/A.
      */
-    const double of_nucleon = A > 0 ? 1. - 1. / A : 1., stretch = A > 0 ? 1. / std::sqrt(1. - 2. / A) : 1.;
-    const auto remove_motion = [&](double x, double y) { return A > 0 ? std::exp((nu * x * x + y * y / nu) / (4. * A)) : 1.; };
+    const bool bounded = A > 0 && reference_nu > 0.; // the Gaussians stay, the factor is at most exp(2) in x and in y
+    const double of_nucleon = A > 0 && !bounded ? 1. - 1. / A : 1., stretch = A > 0 && !bounded ? 1. / std::sqrt(1. - 2. / A) : 1.;
+    const auto remove_motion = [&](double x, double y) {
+        if (bounded) return bounded_factor(reference_nu * x * x / (4. * A)) * bounded_factor(y * y / (4. * A * reference_nu));
+        return A > 0 ? std::exp((nu * x * x + y * y / nu) / (4. * A)) : 1.;
+    };
     typedef ProjectedLinks::State State;
     const std::vector<State>& states = links.states();
     const double start = omp_get_wtime();
@@ -557,9 +562,10 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
      */
     const double factor = 2. * 4. / M_PI / M_PI; // O(1)+O(2): both nucleons of a pair contribute the same
     {
-        const int number = degree / 2 + 1;
-        const Nodes fx = oscillator_rule(degree / 2 + 2, 0.5 * nu * of_nucleon);
-        const Nodes fy = oscillator_rule(degree / 2 + 2, 0.5 / nu * of_nucleon);
+        const int more = bounded ? 12 : 0; // not a finite sum with the bounded factor
+        const int number = degree / 2 + 1 + more / 2;
+        const Nodes fx = oscillator_rule(degree / 2 + 2 + more, 0.5 * nu * of_nucleon);
+        const Nodes fy = oscillator_rule(degree / 2 + 2 + more, 0.5 / nu * of_nucleon);
         const int ny = fy.x.size();
         std::vector<double> R(number + 1);
         const int nx = fx.x.size();

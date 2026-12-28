@@ -166,6 +166,26 @@ and likewise for the product with the trace, where the rows of the open shell in
 
 \paragraph{Checks.} For the HO $F_p(q)$ equals $e^{q^2/(4A\nu)}$ times the ordinary form factor, to $10^{-11}$ or better for nuclei from the deuteron to \nuc{208}{Pb} with open and closed shells. The second moments reproduce Eq.~\eqref{eq:wsmoments} to $10^{-8}\ \mathrm{fm}^2$. The projection on $\vec P_A=0$ requires in addition the shift $e^{i\vec a\cdot\vec p}$ of Eq.~\eqref{eq:wsprojection} in $B$ and $M$ and the integral over $\vec a$. The script \code{manual/checks/woods\_saxon\_density\_checks.py} calculates both for \nuc4{He} and \nuc{12}{C} in a Cartesian HO basis, where the operators factorize in $x$, $y$ and $z$, and prints the numbers of Table~\ref{tab:wsdensity}.
 
+\subsection{Wigner distribution relative to the c.o.m.}
+\label{app:ws_wigner}
+With $\hat D(\vec x,\vec y)=e^{i(\vec x\cdot\hat{\vec p}+\vec y\cdot\hat{\vec r})}$ the operator of a proton for the variables $\vec p-\vec P_A/A$ and $\vec r-\vec R_A$ is $\hat D((1-\frac1A)\vec x,(1-\frac1A)\vec y)$ for this proton times $\hat D(-\vec x/A,-\vec y/A)$ for each of the other nucleons. The factors act on different particles and commute, so that the expectation value in the Slater determinant is
+\begin{align}
+F_p(\vec x,\vec y)&=\frac1Z\det B_p\ \mathrm{Tr}\big(B_p^{-1}M_p\big)\,\det B_n\,,\\
+B_{\alpha\beta}&=\braket{\alpha|\hat D(-\tfrac{\vec x}A,-\tfrac{\vec y}A)|\beta}\,,\qquad M_{\alpha\beta}=\braket{\alpha|\hat D((1-\tfrac1A)\vec x,(1-\tfrac1A)\vec y)|\beta}\, ,
+\end{align}
+as in Appendix~\ref{app:ws_density}, with the same average for a partially filled shell. By parity and time reversal $F_p$ is real and even in the cosine of the angle between $\vec x$ and $\vec y$, and the average requires eight angles.
+
+\paragraph{Matrix elements.} The operator factorizes in Cartesian HO functions. For one direction, with $\alpha=(-\sqrt\nu\,x+iy/\sqrt\nu)/\sqrt2$ and $n\ge m$,
+\begin{align}
+\braket{n|\hat D|m}&=\sqrt{\frac{m!}{n!}}\,\alpha^{n-m}\,e^{-|\alpha|^2/2}\,L_m^{(n-m)}(|\alpha|^2)\,,\\
+\braket{m|\hat D|n}&=\sqrt{\frac{m!}{n!}}\,(-\alpha^*)^{n-m}\,e^{-|\alpha|^2/2}\,L_m^{(n-m)}(|\alpha|^2)\, .
+\end{align}
+The states $\ket{ljm_j}$ are quantized along the axis perpendicular to $\vec x$ and $\vec y$ and expanded in the Cartesian functions with a Gauss-Hermite rule. The number of quanta $n_3$ along this axis is conserved. Its parity is that of $l+m_l$, which is opposite for the two spin projections, and therefore the matrices consist of two blocks of equal size.
+
+\paragraph{Transform.} $\bar F_p(x,y)$ is a polynomial in $x^2$ and $y^2$ times $\exp[-\frac14(1-\frac1A)(\nu x^2+y^2/\nu)]$, apart from terms of higher degree that are suppressed by powers of $1/A$. It is expanded in the $s$-wave HO functions of $x$ and $y$ with these Gaussians, whose transforms are HO functions of $p$ and $r$. In this form the exponentially small tails are obtained correctly, and no integral over an oscillating function remains. The same expansion with $1-\frac1A\to1$ is used for $\mathcal D$ in Eq.~\eqref{eq:wswigner}. The calculation takes 0.5~s for \nuc{48}{Ca} and 8~s for \nuc{208}{Pb} with four threads.
+
+\paragraph{Checks.} For HO functions the result equals Eq.~\eqref{eq:cmwigner} to $10^{-13}$ for nine nuclei from \nuc4{He} to \nuc{208}{Pb} with closed and open shells. With Woods-Saxon functions the integrals over $r$ and $p$ are the distributions of Appendix~\ref{app:ws_density} to $10^{-9}$, and the values of $F_p$ and $F_n$ at three points $(\vec x,\vec y)$ for \nuc4{He} and \nuc{12}{C} agree with those of \code{manual/checks/woods\_saxon\_density\_checks.py} to all ten printed digits. For HO functions expanded in a basis with another $\nu$ the complete calculation with correlations reproduces the HO result to $10^{-6}$ of the maximum, with and without a selection.
+
 \subsection{Pairs at zero distance}
 \label{app:zero}
 In the variable $\vec r=(\vec r_1-\vec r_2)/\sqrt2$ one has $\delta^{(3)}(\vec r_1-\vec r_2)=2^{-3/2}\delta^{(3)}(\vec r)$. The left-hand side of Eq.~\eqref{eq:zd_np} is $\sum|\psi(\vec r=0)|^2$, summed over all np pairs and integrated over the c.o.m.\ coordinate. The c.o.m.\ functions are orthogonal, and states with the same energy but different $n$ do not interfere. The right-hand side is the same quantity in terms of the single-particle densities, and holds for each mean field. For like nucleons the exchange term removes the $S=1$ states, which form half of the direct term at $r=0$ (two of the four combinations of spin projections, for which the wave function vanishes). The number of pp pairs at zero distance is $\frac12\cdot\frac12\int\dd^3r\rho_p^2$, and each contains two protons, which gives the factor $\frac12$ in Eq.~\eqref{eq:zd_estimate}. Of the np pairs at zero distance, $\frac34$ have $S=1$, $T=0$. The tensor operator acts on these pairs, and different constants $c_{\np}$ and $c_{\pp}$ are needed.

@@ -23,8 +23,9 @@ public:
      * \brief Constructor from a Settings object: a, b, the central type, the correlation switches, qmax and the grid are taken from it
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
-     * \param s the settings; with `cm` the distribution of p1 - P_A/A and r1 - R_A, without the motion of the centre of mass of the nucleus
-     * \throws lca::Error for `cm` with A < 3 and with functions other than those of the oscillator
+     * \param s the settings; with `cm` the distribution of p1 - P_A/A and r1 - R_A, without the motion of the centre of mass of the nucleus (exact for the oscillator; for
+     * other functions exact for the mean field, the correlated part with the correction of lca::OscillatorReference)
+     * \throws lca::Error for `cm` with A < 3
      */
     wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s);
 
@@ -70,7 +71,20 @@ protected:
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) override;
 
 private:
-    const bool cm; ///< without the motion of the centre of mass
+    const options::Settings settings; ///< as given to the constructor
+    const bool approximate;           ///< with `cm` and a mean field that is not an oscillator
+    /**
+     * @brief compute() for a mean field that is not an oscillator, without the motion of the centre of mass.
+     *
+     * A column c with the integral w is c_int = D[c] + w (I_int - D[I]) + (h_int - D[h]) - w' (H_int - D[H]): I is the mean field of its species with the integral 1, h, w', H the
+     * same quantities of the oscillator, D multiplies the Fourier transform by lca::bounded_factor() of x and of y. It is linear in c, the whole mean field is I_int, for the
+     * oscillator it is exact, and the integrals over r and p are those of lca::PartsAtRest.
+     * @param k [fm^-1] momenta
+     * @param r [fm] positions
+     * @param selected selection of pair states
+     * @return see compute()
+     */
+    lca::ObDistribution at_rest(const std::vector<double>& k, const std::vector<double>& r, const lca::StateSelection& selected);
     /// Number of multipoles that compute_multipoles() treats at once, 0: automatic_slice()
     int slice_width = 0;
 };
