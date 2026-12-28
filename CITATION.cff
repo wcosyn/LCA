@@ -1,0 +1,55 @@
+# Draft: to be completed before the first release on Zenodo with the licence ("license: ..."), and after it with the DOI.
+# Zenodo takes authors, affiliations, ORCID iDs and licence from this file. See AUTHORS.md for who did what.
+cff-version: 1.2.0
+message: "If you use this software, please cite it together with the articles in the list of references."
+type: software
+title: "LCA: nuclear short-range correlations in the low-order correlation operator approximation"
+abstract: >-
+  Calculates properties of nuclei with short-range correlations in the low-order correlation operator approximation (LCA):
+  one- and two-body momentum distributions, Wigner distributions, spectral functions, densities, radii and kinetic energies,
+  for harmonic-oscillator and Woods-Saxon mean fields. C++17 library with command-line programs and a Python module.
+authors:
+  - family-names: Cosyn
+    given-names: Wim
+    affiliation: "Florida International University"
+    orcid: "https://orcid.org/0000-0002-9312-8569"
+    email: wcosyn@fiu.edu
+  - family-names: Vanhalst
+    given-names: Maarten
+    affiliation: "Ghent University (at the time of the work)"
+  - family-names: Colle
+    given-names: Camille
+    affiliation: "Ghent University (at the time of the work)"
+  - family-names: Ryckebusch
+    given-names: Jan
+    affiliation: "Ghent University"
+    orcid: "https://orcid.org/0000-0001-7750-1522"
+repository-code: "https://github.com/wcosyn/LCA"
+keywords:
+  - nuclear physics
+  - short-range correlations
+  - momentum distributions
+  - spectral function
+  - Wigner distribution
+references:
+  - type: article
+    title: "Stylized features of single-nucleon momentum distributions"
+    authors:
+      - {family-names: Ryckebusch, given-names: Jan}
+      - {family-names: Vanhalst, given-names: Maarten}
+      - {family-names: Cosyn, given-names: Wim}
+    journal: "Journal of Physics G: Nuclear and Particle Physics"
+    volume: 42
+    start: "055104"
+    year: 2015
+    doi: 10.1088/0954-3899/42/5/055104
+  - type: article
+    title: "Phase-space distributions of nuclear short-range correlations"
+    authors:
+      - {family-names: Cosyn, given-names: Wim}
+      - {family-names: Ryckebusch, given-names: Jan}
+    journal: "Physics Letters B"
+    volume: 820
+    start: "136526"
+    year: 2021
+    doi: 10.1016/j.physletb.2021.136526
