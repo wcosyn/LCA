@@ -6,7 +6,7 @@
  */
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
-#include "density_rel.h"
+#include "triplet_relative_density.h"
 #include "driver_steps.h"
 #include "lca_error.h"
 #include "log.h"
@@ -336,7 +336,7 @@ public:
                    int Kmax, bool odd, std::vector<double> angles, double separation, const std::string& parts, bool triplets, bool terms) {
         check(s);
         const bool relative = P.empty();
-        check_momenta(k, "k", relative ? double(density_rel::K_LIMIT) : double(options::PairGrid::LIMIT));
+        check_momenta(k, "k", relative ? double(lca::TripletRelativeDensity::K_LIMIT) : double(options::PairGrid::LIMIT));
         if (!relative)
             check_momenta(P, "P", options::PairGrid::LIMIT);
         if (k.size() * std::max<std::size_t>(P.size(), 1) > options::PairGrid::MAX_POINTS)

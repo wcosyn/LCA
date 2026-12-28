@@ -14,7 +14,7 @@
  * k does not change (manual, section "Pairs in a nucleus at rest").
  *
  * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
- * pass. The class density_td does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.
+ * pass. The class lca::PairSumDensity does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.
  */
 #ifndef PAIR_DENSITY_H
 #define PAIR_DENSITY_H

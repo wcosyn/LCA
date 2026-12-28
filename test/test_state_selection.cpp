@@ -1,7 +1,7 @@
 // Test of the selection of the states of the correlated pair (lca::StateSelection) in the two-body momentum distributions: lca::PairDensity (mean field, two-body
 // part) and lca::SpectatorDensity (three-body part), and of lca::RelativeDensity, their integral over P and the angle (tbmd_rel).
 //
-//  - Against density_rel, the method with three-nucleon states: n, l of the correlated pair and S, T of the measured pair (lca::MeasuredPair) for all parts of 7Li and the terms per
+//  - Against lca::TripletRelativeDensity, the method with three-nucleon states: n, l of the correlated pair and S, T of the measured pair (lca::MeasuredPair) for all parts of 7Li and the terms per
 //    correlation function, added over the pair types.
 //  - The integrals of the three-body part per channel are those of driver::selected_integrals.
 //  - The selections add up: in l of bra and ket, S and T; the T = 0/1 interference of the correlated np pairs is left over in the three-body part, and has no integral.
@@ -9,7 +9,7 @@
 //
 //   test_state_selection reference | measured | sums   (reference: n, l of the correlated pair, measured: S, T of the measured pair)
 #include "check.h"
-#include "density_rel.h"
+#include "triplet_relative_density.h"
 #include "driver.h"
 #include "nucleus_iso.h"
 #include "nucleusall.h"
@@ -36,14 +36,14 @@ using lca::StateSelection;
 
 static std::string cache;
 
-/// The rows of the file that density_rel writes
+/// The rows of the file that lca::TripletRelativeDensity writes
 static std::vector<std::vector<double>> three_nucleon_states(Nucleus& nucleus, options::Settings s, const StateSelection& sel, bool three_body) {
     const std::string dir = cache + "/rel" + sel.tag();
     std::filesystem::create_directory(dir);
-    s.qmax = density_rel::QMAX;
+    s.qmax = lca::TripletRelativeDensity::QMAX;
     s.grid.kmax = 3.;
     s.grid.kstep = 0.75;
-    density_rel(&nucleus, s, 1.).write(dir.c_str(), "test", sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T, nullptr, nullptr, nullptr, true, three_body);
+    lca::TripletRelativeDensity(&nucleus, s, 1.).write(dir.c_str(), "test", sel.nA, sel.lA, sel.nB, sel.lB, sel.S, sel.T, nullptr, nullptr, nullptr, true, three_body);
     std::vector<std::vector<double>> rows;
     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
         std::ifstream file(entry.path());
@@ -58,7 +58,7 @@ static std::vector<std::vector<double>> three_nucleon_states(Nucleus& nucleus, o
     return rows;
 }
 
-/// @param sel n, l of the correlated pair and S, T of the measured pair, as in density_rel
+/// @param sel n, l of the correlated pair and S, T of the measured pair, as in lca::TripletRelativeDensity
 static void against_three_nucleon_states(Nucleus& pairs, const StateSelection& sel) {
     const options::Settings s;
     const bool three_body = true;

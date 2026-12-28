@@ -7,7 +7,7 @@
  * always includes the three-body part.
  */
 #include "cliargs.h"
-#include "density_rel.h"
+#include "triplet_relative_density.h"
 #include "driver.h"
 #include "driver_steps.h"
 #include "pair_density.h"
@@ -45,7 +45,7 @@ int main(int argc, char* argv[]) {
         run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "cm", "normalised", "kmax", "kstep", "Pmax", "Pstep", "Kmax", "odd", "angles", "separation", "triplets", "terms", "relative"}, run);
         relative = run.settings.grid;
         if (run.relative) {
-            if (relative.kmax > density_rel::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)density_rel::K_LIMIT) + " with relative=yes");
+            if (relative.kmax > lca::TripletRelativeDensity::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)lca::TripletRelativeDensity::K_LIMIT) + " with relative=yes");
             cli::check_grid(relative, spec.A, false);
         }
         if (run.settings.cm && spec.A < 3) throw cli::Error("cm=yes: the pair momentum of a nucleus with two nucleons at rest is zero");

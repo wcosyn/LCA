@@ -1,17 +1,17 @@
-// Test of the two-dimensional two-nucleon momentum distribution n2(k, P) (density_td, pair-based).
+// Test of the two-dimensional two-nucleon momentum distribution n2(k, P) (lca::PairSumDensity, pair-based).
 //
 //   test_tbmd_td d | He4     (A=2 and A=4, both well under a few seconds)
 //
-// density_td::write evaluates a 100 x 100 grid (0-4.95 fm^-1 in both k and P) and prints the integrals
+// lca::PairSumDensity::write evaluates a 100 x 100 grid (0-4.95 fm^-1 in both k and P) and prints the integrals
 // int dk dP k^2 P^2 n2 of the mean-field and correlated parts. They must reproduce the norms of
-// norm_tb (number of pairs and the two-body correlated norm) up to the finite grid. The numbers
+// lca::TwoBodyNorm (number of pairs and the two-body correlated norm) up to the finite grid. The numbers
 // pinned below are the values of the current code (the deviation from the norm is truncation:
 // mf +0.09% / +0.09%, correlated -0.7% / -0.6%). Output goes to a temporary directory.
 #include "check.h"
 #include "lca_error.h"
 #include "provenance.h"
 #include "nucleusall.h"
-#include "norm_tb.h"
+#include "two_body_norm.h"
 #include "nucleus_iso.h"
 #include "pair_density.h"
 #include <cstdlib>
@@ -48,8 +48,8 @@ int main(int argc, char** argv) {
 
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     const options::Settings settings; // hard core, all correlations, a = 45, b = 25
-    norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, settings);
+    lca::TwoBodyNormParams ntp = {-1, -1, -1, -1, -1, -1};
+    lca::TwoBodyNorm nt(&nucleus, settings);
     const double npairs = A * (A - 1) * 0.5;
     const double norm_mf = nt.sum_me(ntp) * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(ntp) * npairs;

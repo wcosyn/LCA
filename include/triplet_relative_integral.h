@@ -1,16 +1,18 @@
 /**
- * @file density_rel_integrand2.h
- * @brief Radial integrals over the momentum of the third nucleon for the three-body part of density_rel.
+ * @file triplet_relative_integral.h
+ * @brief Radial integrals over the momentum of the third nucleon for the three-body part of TripletRelativeDensity.
  */
-#ifndef DENS_REL_INT2_H
-#define DENS_REL_INT2_H
+#ifndef TRIPLET_RELATIVE_INTEGRAL_H
+#define TRIPLET_RELATIVE_INTEGRAL_H
 
 #include "density_ob_integrand_cf.h"
 #include "sharded_key_map.h"
 #include <vector>
 
+namespace lca {
+
 /**
- * @brief The integrals of the three-body part of density_rel for one combination of correlation functions, with their strengths.
+ * @brief The integrals of the three-body part of TripletRelativeDensity for one combination of correlation functions, with their strengths.
  *
  * One integral is \f$ \int dP\, P^2\, \chi^A_{k,l_a}(\sqrt3 P)\, \chi^B_{k,l}(\sqrt3 P)\, \phi_{N_AL_A}(P)\,\phi_{N_BL_B}(P) \f$ with \f$\phi_{NL}\f$ the
  * oscillator functions of nucleon 3 relative to the pair (n123, l123) and \f$\chi\f$ from density_ob_integrand_cf, taken at the momentum 2k (the
@@ -19,14 +21,14 @@
  *
  * Use: add() from any number of threads, then prepare(), then get() from any number of threads.
  */
-class density_rel_integrand2
+class TripletRelativeIntegral
 {
 public:
     /**
      * @brief Constructor.
      * @param nu [fm^-2] HO parameter
      */
-    explicit density_rel_integrand2( double nu );
+    explicit TripletRelativeIntegral( double nu );
 
     /**
      * @brief Add a strength to an integral. Thread safe; not together with prepare() or get().
@@ -66,9 +68,11 @@ private:
     typedef StrengthMap::Key Key; ///< nA lA la nB lB l k (power of P), 6 bits each
 
     double nu;                               ///< [fm^-2] HO parameter
-    lca::ShardedKeyMap<double> shards;       ///< filled by add()
+    ShardedKeyMap<double> shards;       ///< filled by add()
     std::vector<StrengthMap::Entry> entries; ///< after prepare(): sorted by key, the powers of one integral next to each other
     bool prepared;                           ///< entries are up to date
 };
 
-#endif // DENS_REL_INT2_H
+} // namespace lca
+
+#endif // TRIPLET_RELATIVE_INTEGRAL_H

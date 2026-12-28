@@ -1,4 +1,4 @@
-#include "density_rel_integrand2.h"
+#include "triplet_relative_integral.h"
 #include "dot.h"
 #include "integration_params.h"
 #include "lca_error.h"
@@ -10,12 +10,12 @@
 #include <cmath>
 #include <mutex>
 
-density_rel_integrand2::density_rel_integrand2( double nu )
+lca::TripletRelativeIntegral::TripletRelativeIntegral( double nu )
     : nu( nu ), prepared( true )
 {
 }
 
-void density_rel_integrand2::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, double val )
+void lca::TripletRelativeIntegral::add( int nA, int lA, int NA, int LA, int nB, int lB, int NB, int LB, int l, int la, int k, double val )
 {
     assert( nA < 64 && lA < 64 && la < 64 && nB < 64 && lB < 64 && l < 64 && k < 64 && LA+LB+2*NA+2*NB < 64 );
     const Key key = ((((((Key( nA )*64+lA)*64+la)*64+nB)*64+lB)*64+l)*64+k);
@@ -43,7 +43,7 @@ void density_rel_integrand2::add( int nA, int lA, int NA, int LA, int nB, int lB
     }
 }
 
-void density_rel_integrand2::prepare()
+void lca::TripletRelativeIntegral::prepare()
 {
     for( size_t sh= 0; sh < shards.shard_count(); sh++ ) {
         StrengthMap& part = shards.shard( sh ).map;
@@ -83,10 +83,10 @@ double adaptive_integrand( double x, void* params )
 }
 }
 
-double density_rel_integrand2::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
+double lca::TripletRelativeIntegral::get( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
 {
     if( !prepared ) {
-        throw lca::Error( "density_rel_integrand2::get: prepare() must be called after the last add()" );
+        throw lca::Error( "lca::TripletRelativeIntegral::get: prepare() must be called after the last add()" );
     }
     // the nodes y are those of chi, y = sqrt(3) x with x = P/sqrt(nu)
     const std::vector<double>& y = doicA.com_nodes();
@@ -120,10 +120,10 @@ double density_rel_integrand2::get( density_ob_integrand_cf& doicA, density_ob_i
     return sum;
 }
 
-double density_rel_integrand2::get_adaptive( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
+double lca::TripletRelativeIntegral::get_adaptive( density_ob_integrand_cf& doicA, density_ob_integrand_cf& doicB ) const
 {
     if( !prepared ) {
-        throw lca::Error( "density_rel_integrand2::get_adaptive: prepare() must be called after the last add()" );
+        throw lca::Error( "lca::TripletRelativeIntegral::get_adaptive: prepare() must be called after the last add()" );
     }
     gsl_integration_workspace* workspace = gsl_integration_workspace_alloc( 1000 );
     double sum = 0.;

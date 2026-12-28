@@ -1,4 +1,4 @@
-#include "norm_tb.h"
+#include "two_body_norm.h"
 #include "correlation_functions.h"
 #include "log.h"
 #include "norm_laguerre.h"
@@ -9,7 +9,7 @@
 using std::endl;
 
 namespace {
-lca::StateSelection selection( const norm_tb_params& p )
+lca::StateSelection selection( const lca::TwoBodyNormParams& p )
 {
     return { p.nA, p.lA, p.nB, p.lB, p.S, p.T };
 }
@@ -43,7 +43,7 @@ template <class State> bool same_spectator( const State& a, const State& b, int 
 }
 }
 
-norm_tb::norm_tb( Nucleus* nucleus, const options::Settings& s )
+lca::TwoBodyNorm::TwoBodyNorm( Nucleus* nucleus, const options::Settings& s )
     : operator_virtual( nucleus, s, 1. )
 {
     // f_c = -g_c, f_t, f_s as polynomials in sqrt(nu) r times a Gaussian
@@ -66,10 +66,10 @@ norm_tb::norm_tb( Nucleus* nucleus, const options::Settings& s )
             }
         }
     }
-    lca::logger::debug() << "norm_tb operator made" << endl;
+    lca::logger::debug() << "lca::TwoBodyNorm operator made" << endl;
 }
 
-double norm_tb::radial( int nA, int lA, int nB, int lB, const Function& f )
+double lca::TwoBodyNorm::radial( int nA, int lA, int nB, int lB, const Function& f )
 {
     std::vector<double> scratch_a, scratch_b;
     const std::vector<double>& a= lca::norm_laguerre( nA, lA, scratch_a );
@@ -87,7 +87,7 @@ double norm_tb::radial( int nA, int lA, int nB, int lB, const Function& f )
     return 0.5*sum;
 }
 
-double norm_tb::get_me( Pair* pair, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me( Pair* pair, const lca::TwoBodyNormParams& params )
 {
     const lca::StateSelection s= selection( params );
     return 2./A/( A-1 )*lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) {
@@ -96,7 +96,7 @@ double norm_tb::get_me( Pair* pair, const norm_tb_params& params )
     } );
 }
 
-template <class State> double norm_tb::linear_me( const State& correlated, const State& bare ) const
+template <class State> double lca::TwoBodyNorm::linear_me( const State& correlated, const State& bare ) const
 {
     if( !lca::same_channel( correlated, bare ) || correlated.getN() != bare.getN() ) return 0.;
     double sum= 0.;
@@ -107,7 +107,7 @@ template <class State> double norm_tb::linear_me( const State& correlated, const
     return 2./A/( A-1 )*sum;
 }
 
-template <class State> double norm_tb::quadratic_me( const State& a, const State& b ) const
+template <class State> double lca::TwoBodyNorm::quadratic_me( const State& a, const State& b ) const
 {
     if( !lca::same_channel( a, b ) || a.getN() != b.getN() ) return 0.;
     const int S= a.getS(), j= a.getj(), T= a.getT();
@@ -122,7 +122,7 @@ template <class State> double norm_tb::quadratic_me( const State& a, const State
     return 2./A/( A-1 )*sum;
 }
 
-template <class State> double norm_tb::three_linear( const State& a, const State& b, const norm_tb_params& params ) const
+template <class State> double lca::TwoBodyNorm::three_linear( const State& a, const State& b, const lca::TwoBodyNormParams& params ) const
 {
     if( !same_spectator( a, b, params.S ) ) return 0.;
     const double weight= lca::weight_12( selection( params ), a, b )*lca::isospin_weight( a, b, params.T );
@@ -137,7 +137,7 @@ template <class State> double norm_tb::three_linear( const State& a, const State
     return three_body_factor()*weight*spin_weight( a, b, l, params.S )*sum;
 }
 
-template <class State> double norm_tb::three_quadratic( const State& a, const State& b, const norm_tb_params& params ) const
+template <class State> double lca::TwoBodyNorm::three_quadratic( const State& a, const State& b, const lca::TwoBodyNormParams& params ) const
 {
     if( !same_spectator( a, b, params.S ) || !lca::selected_12( selection( params ), a, b ) ) return 0.;
     const double weight= lca::isospin_weight( a, b, params.T );
@@ -160,52 +160,52 @@ template <class State> double norm_tb::three_quadratic( const State& a, const St
     return three_body_factor()*weight*sum;
 }
 
-double norm_tb::get_me_corr_left( Pair* pair, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me_corr_left( Pair* pair, const lca::TwoBodyNormParams& params )
 {
     return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) { return lca::selected( selection( params ), a, b ) ? value*linear_me( a, b ) : 0.; } );
 }
 
-double norm_tb::get_me_corr_right( Pair* pair, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me_corr_right( Pair* pair, const lca::TwoBodyNormParams& params )
 {
     return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) { return lca::selected( selection( params ), a, b ) ? value*linear_me( b, a ) : 0.; } );
 }
 
-double norm_tb::get_me_corr_both( Pair* pair, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me_corr_both( Pair* pair, const lca::TwoBodyNormParams& params )
 {
     return lca::sum_states( pair, [&]( const Newcoef& a, const Newcoef& b, double value ) { return lca::selected( selection( params ), a, b ) ? value*quadratic_me( a, b ) : 0.; } );
 }
 
-double norm_tb::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
+double lca::TwoBodyNorm::get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const lca::TwoBodyNormParams& params, double val )
 {
     return lca::selected( selection( params ), *pc1, *pc2 ) ? val*linear_me( *pc1, *pc2 ) : 0.;
 }
 
-double norm_tb::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
+double lca::TwoBodyNorm::get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const lca::TwoBodyNormParams& params, double val )
 {
     return lca::selected( selection( params ), *pc1, *pc2 ) ? val*linear_me( *pc2, *pc1 ) : 0.;
 }
 
-double norm_tb::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val )
+double lca::TwoBodyNorm::get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const lca::TwoBodyNormParams& params, double val )
 {
     return lca::selected( selection( params ), *pc1, *pc2 ) ? val*quadratic_me( *pc1, *pc2 ) : 0.;
 }
 
-double norm_tb::get_me_3b_corr_left( Triplet* triplet, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me_3b_corr_left( Triplet* triplet, const lca::TwoBodyNormParams& params )
 {
     return lca::sum_states( triplet, [&]( const Threebodycoef& a, const Threebodycoef& b, double value ) { return value*three_linear( a, b, params ); } );
 }
 
-double norm_tb::get_me_3b_corr_both( Triplet* triplet, const norm_tb_params& params )
+double lca::TwoBodyNorm::get_me_3b_corr_both( Triplet* triplet, const lca::TwoBodyNormParams& params )
 {
     return lca::sum_states( triplet, [&]( const Threebodycoef& a, const Threebodycoef& b, double value ) { return value*three_quadratic( a, b, params ); } );
 }
 
-double norm_tb::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val )
+double lca::TwoBodyNorm::get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const lca::TwoBodyNormParams& params, double val )
 {
     return val*three_linear( *tc1, *tc2, params );
 }
 
-double norm_tb::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val )
+double lca::TwoBodyNorm::get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const lca::TwoBodyNormParams& params, double val )
 {
     return val*three_quadratic( *tc1, *tc2, params );
 }

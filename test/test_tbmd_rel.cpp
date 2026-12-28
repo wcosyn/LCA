@@ -1,10 +1,10 @@
-// Test of the two-body relative momentum distribution (density_rel), same setup as main/tbmd_rel.cpp
+// Test of the two-body relative momentum distribution (lca::TripletRelativeDensity), same setup as main/tbmd_rel.cpp
 // (all correlations, hard core, hbar*omega = 45 A^-1/3 - 25 A^-2/3, qmax = 10, no selection).
 //
 //   test_tbmd_rel d    and   test_tbmd_rel He4   (less than a second)
 //
 // The distribution is normalised to the number of pairs: the integral of each part (mean field, two-body
-// correlated, three-body correlated) must equal the corresponding norm of norm_tb, up to the truncation of
+// correlated, three-body correlated) must equal the corresponding norm of lca::TwoBodyNorm, up to the truncation of
 // the finite momentum grid. This pins in particular
 //  - the Pair::getCoeff(i, Newcoef**, double*) overload, which used to abort the driver,
 //  - the HO normalisation lca::ho_norm(nu, n, l) of the momentum-space wave functions (a wrong power of nu
@@ -15,8 +15,8 @@
 #include "check.h"
 #include "provenance.h"
 #include "nucleusall.h"
-#include "norm_tb.h"
-#include "density_rel.h"
+#include "two_body_norm.h"
+#include "triplet_relative_density.h"
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -44,10 +44,10 @@ int main(int argc, char** argv) {
 
     Nucleusall nucleus(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
     options::Settings settings; // hard core, all correlations, a = 45, b = 25
-    settings.qmax = density_rel::QMAX;
+    settings.qmax = lca::TripletRelativeDensity::QMAX;
     const double norm = 1.;
-    norm_tb_params ntp = {-1, -1, -1, -1, -1, -1};
-    norm_tb nt(&nucleus, settings);
+    lca::TwoBodyNormParams ntp = {-1, -1, -1, -1, -1, -1};
+    lca::TwoBodyNorm nt(&nucleus, settings);
     const double npairs = A * (A - 1) * 0.5;
     const double norm_mf = nt.sum_me(ntp) / norm * npairs;
     const double norm_2b = nt.sum_me_corr_coefs(ntp) / norm * npairs;
@@ -56,8 +56,8 @@ int main(int argc, char** argv) {
         // call-order independence: a fresh nucleus asked for the 3b norm FIRST must agree
         // (getTripletcoef used to test pairsMade, so tripletcoefs were re-accumulated)
         Nucleusall nuc2(DATA_MOSH_DIR, DATA_MOSH_DIR, A, Z);
-        norm_tb nt2(&nuc2, settings);
-        norm_tb_params ntp2 = {-1, -1, -1, -1, -1, -1};
+        lca::TwoBodyNorm nt2(&nuc2, settings);
+        lca::TwoBodyNormParams ntp2 = {-1, -1, -1, -1, -1, -1};
         const double first_3b = nt2.sum_me_3b_corr_coefs(ntp2) / norm * npairs;
         CHECK_NEAR(first_3b, norm_3b, 1e-9);
     }
@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
 
     double intmf = 0, int2b = 0, int3b = 0;
     provenance::init(argc, argv);
-    density_rel rel(&nucleus, settings, norm);
+    lca::TripletRelativeDensity rel(&nucleus, settings, norm);
     rel.write(outdir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &intmf, &int2b, &int3b);
 
     {   // provenance block at the top of the output file

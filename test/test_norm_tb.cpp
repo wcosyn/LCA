@@ -1,12 +1,12 @@
-// Unit test of the two-body norm operator norm_tb with two exact relations, for every combination of the correlation operators:
+// Unit test of the two-body norm operator lca::TwoBodyNorm with two exact relations, for every combination of the correlation operators:
 //  - the two-body correlated part equals the correlated norm of the one-body operator (norm_iso_ob) divided by A-1;
 //  - the three-body part is 2(A-2) times the two-body part (the correlated pair is one of the three pairs of a triplet).
 // The tensor/spin-isospin interference is also checked on its own: it vanishes for relative s waves, so 4He cannot see an error in it, the
-// open p shell nuclei can (norm_tb used to add one ordering of this term and to subtract the other, which cancelled it).
+// open p shell nuclei can (lca::TwoBodyNorm used to add one ordering of this term and to subtract the other, which cancelled it).
 #include "check.h"
 #include "driver.h"
 #include "norm_iso_ob.h"
-#include "norm_tb.h"
+#include "two_body_norm.h"
 #include "nucleus_iso.h"
 #include "nucleusall.h"
 #include <cmath>
@@ -18,16 +18,16 @@ namespace {
 /// Correlated norms of one combination of correlation operators
 struct Norms {
     double ob;    ///< norm_iso_ob, all channels, / (A-1)
-    double coefs; ///< norm_tb, sum over the pair coefficients
-    double pairs; ///< norm_tb, sum over the pairs
-    double three; ///< norm_tb, three-body part, sum over the triplet coefficients (0 if not asked for)
+    double coefs; ///< lca::TwoBodyNorm, sum over the pair coefficients
+    double pairs; ///< lca::TwoBodyNorm, sum over the pairs
+    double three; ///< lca::TwoBodyNorm, three-body part, sum over the triplet coefficients (0 if not asked for)
     double three_triplets; ///< same, sum over the triplets
 };
 
 Norms norms(Nucleusall& nucleus, NucleusIso& iso, int A, bool central, bool tensor, bool spinisospin, bool threebody, options::Settings s) {
     s.corr = {central, tensor, spinisospin};
-    norm_tb tb(&nucleus, s);
-    norm_tb_params p = {-1, -1, -1, -1, -1, -1};
+    lca::TwoBodyNorm tb(&nucleus, s);
+    lca::TwoBodyNormParams p = {-1, -1, -1, -1, -1, -1};
     norm_iso_ob ob(&iso, IsoMatrixElement(1., 1., 1., 1.), s);
     lca::RelativeSelection q = {-1, -1, -1, -1};
     const IsoMatrixElement c = ob.sum_me_corr(q);
@@ -48,7 +48,7 @@ void check(int A, int Z, const std::string& cache, int first_three, bool interfe
             with.corr = {bool(set & 1), bool(set & 2), bool(set & 4)};
             CHECK_NEAR(driver::pair_norm({A, Z, ""}, with), 1. + n[set].coefs + n[set].three, 1e-8);
         }
-        std::printf("A=%d central %d tensor %d spin-isospin %d: norm_iso_ob/(A-1) %.10f norm_tb %.10f", A, set & 1, (set >> 1) & 1, (set >> 2) & 1, n[set].ob, n[set].coefs);
+        std::printf("A=%d central %d tensor %d spin-isospin %d: norm_iso_ob/(A-1) %.10f lca::TwoBodyNorm %.10f", A, set & 1, (set >> 1) & 1, (set >> 2) & 1, n[set].ob, n[set].coefs);
         if (threebody) std::printf(" three-body/(2(A-2)) %.10f", n[set].three / (2. * (A - 2)));
         std::printf("\n");
         CHECK(std::fabs(n[set].ob) > 1e-3); // negative for the VMC central correlation alone, which only suppresses the wave function
@@ -60,7 +60,7 @@ void check(int A, int Z, const std::string& cache, int first_three, bool interfe
         }
     }
     const double ob = n[6].ob - n[2].ob - n[4].ob, tb = n[6].coefs - n[2].coefs - n[4].coefs;
-    std::printf("A=%d tensor/spin-isospin interference: norm_iso_ob/(A-1) %.4e norm_tb %.4e\n", A, ob, tb);
+    std::printf("A=%d tensor/spin-isospin interference: norm_iso_ob/(A-1) %.4e lca::TwoBodyNorm %.4e\n", A, ob, tb);
     CHECK_NEAR(tb, ob, 1e-12);
     CHECK((std::fabs(ob) > 1e-7) == interference_visible);
 }

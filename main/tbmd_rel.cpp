@@ -6,7 +6,7 @@
  * three-nucleon states.
  */
 #include "cliargs.h"
-#include "density_rel.h"
+#include "triplet_relative_density.h"
 #include "driver.h"
 #include "driver_steps.h"
 #include "relative_density.h"
@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
         cli::check_argc(argc, 3, 25);
         spec = driver::parse_nucleus(argv, 1);
         run = driver::parse_pair_run(argv, 4, argc, {"pairs", "parts", "nA", "lA", "nB", "lB", "S", "T", "mS", "mT", "central", "a", "b", "correlations", "meanfield", "quanta", "normalised", "kmax", "kstep", "triplets", "terms"}, run);
-        if (run.settings.grid.kmax > density_rel::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)density_rel::K_LIMIT));
+        if (run.settings.grid.kmax > lca::TripletRelativeDensity::K_LIMIT) throw cli::Error("kmax must be at most " + std::to_string((int)lca::TripletRelativeDensity::K_LIMIT));
         cli::check_grid(run.settings.grid, spec.A, false);
         cli::check_data_dir();
     });

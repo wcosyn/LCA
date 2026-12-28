@@ -1,5 +1,5 @@
 // Test of the two-nucleon momentum distribution n2(k, P, theta) (lca::PairDensity, multipoles in the angle between k and P):
-//  - K = 0 is the distribution of density_td (sum over the pairs for every point), for every pair type,
+//  - K = 0 is the distribution of lca::PairSumDensity (sum over the pairs for every point), for every pair type,
 //  - the sum of all multipoles is the density at a point: sum over the pair states with projections of |amplitude|^2 at given directions of k and P,
 //    with spherical harmonics and Clebsch-Gordan coefficients, no recoupling; open and closed shells, single correlations,
 //  - mean field of 16O and 40Ca: closed form (manual, section "Two-body momentum distributions of closed-shell nuclei"), per pair type,
@@ -7,7 +7,7 @@
 //  - the same for np pairs with k = (k_n - k_p)/2 and all K: the amplitude of a neutron at k_n and a proton at k_p, T = 0 and 1 coherently.
 // The correlated part is compared with a calculation from Cartesian orbitals in test_tbmd_threebody.
 #include "check.h"
-#include "density_td.h"
+#include "pair_sum_density.h"
 #include "lca_error.h"
 #include "nucleus_iso.h"
 #include "nucleusall.h"
@@ -96,7 +96,7 @@ static void check(const std::string& name, int A, int Z, const options::Settings
     const PairDensity density(iso, s, ks, Ps, largest + 2);
     for (int type = 0; type < (per_type ? 4 : 1); type++) {
         const std::unique_ptr<Nucleus> nucleus = pair_nucleus(type, A, Z);
-        density_td td(nucleus.get(), s, 1.);
+        lca::PairSumDensity td(nucleus.get(), s, 1.);
         double worst0 = 0., worst = 0., anisotropy = 0., maximum[2] = {0., 0.}, last = 0., beyond = 0.;
         const auto ALL_PARTS = {PairDensity::MF, PairDensity::TWO_BODY};
         for (const PairDensity::Part part : ALL_PARTS)
@@ -104,7 +104,7 @@ static void check(const std::string& name, int A, int Z, const options::Settings
                 for (size_t ik = 0; ik < ks.size(); ik++) maximum[part] = std::max(maximum[part], std::fabs(density.get(PairDensity::Type(type), part, 0, iP, ik)));
         for (size_t iP = 0; iP < Ps.size(); iP++)
             for (size_t ik = 0; ik < ks.size(); ik++) {
-                const dens_td_params params = {ks[ik] * std::sqrt(2.), Ps[iP] / std::sqrt(2.)};
+                const lca::PairSumParams params = {ks[ik] * std::sqrt(2.), Ps[iP] / std::sqrt(2.)};
                 const double reference[2] = {td.sum_me(params), td.sum_me_corr(params)};
                 for (const PairDensity::Part part : ALL_PARTS) {
                     worst0 = std::max(worst0, std::fabs(density.get(PairDensity::Type(type), part, 0, iP, ik) - reference[part]) / maximum[part]);
@@ -119,7 +119,7 @@ static void check(const std::string& name, int A, int Z, const options::Settings
                     for (int part = 0; part < 2; part++) anisotropy = std::max(anisotropy, std::fabs(value[part] - 0.5 * density.get(PairDensity::Type(type), PairDensity::Part(part), 0, iP, ik)) / maximum[part]);
                 }
             }
-        std::cout << "[test] " << name << " " << PairDensity::names()[type] << ": largest K " << largest << " (" << last << "), K = 0 against density_td " << worst0 << ", density at a point " << worst << ", dependence on the angle " << anisotropy << std::endl;
+        std::cout << "[test] " << name << " " << PairDensity::names()[type] << ": largest K " << largest << " (" << last << "), K = 0 against lca::PairSumDensity " << worst0 << ", density at a point " << worst << ", dependence on the angle " << anisotropy << std::endl;
         CHECK(maximum[0] > 0. && maximum[1] > 0.);
         CHECK(worst0 < 1e-7);
         CHECK(worst < 1e-7);

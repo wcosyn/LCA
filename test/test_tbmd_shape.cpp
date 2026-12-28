@@ -1,4 +1,4 @@
-// Test: shape of the two-body momentum distributions n2(k) (density_rel) and n2(k, P) (density_td) against an independent calculation.
+// Test: shape of the two-body momentum distributions n2(k) (lca::TripletRelativeDensity) and n2(k, P) (lca::PairSumDensity) against an independent calculation.
 //
 //   test_tbmd_shape He4 | O16 | Ca40 [vmc]   (Ca40: mean field only, closed form; vmc: VMC central correlation, a = 40, b = 10, divided by a norm)
 //
@@ -15,10 +15,10 @@
 //    pair with a Gaussian. There are 6 pairs with 4 correlated pairs each that share one nucleon.
 // The Fourier-Bessel transforms are done numerically in this file; only the fitted correlation functions are taken from the library.
 //
-// Tolerances: density_rel writes 4 digits, density_td 6; the values themselves (16O part) agree to 1e-8.
+// Tolerances: lca::TripletRelativeDensity writes 4 digits, lca::PairSumDensity 6; the values themselves (16O part) agree to 1e-8.
 #include "check.h"
-#include "density_rel.h"
-#include "density_td.h"
+#include "triplet_relative_density.h"
+#include "pair_sum_density.h"
 #include "correlation_functions.h"
 #include "driver.h"
 #include "nucleus_iso.h"
@@ -219,7 +219,7 @@ int main(int argc, char** argv) {
     const std::string which = argc >= 2 ? argv[1] : "";
     if ((which != "He4" && which != "O16" && which != "Ca40") || argc > 3 || (argc == 3 && std::string(argv[2]) != "vmc")) { std::cerr << "usage: test_tbmd_shape He4|O16|Ca40 [vmc]" << std::endl; return 2; }
     const int A = which == "He4" ? 4 : which == "O16" ? 16 : 40;
-    settings.qmax = density_rel::QMAX;
+    settings.qmax = lca::TripletRelativeDensity::QMAX;
     double norm = 1.;
     if (argc == 3) {
         settings.central = options::Central::VMC;
@@ -235,17 +235,17 @@ int main(int argc, char** argv) {
     const Switches full = {true, true, true};
     // p = sqrt(2) k, Q = P / sqrt(2): the volume elements p^2 dp Q^2 dQ = k^2 dk P^2 dP are the same, n2(k) alone has the factor sqrt(8)
     if (A == 40) {
-        density_td td(&nucleus, settings, norm);
+        lca::PairSumDensity td(&nucleus, settings, norm);
         Deviation td_mf("n2(k,P) mean field, closed form");
         for (double p : {0., 0.35, 0.7, 1.2, 1.9})
             for (double Q : {0., 0.3, 0.6, 1.1, 1.6}) {
-                dens_td_params params = {p, Q};
+                lca::PairSumParams params = {p, Q};
                 td_mf.add(p, td.sum_me(params), closed_form(A, p, Q) / norm);
             }
         td_mf.check(1e-6, 1e-6);
     } else if (A == 4) {
         double mf, b2, b3;
-        density_rel(&nucleus, settings, norm).write(dir.c_str(), "He4", -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
+        lca::TripletRelativeDensity(&nucleus, settings, norm).write(dir.c_str(), "He4", -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
         CHECK_NEAR((mf + b2 + b3) / 6., (norm == 1. ? driver::pair_norm({4, 2, which}, settings) : 1.), 3e-3); // the norm; the k grid is finite
         const Switches c = {true, false, false}, t = {false, true, false}, s = {false, false, true}, cs = {true, false, true};
         Deviation rel_mf("n2(k) mean field"), rel_2b("n2(k) two-body"), rel_3b("n2(k) three-body"), rel_c("n2(k) central"), rel_t("n2(k) tensor"), rel_s("n2(k) spin-isospin"), rel_cs("n2(k) central x spin-isospin");
@@ -292,15 +292,15 @@ int main(int argc, char** argv) {
         td_mf.check(1e-5, 1e-8);
         td_2b.check(1e-5, 1e-8);
     } else {
-        density_rel rel(&nucleus, settings, norm);
-        density_td td(&nucleus, settings, norm);
+        lca::TripletRelativeDensity rel(&nucleus, settings, norm);
+        lca::PairSumDensity td(&nucleus, settings, norm);
         Deviation td_mf("n2(k,P) mean field"), td_2b("n2(k,P) two-body"), td_closed("n2(k,P) mean field, closed form");
         for (int S = 0; S < 2; S++)
             for (int T = 0; T < 2; T++) {
                 const std::string st = " S=" + std::to_string(S) + " T=" + std::to_string(T);
                 Deviation rel_mf("n2(k) mean field" + st), rel_2b("n2(k) two-body" + st);
                 for (double p : {0., 0.337, 0.71, 1.2, 1.923, 2.8, 4.04, 5.5}) {
-                    dens_rel_params params = {p, all, all, all, all, S, T, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+                    lca::TripletRelativeParams params = {p, all, all, all, all, S, T, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
                     rel_mf.add(p, rel.sum_me(params), two_body(A, p, -1., S, T, false, full) / norm);
                     rel_2b.add(p, rel.sum_me_corr_coefs(params), two_body(A, p, -1., S, T, true, full) / norm);
                 }
@@ -309,7 +309,7 @@ int main(int argc, char** argv) {
             }
         for (double p : {0.35, 0.7, 1.2, 2.8, 4.})
             for (double Q : {0., 0.3, 0.6, 1.1}) {
-                dens_td_params params = {p, Q};
+                lca::PairSumParams params = {p, Q};
                 const double mf = td.sum_me(params);
                 td_mf.add(p, mf, total(A, p, Q, false, full) / norm);
                 td_closed.add(p, mf, closed_form(A, p, Q) / norm);
