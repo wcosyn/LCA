@@ -60,7 +60,9 @@ c.o.m.\ removed, average over $\vec P_A$ & 0.88--1.30 & & 0.97--1.04 & \\ \botto
 
 The correction of the correlated part has been tested with an HO mean field for which $\nu$ differs by 7\% from the one of the reference. The np pairs at rest then deviate by at most 1\% from the exact result, and the pp pairs by at most 9\%, near their minimum. At large $P$, where the distribution is dominated by the tail of the mean field, the correction is less accurate.
 
-For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{tbmd\_td}, without a selection of the correlated pair.
+For nuclei at rest the np pairs with $P=0$ and $k\ge2\fmi$ in \nuc{12}{C} change by $-2$ to $-5\%$ when the HO functions are replaced by Woods-Saxon functions. The options are \code{meanfield=ws} and \code{cm=yes} in \code{tbmd\_td}.
+
+For a selection of the correlated pair, or of $S$ and $T$ of the measured pair (Section~\ref{ssec:tb_spin}), $x$, $h$ and $h_{\rm int}$ in Eq.~\eqref{eq:wscm} are the selected parts, while $H_{\rm int}/H$ remains the ratio for all pairs. The correction is then linear in $x$, and the selected parts add up to the total to the same extent as with the c.o.m.\ motion included. With a reference for which $\nu$ is 7\% too large, the parts with $l=0$, $l=1$ and $S=1$ of the correlated pair in \nuc7{Li} and \nuc{12}{C} deviate from the exact result by at most 0.9\% (np) and 3\% (pp) of all pairs with $P=0$, and by at most 6\% for $P\le1.5\fmi$. The c.o.m.\ motion changes the same quantities at $P=0$ by 4 to 35\%. The contributions of the selected pairs hardly depend on the mean field: pairs with $l=0$ yield 94\% of the np pairs with $P=0$ and $k=3\fmi$ in \nuc{12}{C} for both the HO and the Woods-Saxon functions, and 92\% in \nuc{48}{Ca}.
 
 \paragraph{Radii and kinetic energy.} For these observables the operators themselves can be taken relative to the c.o.m., without a reference to the HO. The mean square radius of the protons is
 \begin{align}\label{eq:wsmoments}

@@ -60,7 +60,7 @@ class Nucleus:
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
-    correction of the oscillator with the same radius, not with a selection; a selection of pair states in ``obmd`` and ``obdens`` and the parts of ``obmd_shells`` approximately,
+    correction of the oscillator with the same radius; a selection of pair states in ``obmd`` and ``obdens`` and the parts of ``obmd_shells`` approximately,
     their sums are ``obmd`` and ``obdens``; ``obwd`` does not have it; ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
