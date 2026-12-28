@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
     const std::string usage = "obmd A Z name p|n|all iso hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [kmax=4.9] [kstep=0.1] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1] [shells=no|yes|pairs] [cm=no|yes]\n"
                               "        nA, lA (bra), nB, lB (ket), S, T keep only these pair states (before the correlation operator), the file names then end with the selection;\n"
                               "        shells=yes: also obmd_shells.dat, a table of all pairs of shells, and n(k) by shell in obmd_shells.all_p.dat, .all_n.dat; pairs: n(k) of every pair of shells too;\n"
-                              "        cm=yes removes the motion of the centre of mass (meanfield=ws: exactly from the mean field, approximately from the correlated part, A >= 3; not with a selection or shells=);\n"
+                              "        cm=yes removes the motion of the centre of mass (meanfield=ws: exactly from the mean field, approximately from the correlated part, A >= 3, not with a selection or shells=; shells= needs A >= 3);\n"
                               "       (all isospin channels are computed in one run; the arguments `p|n|all iso` have no effect and are kept so that existing scripts work;\n"
                               "        hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument;\n"
                               "        two numbers `a b` are accepted instead of the key=value options; run from a directory such that ../data/mosh resolves;\n"
@@ -40,7 +40,8 @@ int main(int argc, char* argv[]) {
         cli::check_grid(run.grid, spec.A, false);
         if (shells != "no" && run.mean_field != options::MeanField::Oscillator && selection.any()) throw cli::Error("shells=" + shells + " with a selection of pair states is only there for meanfield=ho");
         if (run.cm && run.mean_field != options::MeanField::Oscillator && spec.A < 3) throw cli::Error("cm=yes with meanfield=ws needs A >= 3");
-        if (run.cm && shells != "no") throw cli::Error("cm=yes is not there for the split by shells");
+        if (run.cm && shells != "no" && run.mean_field != options::MeanField::Oscillator) throw cli::Error("cm=yes with shells=" + shells + " is only there for meanfield=ho");
+        if (run.cm && shells != "no" && spec.A < 3) throw cli::Error("cm=yes with shells=" + shells + " needs A >= 3");
         run.central = central;
         cli::check_dir(outputdir, "output directory");
         cli::check_data_dir();

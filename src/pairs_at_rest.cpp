@@ -121,6 +121,31 @@ Lowering lower(const EnergyShell& up, const Level& upper, const EnergyShell& dow
 
 } // namespace
 
+std::vector<double> shell_numbers_at_rest(const std::vector<double>& occupation, int A) {
+    if (A < 2)
+        throw Error("shell_numbers_at_rest: no A-1 system for A = " + std::to_string(A));
+    const auto quanta = [](size_t i) { return 2 * Shell::shells[i].getN() + Shell::shells[i].getL(); };
+    std::vector<double> term = occupation, sum = occupation;
+    for (int k = 1; k <= quanta(occupation.size() - 1); k++) {
+        std::vector<double> next(term.size(), 0.);
+        for (size_t f = 0; f < term.size(); f++)
+            for (size_t i = 0; i < term.size(); i++) {
+                const Shell &to = Shell::shells[f], &from = Shell::shells[i];
+                if (quanta(i) != quanta(f) + 1 || std::abs(to.getL() - from.getL()) != 1)
+                    continue;
+                const double b = lowering(to.getN(), to.getL(), from.getN(), from.getL());
+                const double recoupling = gsl_sf_coupling_6j(2 * to.getL(), to.getTwo_j(), 1, from.getTwo_j(), 2 * from.getL(), 2);
+                next[f] -= (from.getTwo_j() + 1.) * std::pow(recoupling * b, 2) * term[i] / (k * (A - 1.));
+            }
+        term = next;
+        for (size_t f = 0; f < sum.size(); f++)
+            sum[f] += term[f];
+    }
+    for (size_t f = 0; f < sum.size(); f++)
+        sum[f] *= (Shell::shells[f].getTwo_j() + 1.) * std::pow(1. - 1. / A, -quanta(f));
+    return sum;
+}
+
 PairsAtRest::PairsAtRest(const std::vector<ShellPair>& pairs, int A, const std::string& mosh_path) {
     if (A < 3)
         throw Error("PairsAtRest: no A-2 system for A = " + std::to_string(A));
@@ -141,8 +166,9 @@ PairsAtRest::PairsAtRest(const std::vector<ShellPair>& pairs, int A, const std::
 
     for (auto& one : result)
         one.resize(pairs.size());
-    for (auto& one : weights)
-        one.assign(pairs.size(), 0.);
+    for (auto* list : {&weights, &numbers})
+        for (auto& one : *list)
+            one.assign(pairs.size(), 0.);
     for (int kind = 0; kind < 2; kind++) { // like nucleons, neutron and proton
         std::vector<Level> levels(Emax + 1);
         for (size_t i = 0; i < pairs.size(); i++) {
@@ -246,9 +272,10 @@ PairsAtRest::PairsAtRest(const std::vector<ShellPair>& pairs, int A, const std::
                             for (size_t c = 0; c < n; c++)
                                 sum += root[J][a][c] * level.v[c][i];
                             out[i] = scale * sum;
-                            left += (type == NP ? 0.5 : 1.) * (2 * J + 1) * out[i] * out[i];
+                            numbers[type][level.pairs[a]] += (type == NP ? 0.5 : 1.) * (2 * J + 1) * out[i] * out[i];
                         }
                     }
+                    left += numbers[type][level.pairs[a]];
                 }
             }
             if (std::fabs(left / number - 1.) > 1e-8) // the lowered states are not in the shells

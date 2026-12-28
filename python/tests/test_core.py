@@ -179,9 +179,30 @@ class TestCore(unittest.TestCase):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
         for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.obmd(selection={"S": 1}),
-                      lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
+                      lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
+
+    def test_parts_at_rest(self):
+        """cm with a selection of pair states and with the split by shells: files and Python results agree, the parts add up."""
+        n = lca.Nucleus(7, 3, "Li7", cm=True)
+        selection = {"S": 1}
+        with lca.Runner() as r:
+            momentum = r.obmd(7, 3, "Li7", cm=True, selection=selection)["all_p"]
+            density = r.obdens(7, 3, "Li7", cm=True, selection=selection)["all_p"]
+            r.obmd(7, 3, "Li7", cm=True, shells="yes", outdir=r.workdir)
+            path = lca.io.find_run(r.workdir, "Li7", "hardcore_all_a45_b25_cm")
+            k, columns = lca.read_shell_columns(os.path.join(path, "obmd_shells.all_p.dat"))
+            with open(os.path.join(path, "obmd_shells.dat")) as f:
+                self.assertIn("Relative to the centre of mass", f.read())
+        np.testing.assert_allclose(momentum.total, n.obmd(selection=selection)["all_p"].total, rtol=2e-3, atol=1e-9)
+        np.testing.assert_allclose(density.total, n.obdens(selection=selection)["all_p"].total, rtol=2e-3, atol=1e-9)
+        parts = [n.obmd(selection={"S": S})["all_p"].total for S in (0, 1)]
+        np.testing.assert_allclose(sum(parts), n.obmd()["all_p"].total, rtol=1e-9)
+        split = n.obmd_shells()
+        np.testing.assert_allclose(sum(part["total"] for name, part in split.shells.items() if name[0] == "p"), n.obmd()["all_p"].total, rtol=1e-9)
+        np.testing.assert_allclose(columns["p0s1/2"]["mf"], split.shells["p0s1/2"]["mf"], rtol=2e-3, atol=1e-9)
+        self.assertAlmostEqual(sum(split.numbers[key] for key in split.numbers if key[0] == "np_p"), 12., 7)
 
     def test_woods_saxon_at_rest(self):
         """cm with Woods-Saxon functions: the files of the drivers and the Python results agree, tbmd_rel does not change."""

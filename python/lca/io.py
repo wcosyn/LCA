@@ -341,6 +341,23 @@ def read_rms(path):
     return out
 
 
+def parse_rms_check(text):
+    """The output of ``rms_iso`` as {(A, Z): {"IPM", "LCA", "passed"}}: rms radii in fm of all nucleons with the motion of the centre of mass, and whether both agree with the stored values
+    to 0.01 fm. LCA is divided by the norm of all pairs (the LCA2 column of ``rms_calc``). With ``cm=yes`` also "IPM_cm" and "LCA_cm", without that motion."""
+    out, row = {}, None
+    for line in text.splitlines():
+        parts = line.split()
+        if line.startswith("A: "):
+            row = out[(int(parts[1]), int(parts[3]))] = {"passed": True}
+        elif line.startswith("MF ") and row is not None:
+            row["IPM"], row["LCA"] = float(parts[1]), float(parts[3])
+        elif line.startswith("motion of the nucleus removed: MF ") and row is not None:
+            row["IPM_cm"], row["LCA_cm"] = float(parts[6]), float(parts[8])
+        elif line.startswith("[FAIL") and row is not None:
+            row["passed"] = False
+    return out
+
+
 #: columns of the kinetic-energy table written by ``kinenergy`` (MeV per nucleon)
 KIN_COLUMNS = ("T_IPM", "T_LCA", "T_mf", "T_corr")
 #: rows of the kinetic-energy table: the four pair channels (contributions to the per-nucleon total) and the per-proton / per-neutron / per-nucleon values

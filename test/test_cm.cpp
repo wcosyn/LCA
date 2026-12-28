@@ -3,10 +3,12 @@
 //     correlation functions have a kink at distance 0. Without the c.m. nothing limits its Fourier transform for A = 2, so the density converges slowly; not for A > 2, see finer();
 // (2) 4He: closed forms of the mean field; the shells are filled in the order of the oscillator energy, the condition for a c.m. in the state 0s;
 // (3) moments of n(p) and rho(r) of every isospin channel and part against the operators for the kinetic energy and the radius, with and without the correction;
-// (4) charge density: Z, charge radius, form factors at small q; (5) what is refused.
+// (4) charge density: Z, charge radius, form factors at small q; (5) selections of pair states;
+// (6) what is refused.
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
+#include "driver.h"
 #include "driver_steps.h"
 #include "form_factors.h"
 #include "lca_error.h"
@@ -146,6 +148,43 @@ void moments(const char* name, NucleusIso& nucleus, options::Settings s, bool cm
     std::printf("%-5s cm %d: kinetic energy vs n(p) %.1e, charge %.7f, charge radius %.5f / %.5f fm\n", name, cm, worst, Q, std::sqrt(r2), charge.lca);
 }
 
+/// (5) the motion of the nucleus is a Gaussian that every selected part is folded with
+void selection(NucleusIso& nucleus, const lca::StateSelection& chosen) {
+    options::Settings s = settings(options::Central::VMC);
+    const int A = nucleus.getA();
+    const driver::Norms norms = driver::compute_norms(nucleus, s);
+    const lca::Nodes rule = lca::gauss_legendre(140, 0., 20.);
+    const double width = 1. / (A * s.nu(A)); // of |psi(R)|^2 ~ exp(-R^2/width)
+    density_iso_ob3 at_rest(&nucleus, norms.total, s);
+    s.cm = false;
+    density_iso_ob3 moving(&nucleus, norms.total, s);
+    at_rest.select(chosen);
+    moving.select(chosen);
+    const std::vector<double> points = {0.2, 0.9, 2., 3.7};
+    const D a = at_rest.compute_density(rule.x), b = moving.compute_density(points);
+    double worst = 0.;
+    for (int channel = 0; channel < 7; channel++)
+        for (int column = 0; column < D::COLUMNS; column++)
+            for (size_t i = 0; i < points.size(); i++) {
+                const double r = points[i];
+                double sum = 0.;
+                for (size_t j = 0; j < rule.x.size(); j++) {
+                    const double x = rule.x[j];
+                    sum += rule.w[j] * x * (std::exp(-(r - x) * (r - x) / width) - std::exp(-(r + x) * (r + x) / width)) / (r * std::sqrt(M_PI * width)) * a.values[channel][column][j];
+                }
+                worst = std::max(worst, std::fabs(sum - b.values[channel][column][i]) / b.values[channel][D::MF][0]);
+            }
+    std::printf("A = %d,%s: folded with the motion of the nucleus %.1e\n", A, chosen.describe().c_str(), worst);
+    CHECK(worst < 1e-7);
+    if (chosen.S >= 0 || chosen.T >= 0) return;
+    // the selection as arguments
+    s.cm = true;
+    density_iso_ob3 arguments(&nucleus, norms.total, s);
+    const D n = at_rest.compute(points), m = arguments.compute(points, chosen.nA, chosen.lA, chosen.nB, chosen.lB);
+    for (int channel = 0; channel < 7; channel++)
+        for (size_t i = 0; i < points.size(); i++) CHECK_NEAR(n.values[channel][D::TOTAL][i], m.values[channel][D::TOTAL][i], 1e-10 * n.values[channel][D::TOTAL][0]);
+}
+
 } // namespace
 
 int main() {
@@ -175,9 +214,17 @@ int main() {
         return false;
     };
     CHECK(refused([&] { wigner_iso_ob3(&lithium, norms.total, s); }));
-    CHECK(refused([&] { driver::compute_shell_split(lithium, s, norms, {0., 1.}, 2., lca::StateSelection()); }));
+    lca::StateSelection triplet, waves;
+    triplet.S = 1;
+    waves.lA = waves.lB = 1;
+    selection(lithium, triplet);
+    selection(oxygen, waves);
+    options::Settings woods = s;
+    woods.mean_field = options::MeanField::WoodsSaxon;
+    const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus({7, 3, "Li7"}, woods);
+    CHECK(refused([&] { driver::compute_shell_split(*nucleus, woods, norms, {0., 1.}, 2., lca::StateSelection()); }));
     CHECK(refused([&] {
-        density_iso_ob3 density(&lithium, norms.total, s);
+        density_iso_ob3 density(nucleus.get(), norms.total, woods);
         lca::StateSelection selection;
         selection.S = 1;
         density.select(selection);

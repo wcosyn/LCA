@@ -164,6 +164,9 @@ struct ShellSplit {
  * Single shells: the np part of the protons (neutrons) belongs to the shell of the proton (neutron) of the pair. The two nucleons of a pp or nn pair cannot be told
  * apart after the correlation operator, so half of their correlated part goes to each of the two shells. The mean field of a shell is that of its nucleons;
  * with a selection of pair states there is no such number, and it is divided like the correlated part.
+ *
+ * With s.cm (oscillator, A >= 3) everything is relative to the centre of mass. The pairs of shells are the states of lca::PairsAtRest, and the mean field of a shell is its
+ * function with nu (1-1/A) and the number of nucleons of lca::shell_numbers_at_rest(). The correlated parts of the shells are the sums over the pairs as above.
  * @param nuc the nucleus
  * @param s settings
  * @param norms from compute_norms() with the same settings
