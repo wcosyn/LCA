@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #234 (#235 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #235 (#236 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -18,7 +18,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 **C. Features**
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
-  - Woods-Saxon: radii and kinetic energy (#234), `obmd` and `tbmd_td` (#233, approximation) have it. Density, charge density and `spectral` do not; no method yet;
+  - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` and `tbmd_td` (#233, approximation) have it. `spectral` does not; no method yet. With the determinants of #236 the IPM part of `obmd` could be made exact too (average over P, then T of `obmd` and `kinenergy` agree);
   - split by pairs of shells (`obmd shells=`) and selections of pair states in `obmd` / `obdens`; `rms_calc` and `rms_iso`.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). On hold until the owner is on a fast network again (2026-12-28). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
@@ -258,6 +258,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #233 | `cm=yes` with `meanfield=ws` for `obmd` and `tbmd_td`, also in Python: approximation with the correction of the oscillator of the same radius (`lca::OscillatorReference`); exact for oscillator functions, 3% (12C) and 6% (4He) from the projection on P = 0 without correlations. np pairs at rest of 12C above 2 fm^-1: -2 to -5% with Woods-Saxon functions, so the mean field does not explain the missing ones. Manual section; `test_cm_reference` |
 | #234 | `cm=yes` with `meanfield=ws` for `radius` and `kinenergy` (also `lca_all`, Python, `regenerate.py`): operators relative to the centre of mass, with its second moments in the mean field (`lca::MeanField::centre_of_mass`). IPM: 4He r_p 1.848 -> 1.599 fm, T_p 14.0 -> 10.5 MeV; projection on P = 0: 1.652 fm, 9.76 MeV; 12C 2.436 -> 2.362 fm (2.376), 16.6 -> 15.7 MeV (15.5). Derivation in the manual (app:ws_cm), numbers from `manual/checks/woods_saxon_cm_checks.py` |
 | #235 | `manual/checks/woods_saxon_cm_checks.py` also reproduces the comparison of n(p) and the np pairs at rest with the projection on P = 0 (manual tab:wscm, one number corrected: 1.13 -> 1.14, the value at k = 0) |
+| #236 | `cm=yes` with `meanfield=ws` for `obdens` and the charge density: IPM density relative to the centre of mass exact, from determinants (`lca::DensityAtRest`), remainder of the correlated part approximate; norms, radii and charge radius equal those of `radius`. Appendix and check script with the projection on P = 0 |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

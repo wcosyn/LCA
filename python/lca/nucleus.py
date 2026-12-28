@@ -35,6 +35,10 @@ def correlation_functions(r, central="hardcore"):
     return {name: v.reshape(r.shape) for name, v in zip(("central", "tensor", "spinisospin"), values)}
 
 
+# how cm=True treats the densities with a Woods-Saxon mean field (text of the provenance, as src/driver_steps.cpp)
+DENSITY_AT_REST = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)"
+
+
 class Nucleus:
     """A nucleus with mass number ``A`` and proton number ``Z``. The pair data are kept, so several calculations share them.
 
@@ -50,8 +54,9 @@ class Nucleus:
     with it: ``obmd_shells`` with a selection of pair states.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
-    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` only ``radius`` and ``kinenergy``, with the second moments of the centre of
-    mass in the mean field, and ``obmd`` and ``tbmd_td``, approximately: the correction of the oscillator with the same radius, not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
+    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` not ``spectral``; ``radius`` and ``kinenergy`` with the second moments of the centre of
+    mass in the mean field, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``obmd`` and ``tbmd_td`` approximately: the
+    correction of the oscillator with the same radius, ``tbmd_td`` not with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
     distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
@@ -145,8 +150,8 @@ class Nucleus:
         S, T = [(0, 1) if measured.get(key) == "each" else (int(measured.get(key, -1)),) for key in "ST"]
         return [[s, t] for s in S for t in T]
 
-    def _distributions(self, result, s, selection, make):
-        header = self._header(s, self._norms(s)["total"])
+    def _distributions(self, result, s, selection, make, **method):
+        header = self._header(s, self._norms(s)["total"], **method)
         tag = lio.selection_tag(selection)
         if tag:
             header["provenance"]["selection"] = tag[1:].replace("_", " ")
@@ -162,11 +167,11 @@ class Nucleus:
 
     def obdens(self, central="hardcore", correlations="all", a=45., b=25., r=None, selection=None):
         """Densities rho(r) in fm^-3, {channel: Density}, at the distances ``r`` (fm, ascending, <= 20; default 0 to 15 in steps of 0.1). The integral of r^2 rho(r)
-        is the number of nucleons; r is the distance from the centre of the oscillator potential, as for the radii. ``selection`` as in ``obmd``."""
+        is the number of nucleons; r is the distance from the centre of the potential, with ``cm=True`` from the centre of mass, as for the radii. ``selection`` as in ``obmd``."""
         s = self._settings(central, correlations, a, b)
         r = np.arange(151) * 0.1 if r is None else np.atleast_1d(np.asarray(r, dtype=float))
         result = self._nucleus.obdens(s, self.threads, self._selection(selection), list(r))
-        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Density(result["r"], cols, header, meta))
+        return self._distributions(result, s, selection, lambda cols, header, meta: lio.Density(result["r"], cols, header, meta), centre=DENSITY_AT_REST)
 
     def charge(self, central="hardcore", correlations="all", a=45., b=25., r=None):
         """Charge density in e fm^-3 as a ``Density``, ``r`` as in ``obdens``: the densities of protons and neutrons folded with the charge distributions of the
@@ -176,7 +181,7 @@ class Nucleus:
         r = np.arange(151) * 0.1 if r is None else np.atleast_1d(np.asarray(r, dtype=float))
         result = self._nucleus.charge(s, self.threads, list(r))
         meta = dict(self._meta(s, "charge"), charge_radius=dict(zip(("IPM", "LCA3"), result["radius"])))
-        return lio.Density(r, dict(zip(lio.COLUMNS, result["values"])), self._header(s, self._norms(s)["total"]), meta)
+        return lio.Density(r, dict(zip(lio.COLUMNS, result["values"])), self._header(s, self._norms(s)["total"], centre=DENSITY_AT_REST), meta)
 
     def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
         """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one

@@ -215,7 +215,6 @@ void woods_saxon() {
         w[0].select(type);
         CHECK(deviation(w[0].table().values[0], mf) < 1e-6);
     }
-    expect_error("density", [&] { density_iso_ob3(nucleus.get(), norms.total, s).compute_density({0., 1.}); });
     expect_error("pair states, one-body", [&] { density_iso_ob3(nucleus.get(), norms.total, s).compute(k, 0, 0, 0, 0); });
     expect_error("pair states, two-body", [&] { r.sel.S = 1; driver::compute_tbmd(*nucleus, r, all, k, P, {}); });
 }

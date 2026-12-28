@@ -1,11 +1,14 @@
 #include "density_iso_ob3.h"
 
+#include "density_at_rest.h"
 #include "driver_steps.h"
 #include "lca_error.h"
 #include "one_body_density.h"
 #include "oscillator_reference.h"
 #include "projected_links.h"
+#include "sphbessel.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -60,10 +63,90 @@ void density_iso_ob3::correct_centre(lca::ObDistribution& result) const {
 }
 
 lca::ObDistribution density_iso_ob3::compute_density(const std::vector<double>& r) {
-    if (approximate) throw lca::Error("the motion of the centre of mass can be removed from the density for the oscillator mean field only");
     lca::ObDistribution result({}, r);
-    one_body(result, r, lca::Space::Coordinate, lca::StateSelection());
+    if (!approximate) {
+        one_body(result, r, lca::Space::Coordinate, lca::StateSelection());
+        return result;
+    }
+    if (A < 3) throw lca::Error("the density of the deuteron without the motion of the centre of mass is there for the oscillator mean field only"); // its relative wave function is needed
+    // the integrals of the columns are needed too: add the nodes of a rule to the radii
+    const lca::Nodes rule = lca::gauss_legendre(240, 0., options::Grid::R_LIMIT);
+    std::vector<double> all(r);
+    all.insert(all.end(), rule.x.begin(), rule.x.end());
+    std::sort(all.begin(), all.end());
+    const auto position = [&](double x) { return size_t(std::lower_bound(all.begin(), all.end(), x) - all.begin()); };
+    std::vector<size_t> node;
+    for (double x : rule.x) node.push_back(position(x));
+    lca::ObDistribution both({}, all);
+    one_body(both, all, lca::Space::Coordinate, lca::StateSelection());
+    density_at_rest(both, rule, node);
+    for (int channel = 0; channel < lca::ObDistribution::CHANNELS; channel++)
+        for (int column = 0; column < lca::ObDistribution::COLUMNS; column++)
+            for (size_t i = 0; i < r.size(); i++) result.values[channel][column][i] = both.values[channel][column][position(r[i])];
     return result;
+}
+
+void density_iso_ob3::density_at_rest(lca::ObDistribution& result, const lca::Nodes& rule, const std::vector<size_t>& node) const {
+    typedef lca::ObDistribution D;
+    typedef lca::OscillatorReference Reference;
+    const Reference reference(*nucleus, settings);
+    const IsoMatrixElement norms = driver::compute_norms(*reference.nucleus, reference.settings).total;
+    const D moving = density_iso_ob3(reference.nucleus.get(), norms, reference.with(false)).compute_density(result.r);
+    const D at_rest = density_iso_ob3(reference.nucleus.get(), norms, reference.with(true)).compute_density(result.r);
+    const lca::DensityAtRest exact(nucleus->mean_field(), A, nucleus->getZ(), nucleus->mean_field().nu());
+    const auto integral = [&](const std::vector<double>& values) {
+        double sum = 0.;
+        for (size_t i = 0; i < node.size(); i++) sum += rule.w[i] * rule.x[i] * rule.x[i] * values[node[i]];
+        return sum;
+    };
+    const size_t n = result.r.size();
+    // Fourier transform of the remainder and back
+    const lca::Nodes q = lca::gauss_legendre(240, 0., 15.);
+    const size_t nq = q.x.size();
+    std::vector<double> bessel(nq * n), factor(nq); // j0(qr)
+    const double width = 4. * A * reference.settings.nu(A);
+#pragma omp parallel for
+    for (size_t iq = 0; iq < nq; iq++) {
+        const double l = q.x[iq] * q.x[iq] / width;
+        factor[iq] = 2. / M_PI * q.w[iq] * q.x[iq] * q.x[iq] * std::exp(l / (1. + 0.5 * l));
+        for (size_t i = 0; i < n; i++) bessel[iq * n + i] = lca::sph_bessel_jl(0, q.x[iq] * result.r[i]);
+    }
+    const auto corrected = [&](const std::vector<double>& remainder) {
+        std::vector<double> sum(n, 0.);
+        for (size_t iq = 0; iq < nq; iq++) {
+            double F = 0.;
+            for (size_t i = 0; i < node.size(); i++) F += rule.w[i] * rule.x[i] * rule.x[i] * bessel[iq * n + node[i]] * remainder[node[i]];
+            F *= factor[iq];
+            for (size_t i = 0; i < n; i++) sum[i] += F * bessel[iq * n + i];
+        }
+        return sum;
+    };
+    std::array<std::vector<double>, 2> density;
+    for (int t = 0; t < 2; t++)
+        for (double r : result.r) density[t].push_back(exact.density(lca::Species(t), r));
+    std::array<std::vector<std::vector<double>>, 4> x; // pp, nn, np_p, np_n; the other channels are sums of these
+    for (int channel = 0; channel < 4; channel++) {
+        x[channel].assign(D::COLUMNS, std::vector<double>(n, 0.));
+        const auto &c = result.values[channel], &h = moving.values[channel], &rest = at_rest.values[channel];
+        const double own = integral(c[D::MF]), oscillator = integral(h[D::MF]);
+        if (own == 0. || oscillator == 0.) continue; // no such pairs
+        for (int column = 0; column < D::COLUMNS; column++) {
+            const double w = integral(c[column]), wh = integral(h[column]) / oscillator;
+            std::vector<double> remainder(n, 0.);
+            if (column != D::MF) {
+                for (size_t i = 0; i < n; i++) remainder[i] = c[column][i] - w / own * c[D::MF][i] - (h[column][i] - wh * h[D::MF][i]);
+                remainder = corrected(remainder);
+            }
+            for (size_t i = 0; i < n; i++) x[channel][column][i] = w * density[channel % 2][i] + rest[column][i] - wh * rest[D::MF][i] + remainder[i];
+        }
+    }
+    for (size_t i = 0; i < n; i++) {
+        const auto channels = [&](int column) { return IsoMatrixElement(x[0][column][i], x[1][column][i], x[2][column][i], x[3][column][i]); };
+        std::array<IsoMatrixElement, 6> parts;
+        for (int part = 0; part < 6; part++) parts[part] = channels(D::CENTRAL + part);
+        const IsoMatrixElement mf = channels(D::MF), corr = channels(D::CORR);
+        result.store(i, mf, corr, mf + corr, parts, 1.);
+    }
 }
 
 void density_iso_ob3::one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected) {
