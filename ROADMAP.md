@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #241 (#242 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #242 (#243 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -20,13 +20,12 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
   - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
   - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238), `tbmd_td` (#233, approximation) and `spectral` (#240, approximation for the division over shells and energies) have it;
-  - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242), not for Woods-Saxon functions.
+  - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242) and approximately for Woods-Saxon functions (#243); a selection of the correlated pair in `tbmd_td` for the oscillator only.
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217), in one go near the end, when all series that are needed are finished (owner's decision, from the time when every change uploaded 1.7 GB; now `add` only makes new zip files). On hold until the owner is on a fast network again (2026-12-28). Until then new series stay in `~/Git/LCA_runs/<series>/`. Then: `archive.py add` with all folders, `check`, README section 8, ask the owner before deleting the folders. Waiting: `spectral_v3` (2.0 GB, spectral functions of the 35 nuclei; replaces `spectral_2026-12-26`, whose files have the same paths and other numbers, so `add` will refuse them: ask the owner whether the old zip file may be removed from the archive).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **Woods-Saxon mean field** (`meanfield=ws`, #164): refit of the potential or of `a`, `b` to radii only if wanted.
 
 **D. Performance (only if needed)**
-- Old Woods-Saxon branch (`WSNucleus`): 1.3 min for the np pairs of 16O, every pair state makes its own oscillator pairs. `meanfield=ws` does not use it.
 - Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
 
 **E. Infrastructure**
@@ -265,6 +264,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #240 | `spectral` with `cm=yes` and `meanfield=ws`, also in Python and `regenerate.py`: `lca::spectral_parts_at_rest`, numbers of nucleons in the shells and correction of the correlated parts from the oscillator with the same radius, integral over E = `obmd`; exact for oscillator functions. The exact density matrix relative to the centre of mass (conjugate variables p - P/A and r - R of the others, determinants; `manual/checks/woods_saxon_spectral_checks.py`) gives the same numbers in the shells within 0.3% (12C, 16O). `test_spectral_parts` |
 | #241 | GSL found with the module of CMake in place of `cmake/Modules/FindGSL.cmake` (a file from another source without licence text); a GSL in another directory through `gsl-config` in the `PATH`, `GSL_HOME` or `GSL_ROOT_DIR`; `STATIC_BUILD` works as before. `spectral.ipynb`, section 9: Woods-Saxon functions without the motion of the centre of mass (4He, 12C, 16O) |
 | #242 | `cm=yes` (oscillator) for selections of pair states in `obmd` / `obdens` (the same factor, a selection acts on the relative motion only) and for the split by shells (`obmd shells=`, `obmd_shells`: pair states of `lca::PairsAtRest`, numbers of nucleons `lca::shell_numbers_at_rest`); `rms_calc cm=yes` (`rms4_cm.txt`) and `rms_iso cm=yes`; `Runner.rms_iso` in Python. Sum of the parts = `obmd` to 1e-12 (`test_shell_pair_density`), selected parts folded with the motion of the nucleus (`test_cm`) |
+| #243 | `cm=yes` with Woods-Saxon functions for selections of pair states (`obmd`, `obdens`) and for the split by shells (`obmd shells=`, `obmd_shells`), as an approximation: `lca::PartsAtRest` corrects every part with the oscillator of the same radius, the parts add up to the exact mean field and to `obmd` / `obdens`; exact for expanded oscillator functions (`test_parts_at_rest`). `test_lca_all` removes its output (40 MB per run in `/tmp`). 48Ca 8 s (selection), 16 s (shells). Speeding up the old classes `WSNucleus` (1.3 min for the np pairs of 16O) is not planned (owner), only the tests use them |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

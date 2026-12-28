@@ -83,21 +83,20 @@ protected:
 private:
     /// The values from lca::OneBodyDensity, normalised, stored in result
     void one_body(lca::ObDistribution& result, const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
+    /// @param x [fm^-1] momentum or [fm] radius @param space which of them @return mean field of all pair states from the functions of the shells, times (A-1), not normalised
+    IsoMatrixElement mean_field_of_shells(double x, lca::Space space) const;
     /// Number of orders k that compute_multipoles() treats at once
     int slice_width = 4;
     /**
      * @brief The distributions relative to the centre of mass, for functions that are not those of the oscillator.
      *
-     * A column c with integral w is w times the mean field, plus the rest. The mean field relative to the centre of mass is exact (lca::DensityAtRest). The rest, which has the integral 0,
-     * is corrected with the oscillator of lca::OscillatorReference: c_int = w I_int + (h - w' H)_int + D, with I the normalised mean field and h, w', H the same quantities of the oscillator.
-     * D is (c - w I) - (h - w' H), its Fourier transform multiplied by exp(l/(1+l/2)), l = q^2/(4 A nu) (momentum distribution: nu x^2/(4A)): the factor exp(l) of the oscillator for small q,
-     * but bounded, because functions that are not Gaussians would be enhanced without limit. Norms and second moments are not changed by it. Exact without correlations and for the oscillator,
-     * columns that add up still do.
+     * Every column is corrected by lca::PartsAtRest, also those of a selection of pair states. Exact for the mean field of all states and for the oscillator, columns and selections that add up still do.
      * @param points [fm^-1] momenta or [fm] radii
      * @param space momentum distribution or density
+     * @param selected pair states, if they are not given to select()
      * @return the distributions, k and r are not set
      */
-    lca::ObDistribution at_rest(const std::vector<double>& points, lca::Space space);
+    lca::ObDistribution at_rest(const std::vector<double>& points, lca::Space space, const lca::StateSelection& selected);
     /// The settings; cm: remove the motion of the centre of mass (not in compute_multipoles())
     options::Settings settings;
     /// The correction for the centre of mass comes from an oscillator

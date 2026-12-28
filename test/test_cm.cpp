@@ -219,17 +219,6 @@ int main() {
     waves.lA = waves.lB = 1;
     selection(lithium, triplet);
     selection(oxygen, waves);
-    options::Settings woods = s;
-    woods.mean_field = options::MeanField::WoodsSaxon;
-    const std::unique_ptr<NucleusIso> nucleus = driver::make_nucleus({7, 3, "Li7"}, woods);
-    CHECK(refused([&] { driver::compute_shell_split(*nucleus, woods, norms, {0., 1.}, 2., lca::StateSelection()); }));
-    CHECK(refused([&] {
-        density_iso_ob3 density(nucleus.get(), norms.total, woods);
-        lca::StateSelection selection;
-        selection.S = 1;
-        density.select(selection);
-        density.compute({0., 1.});
-    }));
     CHECK(s.tag() == "vmc_all_a45_b25_cm");
     return test_report();
 }

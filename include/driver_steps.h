@@ -165,8 +165,10 @@ struct ShellSplit {
  * apart after the correlation operator, so half of their correlated part goes to each of the two shells. The mean field of a shell is that of its nucleons;
  * with a selection of pair states there is no such number, and it is divided like the correlated part.
  *
- * With s.cm (oscillator, A >= 3) everything is relative to the centre of mass. The pairs of shells are the states of lca::PairsAtRest, and the mean field of a shell is its
+ * With s.cm (A >= 3) everything is relative to the centre of mass. The pairs of shells are the states of lca::PairsAtRest, and the mean field of a shell is its
  * function with nu (1-1/A) and the number of nucleons of lca::shell_numbers_at_rest(). The correlated parts of the shells are the sums over the pairs as above.
+ * For another mean field this is an approximation: the numbers are those of the oscillator with the same radius, every pair of shells is corrected with lca::PartsAtRest, the functions of the
+ * single shells have the argument p/sqrt(1-1/A) and a common factor per momentum, so that they add up to the exact mean field.
  * @param nuc the nucleus
  * @param s settings
  * @param norms from compute_norms() with the same settings

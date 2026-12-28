@@ -1,6 +1,6 @@
 # ---- automated tests (run with `ctest` in the build dir) ----
 # Fast unit tests only; they must run in seconds on light nuclei.
-foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_pair_separation test_spectator_density test_pair_marginal test_one_body_density test_density test_cm test_density_at_rest test_pair_cm test_shell_pair_density test_hole_strength test_two_hole_density test_spectral_function test_spectral_parts test_wigner_fourier)
+foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_shell test_pairs test_links test_norms test_rms test_kinenergy test_cliargs test_provenance test_options test_driver test_kinenergy_iso test_settings test_errors test_ho test_cf_quadrature test_integrand_add test_projected_links test_projected_operators test_shell_pair_setup test_wigner_integrand_add test_wigner_quadrature test_obmd_quadrature test_custom_grid test_flat_key_map test_radial_memo test_selection_header test_legacy_reference test_pair_density test_pair_separation test_spectator_density test_pair_marginal test_one_body_density test_density test_cm test_density_at_rest test_pair_cm test_shell_pair_density test_hole_strength test_two_hole_density test_spectral_function test_spectral_parts test_parts_at_rest test_wigner_fourier)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} ${LIBS} nmd)
     target_compile_definitions(${t} PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh" RESULTS_DIR="${CMAKE_SOURCE_DIR}/results" REFERENCE_DIR="${CMAKE_SOURCE_DIR}/test/reference")
@@ -8,6 +8,8 @@ foreach(t test_threej test_recmosh test_recmosh_cache test_wavefunctionp test_sh
 endforeach()
 
 add_test(NAME test_density_at_rest_momentum COMMAND test_density_at_rest momentum)
+add_test(NAME test_parts_at_rest_woods_saxon COMMAND test_parts_at_rest woods-saxon)
+add_test(NAME test_parts_at_rest_reference COMMAND test_parts_at_rest reference)
 
 # the kinenergy driver (runs the executable, compares with the closed form and an independent assembly from the operators)
 add_executable(test_kinenergy_driver test_kinenergy_driver.cpp)
@@ -251,13 +253,13 @@ cli_bad_arg_test(obdens_no_kmax obdens 4 2 He4 hard . kmax=5)
 cli_bad_arg_test(obdens_rmax obdens 4 2 He4 hard . rmax=30)
 cli_bad_arg_test(obdens_charge_selection obdens 4 2 He4 hard . charge=yes S=1)
 cli_bad_arg_test(obdens_charge_bad obdens 4 2 He4 hard . charge=1)
-cli_bad_arg_test(obdens_cm_selection obdens 4 2 He4 hard . cm=yes S=1 meanfield=ws)
+cli_bad_arg_test(obdens_cm_selection obdens 2 1 d hard . cm=yes S=1 meanfield=ws)
 cli_bad_arg_test(rms_calc_bad_cm rms_calc 1 cm=maybe)
 cli_bad_arg_test(rms_iso_bad_cm rms_iso 1 cm=maybe)
 cli_bad_arg_test(obdens_cm_ws obdens 2 1 d hard . cm=yes meanfield=ws)
 cli_bad_arg_test(obmd_cm_ws obmd 2 1 d all iso hard . cm=yes meanfield=ws)
 cli_bad_arg_test(lca_all_cm_ws_obmd lca_all 2 1 d hard . cm=yes meanfield=ws steps=obmd)
-cli_bad_arg_test(obmd_cm_shells obmd 4 2 He4 all iso hard . cm=yes shells=yes meanfield=ws)
+cli_bad_arg_test(obmd_cm_shells obmd 4 2 He4 all iso hard . cm=yes shells=yes S=1 meanfield=ws)
 cli_bad_arg_test(obmd_cm_shells_deuteron obmd 2 1 d all iso hard . cm=yes shells=yes)
 cli_bad_arg_test(obmd_cm_legacy obmd 4 2 He4 all iso hard . cm=yes layout=legacy)
 cli_bad_arg_test(obwd_cm obwd 4 2 He4 hard cm=yes)

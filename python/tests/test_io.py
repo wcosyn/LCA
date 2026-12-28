@@ -156,7 +156,9 @@ all\t13.8\t27.7\t10.4\t17.3
 """
 
     def _write(self, text):
-        d = tempfile.mkdtemp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = tmp.name
         p = os.path.join(d, "f")
         with open(p, "w") as f:
             f.write(text)
