@@ -1178,7 +1178,7 @@ ShellPairDensity::ShellPairDensity(const std::vector<ShellPair>& pairs, const st
                 factors.push_back({{occupied, 0., 0.}});
             else
                 factors.push_back({{0.25 * occupied, 0.25 * occupied, 0.25 * occupied * sign}});
-            ShellPart part;
+            ShellPart part{};
             part.channel = channel;
             part.i1 = pair.i1;
             part.i2 = pair.i2;
