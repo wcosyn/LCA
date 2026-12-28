@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #244 (#245 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
+Last updated after #245 (#246 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the in-progress PR is not listed yet).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -17,8 +17,8 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none
 
 **C. Features**
-- **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `tbmd_td`, `spectral`; exact for the oscillator). Left:
-  - `obwd`: needs a definition, r and p relative to the c.m. are not conjugate;
+- **Centre-of-mass correction** (`cm=yes`, #180, #209, #218: radii, kinetic energy, `obmd`, `obdens`, charge density, `obwd` (#246), `tbmd_td`, `spectral`; exact for the oscillator). Left:
+  - `obwd` with Woods-Saxon functions: the ratios of the approximation diverge at the zeros of the Wigner distribution;
   - Woods-Saxon: radii, kinetic energy (#234), density and charge density (#236), `obmd` (#238), `tbmd_td` (#233, approximation) and `spectral` (#240, approximation for the division over shells and energies) have it;
   - split by pairs of shells and selections of pair states in `obmd` / `obdens` have it for the oscillator (#242) and approximately for Woods-Saxon functions (#243); selections of the correlated pair in `tbmd_td` too (#244).
 - **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`spectral_v3` was added on 2026-12-28, #245).
@@ -267,6 +267,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #243 | `cm=yes` with Woods-Saxon functions for selections of pair states (`obmd`, `obdens`) and for the split by shells (`obmd shells=`, `obmd_shells`), as an approximation: `lca::PartsAtRest` corrects every part with the oscillator of the same radius, the parts add up to the exact mean field and to `obmd` / `obdens`; exact for expanded oscillator functions (`test_parts_at_rest`). `test_lca_all` removes its output (40 MB per run in `/tmp`). 48Ca 8 s (selection), 16 s (shells). Speeding up the old classes `WSNucleus` (1.3 min for the np pairs of 16O) is not planned (owner), only the tests use them |
 | #244 | `tbmd_td cm=yes` with Woods-Saxon functions for selections of the correlated pair (approximation, ratio of the oscillator for all pairs, so the parts add up). The same ratio now for S, T of the measured pair (`mS= mT=`), whose four parts did not add up before (1% for the mean field, up to 17% for the three-body part at large k) |
 | #245 | docs: spectral functions `spectral_v3` (35 nuclei, 316 MB compressed) are in the archive in place of `spectral_2026-12-26`; the archive has 1.9 GB |
+| #246 | `cm=yes` for the Wigner distribution (`obwd`, `lca_all`, `lca.Nucleus.obwd`, `regenerate.py`; oscillator, A >= 3): distribution of p - P/A and r - R, factor exp(nu x^2/4A + y^2/4A nu) in the Fourier integrals; integrals over r and p = `obmd` and `obdens` with `cm=yes`. Folded with the motion of the nucleus it is the former result to 1e-9 for every channel and column (`test_wigner_density cm`) |
 
 ### Detail log (findings from the tests and reviews)
 #### Finished items of the to-do list

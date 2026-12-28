@@ -1,5 +1,6 @@
 #include "wigner_density.h"
 #include "flat_key_map.h"
+#include "lca_error.h"
 #include "log.h"
 #include "pair_waves.h"
 #include "shifted_products.h"
@@ -216,10 +217,18 @@ IsoMatrixElement to_matrix_element(const double* v) {
 
 } // namespace
 
-WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection, double refine)
+WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection, double refine, int A)
     : nr(r.size()), mf(p.size() * r.size()), corr(p.size() * r.size()) {
+    if (A == 1 || A == 2)
+        throw Error("WignerDensity: without the motion of the centre of mass at least three nucleons are needed");
     if (p.empty() || r.empty())
         return;
+    /*
+     * Without the motion of the centre of mass (0s state) the expectation value of exp(i(x.p1+y.r1)) is multiplied with exp(nu x^2/(4A) + y^2/(4A nu)): the
+     * Gaussians of a nucleon get the factor 1-1/A in the exponent, those of the c.m. of a pair 1-2/A.
+     */
+    const double of_nucleon = A > 0 ? 1. - 1. / A : 1., stretch = A > 0 ? 1. / std::sqrt(1. - 2. / A) : 1.;
+    const auto remove_motion = [&](double x, double y) { return A > 0 ? std::exp((nu * x * x + y * y / nu) / (4. * A)) : 1.; };
     typedef ProjectedLinks::State State;
     const std::vector<State>& states = links.states();
     const double start = omp_get_wtime();
@@ -549,13 +558,14 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     const double factor = 2. * 4. / M_PI / M_PI; // O(1)+O(2): both nucleons of a pair contribute the same
     {
         const int number = degree / 2 + 1;
-        const Nodes fy = oscillator_rule(degree / 2 + 2, 0.5 / nu);
+        const Nodes fx = oscillator_rule(degree / 2 + 2, 0.5 * nu * of_nucleon);
+        const Nodes fy = oscillator_rule(degree / 2 + 2, 0.5 / nu * of_nucleon);
         const int ny = fy.x.size();
         std::vector<double> R(number + 1);
-        const int nx = few.x.size();
+        const int nx = fx.x.size();
         std::vector<std::array<double, CHANNELS>> F(nx * ny), c(number * number);
         std::vector<Interpolation::Weights> weights;
-        for (double at : few.x)
+        for (double at : fx.x)
             weights.push_back(nested.weights(at));
         std::vector<double> plain; // Q without correlation functions at a node of the rule
         for (auto& f : F)
@@ -586,14 +596,18 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             }
         }
         std::vector<std::vector<double>> hx, hy;
-        for (double x : few.x) {
-            oscillator(number - 1, 0, x, 0.5 * nu, R.data());
+        for (double x : fx.x) {
+            oscillator(number - 1, 0, x, 0.5 * nu * of_nucleon, R.data());
             hx.push_back(R);
         }
         for (double y : fy.x) {
-            oscillator(number - 1, 0, y, 0.5 / nu, R.data());
+            oscillator(number - 1, 0, y, 0.5 / nu * of_nucleon, R.data());
             hy.push_back(R);
         }
+        for (int ix = 0; ix < nx; ix++)
+            for (int iy = 0; iy < ny; iy++)
+                for (double& f : F[ix * ny + iy])
+                    f *= remove_motion(fx.x[ix], fy.x[iy]);
         std::array<double, CHANNELS> largest{};
         for (int a = 0; a < number; a++)
             for (int b = 0; b < number; b++)
@@ -601,7 +615,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
                     double& sum = c[a * number + b][i];
                     for (int ix = 0; ix < nx; ix++)
                         for (int iy = 0; iy < ny; iy++)
-                            sum += few.w[ix] * hx[ix][a] * fy.w[iy] * hy[iy][b] * F[ix * ny + iy][i];
+                            sum += fx.w[ix] * hx[ix][a] * fy.w[iy] * hy[iy][b] * F[ix * ny + iy][i];
                     sum *= factor * 0.5 * M_PI * sign(a + b);
                     largest[i] = std::max(largest[i], std::fabs(sum));
                 }
@@ -612,11 +626,11 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
         hx.clear();
         hy.clear();
         for (double q : p) {
-            oscillator(number - 1, 0, q, 2. / nu, R.data());
+            oscillator(number - 1, 0, q, 2. / (nu * of_nucleon), R.data());
             hx.push_back(R);
         }
         for (double q : r) {
-            oscillator(number - 1, 0, q, 2. * nu, R.data());
+            oscillator(number - 1, 0, q, 2. * nu / of_nucleon, R.data());
             hy.push_back(R);
         }
         for (size_t ip = 0; ip < p.size(); ip++)
@@ -637,7 +651,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
      * --- Correlated terms: integral over the relative coordinate rho, see CorrelationProducts
      */
     const double root = std::sqrt(nu), pmax = *std::max_element(p.begin(), p.end()), rmax = *std::max_element(r.begin(), r.end());
-    const double xmax = refine * (12. + 0.35 * degree) / root, ymax = refine * (12. + 0.35 * degree) * root;
+    const double xmax = refine * stretch * (12. + 0.35 * degree) / root, ymax = refine * stretch * (12. + 0.35 * degree) * root;
     const Nodes x = gauss_legendre((int)(refine * (30. + 0.6 * xmax * (pmax + 5.))), 0., xmax);
     const Nodes y = gauss_legendre((int)(refine * (20. + 0.6 * ymax * (rmax + 0.6 * xmax * M_SQRT1_2))), 0., ymax);
     const CorrelationProducts correlations(s, degree, refine);
@@ -653,7 +667,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     for (size_t k = 0; k < all.size(); k++)
         place[{all[k].l, all[k].n}] = k;
     const int ncm = all.size();
-    const double h = 0.12 / (refine * root);
+    const double h = 0.12 / (refine * stretch * root); // narrower without the motion of the nucleus
     const int nrho = (int)((umax + 0.5 * xmax * M_SQRT1_2) / h) + 2 * LOCAL; // grid point g is at (g-LOCAL/2) h
     std::vector<double> table((size_t)ncm * nrho * nr);                      // [k][rho][r]
 #pragma omp parallel
@@ -664,7 +678,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
             for (int l = 0; l <= centre_degree; l++) {
                 oscillator((centre_degree - l) / 2, l, y.x[iy] * M_SQRT1_2, 0.5 / nu, R.data());
                 for (int n = 0; 2 * n + l <= centre_degree; n++)
-                    values[place[{l, n}] * ny + iy] = 4. * M_PI * sign(l + n) * std::sqrt(0.5 * M_PI) * y.w[iy] * y.x[iy] * y.x[iy] * R[n];
+                    values[place[{l, n}] * ny + iy] = 4. * M_PI * sign(l + n) * std::sqrt(0.5 * M_PI) * y.w[iy] * y.x[iy] * y.x[iy] * R[n] * remove_motion(0., y.x[iy]);
             }
             for (size_t ir = 0; ir < nr; ir++)
                 j0[iy * nr + ir] = sph_bessel_jl(0, r[ir] * y.x[iy]);
@@ -854,7 +868,7 @@ WignerDensity::WignerDensity(const ProjectedLinks& links, const options::Setting
     for (size_t ip = 0; ip < p.size(); ip++) {
         std::vector<double> sum(nr * COLUMNS, 0.);
         for (int ix = 0; ix < nx; ix++) {
-            const double w = factor * x.w[ix] * x.x[ix] * x.x[ix] * sph_bessel_jl(0, p[ip] * x.x[ix]);
+            const double w = factor * remove_motion(x.x[ix], 0.) * x.w[ix] * x.x[ix] * x.x[ix] * sph_bessel_jl(0, p[ip] * x.x[ix]);
             for (size_t e = 0; e < sum.size(); e++)
                 sum[e] += w * H[ix][e];
         }

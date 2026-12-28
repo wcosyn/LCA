@@ -4,7 +4,9 @@
 // (2) the closed form of the mean field up to large p and r, relative to its value at the point;
 // (3) finer integration rules;
 // (4) lca::OneBodyDensity: the integral over r is the momentum distribution, for a nucleus with d and f shells.
-// Usage: test_wigner_density light|marginal
+// (5) without the motion of the centre of mass (option cm): folded with the motion of the nucleus in p and r it is the calculation with this motion, closed
+//     form of the mean field of 4He, finer rules, integrals over r and p as OneBodyDensity.
+// Usage: test_wigner_density light|marginal|cm
 #include "check.h"
 #include "driver_steps.h"
 #include "lca_error.h"
@@ -70,10 +72,10 @@ void compare(const char* name, NucleusIso& nucleus, const options::Settings& s, 
 }
 
 /// (3)
-void rules(const char* name, NucleusIso& nucleus, const options::Settings& s) {
+void rules(const char* name, NucleusIso& nucleus, const options::Settings& s, int A = 0) {
     const std::vector<double> p = grid(4.9, 8), r = grid(9., 8);
     const double nu = s.nu(nucleus.getA());
-    const lca::WignerDensity standard(nucleus.projected_links(), s, nu, p, r), fine(nucleus.projected_links(), s, nu, p, r, {}, 1.25);
+    const lca::WignerDensity standard(nucleus.projected_links(), s, nu, p, r, {}, 1., A), fine(nucleus.projected_links(), s, nu, p, r, {}, 1.25, A);
     double error = 0., largest = 0.;
     for (size_t i = 0; i < p.size(); i++) {
         for (size_t j = 0; j < r.size(); j++) {
@@ -145,6 +147,105 @@ void marginal(const char* name, NucleusIso& nucleus, const options::Settings& s,
         CHECK(e < 1e-8);
 }
 
+/// Weights of f(x_j) in the average of a function of |x| over a normal distribution exp(-d^2/width) of the displacement d, at the point x
+std::vector<double> folding(double x, double width, const lca::Nodes& rule) {
+    std::vector<double> weights;
+    for (size_t j = 0; j < rule.x.size(); j++) {
+        const double at = rule.x[j];
+        weights.push_back(rule.w[j] * at * (std::exp(-(x - at) * (x - at) / width) - std::exp(-(x + at) * (x + at) / width)) / (x * std::sqrt(M_PI * width)));
+    }
+    return weights;
+}
+
+/// (5) p1 = p' + P_A/A and r1 = r' + R_A, with the momentum and the position of the nucleus distributed as exp(-P^2/(A nu)) exp(-A nu R^2)
+void at_rest(const char* name, NucleusIso& nucleus, const options::Settings& s, const lca::StateSelection& selection) {
+    const int A = nucleus.getA(), TERMS = lca::WignerDensity::TERMS;
+    const double nu = s.nu(A), root = std::sqrt(nu);
+    const std::vector<double> p = {0.05, 0.6, 1.5, 2.6, 4.}, r = {0.1, 0.9, 2., 3.6, 5.};
+    const int nodes = 24 + (int)(24 * std::sqrt((double)A)); // narrow normal distributions for a heavy nucleus
+    const lca::Nodes ps = lca::gauss_legendre(nodes, 0., 4. + 6. * std::sqrt(nu / A)), rs = lca::gauss_legendre(nodes, 0., 5. + 6. / (std::sqrt((double)A) * root));
+    const lca::WignerDensity moving(nucleus.projected_links(), s, nu, p, r, selection), rest(nucleus.projected_links(), s, nu, ps.x, rs.x, selection, 1., A);
+    const auto value = [&](const lca::WignerDensity& w, size_t i, size_t j, int column, int channel) {
+        return (column ? w.terms(i, j)[column - 1] : w.mean_field(i, j)).getValue(channel);
+    };
+    std::vector<std::vector<double>> in_p, in_r;
+    for (double x : p) in_p.push_back(folding(x, nu / A, ps));
+    for (double x : r) in_r.push_back(folding(x, 1. / (A * nu), rs));
+    double worst = 0., change = 0.;
+    for (int column = 0; column <= TERMS; column++) {
+        for (int channel = 0; channel < 4; channel++) {
+            double largest = 0., difference = 0., without = 0., scale = 0.;
+            for (size_t i = 0; i < p.size(); i++)
+                for (size_t j = 0; j < r.size(); j++) {
+                    double sum = 0.;
+                    for (size_t a = 0; a < ps.x.size(); a++)
+                        for (size_t b = 0; b < rs.x.size(); b++) sum += in_p[i][a] * in_r[j][b] * value(rest, a, b, column, channel);
+                    const double expected = value(moving, i, j, column, channel);
+                    largest = std::max(largest, std::fabs(expected));
+                    scale = std::max(scale, std::fabs(value(moving, i, j, 0, channel)) / (A - 1));
+                    difference = std::max(difference, std::fabs(sum - expected));
+                    without = std::max(without, std::fabs(expected - value(rest, (size_t)((i + 0.5) * ps.x.size() / p.size()), 0, column, channel)));
+                }
+            largest = std::max(largest, 1e-3 * scale);
+            worst = std::max(worst, difference / largest);
+            change = std::max(change, without / largest);
+        }
+    }
+    std::printf("%-5s%-22s folded with the motion of the nucleus: %.1e of the column\n", name, selection.describe().c_str(), worst);
+    CHECK(worst < 1e-7 && change > 1e-2);
+
+    // integrals over r and over p
+    const lca::Nodes far = lca::gauss_legendre(60, 0., 12.), high = lca::gauss_legendre(80, 0., 16.);
+    const lca::WignerDensity over_r(nucleus.projected_links(), s, nu, p, far.x, selection, 1., A), over_p(nucleus.projected_links(), s, nu, high.x, r, selection, 1., A);
+    const lca::OneBodyDensity n(nucleus.projected_links(), s, nu, p, selection, 1., lca::Space::Momentum, A), rho(nucleus.projected_links(), s, nu, r, selection, 1., lca::Space::Coordinate, A);
+    double error[2] = {};
+    for (int column = 0; column <= TERMS; column++)
+        for (int channel = 0; channel < 4; channel++)
+            for (size_t i = 0; i < p.size(); i++) {
+                double sums[2] = {};
+                for (size_t j = 0; j < far.x.size(); j++) sums[0] += far.w[j] * far.x[j] * far.x[j] * value(over_r, i, j, column, channel);
+                for (size_t j = 0; j < high.x.size(); j++) sums[1] += high.w[j] * high.x[j] * high.x[j] * value(over_p, j, i, column, channel);
+                const lca::OneBodyDensity* const marginals[2] = {&n, &rho};
+                for (int m = 0; m < 2; m++) {
+                    const double expected = (column ? marginals[m]->terms(i)[column - 1] : marginals[m]->mean_field(i)).getValue(channel), largest = std::fabs(marginals[m]->mean_field(0).getValue(channel));
+                    error[m] = std::max(error[m], std::fabs(sums[m] - expected) / largest);
+                }
+            }
+    std::printf("     integral over r - n(p): %.1e, integral over p - rho(r): %.1e of the mean field\n", error[0], error[1]);
+    CHECK(error[0] < 1e-8 && error[1] < 1e-6);
+}
+
+/// (5) through the operator: mean field of 4He, exp(-t/g)/g^3 with g = 1-1/A, t as in closed_form(); the total; what is refused
+void at_rest_operator(const std::string& cache) {
+    NucleusIso He4(DATA_MOSH_DIR, cache, 4, 2), deuteron(DATA_MOSH_DIR, cache, 2, 1);
+    options::Settings s;
+    s.cm = true;
+    const driver::Norms norms = driver::compute_norms(He4, s);
+    const double nu = s.nu(4), g = 0.75;
+    const std::vector<double> p = grid(5., 9), r = grid(8., 9);
+    wigner_iso_ob3 wigner(&He4, norms.total, s);
+    const D result = wigner.compute(p, r);
+    const lca::WignerDensity direct(He4.projected_links(), s, nu, p, r, {}, 1., 4);
+    for (size_t i = 0; i < p.size(); i++)
+        for (size_t j = 0; j < r.size(); j++) {
+            const size_t at = i * r.size() + j;
+            const double t = p[i] * p[i] / nu + nu * r[j] * r[j];
+            CHECK_NEAR(result.values[6][D::MF][at] / (4. * 16. / M_PI * std::exp(-t / g) / (g * g * g)), 1., 1e-9);
+            double corr = 0.;
+            for (const IsoMatrixElement& term : direct.terms(i, j)) corr += term.pp_res / norms.total.pp_res;
+            CHECK_NEAR(result.values[0][D::CORR][at], corr, 1e-10);
+        }
+    const auto refused = [](const auto& f) {
+        try {
+            f();
+        } catch (const lca::Error&) { return true; }
+        return false;
+    };
+    CHECK(refused([&] { wigner.compute_multipoles(p, r); }));
+    CHECK(refused([&] { wigner_iso_ob3(&deuteron, norms.total, s); }));
+    CHECK(refused([&] { lca::WignerDensity(deuteron.projected_links(), s, nu, p, r, {}, 1., 2); }));
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -154,6 +255,16 @@ int main(int argc, char** argv) {
     if (argc > 1 && !std::strcmp(argv[1], "marginal")) {
         NucleusIso Ca48(DATA_MOSH_DIR, cache, 48, 20);
         marginal("Ca48", Ca48, hard, 14.);
+    } else if (argc > 1 && !std::strcmp(argv[1], "cm")) {
+        const lca::StateSelection all;
+        NucleusIso H3(DATA_MOSH_DIR, cache, 3, 1), Li7(DATA_MOSH_DIR, cache, 7, 3), O18(DATA_MOSH_DIR, cache, 18, 8);
+        at_rest("H3", H3, hard, all);
+        at_rest("Li7", Li7, vmc, all);
+        at_rest("Li7", Li7, hard, select(-1, 1, -1, 1, -1, 0));
+        at_rest("O18", O18, hard, all);
+        rules("H3", H3, hard, 3);
+        rules("Li7", Li7, hard, 7);
+        at_rest_operator(cache);
     } else {
         const lca::StateSelection all;
         NucleusIso He4(DATA_MOSH_DIR, cache, 4, 2), Li7(DATA_MOSH_DIR, cache, 7, 3), O18(DATA_MOSH_DIR, cache, 18, 8);

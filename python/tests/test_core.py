@@ -165,6 +165,11 @@ class TestCore(unittest.TestCase):
             files = r.obdens(7, 3, "Li7", cm=True, charge=True)
             kin = r.kinenergy(7, 3, "Li7", cm=True)
             momentum = r.obmd(7, 3, "Li7", cm=True)
+            wigner = r.obwd(7, 3, "Li7", cm=True, kmax=1., kstep=0.25, rmax=4., rstep=1.)
+        rest = n.obwd(kmax=1., kstep=0.25, rmax=4., rstep=1.)
+        self.compare(rest, wigner)
+        self.assertTrue(wigner["all_p"].meta["cm"])
+        self.assertGreater(rest["all_p"].mf[0, 0], 1.05 * free.obwd(kmax=1., kstep=0.25, rmax=4., rstep=1.)["all_p"].mf[0, 0])
         charge = n.charge()
         self.assertTrue(files["charge"].meta["cm"] and charge.meta["cm"] and not free.obmd()["all"].meta["cm"])
         np.testing.assert_allclose(files["charge"].total, charge.total, rtol=2e-3, atol=1e-9)
@@ -179,7 +184,7 @@ class TestCore(unittest.TestCase):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
         for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obmd_shells(selection={"S": 1}),
-                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
+                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: ws.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
 

@@ -61,7 +61,8 @@ class Nucleus:
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
     correction of the oscillator with the same radius; a selection of pair states in ``obmd`` and ``obdens`` and the parts of ``obmd_shells`` approximately,
-    their sums are ``obmd`` and ``obdens``; ``obwd`` does not have it; ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
+    their sums are ``obmd`` and ``obdens``; ``obwd`` exact for the oscillator, not available with
+    ``meanfield="ws"``; ``obwd``, ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
@@ -235,7 +236,8 @@ class Nucleus:
 
     def obwd(self, central="hardcore", correlations="all", a=45., b=25., qmax=18, kmax=4.9, kstep=0.1, rmax=None, rstep=None, selection=None):
         """Wigner distributions, {channel: Wigner}, for k from 0 to ``kmax`` in steps of ``kstep`` (fm^-1, kmax <= 20) and r from 0 to ``rmax`` in
-        steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50). ``selection`` as in ``obmd``, ``qmax`` has no effect."""
+        steps of ``rstep`` (fm, rmax <= 20; default: 50 points, steps of 2.5 A^(1/3)/50). ``selection`` as in ``obmd``, ``qmax`` has no effect.
+        With ``cm=True`` k and r are the momentum and the position with respect to the centre of mass, the integrals over r and k are those of ``obmd`` and ``obdens``."""
         s = self._settings(central, correlations, a, b, qmax, kmax, kstep, rmax, rstep)
         result = self._nucleus.obwd(s, self.threads, self._selection(selection))
         return self._distributions(result, s, selection, lambda cols, header, meta: lio.Wigner(result["k"], result["r"], cols, header, meta))

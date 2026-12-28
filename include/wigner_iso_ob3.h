@@ -23,7 +23,8 @@ public:
      * \brief Constructor from a Settings object: a, b, the central type, the correlation switches, qmax and the grid are taken from it
      * \param nucleus nucleus the operator is evaluated for
      * \param norm normalisation (pair counts) of the isospin channels
-     * \param s the settings
+     * \param s the settings; with `cm` the distribution of p1 - P_A/A and r1 - R_A, without the motion of the centre of mass of the nucleus
+     * \throws lca::Error for `cm` with A < 3 and with functions other than those of the oscillator
      */
     wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s);
 
@@ -42,7 +43,7 @@ public:
 
     /**
      * @brief The same distributions as a sum over multipoles up to qmax (manual, eq:wigner_master). Reference for compute(): other radial integrals and other
-     * angular sums, but slower for all nuclei (208Pb: 10 minutes).
+     * angular sums, but slower for all nuclei (208Pb: 10 minutes) and only with the motion of the centre of mass (throws lca::Error for `cm`).
      * @param k [fm^-1] momenta
      * @param r [fm] positions
      * @param nA see compute(); the same for lA, nB, lB
@@ -69,6 +70,7 @@ protected:
     virtual lca::ObDistribution compute_on_grid(int nA, int lA, int nB, int lB) override;
 
 private:
+    const bool cm; ///< without the motion of the centre of mass
     /// Number of multipoles that compute_multipoles() treats at once, 0: automatic_slice()
     int slice_width = 0;
 };
