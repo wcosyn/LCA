@@ -40,6 +40,21 @@ With SRCs the well becomes shallower and wider. For the eight nuclei the charge 
 
 Two properties are not reproduced. The last proton level of \nuc{208}{Pb} is at $-4.5$ (HC) or $-5.3$~MeV, compared to $-8.0$~MeV in experiment and with the parameters of Ref.~\cite{Schwierz:2007ve}: one potential for all nuclei cannot give the radii with SRCs and the proton energies of heavy nuclei together. The potential should not be used for \nuc{4}{He}, which is not in the fit and for which the charge radius is 8\% too large. The energies in the spectral function (Section~\ref{sec:spectral}) are those of the unfitted potential for every mean field.
 
+\paragraph{HO parameters.} For the HO the size of the nucleus is determined by $a$ and $b$ in Eq.~\eqref{eq:hbaromega}. The default values reproduce the radii in the IPM. Table~\ref{tab:hofit} contains the values from fits to the measured charge radii \cite{Angeli:2013} of 846 nuclei, with the c.o.m.\ motion removed in the calculation (program \code{fitcode}). As for the Woods-Saxon potential, the SRCs require a wider mean field. A change of $\hbar\omega$ by 10\% changes the kinetic energy per nucleon by 9 to 10\% and the number of nucleons above $2\fmi$ by 9 to 13\%. The default remains $a=45$, $b=25$.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc}
+\toprule
+& $a$ [MeV] & $b$ [MeV] & deviation [fm]\\ \midrule
+IPM & $42.7\pm0.2$ & $19.1\pm0.8$ & 0.059\\
+LCA, HC & $39.1\pm0.2$ & $18.8\pm0.7$ & 0.060\\
+LCA, VMC & $38.9\pm0.2$ & $14.8\pm0.8$ & 0.059\\
+\bottomrule
+\end{tabular}
+\caption{HO parameters fitted to charge radii, c.o.m.\ motion removed (\code{cm=yes}), and the root-mean-square deviation of the radii.}
+\label{tab:hofit}
+\end{table}
+
 \subsection{Consequences for the strengths}
 The formalism of Section~\ref{sec:pairs} remains valid when the coefficients of Eq.~\eqref{eq:RJ} are replaced by
 \begin{align}\label{eq:wsR}
@@ -47,7 +62,7 @@ R_J^a(\alpha_1\alpha_2)\;\to\;\sum_{n_1n_2}c^{\tau_1\alpha_1}_{n_1}c^{\tau_2\alp
 \end{align}
 All matrix elements between the states $a$ and $b$ are unchanged. There are two differences. The functions of protons and neutrons are not the same, and the strengths of pp, nn and np pairs are independent sums. Moreover, all states of equal parity are linked, compared to only those with equal energy for the HO. The number of links increases by orders of magnitude, and links below a cut are omitted (the missing part of the IPM norm is $7\times10^{-5}$ for \nuc{48}{Ca} and $4\times10^{-4}$ for \nuc{208}{Pb}).
 
-The IPM part of the one-body observables is sensitive to this cut in its tail, and is calculated directly from the single-particle functions. With $S_\tau$ the sum of the single-particle matrix elements for species $\tau$, the pair sums of the four channels are
+The IPM part of the one-body observables is sensitive to this cut in its tail, and is calculated directly from the single-particle functions. Exceptions are selections of pair states and the Wigner distribution without the c.o.m.\ correction, for which the strengths are used. The IPM part of $w(p,r)$ is then too small in its tail: after integration over $r$ by 8, 24 and 53\% at 2, 2.5 and $3\fmi$ for \nuc{48}{Ca}, and by 14 to 19\% between 2.5 and $4\fmi$ for \nuc{16}{O}. The total is not affected (relative change below $10^{-4}$ above $2\fmi$ for \nuc{16}{O}), because the correlated part dominates there. With $S_\tau$ the sum of the single-particle matrix elements for species $\tau$, the pair sums of the four channels are
 \begin{align}
 \pp:\ (Z-1)S_p\,,\qquad\nn:\ (N-1)S_n\,,\qquad\npp:\ N\,S_p\,,\qquad\npn:\ Z\,S_n\, ,
 \end{align}
@@ -184,11 +199,11 @@ $w(p,r)$ & exact, Eq.~\eqref{eq:cmwigner} & exact, Appendix~\ref{app:ws_wigner} 
 $w(p,r)$ for selected pair states & exact, Eq.~\eqref{eq:cmwigner} & approximate, Eq.~\eqref{eq:wswigner} & approximate, Eq.~\eqref{eq:wswigner}\\
 \bottomrule
 \end{tabular}
-\caption{Corrections for the c.o.m.\ motion (\code{cm=yes}). ``Exact'' means without approximations beyond those of the LCA. All corrections require $A\ge3$, except those of the radii and kinetic energies, and of $n(p)$ and $\rho(r)$ for the HO, which also hold for the deuteron.}
+\caption{Corrections for the c.o.m.\ motion (\code{cm=yes}). ``Exact'' means without approximations beyond those of the LCA. All corrections require $A\ge3$, except those of the radii and kinetic energies, and of $n(p)$ and $\rho(r)$ for the HO, which also hold for the deuteron (without a selection or a split by shells).}
 \label{tab:cmoverview}
 \end{table}
 
 \subsection{Size of the effect}
-For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
+For HO parameters $a=45$, $b=25$ and hard-core correlations the radii of protons and neutrons change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 20 to 40\% between 1.5 and $1.8\fmi$ in \nuc{12}{C} to \nuc{48}{Ca}, where the HO functions fall off too fast, and by 1 to 10\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}; all nucleons, c.o.m.\ motion included). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
 \paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The available c.o.m.\ corrections are listed in Table~\ref{tab:cmoverview}.

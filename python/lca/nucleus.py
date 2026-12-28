@@ -1,7 +1,7 @@
 """Calculations in the Python process, through the compiled module ``lca._core`` (built with ``cmake -DNMD_PYTHON=ON``).
 
-The same calculations as the drivers ``radius``, ``kinenergy``, ``obmd``, ``obwd``, ``tbmd_rel`` and ``tbmd_td``, without files: the results have
-full precision and the types of the readers (``Distribution``, ``Wigner``, ``KinEnergy``, ``PairDistribution``)."""
+The same calculations as the drivers ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``obwd``, ``tbmd_rel``, ``tbmd_td`` and ``spectral``, without files: the results have
+full precision and the types of the readers (``Distribution``, ``Density``, ``Wigner``, ``KinEnergy``, ``PairDistribution``, ``SpectralFunction``)."""
 import os
 
 import numpy as np
@@ -57,9 +57,9 @@ class Nucleus:
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
     with it: ``obmd_shells`` with a selection of pair states. The parameters of the potential are those of arXiv:0709.3525, fitted to spectra
     without correlations; ``potential`` replaces some of them, e.g. ``{"V": 50., "radius": 1.25, "offset": 0.1}`` (depth V in MeV, isospin
-    strength kappa, R = radius A^(1/3) + offset and diffuseness a in fm, spin-orbit strength lambda_ and radius_so).
+    strength kappa, R = radius A^(1/3) + offset and diffuseness a in fm, spin-orbit strength lambda_ and radius_so); only with ``"ws"``.
     ``meanfield="wsfit"``: parameters fitted to measured charge densities and separation energies with all correlations and ``cm=True``, different for
-    the two central correlation functions. What is said about ``"ws"`` holds for it too.
+    the two central correlation functions. What is said about ``"ws"`` holds for it too, except for ``potential``.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of

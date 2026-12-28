@@ -11,7 +11,7 @@
  * Mean field and two-body part (the measured pair is the correlated one). The three-body part is in lca::SpectatorDensity (spectator_density.h).
  *
  * With Settings::cm the motion of the nucleus is removed (exact for oscillator functions, A > 2): P is then the pair momentum relative to the nucleus at rest,
- * k does not change (manual, section "Pairs without the motion of the centre of mass").
+ * k does not change (manual, section "Pairs in a nucleus at rest").
  *
  * It uses the link strengths projected on the total angular momentum of the pair (lca::ProjectedLinks), like the one-body distributions, for all pair types in one
  * pass. The class density_td does the K = 0 term as a sum over the pairs for every (k, P); it is kept as the reference of the tests.

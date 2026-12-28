@@ -9,7 +9,7 @@
  * follow from k = (p2 - p3)/2 and P = p2 + p3.
  *
  * With Settings::cm the motion of the nucleus is removed (oscillator functions only, exact). The distribution has the same form then, with p2 + p3/(A-1) instead of p2
- * and spectator functions with nu (1-1/A) (manual, section "Pairs without the motion of the centre of mass"). n2(k) and the norms do not change.
+ * and spectator functions with nu (1-1/A) (manual, section "Pairs in a nucleus at rest"). n2(k) and the norms do not change.
  */
 #ifndef SPECTATOR_DENSITY_H
 #define SPECTATOR_DENSITY_H

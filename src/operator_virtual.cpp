@@ -12,13 +12,8 @@ using std::endl;
 //#include <gsl/gsl_sf_hyperg.h>
 
 /*
- * TODO: ADAPT for triplet and threebodycoef the 2*left to left+right
- * important, the left functions are now defined so 2*left is correct.
- * This can change
- * NOTE that left = right when there are no selection criterea
- * But when one selects <nA lA | O | nB lB > with nA != nB and lA != lB
- * then left != right
- * (obviously, <nA lA | G^+ O | nB lB > != < nA lA | O G | nB lB > )
+ * Left and right terms: for a selection <nA lA | O | nB lB> with different states in bra and ket the terms with the correlation operator on the left and
+ * on the right differ. The functions get_me_*_left contain the average of (A,B) and (B,A) (lca::StateSelection::weight), so twice the left term is the sum.
  */
 
 template <class Params>
@@ -49,10 +44,7 @@ double operator_virtual<Params>::sum_me_3b_corr( const Params& params )
     #pragma omp parallel for schedule( dynamic, 5 ) reduction(+:sum) //num_threads(1)
     for( int i= 0; i < max; i++ ) {
         Triplet* triplet= nucleus->getTriplet(i);
-        // Because of 2*left instead of left+right, there are some adaptations
-        // in the left function !!!!!
-        // IMPORTANT NOT TO FORGET TO CHANGE THIS IF EVER ADAPT THIS
-        // ALSO READ TODO AT TOP OF FILE
+        // 2*left = left + right, see the comment at the top of the file
         double me=
             2*get_me_3b_corr_left( triplet, params )
             + get_me_3b_corr_both( triplet, params );
@@ -82,9 +74,7 @@ double operator_virtual<Params>::sum_me_3b_corr_coefs( const Params& params )
         Tripletcoef* tc1= nucleus->getTripletcoef(i);
         double val= tc1->get_value();
 
-        // is left= right? in this diagonal case it is, but not in general,
-        // DONT FORGET TO CHANGE THIS IF EVER ADAPT TO LEFT+RIGHT
-        // ALSO READ TODO AT TOP OF FILE
+        // 2*left = left + right, see the comment at the top of the file
         double sum_i=
             2*get_me_3b_corr_left( tc1, tc1, params, val )
             + get_me_3b_corr_both( tc1, tc1, params, val );

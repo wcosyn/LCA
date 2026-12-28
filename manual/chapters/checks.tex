@@ -70,6 +70,8 @@ $n_2(k,P,\theta)$, nucleus at rest (\code{test\_pair\_cm}) & numerical convoluti
 $n_2(k,P;r<a)$ (\code{test\_pair\_separation}) & closed forms for $0s$ and $0p$, all pairs for large $a$, \nuc4{He} with another rule, number of pairs & $10^{-12}$ of the maximum\\
 two holes (\code{test\_two\_hole\_density}) & $n(p)$ per pair of shells; $n_2(k,P,\theta)$ without projection & $10^{-7}$; $5\times10^{-10}$\\
 $P(p,E)$ (\code{test\_spectral\_function}) & $n(p)$; mean energies & all momenta; 0.001 MeV\\
+one hole (\code{test\_hole\_strength}) & $n(p)$ per pair of shells; linear norms; \nuc4{He} written out & $10^{-12}$; $10^{-8}$; $2\times10^{-5}$\\
+Woods-Saxon, c.o.m.\ correction (\code{test\_cm\_reference}, \code{test\_density\_at\_rest}, \code{test\_parts\_at\_rest}, \code{test\_wigner\_at\_rest}, \code{test\_spectral\_parts}) & HO functions with another $\nu$, expanded, against the exact HO correction; integrals against norms, radii and $n(p)$; the scripts below & $10^{-6}$ or better; the error for Woods-Saxon functions is discussed in Section~\ref{ssec:ws_cm}\\
 Woods-Saxon functions (\code{test\_mean\_field}) & HO functions with another $\nu$, expanded; numerical solution of the radial equation & $5\times10^{-7}$; $3\times10^{-5}\,\mathrm{fm}^{-1/2}$\\
 \bottomrule
 \end{tabular}
@@ -90,7 +92,7 @@ Not all errors are visible in every test. A wrong phase between the $T=0$ and $T
 
 \subsection{Comparison with the previous code}
 \label{ssec:previous}
-All parts of the original code that have been replaced were first compared with the new calculation. The previous methods for $n(p)$, $w(p,r)$, $n_2(k)$ and the one-body operators are kept in the library as references, and the comparison is repeated in the test suite (Table~\ref{tab:checks}): $2\times10^{-10}$ for $n(p)$, $10^{-9}$ for $w(p,r)$, and $10^{-9}$ for the norm, $r^2$ and the kinetic energy compared to stored values of the original classes. The original tables of norms are reproduced in all digits, and the kinetic energies and radii of Ref.~\cite{Cosyn:2021ber} within 0.1~MeV and in the printed digits.
+All parts of the original code that have been replaced were first compared with the new calculation. The previous methods for $n(p)$, $w(p,r)$, $n_2(k)$ and the one-body operators are kept in the library as references, and the comparison is repeated in the test suite (Table~\ref{tab:checks}): $2\times10^{-10}$ for $n(p)$, $10^{-9}$ for $w(p,r)$, and $10^{-9}$ for the norm, $r^2$ and the kinetic energy compared to stored values of the original classes. The original tables of norms are reproduced in all digits, and the kinetic energies and radii of Ref.~\cite{Cosyn:2021ber} within 0.1~MeV and in the printed digits, if the integral for the kinetic energy ends at $4.9\fmi$ as in that reference. The complete values are 0.4 to 2~MeV higher.
 
 Several errors were found in this process and corrected. Table~\ref{tab:corrections} lists them with their effect on the results. For the one-body observables most corrections are small. For pp, nn and np pairs, for the nucleus as a whole, and for all nuclei with $N=Z$ the original momentum distributions agree with the present ones within the numerical accuracy of the original calculation, i.e.\ better than $5\times10^{-3}$ of the maximum for light nuclei (Table~\ref{tab:v1}). Three corrections are larger.
 \begin{itemize}
@@ -169,7 +171,7 @@ script in \code{manual/checks/} & verifies\\ \midrule
 \code{woods\_saxon\_cm\_checks.py} & Appendix~\ref{app:ws_cm}, Tables~\ref{tab:wscm} and \ref{tab:wsmoments}\\
 \code{woods\_saxon\_density\_checks.py} & Appendices~\ref{app:ws_density} and \ref{app:ws_wigner}, Table~\ref{tab:wsdensity}\\
 \code{woods\_saxon\_spectral\_checks.py} & Appendix~\ref{app:sf_wscm}, Table~\ref{tab:sfoccupation}\\
-\code{appendix\_checks.py} & Appendices~\ref{app:pairs}--\ref{app:twobody}, Eq.~\eqref{eq:app_koltun}\\
+\code{appendix\_checks.py} & Appendices~\ref{app:pairs}--\ref{app:twobody}, Eq.~\eqref{eq:app_koltun}, Appendix~\ref{app:sf_cm} in one dimension\\
 \bottomrule
 \end{tabular}
 \end{center}

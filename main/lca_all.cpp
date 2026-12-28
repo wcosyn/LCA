@@ -59,7 +59,7 @@ double seconds_since(std::chrono::steady_clock::time_point t0) {
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws|wsfit] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [cm=no|yes] [steps=radius,kinenergy,obmd,obdens,charge,obwd]\n"
+    const std::string usage = "lca_all A Z name hardcore|vmc outputdir [a=45] [b=25] [qmax=18] [correlations=all|none|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws|wsfit] [quanta=] [kmax=4.9] [kstep=0.1] [rmax=] [rstep=] [cm=no|yes] [steps=radius,kinenergy,obmd,obdens,charge,obwd]\n"
         "       several quantities of one nucleus in one run: the nucleus and the norm are computed once, then every step of `steps` (default radius,kinenergy,obmd)\n"
         "       writes the files of the driver of the same name (radius, kinenergy, obmd, obdens, obwd; charge: obdens.charge.dat of obdens charge=yes; obwd writes the Wigner distributions into outputdir as well);\n"
         "       prints `[timing] <phase> <seconds>` after the setup (nucleus + norm) and after every step\n"

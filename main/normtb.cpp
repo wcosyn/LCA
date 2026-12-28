@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
     driver::NucleusSpec spec;
     spec.A = 12; spec.Z = 6; spec.name = "norm";
     driver::PairRun run;
-    driver::parse_or_fail("normtb [A Z [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin]]   (default 12C)", [&] {
+    driver::parse_or_fail("normtb [A Z [central=hardcore|vmc] [a=45] [b=25] [correlations=all|none|central,tensor,spinisospin]]   (default 12C)", [&] {
         cli::check_argc(argc, 0, 6);
         if (argc == 2) throw cli::Error("give both A and Z");
         if (argc >= 3) {

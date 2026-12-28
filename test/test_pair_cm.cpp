@@ -1,4 +1,4 @@
-// Test: n2(k, P, theta) without the motion of the centre of mass (options::Settings::cm; manual, section "Pairs without the motion of the centre of mass").
+// Test: n2(k, P, theta) without the motion of the centre of mass (options::Settings::cm; manual, section "Pairs in a nucleus at rest").
 // The nucleus is in the state 0s of the oscillator, so the distribution with this motion is the one without it folded with a Gaussian: P = P_rest + (2/A) P_A, and
 // P_A/A^(1/2) has the distribution exp(-P_A^2/(A nu)). The variable k is not affected.
 // (1) the folding, done numerically with the momenta as vectors, gives the distribution of the calculation without cm for every k, P, theta: mean field and two-body part per

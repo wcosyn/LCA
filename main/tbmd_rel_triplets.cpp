@@ -2,7 +2,7 @@
  * @file tbmd_rel_triplets.cpp
  * @brief Relative two-nucleon momentum distribution n2(k) from three-nucleon states (density_rel): the slow reference of tbmd_rel.
  *
- * It is kept for the checks and because it can select S and T of the measured pair in the three-body part, which tbmd_rel cannot.
+ * It is kept for the checks. S= and T= select the measured pair here (mS= and mT= in tbmd_rel).
  *
  * The integral of every part is printed next to the corresponding norm of norm_tb (number of pairs for the mean field), they should agree up to the
  * k grid. The distribution is divided by the LCA norm (driver::pair_norm) with normalised=yes only.
@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
     driver::PairRun run;
     run.settings.qmax = density_rel::QMAX;
     driver::parse_or_fail("tbmd_rel_triplets A Z name [pairs=all|pp|nn|np] [nA=] [lA=] [nB=] [lB=] [S=0|1] [T=0|1]\n"
-                          "        [central=hardcore|vmc] [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [qmax=10] [normalised=no|yes] [kmax=4.9] [kstep=0.1] [parts=all|2b|3b]\n"
+                          "        [central=hardcore|vmc] [a=45] [b=25] [correlations=all|none|central,tensor,spinisospin] [qmax=10] [normalised=no|yes] [kmax=4.9] [kstep=0.1] [parts=all|2b|3b]\n"
                           "        slow calculation with three-nucleon states, reference for tbmd_rel;\n"
                           "        nA, lA, nB, lB select the correlated pairs, S, T the pairs whose momentum is measured (default -1: all);\n"
                           "        in the three-body part pairs= selects the triplets (pp: ppp, nn: nnn, np: ppn and pnn), not the measured pair;\n"

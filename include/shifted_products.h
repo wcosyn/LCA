@@ -6,7 +6,7 @@
  *
  * Shared by WignerDensity and OneBodyDensity, not meant for other code. The operator exp(i xi.kappa) shifts the two functions of a matrix element against each
  * other. Their product is a finite sum of oscillator functions chi_nl Theta_lm with the parameter 2 nu, and only the correlation functions are left
- * for a numerical integral (manual, section "One-body momentum distribution as a Fourier integral").
+ * for a numerical integral (manual, appendix "Products of shifted functions").
  */
 #include "options.h"
 #include "pair_waves.h"

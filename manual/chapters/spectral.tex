@@ -21,7 +21,7 @@ The square contains the IPM term, a term linear in $\hat l$, and a quadratic one
 \item \emph{One hole.} All terms of Eq.~\eqref{eq:sf_parts}: the second nucleon remains in its shell, and the residual nucleus has one hole $h$. This includes all contributions linear in $\hat l$, as these contain the uncorrelated pair in bra or ket.
 \item \emph{Two holes.} The remaining part of the quadratic term, where the second nucleon has left its shell. The residual system has two holes and a nucleon in the continuum.
 \end{itemize}
-In the sum over the second nucleon $c$ the LCA contains $\sum_cX_{hc}^2$, while $\phi_h^2$ is counted once. The sum of the one-hole and two-hole parts is the LCA momentum distribution. The matrix elements of the one-hole part are given in Appendix~\ref{app:sfme}. The two-hole part contains 7\% (\nuc4{He}) to 12\% (protons in \nuc{208}{Pb}) of the nucleons, and more than 99\% of those above $2.8\fmi$ (\nuc{12}{C}), see Table~\ref{tab:sfparts}. For the comparison with experimental spectroscopic factors it should be noted that the LCA does not include long-range correlations.
+In the sum over the second nucleon $c$ the LCA contains $\sum_cX_{hc}^2$, while $\phi_h^2$ is counted once. The sum of the one-hole and two-hole parts is the LCA momentum distribution. The matrix elements of the one-hole part are given in Appendix~\ref{app:sfme}. The two-hole part contains 8\% (\nuc4{He}) to 12\% (protons in \nuc{208}{Pb}) of the nucleons, and more than 99\% of those above $2.8\fmi$ (\nuc{12}{C}), see Table~\ref{tab:sfparts}. For the comparison with experimental spectroscopic factors it should be noted that the LCA does not include long-range correlations.
 
 \paragraph{Second nucleon in another occupied shell.} As $\hat l$ acts on the pair only, the second nucleon can end up in a shell that is occupied by the other nucleons. With $\hat l$ acting on the full Slater determinant such contributions cancel against exchange terms with a third nucleon, which are beyond the LCA. They are thus present in all correlated LCA distributions, and are included in the two-hole part. Their size can be calculated (\code{HolePart::blocked}): 0.2\% of the nucleons for \nuc{12}{C} and 0.7\% for \nuc{40}{Ca}, with a maximum of 3\% and 9\% of $n(p)$ near $2\fmi$ (hard core), and below 0.4\% at $3\fmi$ (Table~\ref{tab:blocked}).
 
@@ -53,7 +53,7 @@ S_{hc}(x)&=\int_0^x\dd y\,S_h(y)\,S_c(x-y)\,,\qquad\int_0^\infty\dd x\,S_h(x)=1\
 \end{align}
 with $S_1$ the separation energy of the nucleon and $S_2$ that of the pair (pp, nn or np). The energy distribution of two holes is the convolution of those of the single holes \cite{Ryckebusch:1994}. Each isospin channel is divided by its norm. As all $S$ are normalized, the integral over $E$ is $n(p)$ for any choice of energies.
 
-\paragraph{Position.} By default, the energies of the holes are the eigenvalues of the Woods-Saxon potential of Section~\ref{sec:meanfield}, shifted for each species such that the least bound occupied shell is at the measured separation energy. The separation energies are differences of the AME2020 masses \cite{Wang:2021xhn}. The same prescription is used for all nuclei.
+\paragraph{Position.} By default, the energies of the holes are the eigenvalues of the Woods-Saxon potential of Section~\ref{sec:meanfield} (the unfitted parameters, for every choice of the mean field), shifted for each species such that the least bound occupied shell is at the measured separation energy. The separation energies are differences of the AME2020 masses \cite{Wang:2021xhn}. The same prescription is used for all nuclei.
 
 \paragraph{Width.} The default is a Breit-Wigner form with an energy-dependent half width \cite{Jeukenne:1983,Ryckebusch:1994},
 \begin{align}\label{eq:sf_width}
@@ -61,9 +61,13 @@ S_h(x)\propto\frac{W(x)\,g(x)}{(x-x_h)^2+W(x)^2}\,,\qquad W(x)=\frac{9\,x^4}{x^4
 \end{align}
 The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to large excitation energies has no physical basis. The factor $g(x)$ gives the distribution a smooth end: it equals 1 up to 60~MeV, decreases as $\cos^2\!\big[\pi(x-60\,\text{MeV})/80\,\text{MeV}\big]$ and vanishes above 100~MeV. All shells of the default prescription lie below $x_h=35$~MeV, so that only the tails are affected. The factor also applies to Breit-Wigner forms with a constant width. A sharp cutoff at 100~MeV, which was used before, creates an edge in $P(p,E)$ and yields mean removal energies that are 0.5 to 0.8~MeV higher. A hole at the Fermi energy is a line with 84\% of the strength and a background with the other 16\%. This background overlaps with the deeper shells. For the $0p_{3/2}$ protons of \nuc{12}{C} 12\% of the strength lies between $E=25$ and 60~MeV, the region of the $0s$ hole, and 2\% above it. The fractions do not depend on $p$, as each hole contributes the product $n_h(p)\,S_h$ to Eq.~\eqref{eq:sf}. Relative to the $0s$ strength in the same region the background is 10\% at $0.5\fmi$ and 78\% at $1.5\fmi$, where $n_{0s}(p)$ is small. It is a property of the assumed form of $S_h$ and vanishes for a hole with a narrow Gaussian line. Second nucleons that end up in another occupied shell (Section~\ref{ssec:sf_holes}) belong to the two-hole part and do not contribute to it.
 
-\paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum.
+\paragraph{Other energies.} Positions and widths can be replaced by values from a file (\code{energies=}), with a Gaussian or Breit-Wigner form for each shell. The directory \code{data/energies} contains values from the literature for \nuc{12}{C}, \nuc{16}{O}, \nuc{40}{Ar} and \nuc{40}{Ca} \cite{Jiang:2022abc,Ankowski:2007uy,McKean:2025}, where the definitions of the width in the papers are converted to the full width at half maximum. All forms are restricted to excitation energies between 0 and 100~MeV and normalized there. For a broad Gaussian close to the threshold the mean energy is therefore higher than the given position.
 
-\paragraph{Limitations.} The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells: also with Woods-Saxon functions the shells are shifted to the measured separation energies. With an upper limit of 600~MeV at most 12\% of $n(p)$ is missing, at the largest momenta.
+\paragraph{Correlation function.} The VMC central correlation function changes the two-hole part by less than 5\%. Its mean energy is 22 to 28~MeV lower than for the hard core, as the tail in $p$ is softer, and the mean removal energy of all nucleons 2 to 3~MeV (35 nuclei, HO, on the full grid in $p$ and $E$).
+
+\paragraph{Tables for event generators.} The option \code{pke=yes} writes $P(p,E)$ in the format that is used by GENIE and NuWro: on bins of 10~MeV/$c$, in $\mathrm{MeV}^{-4}$, i.e.\ divided by $4\pi(\hbar c)^3$. The tables have not been used in a generator yet.
+
+\paragraph{Limitations.} The kinetic energies are non-relativistic. Interactions of the second nucleon with the residual nucleus, and bound states of the $A-1$ system in the two-hole part, are not included. The radial functions do not depend on the energies that are assigned to the shells: also with Woods-Saxon functions the shells are shifted to the measured separation energies. The upper limit of 600~MeV cuts off a part of $n(p)$ at the largest momenta: at $4.9\fmi$ 12\% for \nuc{12}{C} and up to 18\% for heavy nuclei.
 
 \paragraph{Energy sum rule.} For a Hamiltonian with two-body forces the binding energy follows from the spectral function (Koltun sum rule \cite{Koltun:1972}). It is derived in Appendix~\ref{app:koltun}, including the recoil of the residual nucleus. The LCA spectral functions give values between $-6.6$ and $-8.5$~MeV per nucleon for \nuc4{He} to \nuc{40}{Ca}. The appendix discusses why this is not a test of the LCA.
 
@@ -71,7 +75,7 @@ The tail of a Breit-Wigner form decreases only as $1/x^2$, and its extension to 
 
 \subsection{Woods-Saxon functions}
 \label{ssec:sf_ws}
-With \code{meanfield=ws} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:sf_amplitude} and \eqref{eq:sf_projection} are the eigenfunctions of Section~\ref{sec:meanfield}, for protons and neutrons separately. The parts and their energies are defined in the same way, and the integral over $E$ is $n(p)$ for the same mean field. The calculation is described in Appendix~\ref{app:sf_ws}.
+With \code{meanfield=ws} or \code{wsfit} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:sf_amplitude} and \eqref{eq:sf_projection} are the eigenfunctions of Section~\ref{sec:meanfield}, for protons and neutrons separately. The parts and their energies are defined in the same way, and the integral over $E$ is $n(p)$ for the same mean field. The calculation is described in Appendix~\ref{app:sf_ws}.
 
 \begin{table}[htb]
 \centering\small
@@ -79,7 +83,7 @@ With \code{meanfield=ws} the functions $\phi_h$ and $\phi_c$ in Eqs.~\eqref{eq:s
 \toprule
 & & & \multicolumn{2}{c|}{two holes [\%]} & \multicolumn{2}{c|}{$\langle E\rangle$ [MeV]} & \multicolumn{2}{c|}{$E>200$~MeV [\%]} & \multicolumn{3}{c}{$n_{2h}^{\rm WS}/n_{2h}^{\rm HO}$ at $p$ [$\mathrm{fm}^{-1}$]}\\
 & & c.o.m.\ corr. & HO & WS & HO & WS & HO & WS & 0 & 2 & 4\\ \midrule
-\nuc{12}{C} & p & no & 8.4 & 8.8 & 38.1 & 38.7 & 2.8 & 2.9 & 1.02 & 1.03 & 1.07\\
+\nuc{12}{C} & p & no & 8.4 & 8.8 & 38.0 & 38.6 & 2.8 & 2.9 & 1.02 & 1.03 & 1.07\\
 \nuc{16}{O} & p & no & 9.0 & 9.4 & 36.9 & 37.5 & 2.9 & 3.1 & 1.02 & 1.02 & 1.06\\
 \nuc{40}{Ca} & p & no & 9.9 & 10.2 & 36.0 & 36.4 & 3.2 & 3.3 & 1.03 & 1.02 & 1.04\\
 \nuc{48}{Ca} & p & no & 11.0 & 11.3 & 44.0 & 44.5 & 3.6 & 3.8 & 1.02 & 1.02 & 1.05\\
@@ -108,10 +112,10 @@ where $c_h$ is the number of nucleons in the shell $h$. For a filled $p$ shell $
 \toprule
 &&\multicolumn{4}{c|}{one hole}&two holes&\multicolumn{2}{c|}{$\braket E$, two holes [MeV]}&$\braket E$\\
 &c.o.m.\ removed&$0s$&$0p$&$0d$&$1s$&&$p=0$&$p=2\fmi$&[MeV]\\ \midrule
-\nuc4{He}&no&1.85&&&&7.3\%&109&121&31.6\\
-&yes&1.86&&&&7.0\%&76&107&31.1\\
-\nuc{12}{C}&no&1.97&3.51&&&8.4\%&90&148&38.1\\
-&yes&1.65&3.83&&&8.4\%&80&143&37.0\\
+\nuc4{He}&no&1.85&&&&7.3\%&109&121&32.0\\
+&yes&1.86&&&&7.0\%&76&107&31.4\\
+\nuc{12}{C}&no&1.97&3.51&&&8.4\%&90&148&38.0\\
+&yes&1.65&3.83&&&8.4\%&80&142&36.8\\
 \nuc{16}{O}&no&1.95&5.30&&&9.0\%&83&147&36.9\\
 &yes&1.60&5.66&&&9.0\%&77&143&36.0\\
 \nuc{40}{Ca}&no&2.05&5.60&8.56&1.75&9.9\%&88&150&36.0\\
@@ -132,7 +136,7 @@ Table~\ref{tab:sfcm} shows the size of the correction. The $0s$ strength decreas
 &&\multicolumn{4}{c|}{one hole}&two holes&\multicolumn{2}{c|}{$\braket E$, two holes [MeV]}&$\braket E$\\
 &c.o.m.\ removed&$0s$&$0p$&$0d$&$1s$&&$p=0$&$p=2\fmi$&[MeV]\\ \midrule
 \nuc4{He}&no&1.84&&&&7.5\%&109&125&32.4\\
-&yes&1.85&&&&7.2\%&72&109&31.8\\
+&yes&1.85&&&&7.2\%&72&108&31.8\\
 \nuc{12}{C}&no&1.98&3.48&&&8.8\%&93&151&38.6\\
 &yes&1.65&3.81&&&8.8\%&83&145&37.4\\
 \nuc{16}{O}&no&1.95&5.27&&&9.4\%&85&150&37.5\\
@@ -189,4 +193,4 @@ LCA, second nucleon in none of the filled shells&98&95&96\\
 \label{tab:sfsteps}
 \end{table}
 
-\paragraph{Size of the tail.} In Ref.~\cite{Banerjee:2026} the original model is multiplied by a factor (0.68 for \nuc{12}{C}, 0.88 for \nuc{16}{O} and 0.67 for \nuc{40}{Ar}), such that its integral equals the strength missing from the shells. The ratio to the LCA at 2, 3 and $4\fmi$ is 1.06, 0.90, 0.72 for \nuc{12}{C}, 1.48, 1.24, 0.99 for \nuc{16}{O} and 0.95, 0.87, 0.71 for \nuc{40}{Ar}. The larger tail for \nuc{16}{O} can be attributed to this factor. As the depletion of the shells also has a contribution from long-range correlations, which do not generate high momenta, the agreement in strength depends on the adopted spectroscopic factors. The mean energies do not depend on them. The distributions are shown in \nb{spectral}{9}.
+\paragraph{Size of the tail.} In Ref.~\cite{Banerjee:2026} the original model is multiplied by a factor (0.68 for \nuc{12}{C}, 0.88 for \nuc{16}{O} and 0.67 for \nuc{40}{Ar}), such that its integral equals the strength missing from the shells. The ratio to the LCA at 2, 3 and $4\fmi$ is 1.06, 0.90, 0.72 for \nuc{12}{C}, 1.48, 1.24, 0.99 for \nuc{16}{O} and 0.95, 0.87, 0.71 for \nuc{40}{Ar}. The larger tail for \nuc{16}{O} can be attributed to this factor. As the depletion of the shells also has a contribution from long-range correlations, which do not generate high momenta, the agreement in strength depends on the adopted spectroscopic factors. The mean energies do not depend on them. The distributions are shown in \nb{spectral}{11}.

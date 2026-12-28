@@ -36,7 +36,7 @@ $q$ & $k=0.5$ & 1.5 & $3\fmi$ & norm & time & memory\\ \midrule
 8 & $7\times10^{-5}$ & $1\times10^{-3}$ & $1\times10^{-3}$ & $2\times10^{-4}$ & 20 s & 1.6 GB\\
 \bottomrule
 \end{tabular}
-\caption{Relative deviation of the three-body part of $n_2(k)$ for \nuc{48}{Ca} from the result with $q=10$, and cost at the time of the implementation. The present code is faster.}
+\caption{Relative deviation of the three-body part of $n_2(k)$ for \nuc{48}{Ca} from the result with $q=10$ (independent of the c.o.m.\ motion), and cost at the time of the implementation. The present code is faster.}
 \label{tab:wsq}
 \end{table}
 
@@ -54,7 +54,7 @@ $q$ & $k=0.5$ & 1.5 & $3\fmi$ & norm & time & memory\\ \midrule
 \nuc{208}{Pb} & 5.110 & 5.247 & 5.434 & 5.466 & 35.7 & 36.1 & 0.94 & 0.95 & 0.93 & 1.01 & 1.01\\
 \bottomrule
 \end{tabular}
-\caption{HO and Woods-Saxon results with hard-core correlations ($a=45$, $b=25$ for the HO).}
+\caption{HO and Woods-Saxon results with hard-core correlations ($a=45$, $b=25$ for the HO), c.o.m.\ motion included.}
 \label{tab:wsresults}
 \end{table}
 
@@ -194,7 +194,7 @@ Table~\ref{tab:zdA} compares the estimate with the LCA. It is within 10\% for mo
 \begin{align}
 \frac{R_{n0}(r)}{R_{n0}(0)}\approx1-\nu r^2\Big(\frac12+\frac{2n}3\Big)\, ,
 \end{align}
-such that states with nodes contribute less than their probability at $r=0$ suggests, in particular in light nuclei. This is included in Eq.~\eqref{eq:range}, and Table~\ref{tab:zdrange} shows that the ratio to the LCA is then nearly independent of $A$.
+such that states with nodes contribute less than their probability at $r=0$ suggests, in particular in light nuclei. This is included in Eq.~\eqref{eq:range}, and Table~\ref{tab:zdrange} shows that the ratio to the LCA is then independent of $A$ within 1\% for np and 10\% for pp pairs.
 \begin{table}[htb]
 \centering\small
 \begin{tabular}{l|cccc|cccc}
@@ -208,7 +208,7 @@ such that states with nodes contribute less than their probability at $r=0$ sugg
 \nuc{197}{Au} & 18.27 & 35.84 & 21.66 & 16.93 & 14.17 & 29.48 & 16.09 & 13.15\\
 \bottomrule
 \end{tabular}
-\caption{Number of protons with $1.9\le p\le3.5\fmi$ relative to \nuc{12}{C} (HO, hard core).}
+\caption{Number of protons with $1.9\le p\le3.5\fmi$ relative to \nuc{12}{C} (HO, hard core, c.o.m.\ motion included).}
 \label{tab:zdA}
 \end{table}
 \begin{table}[htb]
@@ -224,7 +224,7 @@ such that states with nodes contribute less than their probability at $r=0$ sugg
 \nuc{197}{Au} & 0.98 & 1.02 & 0.98 & 1.05 & 0.92 & 1.01 & 0.82 & 0.87\\
 \bottomrule
 \end{tabular}
-\caption{Number of protons obtained from the two-body part of $n_2(k)$ (Section~\ref{ssec:range}) divided by the LCA result.}
+\caption{Number of protons obtained from the two-body part of $n_2(k)$ (Section~\ref{ssec:range}) divided by the LCA result, c.o.m.\ motion included.}
 \label{tab:zdrange}
 \end{table}
 
@@ -243,6 +243,6 @@ LCA with $T_{\alpha\beta}$, 26 mb & 3.41 & 4.02 & 4.88 & 1.18 & 1.21\\
 LCA with $T_{\alpha\beta}$, 40 mb & 3.05 & 3.55 & 4.30 & 1.16 & 1.21\\
 \bottomrule
 \end{tabular}
-\caption{Ratios of the number of protons with $1.9\le p\le3.5\fmi$.}
+\caption{Ratios of the number of protons with $1.9\le p\le3.5\fmi$ (HO, c.o.m.\ motion included).}
 \label{tab:cafe}
 \end{table}
