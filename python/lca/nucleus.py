@@ -55,7 +55,11 @@ class Nucleus:
 
     ``meanfield="ws"``: the nucleons are in the shells of a Woods-Saxon potential instead of an oscillator; ``a`` and ``b`` then only choose the
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
-    with it: ``obmd_shells`` with a selection of pair states.
+    with it: ``obmd_shells`` with a selection of pair states. The parameters of the potential are those of arXiv:0709.3525, fitted to spectra
+    without correlations; ``potential`` replaces some of them, e.g. ``{"V": 50., "radius": 1.25, "offset": 0.1}`` (depth V in MeV, isospin
+    strength kappa, R = radius A^(1/3) + offset and diffuseness a in fm, spin-orbit strength lambda_ and radius_so).
+    ``meanfield="wsfit"``: parameters fitted to measured charge densities and separation energies with all correlations and ``cm=True``, different for
+    the two central correlation functions. What is said about ``"ws"`` holds for it too.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
@@ -67,7 +71,7 @@ class Nucleus:
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
 
-    def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None, cm=False):
+    def __init__(self, A, Z, name=None, threads=None, cache=None, meanfield="ho", quanta=None, cm=False, potential=None):
         if _core is None:
             raise ImportError("the compiled module lca._core is missing or was built for another Python version: build with "
                               "`cmake -DNMD_PYTHON=ON ..`, `make install`, or install the package with `pip install .` (%s)" % _import_error)
@@ -75,6 +79,7 @@ class Nucleus:
         self.name = name or "A%d_Z%d" % (self.A, self.Z)
         self.threads = int(threads or 0)
         self.meanfield, self.quanta, self.cm = meanfield, int(quanta or 0), bool(cm)
+        self._potential = dict(potential) if potential else None
         self._settings()  # checks the mean field
         self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or (_MOSH if os.path.isdir(_MOSH) else _core.MOSH_DIR),
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
@@ -88,6 +93,15 @@ class Nucleus:
                 raise ValueError("%s must be positive (None: default)" % name)
         s.set_grid(kmax, kstep, rmax or 0., rstep or 0.)
         s.set_mean_field(self.meanfield, self.quanta)
+        if self._potential is not None:
+            if self.meanfield != "ws":
+                raise ValueError('potential= needs meanfield="ws"')
+            values = s.woods_saxon()   # the default ones
+            unknown = sorted(set(self._potential) - set(values))
+            if unknown:
+                raise ValueError("unknown parameter of the potential: %s (known: %s)" % (", ".join(unknown), ", ".join(sorted(values))))
+            values.update(self._potential)
+            s.set_potential(**values)
         s.cm = self.cm
         return s
 
@@ -99,7 +113,7 @@ class Nucleus:
                 "correlations": ",".join(c for c in ("central", "tensor", "spinisospin") if getattr(s, c)) or "none",
                 "a": "%g" % s.a, "b": "%g" % s.b, "code": _core.version()}
         if self.meanfield != "ho":
-            prov["mean field"] = "Woods-Saxon"
+            prov["mean field"] = "Woods-Saxon" + (", fitted with correlations" if self.meanfield == "wsfit" else ", own parameters" if self._potential else "")
         if self.cm:
             prov["centre of mass"] = "motion of the nucleus removed" + ("" if self.meanfield == "ho" else " " + centre)
         return {"norms": norms or {}, "provenance": prov, "params": params, "timestamp": None}
@@ -115,9 +129,9 @@ class Nucleus:
     def _norms(self, s):
         return {part: dict(zip(lio.NORM_NAMES, values)) for part, values in self._nucleus.norms(s, self.threads).items()}
 
-    def shell_energies(self, a=45., b=25.):
-        """Energies in MeV of the shells in the Woods-Saxon potential: {"p", "n"} -> {shell: energy}; empty for the oscillator."""
-        return self._nucleus.shell_energies(self._settings(a=a, b=b))
+    def shell_energies(self, a=45., b=25., central="hardcore"):
+        """Energies in MeV of the shells in the Woods-Saxon potential: {"p", "n"} -> {shell: energy}; empty for the oscillator. ``central`` matters for ``meanfield="wsfit"`` only."""
+        return self._nucleus.shell_energies(self._settings(central, a=a, b=b))
 
     def norms(self, central="hardcore", correlations="all", a=45., b=25.):
         """Norms of the correlated state: {"mf", "corr", "total"} -> {pp, nn, np_p, np_n, p, n, total} (total = mf + corr).

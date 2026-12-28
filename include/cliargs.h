@@ -187,8 +187,8 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
         } catch (const std::invalid_argument& e) { throw Error(std::string("meanfield: ") + e.what()); }
     }
     if ((it = m.find("quanta")) != m.end()) r.quanta = parse_int(it->second, "quanta", 1, 30);
-    if (r.quanta > 0 && r.mean_field == options::MeanField::Oscillator) throw Error("quanta= is the size of the expansion of the Woods-Saxon functions, it needs meanfield=ws");
-    if (r.mean_field == options::MeanField::WoodsSaxon && r.layout == options::Layout::Legacy) throw Error("meanfield=ws needs layout=tree, the old file names have no place for it");
+    if (r.quanta > 0 && r.mean_field == options::MeanField::Oscillator) throw Error("quanta= is the size of the expansion of the Woods-Saxon functions, it needs meanfield=ws or wsfit");
+    if (r.mean_field != options::MeanField::Oscillator && r.layout == options::Layout::Legacy) throw Error("meanfield=ws and wsfit need layout=tree, the old file names have no place for it");
     if ((it = m.find("cm")) != m.end()) {
         parse_choice(it->second, "cm", {"no", "yes"});
         r.cm = it->second == "yes";

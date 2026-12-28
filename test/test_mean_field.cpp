@@ -456,6 +456,54 @@ void spectator(const std::string& cache) {
     }
 }
 
+/// whether a call throws lca::Error
+template <class F>
+bool throws(const F& f) {
+    try {
+        f();
+    } catch (const lca::Error&) {
+        return true;
+    }
+    return false;
+}
+
+/// (6) the potential fitted with correlations: `meanfield=wsfit`
+void fitted_potential() {
+    const int A = 16, Z = 8;
+    const lca::WoodsSaxon standard, hard = lca::WoodsSaxon::fitted(true), vmc = lca::WoodsSaxon::fitted(false);
+    for (const lca::WoodsSaxon& w : {hard, vmc}) {
+        CHECK_NEAR(w.lambda * w.V, standard.lambda * standard.V, 1e-9); // the spin-orbit part is not fitted
+        CHECK(w.radius_so == standard.radius_so);
+        CHECK_NEAR(w.R(A), w.radius * std::cbrt(16.) + w.offset, 1e-12);
+    }
+    options::Settings s;
+    s.cm = true;
+    s.mean_field = options::MeanField::WoodsSaxonFit;
+    CHECK(s.tag() == "hardcore_all_a45_b25_wsfit_cm");
+    CHECK(options::parse_mean_field("wsfit") == options::MeanField::WoodsSaxonFit);
+    options::Settings soft = s, before = s, own = s;
+    soft.central = options::Central::VMC;
+    before.mean_field = own.mean_field = options::MeanField::WoodsSaxon;
+    own.potential = std::make_shared<const lca::WoodsSaxon>(hard);
+    CHECK(own.tag() == "hardcore_all_a45_b25_wsown_cm");
+
+    const auto radius = [&](const options::Settings& settings) {
+        const std::unique_ptr<NucleusIso> nuc = driver::make_nucleus({A, Z, "O16"}, settings);
+        return driver::compute_charge(*nuc, settings, driver::compute_norms(*nuc, settings), {1.}).lca;
+    };
+    const double measured = 2.699; // [fm], data/radii/charge_radii.txt
+    CHECK_NEAR(radius(s), measured, 0.02 * measured);
+    CHECK_NEAR(radius(soft), measured, 0.02 * measured);
+    CHECK(radius(before) < 0.94 * measured); // without the fit the correlations make the nucleus too small
+    CHECK_NEAR(radius(own), radius(s), 1e-12);
+
+    // a nucleus belongs to one set of parameters
+    const std::unique_ptr<NucleusIso> nuc = driver::make_nucleus({A, Z, "O16"}, s);
+    CHECK(!throws([&] { driver::compute_norms(*nuc, s); }));
+    for (const options::Settings& other : {soft, before, own}) CHECK(throws([&] { driver::compute_norms(*nuc, other); }));
+    CHECK(throws([] { options::Settings().woods_saxon(); })); // oscillator
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -473,8 +521,10 @@ int main(int argc, char** argv) {
         woods_saxon_nucleus();
     } else if (part == "three-body") {
         spectator(cache);
+    } else if (part == "fit") {
+        fitted_potential();
     } else {
-        std::fprintf(stderr, "usage: test_mean_field oscillator|wigner|woods-saxon|three-body\n");
+        std::fprintf(stderr, "usage: test_mean_field oscillator|wigner|woods-saxon|three-body|fit\n");
         return 2;
     }
     return test_report();

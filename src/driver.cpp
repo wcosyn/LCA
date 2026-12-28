@@ -68,7 +68,11 @@ IsoMatrixElement total_norm(NucleusIso& nuc, const options::Settings& s) {
 std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec, const options::Settings& s) {
     if (s.mean_field == options::MeanField::Oscillator) return std::make_unique<NucleusIso>(paths::cache_dir(), paths::cache_dir(), spec.A, spec.Z);
     const int quanta = s.largest_quanta(spec.A, spec.Z);
-    const auto field = std::make_shared<const lca::MeanField>(lca::MeanField::woods_saxon(spec.A, spec.Z, s.nu(spec.A), quanta));
+    const lca::WoodsSaxon w = s.woods_saxon();
+    const auto field = std::make_shared<const lca::MeanField>(lca::MeanField::woods_saxon(spec.A, spec.Z, s.nu(spec.A), quanta, w, s.field_name()));
+    std::ostringstream parameters;
+    parameters << "V " << w.V << " MeV, kappa " << w.kappa << ", R " << w.radius << " A^(1/3) + " << w.offset << " fm, a " << w.a << " fm, lambda " << w.lambda << ", R_so " << w.radius_so << " A^(1/3) fm";
+    provenance::set("Woods-Saxon potential", parameters.str());
     provenance::set("Woods-Saxon functions", "expanded in oscillator functions up to " + std::to_string(quanta) + " quanta");
     for (const lca::Species species : {lca::Species::Proton, lca::Species::Neutron}) {
         std::ostringstream energies;
@@ -292,7 +296,7 @@ void begin_pair_run(int argc, char** argv, const NucleusSpec& spec, const PairRu
     provenance::set("correlations", options::describe(run.settings.corr, options::name(run.settings.central)));
     provenance::set("a", run.settings.a);
     provenance::set("b", run.settings.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
-    if (run.settings.mean_field != options::MeanField::Oscillator) provenance::set("mean field", "Woods-Saxon");
+    if (run.settings.mean_field != options::MeanField::Oscillator) provenance::set("mean field", run.settings.mean_field == options::MeanField::WoodsSaxonFit ? "Woods-Saxon, fitted with correlations" : "Woods-Saxon");
     if (run.settings.cm) provenance::set("centre of mass", std::string(run.settings.mean_field == options::MeanField::Oscillator ? "motion of the nucleus removed" : "motion of the nucleus removed approximately, correction of the oscillator with the same radius"));
     provenance::set("normalised", run.normalised ? "yes" : "no");
     if (!run.two_body || !run.three_body) provenance::set("parts", run.two_body ? "2b" : "3b");

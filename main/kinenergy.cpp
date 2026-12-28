@@ -17,7 +17,7 @@
 
 int main(int argc, char* argv[]) {
     driver::start(argc, argv);
-    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws] [quanta=] [cm=no|yes]\n"
+    const std::string usage = "kinenergy A Z name hardcore|vmc outputdir [a=45] [b=25] [correlations=all|central,tensor,spinisospin] [layout=tree|legacy] [meanfield=ho|ws|wsfit] [quanta=] [cm=no|yes]\n"
         "       one-body kinetic energy per nucleon (MeV) in the LCA, mean field and correlated, per isospin channel\n"
         "       (hardcore|vmc may also be written hard|soft or 1|0, or given as central=hardcore|vmc anywhere on the line instead of the positional argument; the integral over the momentum is analytic, no k grid; qmax is not used;\n"
         "        cm=yes removes the kinetic energy of the centre of mass, with meanfield=ws with its second moment in the mean field;\n"

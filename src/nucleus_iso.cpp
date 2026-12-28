@@ -37,8 +37,9 @@ NucleusIso::NucleusIso( const std::string& inputdir, const std::string& resultdi
 void NucleusIso::check( const options::Settings& s ) const
 {
     if( s.cm && !field->oscillator() ) throw lca::Error( "the motion of the centre of mass can be removed from this quantity for the oscillator mean field only" );
-    if( ( s.mean_field == options::MeanField::WoodsSaxon ) != ( field->name() == "woods-saxon" ) )
-        throw lca::Error( "NucleusIso: the mean field of the settings is "+std::string( options::name( s.mean_field ) )+", the nucleus has the functions '"+field->name()+"'" );
+    const std::string wanted = s.field_name(); // the tests have functions with other names, they go with the oscillator
+    if( field->name() != wanted && ( s.mean_field != options::MeanField::Oscillator || field->name().compare( 0, 11, "woods-saxon" ) == 0 ) )
+        throw lca::Error( "NucleusIso: the mean field of the settings is '"+wanted+"', the nucleus has the functions '"+field->name()+"'" );
     if( !field->oscillator() && std::fabs( s.nu( A )/field->nu()-1. ) > 1e-12 )
         throw lca::Error( "NucleusIso: the radial functions are expanded with another oscillator parameter than the one of the settings (a, b)" );
 }

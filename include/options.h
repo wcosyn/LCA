@@ -9,9 +9,11 @@
  */
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 #include "lca_error.h"
+#include "mean_field.h"
 
 namespace options {
 
@@ -24,8 +26,8 @@ enum class Nucleon { Neutron = -1, All = 0, Proton = 1 };
 /** @brief Which pairs of nucleons contribute (Iso = all isospin channels in one pass). */
 enum class Pairs { PP, NN, NP, All, Iso };
 
-/** @brief Radial functions of the single-nucleon states: the harmonic oscillator, or a Woods-Saxon potential (lca::MeanField::woods_saxon). */
-enum class MeanField { Oscillator, WoodsSaxon };
+/** @brief Radial functions of the single-nucleon states: the harmonic oscillator, a Woods-Saxon potential fitted to spectra without correlations, or one fitted to densities with them (lca::WoodsSaxon). */
+enum class MeanField { Oscillator, WoodsSaxon, WoodsSaxonFit };
 
 /** @brief Which correlation operators are switched on (central needs to be on for tensor). */
 struct Correlations {
@@ -116,6 +118,7 @@ struct Settings {
 
     MeanField mean_field = MeanField::Oscillator; ///< radial functions of the mean field
     int quanta = 0;                      ///< Woods-Saxon: largest number of oscillator quanta in the expansion of its functions; 0: largest_quanta() chooses
+    std::shared_ptr<const lca::WoodsSaxon> potential = nullptr; ///< own parameters of the potential, for `mean_field` = WoodsSaxon; empty: the ones that belong to `mean_field`
 
     bool cm = false;                     ///< remove the motion of the centre of mass of the nucleus: exact for the oscillator, see centre_of_mass(); radii, kinetic energy, `obmd`, `obdens` and `tbmd_td`; Woods-Saxon: radii and kinetic energy with lca::MeanField::centre_of_mass, `obmd` and `obdens` with lca::DensityAtRest for the mean field, `tbmd_td` approximately with lca::OscillatorReference
 
@@ -151,7 +154,15 @@ struct Settings {
      */
     int largest_quanta(int A, int Z) const;
     /**
-     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25" (correlations: all, or the letters c, t, s; "_ws" and Grid::tag() are appended; qmax is not in it, it has no effect on these results).
+     * @brief The parameters of the Woods-Saxon potential: `potential`, the default ones, or lca::WoodsSaxon::fitted() for the central correlation function.
+     * @return the parameters
+     * @throws lca::Error for the oscillator
+     */
+    lca::WoodsSaxon woods_saxon() const;
+    /** @brief Name of the functions that belong to these settings, lca::MeanField::name(). @return "oscillator", "woods-saxon", "woods-saxon fit hardcore", ... */
+    std::string field_name() const;
+    /**
+     * @brief Short text for file and directory names, e.g. "hardcore_all_a45_b25" (correlations: all, or the letters c, t, s; "_ws" or "_wsfit" and Grid::tag() are appended; qmax is not in it, it has no effect on these results).
      * @return the tag, no spaces or separators other than '_' and '.'
      */
     std::string tag() const;
@@ -173,8 +184,8 @@ inline std::string file_suffix(const std::string& differences) { return differen
 
 /** @brief Readable name of a central correlation ("hardcore" or "vmc"). @param c the enum value @return static string */
 inline const char* name(Central c) { return c == Central::HardCore ? "hardcore" : "vmc"; }
-/** @brief Short name of a mean field ("ho" or "ws"). @param m the enum value @return static string */
-inline const char* name(MeanField m) { return m == MeanField::WoodsSaxon ? "ws" : "ho"; }
+/** @brief Short name of a mean field ("ho", "ws" or "wsfit"). @param m the enum value @return static string */
+inline const char* name(MeanField m) { return m == MeanField::Oscillator ? "ho" : m == MeanField::WoodsSaxon ? "ws" : "wsfit"; }
 /** @brief Readable name of a nucleon type ("n", "p" or "all"). @param n the enum value @return static string */
 inline const char* name(Nucleon n) { return n == Nucleon::Neutron ? "n" : n == Nucleon::Proton ? "p" : "all"; }
 /** @brief Readable name of a pair selection ("pp", "nn", "np", "all" or "iso"). @param p the enum value @return static string */

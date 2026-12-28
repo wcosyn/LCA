@@ -14,6 +14,32 @@ R^\tau_\alpha(r)=\sum_nc_n^{\tau\alpha}R_{nl}(r)\,,\qquad 2n+l\le Q\, .
 \end{align}
 The default $Q$ is ten quanta above the last shell. The order and occupation of the shells are those of the HO calculation. For large $Q$ the results are independent of $\nu$.
 
+\subsection{Potential fitted with correlations}
+\label{ssec:wsfit}
+The parameters above were fitted to single-nucleon spectra. The IPM densities they generate agree with the data, and those with SRCs are too compact (Section~\ref{ssec:charge}). With the option \code{meanfield=wsfit} the potential is fitted to nuclei that are calculated with all correlation operators and without the c.o.m.\ motion (\code{cm=yes}). The radius is parametrized as
+\begin{align}\label{eq:wsfitR}
+R=r_0A^{1/3}+r_1\,,
+\end{align}
+also in the Coulomb potential. The parameters $V$, $\kappa$ (the isospin dependence of the depth), $r_0$, $r_1$ and $a_0$ are adjusted to the charge radii \cite{Angeli:2013}, the charge densities \cite{DeVries:1987} and the separation energies (six of the nuclei) of eight nuclei between \nuc{12}{C} and \nuc{208}{Pb}, see Appendix~\ref{app:wsfit}. The strength $\lambda V$ and the radius $R_{so}$ of the spin-orbit potential are kept. The correlation operators act on the Slater determinant and do not change the single-particle energies, so the comparison of the last occupied level with the separation energy is an IPM assumption. Table~\ref{tab:wsfit} lists the parameters for the two central correlation functions.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccccc}
+\toprule
+& $V$ [MeV] & $\kappa$ & $r_0$ [fm] & $r_1$ [fm] & $a_0$ [fm]\\ \midrule
+\code{ws}, Ref.~\cite{Schwierz:2007ve} & 52.06 & 0.639 & 1.26 & 0 & 0.662\\
+\code{wsfit}, HC & $47.4\pm1.2$ & $0.55\pm0.14$ & $1.207\pm0.028$ & $0.52\pm0.11$ & $0.684\pm0.048$\\
+\code{wsfit}, VMC & $47.7\pm1.1$ & $0.60\pm0.14$ & $1.234\pm0.028$ & $0.35\pm0.11$ & $0.635\pm0.048$\\
+\bottomrule
+\end{tabular}
+\caption{Parameters of the Woods-Saxon potential. The fits \code{wsfit} contain all correlations and no c.o.m.\ motion; HC and VMC denote the central correlation function. The errors are scaled with $\sqrt{\chi^2/{\rm dof}}$, and the parameters are strongly correlated.}
+\label{tab:wsfit}
+\end{table}
+
+With SRCs the well becomes shallower and wider. For the eight nuclei the charge radii are reproduced within 2\%, and the displaced charge decreases from 5--10\% to 0.8--2.2\% for the hard-core function and from 2--7\% to 0.9--2.1\% for the VMC function, which is the accuracy of the IPM with the original parameters. The radii and densities of seven nuclei that are not in the fit (\nuc{27}{Al} to \nuc{196}{Pt}) are described with the same accuracy, apart from the density in the center. The wider potential lowers the momenta of the nucleons. With hard-core correlations $n(p)$ decreases by 11 to 15\% at $p=3$ to $4\fmi$ for \nuc{12}{C}, \nuc{16}{O} and \nuc{40}{Ca} and by 6\% for \nuc{208}{Pb}, because fewer pairs are at short distance, and the kinetic energy by 2 to 4~MeV per nucleon. At $1.5\fmi$, on the steep edge of the IPM distribution, the decrease is 32 to 40\%.
+
+Two properties are not reproduced. The last proton level of \nuc{208}{Pb} is at $-4.5$ (HC) or $-5.3$~MeV, compared to $-8.0$~MeV in experiment and with the parameters of Ref.~\cite{Schwierz:2007ve}: one potential for all nuclei cannot give the radii with SRCs and the proton energies of heavy nuclei together. The potential should not be used for \nuc{4}{He}, which is not in the fit and for which the charge radius is 8\% too large. The energies in the spectral function (Section~\ref{sec:spectral}) are those of the unfitted potential for every mean field.
+
 \subsection{Consequences for the strengths}
 The formalism of Section~\ref{sec:pairs} remains valid when the coefficients of Eq.~\eqref{eq:RJ} are replaced by
 \begin{align}\label{eq:wsR}

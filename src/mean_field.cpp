@@ -84,13 +84,28 @@ std::vector<MeanField::Expansion> diagonalise( int l, double nu, double mass, co
 
 } // namespace
 
+double WoodsSaxon::R( int A ) const { return radius*std::cbrt( double( A ) )+offset; }
+
+WoodsSaxon WoodsSaxon::fitted( bool hard )
+{
+    const WoodsSaxon standard;
+    WoodsSaxon w;
+    w.V = hard ? 47.4445 : 47.7480;
+    w.kappa = hard ? 0.5485 : 0.5993;
+    w.radius = hard ? 1.2074 : 1.2340;
+    w.offset = hard ? 0.5225 : 0.3547;
+    w.a = hard ? 0.6837 : 0.6348;
+    w.lambda = standard.lambda*standard.V/w.V;
+    return w;
+}
+
 double woods_saxon_potential( const WoodsSaxon& w, int A, int Z, Species species, int l, int two_j, double r )
 {
     const bool proton = species == Species::Proton;
     // t.T of the nucleon and the other A-1 nucleons (2Tz = N-Z), isospin T of the nucleus as small as possible
     const int excess = A-2*Z; // N-Z
     const double factor = excess == 0? 3. : excess > 0? ( proton? excess+3. : 1.-excess ) : ( proton? excess+1. : 3.-excess );
-    const double V0 = w.V*( 1.+w.kappa*factor/A ), size = std::cbrt( double( A ) ), R = w.radius*size, Rso = w.radius_so*size;
+    const double V0 = w.V*( 1.+w.kappa*factor/A ), size = std::cbrt( double( A ) ), R = w.R( A ), Rso = w.radius_so*size;
     const double mass = reduced_mass( A, species ), VSO = 0.5*w.lambda*w.V*HBARC*HBARC/( mass*mass );
     const double ls = 0.5*( 0.25*two_j*( two_j+2. )-l*( l+1. )-0.75 );
     const double edge = 1./( 2.+2.*std::cosh( ( r-Rso )/w.a ) ); // exp/(1+exp)^2
@@ -119,11 +134,11 @@ MeanField::MeanField( const std::array<std::vector<Expansion>, 2>& functions, do
     }
 }
 
-MeanField MeanField::woods_saxon( int A, int Z, double nu, int quanta, const WoodsSaxon& w )
+MeanField MeanField::woods_saxon( int A, int Z, double nu, int quanta, const WoodsSaxon& w, const std::string& name )
 {
     std::array<std::vector<Expansion>, 2> functions;
     std::array<std::vector<double>, 2> energies;
-    const double R = w.radius*std::cbrt( double( A ) ); // the Coulomb potential has a kink in its second derivative there
+    const double R = w.R( A ); // the Coulomb potential has a kink in its second derivative there
     const double end = std::max( R, std::sqrt( ( 2.*quanta+3. )/nu ) )+7./std::sqrt( nu ); // the oscillator functions vanish beyond
     Nodes r = gauss_legendre( 200, 0., R );
     const Nodes outside = gauss_legendre( 300, R, end );
@@ -138,14 +153,14 @@ MeanField MeanField::woods_saxon( int A, int Z, double nu, int quanta, const Woo
             std::vector<double> potential, values;
             for( double x : r.x ) potential.push_back( woods_saxon_potential( w, A, Z, species, s.getL(), s.getTwo_j(), x ) );
             const std::vector<Expansion> vectors = diagonalise( s.getL(), nu, reduced_mass( A, species ), r, potential, size, values );
-            const std::string name = ( t == 0? "proton " : "neutron " )+s.name();
-            if( values[s.getN()] >= 0. ) throw Error( "MeanField: the "+name+" shell is not bound in the Woods-Saxon potential (A = "+std::to_string( A )+", Z = "+std::to_string( Z )+")" );
-            logger::debug() << "[MeanField] " << name << ": " << values[s.getN()] << " MeV" << std::endl;
+            const std::string label = ( t == 0? "proton " : "neutron " )+s.name();
+            if( values[s.getN()] >= 0. ) throw Error( "MeanField: the "+label+" shell is not bound in the Woods-Saxon potential (A = "+std::to_string( A )+", Z = "+std::to_string( Z )+")" );
+            logger::debug() << "[MeanField] " << label << ": " << values[s.getN()] << " MeV" << std::endl;
             functions[t].push_back( vectors[s.getN()] );
             energies[t].push_back( values[s.getN()] );
         }
     }
-    MeanField result( functions, nu, "woods-saxon" );
+    MeanField result( functions, nu, name );
     result.energies= energies;
     return result;
 }
