@@ -178,8 +178,8 @@ class TestCore(unittest.TestCase):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
         ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
-        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obdens(selection={"S": 1}), lambda: ws.obmd(selection={"S": 1}),
-                      lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
+        for wrong in (lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obdens(), lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd(), lambda: ws.obmd_shells(selection={"S": 1}),
+                      lambda: lca.Nucleus(2, 1, meanfield="ws", cm=True).obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: lca.Nucleus(2, 1, cm=True).obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
 
@@ -203,6 +203,24 @@ class TestCore(unittest.TestCase):
         np.testing.assert_allclose(sum(part["total"] for name, part in split.shells.items() if name[0] == "p"), n.obmd()["all_p"].total, rtol=1e-9)
         np.testing.assert_allclose(columns["p0s1/2"]["mf"], split.shells["p0s1/2"]["mf"], rtol=2e-3, atol=1e-9)
         self.assertAlmostEqual(sum(split.numbers[key] for key in split.numbers if key[0] == "np_p"), 12., 7)
+
+    def test_woods_saxon_parts_at_rest(self):
+        """cm with Woods-Saxon functions for a selection and for the split by shells: files and Python results agree, the parts add up."""
+        n = lca.Nucleus(4, 2, "He4", meanfield="ws", cm=True)
+        with lca.Runner() as r:
+            density = r.obdens(4, 2, "He4", cm=True, meanfield="ws", selection={"S": 1})["all_p"]
+            r.obmd(4, 2, "He4", cm=True, meanfield="ws", shells="yes", outdir=r.workdir)
+            path = lca.io.find_run(r.workdir, "He4", "hardcore_all_a45_b25_ws_cm")
+            k, columns = lca.read_shell_columns(os.path.join(path, "obmd_shells.all_p.dat"))
+            with open(os.path.join(path, "obmd_shells.dat")) as f:
+                self.assertIn("This division is an approximation", f.read())
+        parts = [n.obdens(selection={"S": S})["all_p"] for S in (0, 1)]
+        np.testing.assert_allclose(density.total, parts[1].total, rtol=2e-3, atol=1e-9)
+        np.testing.assert_allclose(parts[0].total + parts[1].total, n.obdens()["all_p"].total, rtol=1e-9, atol=1e-10)
+        split = n.obmd_shells()
+        self.assertIn("approximately", split.header["provenance"]["centre of mass"])
+        np.testing.assert_allclose(columns["p0s1/2"]["mf"], split.shells["p0s1/2"]["mf"], rtol=2e-3, atol=1e-9)
+        np.testing.assert_allclose(split.shells["p0s1/2"]["mf"], n.obmd()["all_p"].mf, rtol=1e-6, atol=1e-9)
 
     def test_woods_saxon_at_rest(self):
         """cm with Woods-Saxon functions: the files of the drivers and the Python results agree, tbmd_rel does not change."""

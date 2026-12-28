@@ -40,6 +40,7 @@ set( SRC
 	nucleus_iso.cpp
 	oscillator_reference.cpp
 	density_at_rest.cpp
+	parts_at_rest.cpp
 	operator_virtual.cpp
 	mean_field.cpp
 	operator_virtual_iso_ob.cpp

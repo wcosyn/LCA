@@ -8,15 +8,18 @@ Usage: test_lca_all.py <lca_all> <radius> <kinenergy> <obmd> <obwd> <regenerate.
  - the nucleus list of the script is consistent (A and Z agree with the name, no duplicates, ascending A plan, the requested nuclei are in)
    and a dry run lists one lca_all process per nucleus, with obwd for all nuclei or those of --wigner (in the same process).
 """
+import atexit
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 lca_all, radius, kinenergy, obmd, obwd, regen, mosh = sys.argv[1:8]
 tmp = tempfile.mkdtemp(prefix="lca_all_test_")
+atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # 40 MB, /tmp may be in memory
 env = dict(os.environ, LCA_MOSH_DIR=mosh, LCA_CACHE_DIR=os.path.join(tmp, "cache"), LCA_RESULTS_DIR=os.path.join(tmp, "results"), OMP_NUM_THREADS="2")
 os.makedirs(env["LCA_CACHE_DIR"]); os.makedirs(env["LCA_RESULTS_DIR"])
 failures = []

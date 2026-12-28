@@ -39,6 +39,7 @@ def correlation_functions(r, central="hardcore"):
 DENSITY_AT_REST = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)"
 
 # the same for the spectral function
+SHELLS_AT_REST = "approximately, numbers of pairs and corrections from the oscillator with the same radius, sum as obmd"
 PARTS_AT_REST = "approximately, strengths of the shells and correlated parts from the oscillator with the same radius, sum as obmd"
 
 
@@ -59,8 +60,8 @@ class Nucleus:
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
     and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` ``spectral`` approximately, its integral over E is ``obmd``; ``radius`` and ``kinenergy`` with the second moments of the centre of
     mass in the mean field, ``obmd``, ``obdens`` and ``charge`` exact for the mean field and approximate for the correlated part, for A >= 3, ``tbmd_td`` approximately: the
-    correction of the oscillator with the same radius, not with a selection; ``obmd_shells`` and a selection of pair states in ``obmd`` and ``obdens`` have it for the oscillator
-    only, ``obwd`` not at all; ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
+    correction of the oscillator with the same radius, not with a selection; a selection of pair states in ``obmd`` and ``obdens`` and the parts of ``obmd_shells`` approximately,
+    their sums are ``obmd`` and ``obdens``; ``obwd`` does not have it; ``tbmd_td`` and ``obmd_shells`` need A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
     ``forkserver``: OpenMP does not work in a process forked after a calculation."""
@@ -154,8 +155,8 @@ class Nucleus:
         return [[s, t] for s in S for t in T]
 
     def _distributions(self, result, s, selection, make, **method):
-        header = self._header(s, self._norms(s)["total"], **method)
         tag = lio.selection_tag(selection)
+        header = self._header(s, self._norms(s)["total"], **({} if tag else method))
         if tag:
             header["provenance"]["selection"] = tag[1:].replace("_", " ")
         return {ch: make(dict(zip(lio.COLUMNS, columns)), header, dict(self._meta(s, ch), selection=tag)) for ch, columns in zip(lio.CHANNELS, result["values"])}
@@ -189,7 +190,8 @@ class Nucleus:
     def obmd_shells(self, central="hardcore", correlations="all", a=45., b=25., kmax=4.9, kstep=0.1, selection=None, cut=2.):
         """The momentum distribution of ``obmd`` split by pairs of shells (of the two nucleons before the correlation operator), a ``ShellSplit``. All pairs in one
         calculation: less than a second up to A = 48, about 15 s for 208Pb. ``cut`` (fm^-1): the integrals ``high`` are over k > cut; the other arguments as in ``obmd``.
-        With ``cm=True`` (oscillator) a pair of shells is the state of the pair without the motion of the nucleus that is closest to these shells, ``numbers`` is the number of such pairs."""
+        With ``cm=True`` a pair of shells is the state of the pair without the motion of the nucleus that is closest to these shells, ``numbers`` is the number of such pairs
+        (``meanfield="ws"``: of the oscillator with the same radius)."""
         s = self._settings(central, correlations, a, b, 18, kmax, kstep)
         result = self._nucleus.obmd_shells(s, self.threads, self._selection(selection), cut)
         columns = lambda values: dict(zip(("mf",) + lio.COLUMNS[3:], values))
@@ -201,7 +203,7 @@ class Nucleus:
         pairs = {(channel, i, j): part(*rest) for channel, i, j, _, *rest in result["pairs"]}
         numbers = {(channel, i, j): n for channel, i, j, n, *_ in result["pairs"]}
         shells = {species + shell: part(*rest) for species, shell, *rest in result["shells"]}
-        header = self._header(s, self._norms(s)["total"])
+        header = self._header(s, self._norms(s)["total"], centre=SHELLS_AT_REST)
         return lio.ShellSplit(result["k"], cut, pairs, numbers, shells, header, dict(self._meta(s), selection=lio.selection_tag(selection)))
 
     def hole_energies(self, energies=None, a=45., b=25.):

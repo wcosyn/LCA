@@ -1,5 +1,6 @@
 #include "driver_steps.h"
 #include "spectral_function.h"
+#include "density_at_rest.h"
 #include "density_iso_ob3.h"
 #include "form_factors.h"
 #include "hole_strength.h"
@@ -13,6 +14,7 @@
 #include "provenance.h"
 #include "pair_waves.h"
 #include "pairs_at_rest.h"
+#include "parts_at_rest.h"
 #include "paths.h"
 #include "rms_iso_ob.h"
 #include "shell.h"
@@ -26,6 +28,7 @@
 #include <map>
 #include <utility>
 #include <sstream>
+#include <tuple>
 
 namespace driver {
 
@@ -80,6 +83,8 @@ void record_centre(const options::Settings& s, const std::string& how) {
 const std::string MOMENTS = "with the second moments of the centre of mass in the mean field";
 const std::string PARTS = "approximately, strengths of the shells and correlated parts from the oscillator with the same radius, sum as obmd";
 const std::string DENSITY = "exactly from the mean field, approximately from the correlated part (oscillator with the same radius)";
+const std::string SELECTED = "approximately, correction of the oscillator with the same radius";
+const std::string SHELLS = "approximately, numbers of pairs and corrections from the oscillator with the same radius, sum as obmd";
 } // namespace
 
 Radii compute_radii(NucleusIso& nuc, const options::Settings& s, const Norms& norms) {
@@ -194,7 +199,7 @@ void write_obmd(NucleusIso& nuc, const NucleusSpec& spec, const options::Setting
     density_iso_ob3 dob3(&nuc, norms.total, s); // nucleus, norm, settings
     if (s.layout == options::Layout::Tree) dob3.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
-    record_centre(s, DENSITY);
+    record_centre(s, selection.any() ? SELECTED : DENSITY);
     record_grid("momentum grid", "fm^-1", s.grid.k());
     provenance::set("integrals", "Gauss-Legendre over the Fourier variable and the relative momentum, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     double mf, corr;
@@ -213,27 +218,92 @@ void add(Terms& sum, const Terms& x, double mean_field, double correlated) {
     for (int t = 0; t < lca::ShellPart::TERMS; t++)
         sum.terms[t] += correlated * x.terms[t];
 }
+
+/** @brief Divides the parts of a split by pairs of shells by the norms of their channels. @param parts the parts @param norms the norms @param A mass number */
+void normalise(std::vector<lca::ShellPart>& parts, const IsoMatrixElement& norms, int A) {
+    for (lca::ShellPart& part : parts) {
+        const double norm = norms.getValue(part.channel);
+        for (Terms& x : part.n) x.scale(1. / norm / (A - 1), 1. / norm);
+        part.norm.scale(1. / norm / (A - 1), 1. / norm);
+        part.high.scale(1. / norm / (A - 1), 1. / norm);
+    }
+}
+
+/**
+ * @brief The split by pairs of shells without the motion of the centre of mass for a mean field that is not an oscillator: lca::PartsAtRest for every pair of shells.
+ * @param nuc the nucleus @param s settings @param norms its norms @param k [fm^-1] momenta @param cut [fm^-1] lower limit of the integrals `high`
+ * @return the parts, normalised. The numbers of pairs are those of the oscillator
+ */
+std::vector<lca::ShellPart> pairs_of_shells_at_rest(const NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut) {
+    typedef lca::PartsAtRest::Part Part;
+    const int COLUMNS = 1 + lca::ShellPart::TERMS;
+    const int A = nuc.getA(), Z = nuc.getZ();
+    const lca::OscillatorReference reference(nuc, s);
+    const lca::Nodes below = lca::gauss_legendre(60, 0., cut);
+    std::vector<double> wanted = k;
+    wanted.insert(wanted.end(), below.x.begin(), below.x.end());
+    const lca::PartsAtRest at_rest(nuc, reference, wanted, lca::Space::Momentum);
+    const std::vector<double>& points = at_rest.points();
+    const std::vector<lca::ShellPair> shells = lca::shell_pairs(A, Z);
+    const double nu = reference.settings.nu(A);
+    // the nucleus and the oscillator with the motion and without it
+    std::vector<lca::ShellPart> x[3] = {lca::ShellPairDensity(nuc, moving(s), points, cut).parts(),
+                                        lca::ShellPairDensity(shells, paths::cache_dir(), reference.settings, nu, points, cut).parts(),
+                                        lca::ShellPairDensity(shells, paths::cache_dir(), reference.settings, nu, points, cut, {}, 1., A).parts()};
+    const IsoMatrixElement reference_norms = compute_norms(*reference.nucleus, reference.settings).total;
+    for (int i = 0; i < 3; i++) {
+        normalise(x[i], i == 0 ? norms.total : reference_norms, A);
+        std::sort(x[i].begin(), x[i].end(), [](const lca::ShellPart& a, const lca::ShellPart& b) { return std::tie(a.channel, a.i1, a.i2) < std::tie(b.channel, b.i1, b.i2); });
+    }
+    const auto entry = [](Terms& t, int column) -> double& { return column == 0 ? t.mf : t.terms[column - 1]; };
+    std::vector<double> whole[4][3]; // mean field of a channel
+    for (int i = 0; i < 3; i++) {
+        if (x[i].size() != x[0].size()) throw lca::Error("split by shells: the pairs of shells of the oscillator are different");
+        for (int channel = 0; channel < 4; channel++) whole[channel][i].assign(points.size(), 0.);
+        for (const lca::ShellPart& part : x[i])
+            for (size_t ip = 0; ip < points.size(); ip++) whole[part.channel][i][ip] += part.n[ip].mf;
+    }
+    std::vector<lca::ShellPart> result = x[2]; // channels, shells and numbers of pairs
+#pragma omp parallel for schedule(dynamic, 1)
+    for (size_t ipart = 0; ipart < result.size(); ipart++) {
+        lca::ShellPart& part = result[ipart];
+        const std::vector<double>* const mf = whole[part.channel];
+        const lca::PartsAtRest::MeanFields mean_field = {lca::Species(part.channel % 2), {mf[0], at_rest.integral(mf[0])}, {mf[1], at_rest.integral(mf[1])}, {mf[2], at_rest.integral(mf[2])}};
+        part.n.assign(k.size(), Terms{0., {}});
+        for (int column = 0; column < COLUMNS; column++) {
+            std::vector<double> values[3];
+            for (int i = 0; i < 3; i++)
+                for (Terms& t : x[i][ipart].n) values[i].push_back(entry(t, column));
+            const Part own = {values[0], at_rest.integral(values[0])}, moving = {values[1], at_rest.integral(values[1])}, rest = {values[2], at_rest.integral(values[2])};
+            const std::vector<double> n = column == 0 ? at_rest.correct_mean_field(mean_field, mean_field.own, own, moving, rest) : at_rest.correct(mean_field, own, moving, rest.values);
+            for (size_t ik = 0; ik < k.size(); ik++) entry(part.n[ik], column) = n[at_rest.position(k[ik])];
+            const double norm = entry(x[0][ipart].norm, column) + entry(x[2][ipart].norm, column) - entry(x[1][ipart].norm, column);
+            double low = 0.;
+            for (size_t i = 0; i < below.x.size(); i++) low += below.w[i] * below.x[i] * below.x[i] * n[at_rest.position(below.x[i])];
+            entry(part.norm, column) = norm;
+            entry(part.high, column) = norm - low;
+        }
+    }
+    return result;
+}
 } // namespace
 
 ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, const Norms& norms, const std::vector<double>& k, double cut, const lca::StateSelection& selection) {
     const int A = nuc.getA(), Z = nuc.getZ(), N = A - Z;
-    nuc.check(s);
+    nuc.check(moving(s)); // own method for cm
     const bool oscillator = nuc.mean_field().oscillator();
-    if (s.cm && !oscillator) throw lca::Error("the motion of the centre of mass can be removed from the split by shells for the oscillator mean field only");
     if (!oscillator && selection.any()) throw lca::Error("the split by pairs of shells with a selection of pair states is only there for the oscillator mean field");
     ShellSplit result;
     result.k = k;
     result.cut = cut;
-    result.pairs = oscillator ? lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection, 1., s.cm ? A : 0).parts() : lca::ShellPairDensity(nuc, s, k, cut).parts();
+    const bool approximate = lca::OscillatorReference::needed(nuc, s);
+    if (approximate) result.pairs = pairs_of_shells_at_rest(nuc, s, norms, k, cut);
+    else result.pairs = oscillator ? lca::ShellPairDensity(lca::shell_pairs(A, Z), paths::cache_dir(), s, s.nu(A), k, cut, selection, 1., s.cm ? A : 0).parts() : lca::ShellPairDensity(nuc, s, k, cut).parts();
     std::map<std::pair<bool, int>, ShellSplit::Single> shells; // neutrons (true) after protons
     const bool by_function = s.cm && !selection.any();         // mean field of a shell from its function relative to the centre of mass
-    for (lca::ShellPart& part : result.pairs) {
+    if (!approximate) normalise(result.pairs, norms.total, A);
+    for (const lca::ShellPart& part : result.pairs) {
         const double norm = norms.total.getValue(part.channel);
-        for (Terms& x : part.n)
-            x.scale(1. / norm / (A - 1), 1. / norm);
-        part.norm.scale(1. / norm / (A - 1), 1. / norm);
-        part.high.scale(1. / norm / (A - 1), 1. / norm);
-
         const auto to = [&](bool neutron, int shell, double mean_field, double correlated) {
             const Terms zero{0., {}};
             ShellSplit::Single& single = shells.insert({{neutron, shell}, {!neutron, shell, std::vector<Terms>(k.size(), zero), zero, zero}}).first->second;
@@ -256,21 +326,40 @@ ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, cons
     }
     if (by_function) {
         const lca::Occupation occupied = lca::shell_occupation(A, Z);
-        const double nu = s.nu(A) * (1. - 1. / A);
-        const lca::Nodes below = lca::gauss_legendre(80, 0., cut);
+        const lca::MeanField& field = nuc.mean_field();
+        const double nu = oscillator ? s.nu(A) : field.nu(), t = 1. - 1. / A;
+        const lca::Nodes below = lca::gauss_legendre(80, 0., cut), above = lca::gauss_legendre(160, cut, options::Grid::K_LIMIT);
+        std::vector<double> points = k;
+        points.insert(points.end(), below.x.begin(), below.x.end());
+        points.insert(points.end(), above.x.begin(), above.x.end());
         for (const bool neutron : {false, true}) {
             const int same = neutron ? N : Z, other = neutron ? Z : N;
             if (same == 0) continue;
             const std::vector<double> numbers = lca::shell_numbers_at_rest(neutron ? occupied.neutrons : occupied.protons, A);
             // the pairs with like and unlike nucleons, each divided by its own norm
             const double weight = ((same > 1 ? (same - 1.) / norms.total.getValue(neutron ? 1 : 0) : 0.) + (other > 0 ? other / norms.total.getValue(neutron ? 3 : 2) : 0.)) / (A - 1);
+            // the functions of the shells at p/sqrt(t): for the oscillator those with nu t
+            const lca::Species species = lca::Species(neutron);
+            std::vector<std::vector<double>> n(numbers.size());
+            for (size_t i = 0; i < numbers.size(); i++)
+                for (double p : points) n[i].push_back(numbers[i] * weight * std::pow(t, -1.5) * std::pow(lca::momentum_function(field.expansion(species, i), Shell::shells[i].getL(), nu, p / std::sqrt(t)), 2));
+            if (!oscillator) { // the sum is known exactly
+                const lca::DensityAtRest exact(field, A, Z, nu, lca::Space::Momentum);
+                for (size_t ip = 0; ip < points.size(); ip++) {
+                    double sum = 0.;
+                    for (const auto& one : n) sum += one[ip];
+                    const double factor = lca::OscillatorReference::ratio(same * weight * exact.density(species, points[ip]), sum);
+                    for (auto& one : n) one[ip] *= factor;
+                }
+            }
             for (size_t i = 0; i < numbers.size(); i++) {
                 ShellSplit::Single& single = shells.at({neutron, i});
-                const Shell& shell = Shell::shells[i];
-                const auto value = [&](double p) { return numbers[i] * weight * std::pow(lca::momentum_function(lca::MeanField().expansion(lca::Species(0), i), shell.getL(), nu, p), 2); };
-                for (size_t ik = 0; ik < k.size(); ik++) single.n[ik].mf = value(k[ik]);
-                single.norm.mf = single.high.mf = numbers[i] * weight;
-                for (size_t ip = 0; ip < below.x.size(); ip++) single.high.mf -= below.w[ip] * below.x[ip] * below.x[ip] * value(below.x[ip]);
+                double low = 0., high = 0.;
+                for (size_t ik = 0; ik < k.size(); ik++) single.n[ik].mf = n[i][ik];
+                for (size_t ip = 0; ip < below.x.size(); ip++) low += below.w[ip] * below.x[ip] * below.x[ip] * n[i][k.size() + ip];
+                for (size_t ip = 0; ip < above.x.size(); ip++) high += above.w[ip] * above.x[ip] * above.x[ip] * n[i][k.size() + below.x.size() + ip];
+                single.norm.mf = low + high;
+                single.high.mf = high;
             }
         }
     }
@@ -283,7 +372,7 @@ void write_obdens(NucleusIso& nuc, const NucleusSpec& spec, const options::Setti
     density_iso_ob3 density(&nuc, norms.total, s);
     density.select(selection);
     if (selection.any()) provenance::set("selection", selection.describe().substr(1));
-    record_centre(s, DENSITY);
+    record_centre(s, selection.any() ? SELECTED : DENSITY);
     record_grid("radius grid", "fm", s.grid.density_r());
     provenance::set("integrals", "Gauss-Legendre over the relative position and the Fourier variable, c.m. motion from its values at a few nodes (lca::OneBodyDensity)");
     density.write_density_files(layout::tree_files("obdens", outputdir, spec.name, s, selection));
@@ -412,6 +501,7 @@ void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::
     const ShellSplit split = compute_shell_split(nuc, s, norms, s.grid.k(), cut, selection);
     if (selection.any())
         provenance::set("selection", selection.describe().substr(1));
+    record_centre(s, SHELLS);
     record_grid("momentum grid", "fm^-1", s.grid.k());
     const std::string stem = layout::json_stem("obmd_shells", outputdir, spec.name, s, selection);
     const char* const terms = "central tensor spin/iso ce/te ce/si te/si";
@@ -451,6 +541,7 @@ void write_obmd_shells(NucleusIso& nuc, const NucleusSpec& spec, const options::
     out << provenance::header()
         << "# One-body momentum distribution by pair of shells (of the two nucleons before the correlation operator), n counts from 0, every channel divided by its own norm.\n"
         << (s.cm ? "# Relative to the centre of mass of the nucleus: a pair of shells is the state of the pair without the motion of the nucleus that is closest to the two shells (lca::PairsAtRest).\n" : "")
+        << (s.cm && s.mean_field != options::MeanField::Oscillator ? "# This division is an approximation: numbers of pairs of the oscillator with the same radius, corrections of lca::PartsAtRest.\n" : "")
         << "# pairs: number of pairs; mf, corr: integral of k^2 n(k) over all k, the parts of the mean field and of the correlations (together they add up to the number of nucleons);\n"
         << "# high: the same integral for k > " << cut << " fm^-1, mf + corr; share: its part of all pairs of shells [%], the rows are in this order; sum: of the shares up to this row [%];\n"
         << "# " << terms << ": the correlated part of high per correlation function\n"

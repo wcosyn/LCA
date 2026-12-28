@@ -254,7 +254,6 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     }
     if (selection) {
         apply_selection(m, *selection);
-        if (r.cm && r.mean_field != options::MeanField::Oscillator && selection->any()) throw Error("cm=yes with meanfield=ws: the correction is known for the sum over all pair states only, not for a selection");
         if (r.layout == options::Layout::Legacy && (selection->S >= 0 || selection->T >= 0)) throw Error("the file names of layout=legacy have no place for a selection of S and T, use layout=tree");
     }
     return r;
