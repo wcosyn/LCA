@@ -26,7 +26,7 @@ lca-env/bin/python -c 'import lca; print(lca.Nucleus(12, 6, "C12").radius())'   
 
 From a copy of the repository: `pip install .`. The code is compiled for x86 processors with AVX2 (since about 2013), so that it also runs on the other computers of a cluster. For this computer only: `pip install . -C cmake.define.NMD_NATIVE=ON` (two-body distributions 1.4 times faster); for older processors: `pip install . -C cmake.define.NMD_ARCH=` (Wigner distributions 4 to 5 times slower, two-body distributions 2 times slower than with `NMD_NATIVE=ON`). Images for Docker and Apptainer are in section 5.
 
-**Working on the code**, or the tests, notebooks and batch scripts: build it in the repository. Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`). Optional: Doxygen.
+**Working on the code**, or the tests, notebooks and batch scripts: build it in the repository. Requirements: a C++17 compiler (GCC >= 9) with OpenMP, CMake >= 3.6, GSL (`libgsl-dev`; one in another directory is found through `gsl-config` in the `PATH`, `GSL_HOME` or `-DGSL_ROOT_DIR=<prefix>`). Optional: Doxygen.
 
 ```
 mkdir -p build results && cd build
