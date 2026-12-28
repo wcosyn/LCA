@@ -131,7 +131,29 @@ with $h$ and $H$ the corresponding HO distributions. The second and third term c
 
 For HO functions the method is exact, and it was verified with HO functions expanded in a basis with another $\nu$, for selections and for all pairs of shells in \nuc4{He} and \nuc7{Li} (relative accuracy $10^{-8}$). With a reference for which $\nu$ is 7\% too large, the correlated $n(p)$ of the selected parts deviates by at most 0.3\% of the maximum of $n(p)$ for \nuc4{He} and \nuc{12}{C}, and the IPM part by 0.8\%. For the density the largest deviation is 2.3\% for the correlated part of \nuc4{He}. In \nuc{16}{O} the shares of the pairs of shells in the nucleons with $p>2\fmi$ are 7.6, 32.8 and 59.6\% for $0s$--$0s$, $0s$--$0p$ and $0p$--$0p$, compared to 7.7, 32.4 and 60.0\% for the HO (Table~\ref{tab:shellscm}). As these results are not squares of amplitudes, a small part can become negative: the $1s$--$0s$ pairs in \nuc{48}{Ca} contribute $-7\times10^{-4}$ of $n(p)$ at small $p$.
 
+\paragraph{Overview.} Table~\ref{tab:cmoverview} lists the c.o.m.\ corrections for all quantities. For HO functions they are exact, because the c.o.m.\ state \eqref{eq:cmstate} factorizes. For Woods-Saxon functions the IPM part of the one-body quantities is exact as an average over $\vec P_A$, and the correlated part is approximated with the HO that has the same IPM radius, Eq.~\eqref{eq:nuref}. The Wigner distribution is only available for the HO, since a ratio of Wigner distributions diverges at their zeros. The determinants of Eq.~\eqref{eq:wsformfactor} can in principle be extended to the operator of Eq.~\eqref{eq:weyl}, which would require an additional average over the angle between $\vec x$ and $\vec y$. In all calculations the correction is off unless \code{cm=yes} is given.
+
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+Quantity & HO & Woods-Saxon, IPM part & Woods-Saxon, correlated part\\ \midrule
+Norms, $n_2(k)$ & \multicolumn{3}{l}{independent of the c.o.m.\ motion}\\ \addlinespace
+Radii, kinetic energy & exact, Section~\ref{ssec:cm} & exact, Eq.~\eqref{eq:wsmoments} & approximate, $X_\tau$ of the IPM\\ \addlinespace
+$n(p)$, $\rho(r)$, charge density & exact, Eq.~\eqref{eq:cmF} & exact, Eqs.~\eqref{eq:wsformfactor}, \eqref{eq:wsmomentum} & approximate, Eq.~\eqref{eq:wsdensity}\\ \addlinespace
+$n(p)$, $\rho(r)$ for selected pair states & exact, Eq.~\eqref{eq:cmF} & approximate, Eq.~\eqref{eq:wsparts} & approximate, Eq.~\eqref{eq:wsdensity}\\ \addlinespace
+$n(p)$ for pairs of shells & exact, Eq.~\eqref{eq:app_restpair} & approximate, Eq.~\eqref{eq:wsparts} & approximate, Eq.~\eqref{eq:wsdensity}\\ \addlinespace
+$n_2(k,P)$, all options & exact, Section~\ref{ssec:tb_cm} & approximate, Eq.~\eqref{eq:wscm} & approximate, Eq.~\eqref{eq:wscm}\\ \addlinespace
+$P(p,E)$ integrated over $E$ & \multicolumn{3}{l}{equal to $n(p)$}\\ \addlinespace
+$P(p,E)$, shells and energies & exact, Section~\ref{ssec:sf_cm} & approximate, Appendix~\ref{app:sf_wscm} & approximate, Appendix~\ref{app:sf_wscm}\\ \addlinespace
+$w(p,r)$ & exact, Eq.~\eqref{eq:cmwigner} & not available & not available\\
+\bottomrule
+\end{tabular}
+\caption{Corrections for the c.o.m.\ motion (\code{cm=yes}). ``Exact'' means without approximations beyond those of the LCA. All corrections require $A\ge3$, except those of the radii and kinetic energies, and of $n(p)$ and $\rho(r)$ for the HO, which also hold for the deuteron.}
+\label{tab:cmoverview}
+\end{table}
+
 \subsection{Size of the effect}
 For HO parameters $a=45$, $b=25$ and hard-core correlations the radii change by at most 3\%. The neutron skins are more sensitive ($0.22\to0.29$~fm for \nuc{48}{Ca}, $0.32\to0.22$~fm for \nuc{208}{Pb}). The momentum distribution changes by about 5\% below the Fermi momentum, by up to 27\% around $1.5\fmi$, where the HO functions fall off too fast, and by 1 to 8\% above $2.5\fmi$, with almost the same shape (Table~\ref{tab:wsresults}). The high-momentum tail is therefore only weakly dependent on the mean field. As neither the potential nor the HO parameters are fitted to the radii of the individual nuclei, these numbers provide an estimate of the model dependence. The effect on the spectral function is shown in Section~\ref{ssec:sf_ws}. Results: \nb{one\_body}{11}, \nb{wigner}{6}, \nb{two\_body}{9}.
 
-\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The c.o.m.\ correction is available for radii, kinetic energies, densities, the momentum distributions of nucleons and pairs and the spectral function.
+\paragraph{Comparison with the previous method.} The original code contained a separate set of classes for Woods-Saxon functions (\code{WSNucleus}, \code{WSPair}), limited to light nuclei and to the two-body coefficients. These are kept for the tests. The present implementation uses the same operators as the HO calculation and is available for all observables, except for the split by shells in combination with a selection of pair states. The available c.o.m.\ corrections are listed in Table~\ref{tab:cmoverview}.
