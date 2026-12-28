@@ -36,7 +36,7 @@ NucleusIso::NucleusIso( const std::string& inputdir, const std::string& resultdi
 
 void NucleusIso::check( const options::Settings& s ) const
 {
-    if( s.cm && !field->oscillator() ) throw lca::Error( "the motion of the centre of mass can be removed for the oscillator mean field only" );
+    if( s.cm && !field->oscillator() ) throw lca::Error( "the motion of the centre of mass can be removed from this quantity for the oscillator mean field only" );
     if( ( s.mean_field == options::MeanField::WoodsSaxon ) != ( field->name() == "woods-saxon" ) )
         throw lca::Error( "NucleusIso: the mean field of the settings is "+std::string( options::name( s.mean_field ) )+", the nucleus has the functions '"+field->name()+"'" );
     if( !field->oscillator() && std::fabs( s.nu( A )/field->nu()-1. ) > 1e-12 )
@@ -50,6 +50,11 @@ std::unique_ptr<NucleusIso> NucleusIso::share() const
     other->projected = projected;
     other->replaced = replaced;
     return other;
+}
+
+std::unique_ptr<NucleusIso> NucleusIso::with_oscillator() const
+{
+    return std::make_unique<NucleusIso>( inputdir, resultdir, A, Z );
 }
 
 NucleusIso::~NucleusIso()

@@ -169,9 +169,10 @@ using RunOptions = options::Settings; ///< the parsed run parameters are an opti
  * @brief Take over the run parameters from the key=value options; other keys are ignored.
  * @param m the options, from parse_keyvalues()
  * @param r the parameters, those without option keep their value
+ * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference)
  * @throws Error on a malformed or out-of-range value
  */
-inline void apply_run_options(const std::map<std::string, std::string>& m, RunOptions& r) {
+inline void apply_run_options(const std::map<std::string, std::string>& m, RunOptions& r, bool approximate_cm = false) {
     std::map<std::string, std::string>::const_iterator it;
     if ((it = m.find("central")) != m.end()) r.central = parse_central(it->second);
     if ((it = m.find("a")) != m.end()) r.a = parse_double(it->second, "a", 1e-6, 1e3);
@@ -192,7 +193,8 @@ inline void apply_run_options(const std::map<std::string, std::string>& m, RunOp
         parse_choice(it->second, "cm", {"no", "yes"});
         r.cm = it->second == "yes";
     }
-    if (r.cm && r.mean_field != options::MeanField::Oscillator) throw Error("cm=yes is only there for meanfield=ho: the motion of the centre of mass does not factorise for other functions");
+    if (r.cm && r.mean_field != options::MeanField::Oscillator && !approximate_cm)
+        throw Error("cm=yes is here only for meanfield=ho: the motion of the centre of mass does not factorise for other functions (an approximation is in obmd and tbmd_td)");
     if (r.cm && r.layout == options::Layout::Legacy) throw Error("cm=yes needs layout=tree, the old file names have no place for it");
     if ((it = m.find("kmax")) != m.end()) r.grid.kmax = parse_double(it->second, "kmax", 1e-3, options::Grid::K_LIMIT);
     if ((it = m.find("kstep")) != m.end()) r.grid.kstep = parse_double(it->second, "kstep", 1e-3, options::Grid::K_LIMIT);
@@ -222,11 +224,12 @@ inline void apply_selection(const std::map<std::string, std::string>& m, lca::St
  * @param grid_keys options for the grids that the driver has: {"kmax", "kstep"} for `obmd`, also "rmax", "rstep" for `obwd`; the others reject them
  * @param[out] selection receives the options nA, lA, nB, lB, S, T; nullptr: the driver does not have them
  * @param[out] shells receives the option shells=no|yes|pairs; nullptr: the driver does not have it
+ * @param approximate_cm allow cm=yes with meanfield=ws (lca::OscillatorReference)
  * @return the parameters, defaults filled in (check the grids with check_grid())
  * @throws Error on a malformed, unknown, repeated or out-of-range option
  */
 inline RunOptions parse_run_options(char** argv, int first, int argc, const std::vector<std::string>& grid_keys = {}, lca::StateSelection* selection = nullptr,
-                                    std::string* shells = nullptr) {
+                                    std::string* shells = nullptr, bool approximate_cm = false) {
     RunOptions r;
     if (first >= argc) return r;
     std::string t = argv[first];
@@ -242,7 +245,7 @@ inline RunOptions parse_run_options(char** argv, int first, int argc, const std:
     if (shells)
         allowed.push_back("shells");
     const std::map<std::string, std::string> m = parse_keyvalues(argv, first, argc, allowed);
-    apply_run_options(m, r);
+    apply_run_options(m, r, approximate_cm);
     if (shells && m.count("shells")) {
         *shells = m.at("shells");
         parse_choice(*shells, "shells", {"no", "yes", "pairs"});

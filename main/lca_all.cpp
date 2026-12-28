@@ -73,11 +73,12 @@ int main(int argc, char* argv[]) {
         cli::take_central_key(argc, argv, 4);
         cli::check_argc(argc, 5, 17);
         spec = driver::parse_nucleus(argv, 1);
-        run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep", "rmax", "rstep"});
+        run = cli::parse_run_options(argv, 6, argc, {"kmax", "kstep", "rmax", "rstep"}, nullptr, nullptr, true);
         cli::check_grid(run.grid, spec.A, std::count(steps.begin(), steps.end(), "obwd") > 0);
         const bool charge = std::count(steps.begin(), steps.end(), "charge") > 0;
         if (charge && spec.Z == 0) throw cli::Error("the step charge needs protons");
         if (run.cm && std::count(steps.begin(), steps.end(), "obwd")) throw cli::Error("cm=yes is not there for the step obwd");
+        if (run.cm && run.mean_field != options::MeanField::Oscillator && steps != std::vector<std::string>{"obmd"}) throw cli::Error("cm=yes with meanfield=ws is there for the step obmd only (steps=obmd)");
         if (charge || std::count(steps.begin(), steps.end(), "obdens")) {
             cli::check_density_grid(run.grid);
             if (run.layout != options::Layout::Tree) throw cli::Error("the steps obdens and charge have the tree layout only");

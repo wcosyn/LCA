@@ -190,6 +190,8 @@ struct PairCalculation {
     std::unique_ptr<lca::SpectatorGrid> three;      ///< `tbmd_td`: three-body part, null without it
     std::unique_ptr<lca::RelativeDensity> relative; ///< `tbmd_rel`
     bool three_body = true;                         ///< the three-body part was calculated
+    std::unique_ptr<PairCalculation> moving;        ///< `tbmd_td` with Settings::cm and functions that are not those of the oscillator: the oscillator of lca::OscillatorReference; otherwise null
+    std::unique_ptr<PairCalculation> at_rest;       ///< the same without the motion of the centre of mass
 
     /**
      * @brief Choose the pair type of the output: sets out.type, and with out.normalised out.norm, otherwise the notes for the header.
@@ -198,8 +200,8 @@ struct PairCalculation {
     void select(int type);
     /// Record the selection of the measured pair in the provenance; call it before the files are written
     void record() const;
-    /// @return the columns of the selected type
-    lca::PairTable table() const { return relative ? lca::relative_table(*relative, three_body, out) : lca::pair_table(*density, three.get(), out); }
+    /// @return the columns of the selected type; with moving and at_rest the motion of the centre of mass is removed from them
+    lca::PairTable table() const;
 };
 
 /**
@@ -256,7 +258,8 @@ struct PairDistributions {
  * @param k [fm^-1] relative momenta of n2(k, P), ascending
  * @param P [fm^-1] pair momenta of n2(k, P), ascending
  * @param k_relative [fm^-1] relative momenta of n2(k), ascending; empty: leave it out
- * @return the calculations
+ * @return the calculations. With Settings::cm and functions that are not those of the oscillator n2(k, P) is corrected with lca::OscillatorReference, by two more calculations
+ * @throws lca::Error in this case for a selection of the correlated pair
  */
 PairDistributions compute_tbmd(const NucleusIso& nuc, const PairRun& run, const std::vector<lca::MeasuredPair>& measured, const std::vector<double>& k, const std::vector<double>& P, const std::vector<double>& k_relative);
 

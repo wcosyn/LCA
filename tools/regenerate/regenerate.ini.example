@@ -31,7 +31,7 @@
 # Oscillator parameters, hbar omega = a A^(-1/3) - b A^(-2/3) MeV. Other values have their own directories and logs.
 ;a = 45
 ;b = 25
-# yes: without the motion of the centre of mass (own directories and logs; oscillator functions only, no obwd).
+# yes: without the motion of the centre of mass (own directories and logs; no obwd; meanfield ws: only the steps obmd, tbmd_td, tbmd_rel, tbmd_angles, approximately).
 ;cm = no
 # Step spectral: also the tables for event generators (three times the time)
 ;pke = yes

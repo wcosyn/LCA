@@ -177,9 +177,25 @@ class TestCore(unittest.TestCase):
         for species in ("all", "p", "n"):
             for kind in ("IPM", "LCA3"):
                 self.assertAlmostEqual(free.radius()[species][kind] ** 2 - n.radius()[species][kind] ** 2, 1.5 / (7 * nu), 10)
-        for wrong in (lambda: lca.Nucleus(7, 3, meanfield="ws", cm=True), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
+        ws = lca.Nucleus(7, 3, meanfield="ws", cm=True)
+        for wrong in (lambda: ws.radius(), lambda: ws.kinenergy(), lambda: ws.obdens(), lambda: ws.charge(), lambda: ws.spectral(), lambda: ws.obmd(selection={"S": 1}),
+                      lambda: ws.obmd_shells(), lambda: ws.tbmd_td(k=[1.], P=[1.], selection={"S": 1}), lambda: n.obwd(), lambda: n.obmd(selection={"S": 1}), lambda: n.obmd_shells(),
                       lambda: lca.Nucleus(2, 1, cm=True).tbmd_td(k=[1.], P=[1.])):
             self.assertRaises((ValueError, RuntimeError), wrong)
+
+    def test_woods_saxon_at_rest(self):
+        """cm with Woods-Saxon functions: the files of the drivers and the Python results agree, tbmd_rel does not change."""
+        n = lca.Nucleus(4, 2, "He4", meanfield="ws", cm=True)
+        with lca.Runner() as r:
+            momentum = r.obmd(4, 2, "He4", meanfield="ws", cm=True)
+            pairs = r.tbmd_td(4, 2, "He4", meanfield="ws", cm="yes", kmax=2., kstep=0.5, Pmax=1., Pstep=0.5)
+        self.assertIn("approximately", momentum["all_p"].provenance["centre of mass"])
+        np.testing.assert_allclose(momentum["all_p"].total, n.obmd()["all_p"].total, rtol=2e-3, atol=1e-9)
+        k, P = np.arange(5) * 0.5, np.arange(3) * 0.5
+        both, free = n.tbmd_td(k=k, P=P)["np"], lca.Nucleus(4, 2, "He4", meanfield="ws").tbmd_td(k=k, P=P)["np"]
+        np.testing.assert_allclose(pairs["np"]["total"], both["total"], rtol=1e-3, atol=1e-9)
+        self.assertTrue(np.all(both["total"][0] > 2.4 * free["total"][0]))
+        np.testing.assert_allclose(n.tbmd_rel(k=k)["np"]["total"], lca.Nucleus(4, 2, "He4", meanfield="ws").tbmd_rel(k=k)["np"]["total"], rtol=1e-10)
 
     def test_pairs_at_rest(self):
         """n2(k, P) with cm: another shape in P, the same integral over P and the same n2(k)."""

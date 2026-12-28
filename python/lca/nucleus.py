@@ -50,7 +50,8 @@ class Nucleus:
     with it: ``obmd_shells`` with a selection of pair states.
 
     ``cm=True`` removes the motion of the centre of mass of the nucleus from ``radius``, ``kinenergy``, ``obmd``, ``obdens``, ``charge``, ``spectral``
-    and ``tbmd_td`` (exact for the oscillator, not available with ``meanfield="ws"``, ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
+    and ``tbmd_td`` (exact for the oscillator; with ``meanfield="ws"`` only ``obmd`` and ``tbmd_td``, approximately: the correction of the oscillator with the same radius, not
+    with a selection; not available with ``obmd_shells``, ``obwd`` and a selection of pair states in the one-body
     distributions; ``tbmd_td`` needs A >= 3; ``tbmd_rel`` does not depend on it).
 
     One calculation runs at a time, other Python threads can continue meanwhile. With ``multiprocessing`` use the start method ``spawn`` or
@@ -64,8 +65,6 @@ class Nucleus:
         self.name = name or "A%d_Z%d" % (self.A, self.Z)
         self.threads = int(threads or 0)
         self.meanfield, self.quanta, self.cm = meanfield, int(quanta or 0), bool(cm)
-        if self.cm and meanfield != "ho":
-            raise ValueError("cm: the motion of the centre of mass can be removed for the oscillator only")
         self._settings()  # checks the mean field
         self._nucleus = _core.Nucleus(self.A, self.Z, os.environ.get("LCA_MOSH_DIR") or (_MOSH if os.path.isdir(_MOSH) else _core.MOSH_DIR),
                                       os.path.abspath(cache) if cache else _core.default_cache_dir())
@@ -92,7 +91,7 @@ class Nucleus:
         if self.meanfield != "ho":
             prov["mean field"] = "Woods-Saxon"
         if self.cm:
-            prov["centre of mass"] = "motion of the nucleus removed"
+            prov["centre of mass"] = "motion of the nucleus removed" + ("" if self.meanfield == "ho" else " approximately, correction of the oscillator with the same radius")
         return {"norms": norms or {}, "provenance": prov, "params": params, "timestamp": None}
 
     def _meta(self, s, channel=None):

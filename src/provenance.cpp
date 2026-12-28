@@ -46,7 +46,7 @@ void set_settings(const options::Settings& s) {
     set("a", s.a); set("b", s.b); // hbar omega = a A^-1/3 - b A^-2/3 [MeV]
     set("output layout", options::name(s.layout));
     if (s.mean_field != options::MeanField::Oscillator) set("mean field", "Woods-Saxon"); // potential and energies: driver::make_nucleus
-    if (s.cm) set("centre of mass", "motion of the nucleus removed");
+    if (s.cm) set("centre of mass", std::string(s.mean_field == options::MeanField::Oscillator ? "motion of the nucleus removed" : "motion of the nucleus removed approximately, correction of the oscillator with the same radius"));
 }
 
 std::string version() { return std::string(build::git_describe) + " (" + build::git_state + ")"; }
