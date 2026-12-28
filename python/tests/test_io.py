@@ -187,6 +187,29 @@ all\t13.8\t27.7\t10.4\t17.3
         with self.assertRaises(ValueError):
             lca.read_pairs(self._write("# nothing\n"))
 
+    def test_measured_charge_densities(self):
+        """All fits: charge, r.m.s. radius (the one of the table, the one of data/radii), and both fits of a nucleus agree."""
+        r = np.arange(0, 1401) * 0.01
+        moment = lambda density, power: np.sum(r ** (2 + power) * density) * 0.01
+        with open(lca.data_path("radii", "charge_radii.txt")) as f:
+            radii = {(int(a), int(z)): float(x) for z, a, x, _ in (line.split() for line in f if not line.startswith("#"))}
+        with open(lca.data_path("densities", "charge_densities.txt")) as f:
+            rows = [line.split() for line in f if not line.startswith("#")]
+        self.assertEqual(len(rows), 77)
+        for A, Z, kind, first, *_ in rows:
+            A, Z = int(A), int(Z)
+            density = lca.measured_charge_density(A, Z, r)[kind]
+            rms = np.sqrt(moment(density, 2) / moment(density, 0))
+            self.assertAlmostEqual(moment(density, 0) / Z, 1., delta=1e-3, msg="%d %d %s" % (A, Z, kind))
+            self.assertAlmostEqual(rms, radii[A, Z], delta=0.05, msg="%d %d %s" % (A, Z, kind))
+            if kind == "SOG":
+                self.assertAlmostEqual(rms, float(first), delta=0.003, msg="%d %d" % (A, Z))
+        for A, Z in ((12, 6), (16, 8), (40, 20), (48, 20), (208, 82)):
+            fits = lca.measured_charge_density(A, Z, r)
+            self.assertEqual(sorted(fits), ["FB", "SOG"])
+            self.assertLess(np.max(np.abs(fits["FB"] - fits["SOG"])), 0.04 * np.max(fits["SOG"]))
+        self.assertRaises(ValueError, lca.measured_charge_density, 5, 2, r)
+
 
 if __name__ == "__main__":
     unittest.main()

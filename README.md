@@ -345,6 +345,7 @@ P = c12.spectral(energies=lca.data_path("energies", "C12.txt"))["p"]  # spectral
 c12.shell_pair_numbers(n=0, l=0)                     # pair counting: numbers of pairs of every two shells with these relative quantum numbers; pair_states(): all states
 c12.hole_energies()                                 # energies of the holes, a dict that can be changed and given to spectral(energies=...)
 lca.Nucleus(12, 6, cm=True).charge()                # charge density without the motion of the centre of mass; .meta["charge_radius"]
+lca.measured_charge_density(12, 6, r)                # {"SOG", "FB"}: fits to elastic electron scattering for 67 nuclei (data/densities/), same normalisation
 lca.Nucleus(4, 2, cm=True).tbmd_td(P=[0.])["np"]    # np pairs with total momentum 0 in a nucleus at rest
 spin1 = c12.obmd(selection={"S": 1})                # only these pair states (nA, lA, nB, lB, S, T), also in obwd
 wig = c12.obwd(central="vmc")                       # {channel: Wigner}
