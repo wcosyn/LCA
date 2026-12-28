@@ -137,17 +137,17 @@ class Runner:
         files = {species: os.path.join(rundir, "spectral.%s.dat" % species) for species, number in (("p", Z), ("n", A - Z)) if number > 0}
         return {species: lio.read_spectral(file) for species, file in files.items()}
 
-    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree", kmax=None, kstep=None, rmax=None, rstep=None, selection=None, meanfield=None, quanta=None):
+    def obwd(self, A, Z, name, central="hardcore", a=None, b=None, qmax=None, correlations=None, layout="tree", kmax=None, kstep=None, rmax=None, rstep=None, selection=None, meanfield=None, quanta=None, cm=False):
         """Run ``obwd A Z name <central> [options]`` (writes into the sandbox bin/) and return {channel: Wigner}.
-        ``kmax``, ``kstep``, ``rmax``, ``rstep``: the grids (fm^-1, fm; default as in the driver). ``selection`` as in ``obmd``."""
+        ``kmax``, ``kstep``, ``rmax``, ``rstep``: the grids (fm^-1, fm; default as in the driver). ``selection`` as in ``obmd``; ``cm``: remove the motion of the centre of mass."""
         outdir = os.path.join(self.workdir, "out", "obwd_%s_%s" % (name, central))
         os.makedirs(outdir, exist_ok=True)
         # obwd writes to its working directory: use a separate bin dir per run so that runs do not mix
         rundir = os.path.join(outdir, "bin")
         os.makedirs(rundir, exist_ok=True)
-        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout, meanfield, quanta, kmax=kmax, kstep=kstep, rmax=rmax, rstep=rstep) + self._selection(selection, layout), cwd=rundir)
+        self._run("obwd", [A, Z, name, central] + self._options(a, b, qmax, correlations, layout, meanfield, quanta, cm, kmax=kmax, kstep=kstep, rmax=rmax, rstep=rstep) + self._selection(selection, layout), cwd=rundir)
         if layout == "tree":
-            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, correlations, kmax, kstep, rmax, rstep, meanfield=meanfield, quanta=quanta))
+            rundir = lio.find_run(rundir, name, lio.make_tag(central, a, b, correlations, kmax, kstep, rmax, rstep, meanfield=meanfield, quanta=quanta, cm=cm))
         return lio.load_channels(rundir, "wigner", name, selection)
 
     def normob_iso(self, nuclei, central="hardcore"):

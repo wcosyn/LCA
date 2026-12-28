@@ -39,8 +39,11 @@ public:
      * @param r [fm] positions
      * @param selection selection of the pair states before the correlation operator
      * @param refine factor for the numbers of nodes and the limits of the integrals (1: the standard rules; larger to check them)
+     * @param A mass number to remove the motion of the centre of mass of the nucleus: w is then the distribution of p1 - P_A/A and r1 - R_A. It holds for
+     * oscillator functions and any selection. 0: with this motion
+     * @throws lca::Error for A = 1 and 2 (the relative motion of the deuteron alone has no c.m. Gaussian to integrate over)
      */
-    WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection = StateSelection(), double refine = 1.);
+    WignerDensity(const ProjectedLinks& links, const options::Settings& s, double nu, const std::vector<double>& p, const std::vector<double>& r, const StateSelection& selection = StateSelection(), double refine = 1., int A = 0);
 
     /**
      * @brief Mean field.

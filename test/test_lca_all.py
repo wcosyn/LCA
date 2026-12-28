@@ -211,21 +211,23 @@ check(code == 0 and all("a=48 b=-0.36 meanfield=ws" in l for l in text.splitline
 for bad in (("--a", "x"), ("--a", "nan"), ("--a", "45.00001"), ("--a", "10"), ("--b", "80", "--only", "He4")):
     code, text = plan(*bad)
     check(code != 0 and "Traceback" not in text, "rejected: %s: %s" % (bad, text[-200:]))
-# without the motion of the centre of mass: own directory and logs, no Wigner distribution, the relative momentum distribution does not depend on it
+# without the motion of the centre of mass: own directory and logs, the relative momentum distribution does not depend on it
 p = regenerate("--cm", "yes", "--steps", "radius,obmd,obwd,tbmd_td,tbmd_rel,tbmd_angles,spectral")
 d = os.path.join(batch, "He4", "hardcore_all_a45_b25_cm")
-check("ok 4" in p.stdout and "cm = yes" in p.stdout and "no Wigner" in p.stdout, "--cm: " + p.stdout[-600:])
+check("ok 4" in p.stdout and "cm = yes" in p.stdout, "--cm: " + p.stdout[-600:])
 files = sorted(f for f in glob.glob(os.path.join(d, "*")) if not f.endswith(".json"))
-check(len(files) == 1 + 7 + 3 + 3 + 3 + 4, "--cm: files %s" % [os.path.basename(f) for f in files])
+check(len(files) == 1 + 7 + 7 + 3 + 3 + 3 + 4, "--cm: files %s" % [os.path.basename(f) for f in files])
 check(all("cm=yes" in open(f).read() for f in files if "spectral_pke" not in f), "--cm: in the header of every file")
 check(open(os.path.join(batch, "He4", "hardcore_all_a45_b25", "radius.dat")).read() == default_radius and table(os.path.join(d, "radius.dat")) != table(os.path.join(batch, "He4", "hardcore_all_a45_b25", "radius.dat")), "--cm: the default results stay")
-check(os.path.exists(os.path.join(batch, "logs_cm", "He4.obmd.done")) and not os.path.exists(os.path.join(batch, "logs_cm", "He4.obwd.done")) and os.path.exists(os.path.join(batch, "timing_cm.tsv")), "--cm: own logs")
+check(os.path.exists(os.path.join(batch, "logs_cm", "He4.obmd.done")) and os.path.exists(os.path.join(batch, "logs_cm", "He4.obwd.done")) and os.path.exists(os.path.join(batch, "timing_cm.tsv")), "--cm: own logs")
 check("skipped 1" in regenerate("--cm", "yes", "--steps", "radius,obwd").stdout, "--cm: rerun")
+code, text = plan("--cm", "yes", "--steps", "obwd", "--only", "H2")
+check(code != 0 and "no obwd for A = 2" in text, "--cm: deuteron: " + text)
 os.remove(os.path.join(batch, "logs_cm", "He4.tbmd_rel.done"))
 check("ok 1" in regenerate("--cm", "yes", "--steps", "tbmd_rel").stdout, "--cm: tbmd_rel alone")
 code, text = plan("--config", settings("[regenerate]\ncm = yes\na = 48\nonly = He4\nsteps = tbmd_rel\n", os.path.join(tmp, "own", "cm.ini")))
 check(code == 0 and "tbmd_rel 4 2" in text and "cm=yes" not in text, "--cm in the settings file: " + text)
-for bad in (("--meanfield", "ws"), ("--steps", "obwd"), ("--only", "H2")):
+for bad in (("--meanfield", "ws"), ("--steps", "obwd", "--meanfield", "ws"), ("--only", "H2")):
     code, text = plan("--cm", "yes", *bad)
     check(code != 0 and "Traceback" not in text, "--cm yes rejected with %s: %s" % (bad, text[-200:]))
 check(plan("--cm", "yes", "--only", "H2", "--steps", "radius,tbmd_rel")[0] == 0 and plan("--cm", "perhaps")[0] != 0, "--cm: deuteron without tbmd_td, bad value")

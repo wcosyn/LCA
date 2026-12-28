@@ -3,23 +3,19 @@
 //     correlation functions have a kink at distance 0. Without the c.m. nothing limits its Fourier transform for A = 2, so the density converges slowly; not for A > 2, see finer();
 // (2) 4He: closed forms of the mean field; the shells are filled in the order of the oscillator energy, the condition for a c.m. in the state 0s;
 // (3) moments of n(p) and rho(r) of every isospin channel and part against the operators for the kinetic energy and the radius, with and without the correction;
-// (4) charge density: Z, charge radius, form factors at small q; (5) selections of pair states;
-// (6) what is refused.
+// (4) charge density: Z, charge radius, form factors at small q; (5) selections of pair states.
 #include "check.h"
 #include "correlation_functions.h"
 #include "density_iso_ob3.h"
 #include "driver.h"
 #include "driver_steps.h"
 #include "form_factors.h"
-#include "lca_error.h"
 #include "one_body_density.h"
 #include "pair_waves.h"
 #include "shell.h"
 #include "tensor_me.h"
-#include <functional>
 #include <unistd.h>
 #include "wavefunctionp.h"
-#include "wigner_iso_ob3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -206,14 +202,6 @@ int main() {
     }
 
     const options::Settings s = settings(options::Central::VMC);
-    const driver::Norms norms = driver::compute_norms(lithium, s);
-    const auto refused = [](const std::function<void()>& f) {
-        try {
-            f();
-        } catch (const lca::Error&) { return true; }
-        return false;
-    };
-    CHECK(refused([&] { wigner_iso_ob3(&lithium, norms.total, s); }));
     lca::StateSelection triplet, waves;
     triplet.S = 1;
     waves.lA = waves.lB = 1;

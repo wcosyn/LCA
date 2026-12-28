@@ -8,8 +8,8 @@
 #include <cmath>
 
 wigner_iso_ob3::wigner_iso_ob3(NucleusIso* nucleus, const IsoMatrixElement& norm, const options::Settings& s)
-    : distribution_iso_ob(nucleus, norm, s) {
-    if (s.cm) throw lca::Error("the motion of the centre of mass cannot be removed from the Wigner distribution");
+    : distribution_iso_ob(nucleus, norm, s), cm(s.cm) {
+    if (s.cm && A < 3) throw lca::Error("the Wigner distribution without the motion of the centre of mass needs A >= 3");
 }
 
 int wigner_iso_ob3::automatic_slice(size_t links) {
@@ -28,7 +28,7 @@ lca::ObDistribution wigner_iso_ob3::compute(const std::vector<double>& k, const 
     selected.lA = lA;
     selected.nB = nB;
     selected.lB = lB;
-    const lca::WignerDensity density(links(), s, nu, k, r, selected);
+    const lca::WignerDensity density(links(), s, nu, k, r, selected, 1., cm ? A : 0);
     for (size_t i = 0; i < k.size(); i++) {
         for (size_t j = 0; j < r.size(); j++) {
             // factor 1/(A-1) because a one-body operator is calculated as a two-body operator; the files have the mean field without the norm of the correlated state
@@ -46,6 +46,7 @@ lca::ObDistribution wigner_iso_ob3::compute(const std::vector<double>& k, const 
 }
 
 lca::ObDistribution wigner_iso_ob3::compute_multipoles(const std::vector<double>& k, const std::vector<double>& r, int nA, int lA, int nB, int lB) {
+    if (cm) throw lca::Error("compute_multipoles() has the motion of the centre of mass");
     check_selection(nA, lA, nB, lB);
     // The multipole q is the order of the Bessel function with r, the same on both sides, so the distribution is a sum of independent terms in it
     const int width = slice_width > 0 ? slice_width : automatic_slice(links().links().size());

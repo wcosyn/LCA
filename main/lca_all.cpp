@@ -79,7 +79,8 @@ int main(int argc, char* argv[]) {
         if (run.cm && run.mean_field != options::MeanField::Oscillator && spec.A < 3 && (charge || std::count(steps.begin(), steps.end(), "obdens") || std::count(steps.begin(), steps.end(), "obmd")))
             throw cli::Error("cm=yes with meanfield=ws: the steps obmd, obdens and charge need A >= 3");
         if (charge && spec.Z == 0) throw cli::Error("the step charge needs protons");
-        if (run.cm && std::count(steps.begin(), steps.end(), "obwd")) throw cli::Error("cm=yes is not there for the step obwd");
+        if (run.cm && std::count(steps.begin(), steps.end(), "obwd") && (run.mean_field != options::MeanField::Oscillator || spec.A < 3))
+            throw cli::Error("cm=yes: the step obwd needs meanfield=ho and A >= 3");
         if (charge || std::count(steps.begin(), steps.end(), "obdens")) {
             cli::check_density_grid(run.grid);
             if (run.layout != options::Layout::Tree) throw cli::Error("the steps obdens and charge have the tree layout only");
