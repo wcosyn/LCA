@@ -128,7 +128,7 @@ std::string Settings::field_name() const {
         std::ostringstream s;
         const lca::WoodsSaxon& w = *potential;
         s << std::setprecision(17) << "woods-saxon own";
-        for (double x : {w.V, w.kappa, w.radius, w.offset, w.a, w.lambda, w.radius_so}) s << " " << x;
+        for (double x : {w.V, w.kappa, w.radius, w.offset, w.a, w.lambda, w.radius_so, w.V_surface}) s << " " << x;
         return s.str();
     }
     return mean_field == MeanField::WoodsSaxon ? "woods-saxon" : std::string("woods-saxon fit ") + name(central);

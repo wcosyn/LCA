@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit of the Woods-Saxon potential to nuclei calculated with correlations: the parameters of ``meanfield=wsfit`` (``lca::WoodsSaxon::fitted``).
 
-The parameters are the depth V, the isospin strength kappa, the radius R = radius A^(1/3) + offset and the diffuseness a. The spin-orbit part (lambda V and radius_so)
+The parameters are the depth V + V_surface A^(-1/3), the isospin strength kappa, the radius R = radius A^(1/3) + offset and the diffuseness a. The spin-orbit part (lambda V and radius_so)
 is that of arXiv:0709.3525. All calculated densities are without the motion of the centre of mass (cm=yes). For every nucleus of the fit chi^2 is the sum of
     ((r_ch - measured)/0.02 fm)^2                       charge radius (data/radii/charge_radii.txt)
     ((e_p + S_p)/1 MeV)^2 + ((e_n + S_n)/1 MeV)^2       last occupied shell and separation energy, where the table below has it
@@ -9,7 +9,7 @@ is that of arXiv:0709.3525. All calculated densities are without the motion of t
 The weights are a choice: the measured errors are much smaller than the accuracy of the model. The errors that are printed are scaled with sqrt(chi^2/dof), with four data
 per nucleus (radius, two energies, density).
 
-    fit_woods_saxon.py hardcore|vmc|none [--start V,kappa,radius,offset,a] [--jobs 4] [--check]
+    fit_woods_saxon.py hardcore|vmc|none [--start V,kappa,radius,offset,a,V_surface] [--jobs 4] [--check]
 none: the mean field without correlations. --check: no fit, only the table for the start values and the nuclei that are not in the fit.
 Needs the Python module (cmake -DNMD_PYTHON=ON) and numpy; 10 to 20 minutes with 5 jobs from the default start, 0.3 GB per job.
 """
@@ -25,10 +25,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "python"))
 import lca  # noqa: E402
 
-NAMES = ("V", "kappa", "radius", "offset", "a")
-STANDARD = (52.06, 0.639, 1.26, 0., 0.662)          # arXiv:0709.3525
+NAMES = ("V", "kappa", "radius", "offset", "a", "V_surface")
+STANDARD = (52.06, 0.639, 1.26, 0., 0.662, 0.)          # arXiv:0709.3525
 SPIN_ORBIT = 24.1 * 52.06                            # lambda V
-STEPS = np.array([0.5, 0.03, 0.01, 0.05, 0.02])      # for the derivatives
+STEPS = np.array([0.5, 0.03, 0.01, 0.05, 0.02, 2.])      # for the derivatives
 #: name: (A, Z, S_p, S_n) in MeV, AME2020 as in src/hole_energies.cpp; heavy nuclei first, for the distribution over the jobs
 FIT = {"208Pb": (208, 82, 8.003, 7.368), "124Sn": (124, 50, None, None), "88Sr": (88, 38, None, None), "58Ni": (58, 28, 8.172, 12.216),
        "48Ca": (48, 20, 15.802, 9.952), "40Ca": (40, 20, 8.328, 15.635), "16O": (16, 8, 12.127, 15.664), "12C": (12, 6, 15.957, 18.721)}
@@ -40,7 +40,9 @@ r = np.arange(141) * 0.1
 def calculate(task):
     """One nucleus: rms charge radius, energies of the last shells of protons and neutrons, charge density."""
     (A, Z), mode, p = task
-    potential = dict(zip(NAMES, p), lambda_=SPIN_ORBIT / p[0])
+    potential = dict(zip(NAMES, p))
+    potential["V"] += potential.pop("V_surface") * A**(-1 / 3)
+    potential["lambda_"] = SPIN_ORBIT / potential["V"]
     nucleus = lca.Nucleus(A, Z, threads=1, meanfield="ws", potential=potential, cm=True)
     charge = nucleus.charge(r=r, central="vmc" if mode == "vmc" else "hardcore", correlations="none" if mode == "none" else "all")
     energies = nucleus.shell_energies()
