@@ -45,7 +45,7 @@ One of several zip files, one or more per series of runs, with the same folders 
 <nucleus>/<settings>/<file>, for example C12/hardcore_all_a45_b25/obmd.all_p.dat
 
 settings: central correlation function (hardcore, vmc), correlations (all), a and b of hbar omega,
-          _ws = Woods-Saxon mean field, _cm = without the motion of the centre of mass
+          _ws = Woods-Saxon mean field, _wsfit = Woods-Saxon potential fitted with correlations, _cm = without the motion of the centre of mass
 files:    obmd      momentum distribution n(p)            obdens    density rho(r), charge density
           obmd_shells   n(p) by shell and pair of shells  obwd      Wigner distribution w(p, r)
           radius    norms and radii                       kinenergy kinetic energy

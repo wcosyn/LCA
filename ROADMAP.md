@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #257 (#258 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #258 (#259 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,7 +16,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
 
 **C. Features**
-- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: `regen_wsfit_2026-12-29` (0.64 GB, #256).
+- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`regen_wsfit_2026-12-29` was added on 2026-12-29, #259).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
 - **Woods-Saxon mean field**: the potential is fitted with correlations (`meanfield=wsfit`, #249). Open: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), the density in the center is 12 to 20% too high for Ca and Pb; 4He has no fit; the notebooks other than section 13 of `one_body.ipynb` use `ho` and `ws`; the series with `wsfit` and `cm=yes` (#256) has 22 nuclei, only two of them with A > 63.
 
@@ -276,6 +276,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #256 | `obmd`, `obdens`, `spectral` with Woods-Saxon functions and `cm=yes`: the mean field of 108Ag was -inf at every p, because a ratio overflowed at a momentum where the mean field is the smallest number of a double (`OscillatorReference::scale`, test in `test_parts_at_rest`; finite results do not change). New series `regen_wsfit_2026-12-29` (22 nuclei, hard core and VMC, README section 8) |
 | #257 | `one_body.ipynb` section 13: charge radii and central charge densities of 15 nuclei that are not in the fit of `wsfit` (radii within 2.5% from A = 27 on; the central density follows the filling of the proton 1s shell). README table of the `wsfit` series: central density averaged over the volume, as in the manual |
 | #258 | draft of the release notes of `v2.0` (`docs/RELEASE_NOTES_v2.0.md`): which results of `v1.0` are affected, what is new, what to change in scripts, known limitations |
+| #259 | series `regen_wsfit_2026-12-29` added to the archive (171 MB, with its scripts in `run_scripts.3.zip`); `_wsfit` explained in the README of new zip files |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
