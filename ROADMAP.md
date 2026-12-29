@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #258 (#259 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #259 (#260 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -277,6 +277,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #257 | `one_body.ipynb` section 13: charge radii and central charge densities of 15 nuclei that are not in the fit of `wsfit` (radii within 2.5% from A = 27 on; the central density follows the filling of the proton 1s shell). README table of the `wsfit` series: central density averaged over the volume, as in the manual |
 | #258 | draft of the release notes of `v2.0` (`docs/RELEASE_NOTES_v2.0.md`): which results of `v1.0` are affected, what is new, what to change in scripts, known limitations |
 | #259 | series `regen_wsfit_2026-12-29` added to the archive (171 MB, with its scripts in `run_scripts.3.zip`); `_wsfit` explained in the README of new zip files |
+| #260 | `spectral.ipynb` section 1: the dip and the broad background of the 0p3/2 hole explained with the formula of the width |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
