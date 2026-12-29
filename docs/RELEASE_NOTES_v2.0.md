@@ -14,7 +14,6 @@ The norms of v1.0 are correct: the present code gives the same ones in six digit
 | `obwd`, protons and neutrons separately, N ≠ Z | up to 1% |
 | proton and neutron radii, N ≠ Z | up to 0.005 fm for 48Ca, 0.011 fm for 124Xe; the radius of the whole nucleus changes by less than 0.001 fm |
 | `obmd` and `obwd` of heavy nuclei | numerical accuracy: about 1% of the maximum for 48Ca; for 208Pb two approximations with errors of up to 3% each in `obmd` |
-| two-body momentum distributions | **do not use the older results**: wrong normalization of the mean-field and two-body parts, wrong shape of the three-body part beyond 4He. In v1.0 itself `tbmd_rel` stops with an error |
 | fitted oscillator parameters (`fitcode`) | ħω 0.1 to 0.5% larger, because the charge radius of 108Ag had been entered incorrectly. The default a = 45, b = 25 is not affected |
 
 The kinetic energies and radii published in Phys. Lett. B 820, 136526 (2021) are reproduced, the kinetic energies within 0.1 MeV per nucleon. They were integrated up to 4.9 fm⁻¹; the complete values are 0.4 to 2 MeV higher.
@@ -24,7 +23,7 @@ Section 8 of the README lists every correction with its commit, and the manual s
 ## New
 
 **Quantities**
-- Two-body momentum distributions n₂(k) and n₂(k, P), also with the angle between k and P, for measured pp, nn and np pairs. The three-body part, in which the measured pair contains only one correlated nucleon, is included for all nuclei and can be divided by the type of the correlated pair and the third nucleon.
+- Two-body momentum distributions n₂(k) and n₂(k, P), also with the angle between k and P, for measured pp, nn and np pairs. The two-body code in v1.0 was still in development, and no results were produced with it. The three-body part, in which the measured pair contains only one correlated nucleon, is included for all nuclei and can be divided by the type of the correlated pair and the third nucleon.
 - Spectral functions P(p, E) of protons and neutrons, with tables in the formats of the event generators GENIE and NuWro. These tables have not been tested in the generators yet.
 - Densities ρ(r) and charge densities, and the kinetic energy per isospin channel.
 - Division of the results: by correlation operator, by the quantum numbers of the correlated pair, by the spin and isospin of the measured pair, and of n(p) by pairs of shells.
