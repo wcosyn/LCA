@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #255 (#256 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #256 (#257 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -274,6 +274,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #254 | the three mean fields (`ho`, `ws`, `wsfit`; `cm=yes`) compared with VMC: n(p) and kinetic energy of 4He, 12C, 16O, 40Ca, n2(k) and np pairs at rest of 12C, increase of the tail with A, spectral function (manual ssec:vmc_wsfit, `one_body.ipynb` section 11, `two_body.ipynb` section 9). `wsfit` is better for 16O and 40Ca at small p and in T, worse for 12C; tail 5 to 8% lower than `ho`; the np pairs at rest of 12C do not change. 4He: use `ho` with the default a, b |
 | #255 | licence: GNU General Public License, version 3 or later (`LICENSE`, README section 9, `AUTHORS.md` with the data of others that it does not cover, `CITATION.cff`, `pyproject.toml`, label of the Docker image). Jan Ryckebusch agreed for all (former) Ghent authors |
 | #256 | `obmd`, `obdens`, `spectral` with Woods-Saxon functions and `cm=yes`: the mean field of 108Ag was -inf at every p, because a ratio overflowed at a momentum where the mean field is the smallest number of a double (`OscillatorReference::scale`, test in `test_parts_at_rest`; finite results do not change). New series `regen_wsfit_2026-12-29` (22 nuclei, hard core and VMC, README section 8) |
+| #257 | `one_body.ipynb` section 13: charge radii and central charge densities of 15 nuclei that are not in the fit of `wsfit` (radii within 2.5% from A = 27 on; the central density follows the filling of the proton 1s shell). README table of the `wsfit` series: central density averaged over the volume, as in the manual |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

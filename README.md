@@ -781,7 +781,7 @@ The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take ov
 **Fitted Woods-Saxon potential** (series `regen_wsfit_2026-12-29`, 0.64 GB, commit `c02ec6e`; `obmd` and `spectral` of 108Ag `75db7e3`, see below; not in the archive yet): `meanfield=wsfit` with `cm=yes`, hard-core and VMC, for 22 nuclei: those of the usual list from 8Be to 63Cu, 108Ag and 208Pb (no 4He, for which `wsfit` is not meant). Radii, kinetic energy, `obmd`, `obwd`, `obdens` with the charge density, `tbmd_td`, `tbmd_rel` and `spectral` (without the tables for event generators, energies of the holes as for every mean field: shifted eigenvalues of `ws`). 1 h 45 min with 4 threads, of which 208Pb takes 55 min (`spectral` 19 min per correlation function).
 Checks: all values are finite, the integral of r^2 rho(r) is A to 7e-5, the radii from rho(r) equal those in `radius.dat` to 6e-5 fm, the spectral function summed over E equals `obmd` below 2 fm^-1 to 2e-4 of the maximum (4e-4 for 108Ag).
 
-Charge radius, charge density at small r relative to the measured one (two values: two analyses of the data) and kinetic energy per nucleon in MeV, all without the motion of the centre of mass:
+Charge radius, average charge density in a sphere of 1 fm around the centre relative to the measured one (two values: two analyses of the data) and kinetic energy per nucleon in MeV, all without the motion of the centre of mass:
 
 | nucleus | measured r_ch [fm] | hard core: r_ch | rho/measured, r < 1 fm | T IPM, LCA | VMC: r_ch | rho/measured, r < 1 fm | T IPM, LCA |
 |---|---|---|---|---|---|---|---|
@@ -791,22 +791,22 @@ Charge radius, charge density at small r relative to the measured one (two value
 | 10B | 2.4277 | 2.441 | - | 13.7, 27.1 | 2.440 | - | 14.4, 24.4 |
 | 11Be | 2.463 | 2.335 | - | 12.5, 24.5 | 2.328 | - | 13.1, 22.0 |
 | 11B | 2.406 | 2.439 | - | 13.3, 26.5 | 2.435 | - | 13.9, 23.8 |
-| 12C | 2.4702 | 2.527 | 0.99 | 13.9, 28.1 | 2.525 | 0.96 | 14.6, 25.2 |
-| 16O | 2.6991 | 2.674 | 1.02, 1.01 | 13.6, 28.6 | 2.669 | 1.01, 1.00 | 14.3, 25.6 |
+| 12C | 2.4702 | 2.527 | 0.98, 0.99 | 13.9, 28.1 | 2.525 | 0.96 | 14.6, 25.2 |
+| 16O | 2.6991 | 2.674 | 1.04, 1.03 | 13.6, 28.6 | 2.669 | 1.03, 1.02 | 14.3, 25.6 |
 | 18O | 2.7726 | 2.675 | - | 13.9, 28.3 | 2.665 | - | 14.5, 25.3 |
 | 20Ne | 3.0055 | 2.881 | - | 14.7, 29.6 | 2.873 | - | 15.4, 26.5 |
-| 27Al | 3.061 | 3.100 | 0.73 | 15.3, 30.4 | 3.089 | 0.78 | 15.9, 27.2 |
-| 40Ar | 3.4274 | 3.350 | 1.34 | 15.4, 31.1 | 3.342 | 1.37 | 15.9, 27.8 |
-| 40Ca | 3.4776 | 3.429 | 1.17, 1.19 | 15.3, 31.4 | 3.422 | 1.20, 1.22 | 15.7, 27.9 |
-| 48Ca | 3.4771 | 3.462 | 1.17 | 15.8, 31.4 | 3.448 | 1.23 | 16.2, 27.9 |
-| 52Cr | 3.6452 | 3.661 | 1.08 | 16.1, 32.1 | 3.649 | 1.14 | 16.6, 28.5 |
-| 54Fe | 3.6933 | 3.750 | 1.03 | 16.2, 32.2 | 3.738 | 1.10 | 16.6, 28.6 |
-| 56Fe | 3.7377 | 3.752 | 1.07 | 16.2, 32.2 | 3.742 | 1.12 | 16.6, 28.6 |
+| 27Al | 3.061 | 3.100 | 0.77 | 15.3, 30.4 | 3.089 | 0.81 | 15.9, 27.2 |
+| 40Ar | 3.4274 | 3.350 | 1.28 | 15.4, 31.1 | 3.342 | 1.31 | 15.9, 27.8 |
+| 40Ca | 3.4776 | 3.429 | 1.15, 1.17 | 15.3, 31.4 | 3.422 | 1.18, 1.19 | 15.7, 27.9 |
+| 48Ca | 3.4771 | 3.462 | 1.14, 1.15 | 15.8, 31.4 | 3.448 | 1.20 | 16.2, 27.9 |
+| 52Cr | 3.6452 | 3.661 | 1.04 | 16.1, 32.1 | 3.649 | 1.10 | 16.6, 28.5 |
+| 54Fe | 3.6933 | 3.750 | 1.01 | 16.2, 32.2 | 3.738 | 1.07 | 16.6, 28.6 |
+| 56Fe | 3.7377 | 3.752 | 1.04 | 16.2, 32.2 | 3.742 | 1.09 | 16.6, 28.6 |
 | 56Ni | - | 3.831 | - | 16.3, 32.4 | 3.820 | - | 16.7, 28.8 |
-| 58Ni | 3.7757 | 3.833 | 0.99 | 16.2, 32.4 | 3.823 | 1.04 | 16.7, 28.7 |
-| 63Cu | 3.8823 | 3.875 | 1.03 | 16.2, 32.4 | 3.868 | 1.06 | 16.6, 28.8 |
+| 58Ni | 3.7757 | 3.833 | 0.98 | 16.2, 32.4 | 3.823 | 1.02 | 16.7, 28.7 |
+| 63Cu | 3.8823 | 3.875 | 1.02 | 16.2, 32.4 | 3.868 | 1.06 | 16.6, 28.8 |
 | 108Ag | - | 4.515 | - | 16.7, 33.2 | 4.508 | - | 17.0, 29.3 |
-| 208Pb | 5.5012 | 5.497 | 1.14, 1.11 | 17.2, 33.8 | 5.501 | 1.15, 1.12 | 17.4, 29.6 |
+| 208Pb | 5.5012 | 5.497 | 1.13, 1.10 | 17.2, 33.8 | 5.501 | 1.14, 1.11 | 17.4, 29.6 |
 
 From 12C on the charge radii are within 2.3% of the data, except those of 18O (-4%), 20Ne (-4%) and 40Ar (-2.5%). 9Be and 11Be are 5 to 8% too small: spherical j shells of one potential contain neither the clusters of 9Be nor the halo of 11Be, and none of these nuclei is in the fit.
 
