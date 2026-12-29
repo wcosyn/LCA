@@ -1,7 +1,8 @@
 // Test: selections of pair states and the split by shells without the motion of the centre of mass, for a mean field that is not an oscillator (lca::PartsAtRest)
 // (1) oscillator functions of another nu, expanded: the exact result of the oscillator, for selections in momentum and coordinate space and for all pairs of shells and single shells;
 // (2) Woods-Saxon functions: the parts add up to the whole distribution, norms, momentum distribution of the shells of 12C against manual/checks/woods_saxon_spectral_checks.py;
-// (3) size of the error: an oscillator corrected with the reference of a nu that is 7% too large.
+// (3) size of the error: an oscillator corrected with the reference of a nu that is 7% too large;
+// (4) a mean field that underflows at one point.
 #include "check.h"
 #include "density_iso_ob3.h"
 #include "driver.h"
@@ -187,6 +188,34 @@ void woods_saxon_shells(int A, int Z) {
     CHECK_NEAR(single_shells, A, 2e-3 * A);
 }
 
+/// (4) A mean field that is the smallest double at one node: the exact one is noise there, their ratio overflows (108Ag, found in #256)
+void underflow(int A, int Z) {
+    const options::Settings s;
+    const std::vector<lca::MeanField::Expansion> f = scaled(2, s.nu(A), s.nu(A), 2);
+    NucleusIso nucleus(paths::cache_dir(), paths::cache_dir(), A, Z, std::make_shared<const lca::MeanField>(std::array<std::vector<lca::MeanField::Expansion>, 2>{{f, f}}, s.nu(A), "scaled"), 1e-13);
+    const lca::OscillatorReference reference(nucleus, s);
+    const lca::PartsAtRest at_rest(nucleus, reference, {0., 1.}, lca::Space::Momentum);
+    const size_t n = at_rest.points().size(), j = n / 20; // a point where the exact mean field is large, so that the ratio is certainly infinite
+    const auto corrected = [&](double value) {
+        std::vector<double> v(n);
+        for (size_t i = 0; i < n; i++) v[i] = std::exp(-at_rest.points()[i]);
+        v[j] = value;
+        const lca::PartsAtRest::Part x = {v, at_rest.integral(v)};
+        return at_rest.correct_mean_field({lca::Species::Proton, x, x, x}, x, x, x, x);
+    };
+    const std::vector<double> a = corrected(5e-324), b = corrected(1e-200);
+    double largest = 0.;
+    for (size_t i = 0; i < n; i++) {
+        CHECK(std::isfinite(a[i]));
+        CHECK_NEAR(a[i], b[i], 1e-10);
+        largest = std::max(largest, std::fabs(b[i]));
+    }
+    CHECK(largest > 0.1);
+    CHECK(lca::OscillatorReference::scale(5e-324, 1., 5e-324) == 1.);
+    CHECK(lca::OscillatorReference::scale(-3., 1., 2.) == -1.5);
+    CHECK(lca::OscillatorReference::scale(2., 0., 4.) == 2.);
+}
+
 /// (3) @param largest [mean field, correlated part] allowed deviation, part of the maximum of the whole distribution
 void wrong_reference(int A, int Z, const lca::StateSelection& selection, bool momentum, const std::array<double, 2>& largest) {
     options::Settings s;
@@ -230,6 +259,7 @@ int main(int argc, char** argv) {
     paths::setup();
     const std::string part = argc > 1 ? argv[1] : "oscillator";
     if (part == "oscillator") {
+        underflow(4, 2);
         other_parameter(4, 2);
         other_parameter(7, 3);
     } else if (part == "woods-saxon") {

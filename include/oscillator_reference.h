@@ -48,6 +48,16 @@ struct OscillatorReference {
      */
     static double ratio(double at_rest, double moving) { return at_rest > 0. && moving > 0. ? at_rest / moving : 1.; }
     /**
+     * @brief A part of a distribution times the ratio of two values of the whole one, without overflow.
+     *
+     * At large p or r the whole distribution can be a number close to the smallest double, and value / whole overflows if value is the noise of a numerical integral (1e-15 / 1e-323).
+     * The part is as small as the whole, so part / whole is calculated first.
+     * @param part a part of the distribution, not much larger than whole
+     * @param value, whole the ratio
+     * @return part value / whole, or part if value or whole is not positive, as with ratio()
+     */
+    static double scale(double part, double value, double whole) { return value > 0. && whole > 0. ? part / whole * value : part; }
+    /**
      * @brief The corrected value.
      * @param value result of the mean field with the motion
      * @param at_rest value of the oscillator without the motion

@@ -73,10 +73,8 @@ std::vector<double> PartsAtRest::correct_mean_field(const MeanFields& mean_field
     const std::vector<double>& I = exact[int(mean_field.species)];
     const double w = mean_field.own.integral;
     std::vector<double> result(n);
-    for (size_t i = 0; i < n; i++) {
-        const double q = w * OscillatorReference::ratio(I[i], sum.values[i]), qh = OscillatorReference::ratio(mean_field.at_rest.values[i], mean_field.moving.values[i]);
-        result[i] = own.values[i] * q + at_rest.values[i] - moving.values[i] * qh;
-    }
+    for (size_t i = 0; i < n; i++)
+        result[i] = w * OscillatorReference::scale(own.values[i], I[i], sum.values[i]) + at_rest.values[i] - OscillatorReference::scale(moving.values[i], mean_field.at_rest.values[i], mean_field.moving.values[i]);
     const double missing = own.integral * w / sum.integral + at_rest.integral - moving.integral - integral(result);
     for (size_t i = 0; i < n; i++) result[i] += missing * I[i];
     return result;
