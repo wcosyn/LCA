@@ -1,6 +1,6 @@
 # LCA v2.0
 
-*Draft; the text of the GitHub release. The date and the DOI are filled in at the release. Written by Claude (Anthropic) at the request of Wim Cosyn.*
+*29 December 2026. Written by Claude (Anthropic) at the request of Wim Cosyn.*
 
 The LCA code calculates properties of nuclei with short-range correlations (SRCs) in the low-order correlation operator approximation: central, tensor and spin-isospin correlation operators act on the pairs of an independent-particle model. Version 2.0 is a complete revision of version 1.0 (October 2025). It corrects several errors, calculates most distributions in seconds, also for 208Pb, and adds two-body distributions, spectral functions, densities, Woods-Saxon mean fields and a Python module. It is the first version with a license: the GNU General Public License, version 3 or later.
 
@@ -42,7 +42,7 @@ Section 8 of the README lists every correction with its commit, and the manual s
 
 **Speed.** With 4 threads and oscillator functions, 208Pb takes 2 to 3 s for the momentum distribution, 5 s for the Wigner distribution and 12 s for the two-body distributions. Woods-Saxon functions take longer: 27 s, 2.7 minutes and about 5 minutes.
 
-**Checks.** 254 automatic tests compare with closed forms, with independent calculations and with the previous methods. They run for every change, also with tools that detect memory errors.
+**Checks.** 255 automatic tests compare with closed forms, with independent calculations and with the previous methods. They run for every change, also with tools that detect memory errors.
 
 ## What to change in your scripts
 
@@ -67,4 +67,4 @@ Section 8 of the README lists every correction with its commit, and the manual s
 
 ## Citation and thanks
 
-Please cite the articles in `CITATION.cff` together with this version (DOI: *to be added*). Authors: Camille Colle, Wim Cosyn, Jan Ryckebusch and Maarten Vanhalst; `AUTHORS.md` describes who did what, and which data of others are included. The revision was written to a large extent with Claude (Anthropic), under the direction of Wim Cosyn.
+Please cite the articles in `CITATION.cff` together with this version (the DOI is on the Zenodo page of the release and in `CITATION.cff` on `master`). Authors: Camille Colle, Wim Cosyn, Jan Ryckebusch and Maarten Vanhalst; `AUTHORS.md` describes who did what, and which data of others are included. The revision was written to a large extent with Claude (Anthropic), under the direction of Wim Cosyn.

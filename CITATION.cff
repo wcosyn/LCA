@@ -1,4 +1,4 @@
-# To be completed with the DOI after the first release on Zenodo.
+# The DOI is added after the release: Zenodo assigns it when the release is made.
 # Zenodo takes authors, affiliations, ORCID iDs and licence from this file. See AUTHORS.md for who did what.
 cff-version: 1.2.0
 message: "If you use this software, please cite it together with the articles in the list of references."
@@ -32,6 +32,8 @@ contact:   # the maintainer
     email: wcosyn@fiu.edu
 repository-code: "https://github.com/wcosyn/LCA"
 license: GPL-3.0-or-later
+version: "2.0"
+date-released: "2026-12-29"
 keywords:
   - nuclear physics
   - short-range correlations

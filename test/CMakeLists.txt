@@ -351,6 +351,10 @@ add_test(NAME test_paths COMMAND test_paths)
 # a driver run from a directory without ../data/mosh and ../results, with the locations given by the environment
 # (the cache is separate from the shipped data, which stays untouched); the results directory must exist
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/paths_results)
+# the version in a copy without git (zip file of GitHub or Zenodo)
+add_test(NAME archive_version COMMAND ${CMAKE_COMMAND} -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/GitVersion.cmake -DDIR=${CMAKE_CURRENT_BINARY_DIR}/archive_version
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/test_archive_version.cmake)
+
 add_test(NAME driver_paths
          COMMAND ${CMAKE_COMMAND} -E env LCA_MOSH_DIR=${CMAKE_SOURCE_DIR}/data/mosh
                  LCA_CACHE_DIR=${CMAKE_BINARY_DIR}/paths_cache LCA_RESULTS_DIR=${CMAKE_BINARY_DIR}/paths_results
