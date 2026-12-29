@@ -1,9 +1,13 @@
 name: Publish the Docker image
 
-# Only by hand (Actions > "Publish the Docker image" > Run workflow, choose the version, for example the tag v2.0): ghcr.io/<owner>/lca:<version>.
+# Only by hand (Actions > "Publish the Docker image" > Run workflow, on master, with the version to build, for example the tag v2.0): ghcr.io/<owner>/lca:<version>.
 # The package is private at first, its owner makes it public in its settings on GitHub.
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version of the code to build (tag or commit), for example v2.0"
+        required: true
 
 permissions:
   contents: read
@@ -17,13 +21,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
       - name: A licence is needed to distribute the program (it contains the GSL, GPL)
         run: test -f LICENSE || { echo "::error::no LICENSE file, nothing is published"; exit 1; }
       - name: Build with all tests, publish
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ inputs.ref }}
         run: |
-          version=$(git describe --always --match 'v[0-9]*')
+          version=$(git describe --always --tags --match 'v[0-9]*')   # --tags: the checkout makes a lightweight tag of the one that is built
+          if git rev-parse -q --verify "refs/tags/$REF" > /dev/null && [ "$version" != "$REF" ]; then echo "::error::version $version for the tag $REF"; exit 1; fi
           image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lca:$version
           docker build --build-arg GIT_DESCRIBE="$version" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$version" --label "org.opencontainers.image.licenses=GPL-3.0-or-later" -t "$image" .
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"

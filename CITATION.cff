@@ -1,4 +1,4 @@
-# The DOI is added after the release: Zenodo assigns it when the release is made.
+# DOI: Zenodo assigns one to every release on GitHub, add the new one to `identifiers` afterwards.
 # Zenodo takes authors, affiliations, ORCID iDs and licence from this file. See AUTHORS.md for who did what.
 cff-version: 1.2.0
 message: "If you use this software, please cite it together with the articles in the list of references."
@@ -32,6 +32,10 @@ contact:   # the maintainer
     email: wcosyn@fiu.edu
 repository-code: "https://github.com/wcosyn/LCA"
 license: GPL-3.0-or-later
+doi: 10.5281/zenodo.25755123
+identifiers:
+  - {type: doi, value: 10.5281/zenodo.25755123, description: "all versions (leads to the newest one)"}
+  - {type: doi, value: 10.5281/zenodo.25755124, description: "version 2.0"}
 version: "2.0"
 date-released: "2026-12-29"
 keywords:

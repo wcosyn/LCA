@@ -9,7 +9,7 @@ spin-isospin correlation operators, expanded to low order. Per isospin channel (
 - **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
 - two-body **momentum distributions** of the relative and pair momentum, n2(k), n2(k, P) and with the angle between them (`tbmd_rel`, `tbmd_td`), per type of the measured pair and with the three-body part split by triplet (ppp, ppn, ...).
 
-The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and extended by Camille Colle, Wim Cosyn and others, see `AUTHORS.md`; to cite it use `CITATION.cff`. License: GNU General Public License, version 3 or later (section 9). The `_iso_`
+The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and extended by Camille Colle, Wim Cosyn and others, see `AUTHORS.md`; to cite it use `CITATION.cff` (DOI for all versions: [10.5281/zenodo.25755123](https://doi.org/10.5281/zenodo.25755123), v2.0: [10.5281/zenodo.25755124](https://doi.org/10.5281/zenodo.25755124)). License: GNU General Public License, version 3 or later (section 9). The `_iso_`
 classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
 `manual/lca_manual.pdf` (theory, checks, and where everything is in the code). The earlier manuals `manual/manual.pdf` and `manual/manual_reorg.pdf` are kept as archives. Plans: `ROADMAP.md`.
 
@@ -465,7 +465,7 @@ apptainer run lca.sif obmd 4 2 He4 all iso hardcore .              # any driver;
 apptainer exec lca.sif python3 script.py                           # Python with the package lca
 ```
 
-No finished images are published yet: `.github/workflows/image.yml` puts the Docker image on ghcr.io when it is started by hand on GitHub.
+Finished Docker image of a release: `docker pull ghcr.io/wcosyn/lca:v2.0`, then `ghcr.io/wcosyn/lca:v2.0` in place of `lca` in the commands above (Apptainer: `apptainer pull docker://ghcr.io/wcosyn/lca:v2.0`). `.github/workflows/image.yml` publishes it when it is started by hand on GitHub.
 
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
 files unchanged, builds the Docker and the Apptainer image, and runs the Python tests with the package installed by `pip`. The image contains the Python package with the compiled module (`docker run --rm -it lca python3`, then `import lca`).

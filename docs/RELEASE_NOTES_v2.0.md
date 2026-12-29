@@ -67,4 +67,4 @@ Section 8 of the README lists every correction with its commit, and the manual s
 
 ## Citation and thanks
 
-Please cite the articles in `CITATION.cff` together with this version (the DOI is on the Zenodo page of the release and in `CITATION.cff` on `master`). Authors: Camille Colle, Wim Cosyn, Jan Ryckebusch and Maarten Vanhalst; `AUTHORS.md` describes who did what, and which data of others are included. The revision was written to a large extent with Claude (Anthropic), under the direction of Wim Cosyn.
+Please cite the articles in `CITATION.cff` together with this version (DOI: [10.5281/zenodo.25755124](https://doi.org/10.5281/zenodo.25755124)). Authors: Camille Colle, Wim Cosyn, Jan Ryckebusch and Maarten Vanhalst; `AUTHORS.md` describes who did what, and which data of others are included. The revision was written to a large extent with Claude (Anthropic), under the direction of Wim Cosyn.

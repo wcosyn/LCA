@@ -3,30 +3,24 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #262 (#263 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #263 (#264 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
-In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
+In the checklists further down: `[x]` done, `[ ]` a stretch goal of this list.
 
-**A. Waiting on the owner**
-- **DOI of `v2.0`**: Zenodo is connected (webhook of 29 December 2026). After the release: the DOI for all versions into `CITATION.cff`, the README and the release notes.
+**A. Open**
+- none: `v2.0` was released on 29 December 2026, and what is left is in the stretch goals (owner's decision of the same day).
 
-**B. Correctness checks (small, could change results)**
-- none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
+**B. Standing rules**
+- **New series**: they stay in `~/Git/LCA_runs/<series>/` until they are needed in the archive (`lca_reference/`, one zip file per series since #217). Then `archive.py add` with all folders together, `check`, README section 8, and ask the owner before deleting the folders. Waiting: none.
+- **Notebooks** (`notebooks/`): everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals (owner's decisions). The web pages (#207) follow the notebooks on `master`.
+- **Next release**: `version` and `date-released` in `CITATION.cff`, release notes in `docs/`, then the GitHub release, which Zenodo archives by itself, and the Docker image (Actions > "Publish the Docker image").
 
-**C. Features**
-- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`regen_wsfit_2026-12-29` was added on 2026-12-29, #259).
-- **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
-- **Woods-Saxon mean field**: the potential is fitted with correlations (`meanfield=wsfit`, #249). Open: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), the density in the center is 12 to 20% too high for Ca and Pb; 4He has no fit; the notebooks other than section 13 of `one_body.ipynb` use `ho` and `ws`; the series with `wsfit` and `cm=yes` (#256) has 22 nuclei, only two of them with A > 63.
-
-**D. Performance (only if needed)**
-- Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
-
-**E. Infrastructure**
-- Publish the Docker image (ghcr.io) and perhaps finished Python packages (PyPI): possible since the licence of #255. The workflow `image.yml` is ready: Actions > "Publish the Docker image", by hand. The package on GitHub is private until its owner makes it public.
-
-**F. Stretch goals (owner: not planned for the near future)**
+**C. Stretch goals (owner: not planned for the near future)**
+- **Woods-Saxon potential fitted with correlations** (`meanfield=wsfit`, #249, #253), what it does not describe: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), and the density in the center is 12 to 20% too high for Ca and Pb (see also "Partial occupation" below). 4He has no fit. The notebooks use it only in the comparisons of `one_body.ipynb` and `two_body.ipynb`, and the series with `wsfit` and `cm=yes` (#256) has 22 nuclei, only two of them with A > 63.
+- **Woods-Saxon Wigner and two-body distributions of heavy nuclei, faster**: 208Pb with 4 threads takes 2.7 min and 3.7 GB (`obwd`) and 5 min and 2.9 GB (`tbmd_td` with `tbmd_rel`); with oscillator functions 5 s and 12 s.
+- **Python packages on PyPI**: `pip install git+https://github.com/wcosyn/LCA` works without it. It needs an account and a token of the owner, wheels for several Python versions, and the version of the source package in the compiled code (`cmake/GitVersion.cmake`).
 - **Woods-Saxon two-body distributions with S, T of the measured pair, faster**: the longest calculation of all is `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196. #196 and #199 gain little there: a whole run of 200Hg takes 25.9 min and 4.5 GB, before 26.9 min and 4.1 GB (the 16% of #196 are for a sample of 120Sn). Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
 - **CaFe ratios with a Glauber calculation**: the ratio of high-momentum strength of 54Fe to 48Ca is 1.20 in the LCA, the measured one 1.49(3). The measured ratio contains the attenuation of the outgoing nucleons and the selection of events; a comparison needs both in a calculation.
 - **Split by pair of shells for the other quantities** (`obmd` has it since #156): Wigner and two-body distributions, density, kinetic energy, radii. The strengths S = 0, 1 per pair of shells of `lca::ShellPairDensity` are the same ones; ask the owner first which are wanted.
@@ -282,6 +276,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #261 | `spectral.ipynb` section 11: contributions of the shells and of two holes as colored areas in n(p) and D(E), as in Fig. 3 of arXiv:2612.14266, and both on a logarithmic scale with the convolution model |
 | #262 | stretch goals: several lines per shell in the spectral function |
 | #263 | preparation of `v2.0`: date and version in the release notes and `CITATION.cff`; copies without git (zip files of GitHub and Zenodo) know their version (`.git_archival.txt`, test `archive_version`) |
+| #264 | after the release of `v2.0`: DOI, how to get the Docker image; everything that was still open moved to the stretch goals |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
@@ -417,7 +412,7 @@ Notes from the time of the PRs: what they call open may be done since. The open 
 
 ## 3b. Python interface and portability
 - [x] **Python interface** (finished: `lca.Nucleus` #127, package #216; the text below is the original plan)**:** expose the library to Python so calculations can be scripted and results analysed without parsing text files. Suggested order: (1) **[done, PR "Python wrapper"]** a thin Python package `python/lca` (numpy only) that runs `obmd`/`obwd`/`normob_iso` in a sandbox and reads momentum distributions, Wigner distributions and norm tables, with provenance header and file-name metadata, into numpy arrays (readers tested against the reference files, runner against the 4He pin; `python_wrapper` ctest, CI and Docker image have python3 + numpy); rms and `pairs` output are not wrapped yet (those drivers only print), no pip packaging beyond `pyproject.toml`; (2) **[done in #127, `lca.Nucleus`; what is open is in the "To do" list]** real bindings (pybind11 or nanobind) around a cleaned-up API: build a nucleus, choose correlation functions/parameters, compute norms, `obmd`, `obwd`, rms, return arrays. This depends on the argument-checking and logging work above (a driver-independent core function per quantity instead of logic inside `main()`), on the thread-safety audit (calls from Python must be reentrant, no static state that survives between calls, a `nucleus`/cache object with a clear lifetime), and on replacing hard-coded `../data/mosh` paths with configurable ones. The later spectral-function work would then be prototyped on top of this interface.
-- [~] **Docker image and CI** (open: only publishing the image, see "To do", E) **(done in PR "README, Docker, CI"; both CI jobs pass on GitHub: build + 40 tests in 2.5 min, image build + smoke test in 1 min):** `Dockerfile` (ubuntu 24.04, build-essential, cmake, libgsl-dev; portable build with `-DNMD_NATIVE=OFF`, optional ctest during the build via `RUN_TESTS`, version passed with `GIT_DESCRIBE`, volumes for the Moshinsky cache and output) and `.github/workflows/ci.yml` (build + install + ctest on every push/PR, check that the tests leave tracked files unchanged, build the Docker image and smoke-test the argument checking in it). The Dockerfile steps were emulated locally in a git-less copy (no docker available on the dev machine): all 40 tests pass.  Open: see "To do", E.
+- [x] **Docker image and CI** (published by hand since `v2.0`: `image.yml`) **(done in PR "README, Docker, CI"; both CI jobs pass on GitHub: build + 40 tests in 2.5 min, image build + smoke test in 1 min):** `Dockerfile` (ubuntu 24.04, build-essential, cmake, libgsl-dev; portable build with `-DNMD_NATIVE=OFF`, optional ctest during the build via `RUN_TESTS`, version passed with `GIT_DESCRIBE`, volumes for the Moshinsky cache and output) and `.github/workflows/ci.yml` (build + install + ctest on every push/PR, check that the tests leave tracked files unchanged, build the Docker image and smoke-test the argument checking in it). The Dockerfile steps were emulated locally in a git-less copy (no docker available on the dev machine): all 40 tests pass.  Open: see "To do", E.
 
 ## 4. Spectral function
 Approach agreed with the owner (2026-12-26), after Ryckebusch et al. PRC 49, 2704 (nucl-th/9310027) and Banerjee, McKean (arXiv:2612.14266), see `docs/LITERATURE.md`:
@@ -428,7 +423,7 @@ P(p, E) = sum_h n_h(p) S_h(E) + sum_hh' int d^3q rho_hh'(p, q) S_hh'(E - E_thr -
 - [x] **Step 4 (#187):** Python interface, energies of the deep shells from the literature (`data/energies`, not the default), tables for event generators (`pke=yes`), comparison with the tables of GENIE.
 - [x] Default energies: Woods-Saxon for every nucleus, the literature files are an option (owner's decision, 2026-12-26).
 - [x] Notebook `spectral.ipynb` (#188). Comparison with the correlated part of arXiv:2612.14266 (#189, manual "Comparison with a convolution model").
-- [ ] Open ("To do", stretch goals): run the tables in GENIE or NuWro.
+- [ ] Stretch goal: run the tables in GENIE or NuWro.
 - [x] Woods-Saxon mean field in `TwoHoleDensity` and `SpectralFunction` (#220; `HoleStrength`, only a reference now, stays with the oscillator).
 
 Older notes:
