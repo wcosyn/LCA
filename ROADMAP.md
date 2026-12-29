@@ -3,14 +3,14 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #256 (#257 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #257 (#258 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- **Zenodo** (owner's request), possible since the licence of #255: switch the repository on in Zenodo, then make the GitHub release of `v2.0` (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
+- **Zenodo** (owner's request), possible since the licence of #255: switch the repository on in Zenodo, then make the GitHub release of `v2.0` with the text of `docs/RELEASE_NOTES_v2.0.md` (draft, #258) (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
 
 **B. Correctness checks (small, could change results)**
 - none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
@@ -275,6 +275,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #255 | licence: GNU General Public License, version 3 or later (`LICENSE`, README section 9, `AUTHORS.md` with the data of others that it does not cover, `CITATION.cff`, `pyproject.toml`, label of the Docker image). Jan Ryckebusch agreed for all (former) Ghent authors |
 | #256 | `obmd`, `obdens`, `spectral` with Woods-Saxon functions and `cm=yes`: the mean field of 108Ag was -inf at every p, because a ratio overflowed at a momentum where the mean field is the smallest number of a double (`OscillatorReference::scale`, test in `test_parts_at_rest`; finite results do not change). New series `regen_wsfit_2026-12-29` (22 nuclei, hard core and VMC, README section 8) |
 | #257 | `one_body.ipynb` section 13: charge radii and central charge densities of 15 nuclei that are not in the fit of `wsfit` (radii within 2.5% from A = 27 on; the central density follows the filling of the proton 1s shell). README table of the `wsfit` series: central density averaged over the volume, as in the manual |
+| #258 | draft of the release notes of `v2.0` (`docs/RELEASE_NOTES_v2.0.md`): which results of `v1.0` are affected, what is new, what to change in scripts, known limitations |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
