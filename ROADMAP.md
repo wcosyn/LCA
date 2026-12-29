@@ -3,14 +3,14 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #261 (#262 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #262 (#263 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- **Zenodo** (owner's request), possible since the licence of #255: switch the repository on in Zenodo, then make the GitHub release of `v2.0` with the text of `docs/RELEASE_NOTES_v2.0.md` (draft, #258) (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
+- **DOI of `v2.0`**: Zenodo is connected (webhook of 29 December 2026). After the release: the DOI for all versions into `CITATION.cff`, the README and the release notes.
 
 **B. Correctness checks (small, could change results)**
 - none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
@@ -281,6 +281,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #260 | `spectral.ipynb` section 1: the dip and the broad background of the 0p3/2 hole explained with the formula of the width |
 | #261 | `spectral.ipynb` section 11: contributions of the shells and of two holes as colored areas in n(p) and D(E), as in Fig. 3 of arXiv:2612.14266, and both on a logarithmic scale with the convolution model |
 | #262 | stretch goals: several lines per shell in the spectral function |
+| #263 | preparation of `v2.0`: date and version in the release notes and `CITATION.cff`; copies without git (zip files of GitHub and Zenodo) know their version (`.git_archival.txt`, test `archive_version`) |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

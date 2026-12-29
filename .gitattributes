@@ -2,3 +2,5 @@
 notebooks/vmc_tables/*.moment* -text
 notebooks/vmc_tables/*.table -text
 notebooks/vmc_tables/*.qST -text
+# git writes the version into this file when it makes a zip or tar file (GitHub, Zenodo): read by cmake/GitVersion.cmake and setuptools_scm
+.git_archival.txt export-subst
