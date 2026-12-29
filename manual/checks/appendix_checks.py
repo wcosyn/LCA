@@ -9,7 +9,10 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
    the direct integral over the directions.
 4. eq:app_vector, eq:app_C1, eq:app_horadial, eq:app_gradient: vector operators.
 5. eq:app_koltun: energy sum rule with the recoil term for two particles bound by an oscillator force.
-6. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
+6. app:overlap, app:projection, app:isospin: overlaps of the antisymmetrized pairs of nucleons with the relative and c.o.m. states, written out
+   with creation operators of the oscillator, against eq:RJ with eq:app_uncoupled; norms, strengths eq:sJ, and eq:app_charges:
+   interchange of the charges, no products with different T for proton and neutron in the same shell.
+7. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 """
 import itertools
 import math
@@ -18,7 +21,7 @@ import sys
 import numpy as np
 from scipy.special import eval_genlaguerre, gammaln, spherical_jn, sph_harm_y
 from sympy import S as Sym
-from sympy.physics.wigner import clebsch_gordan, wigner_3j, wigner_6j
+from sympy.physics.wigner import clebsch_gordan, wigner_3j, wigner_6j, wigner_9j
 
 fails = 0
 
@@ -57,6 +60,11 @@ def sixj(a, b, c, d, e, f):
 @cached
 def cg(a, ma, b, mb, c, mc):
     return clebsch_gordan(a, b, c, ma, mb, mc)
+
+
+@cached
+def ninej(*a):
+    return wigner_9j(*a)
 
 
 def R(n, l, nu, r):
@@ -347,6 +355,145 @@ def test_koltun():
     check("energy sum rule, two particles", 0.5 * ((A - 2) / (A - 1) * T - A * removal), E0, 1e-14)
 
 
+def solid(n, l, m):
+    """The oscillator state |n l m> as a polynomial in the creation operators (x, y, z): {(i, j, k): coefficient}; the radial function is positive at small r."""
+    out = {}
+    for p in range(l + 1):  # solid harmonic: sum over p, q, s with p - q = m, p + q + s = l
+        q = p - m
+        s = l - p - q
+        if q < 0 or s < 0:
+            continue
+        c = math.sqrt(math.factorial(l + m) * math.factorial(l - m)) / (math.factorial(p) * math.factorial(q) * math.factorial(s))
+        for i, j in itertools.product(range(p + 1), range(q + 1)):  # (-(x+iy)/2)^p ((x-iy)/2)^q z^s
+            f = c * (-0.5) ** p * 0.5 ** q * math.comb(p, i) * math.comb(q, j) * 1j ** i * (-1j) ** j
+            key = (p + q - i - j, i + j, s)
+            out[key] = out.get(key, 0) + f
+    for _ in range(n):  # -(a+.a+)
+        new = {}
+        for (i, j, k), c in out.items():
+            for key in ((i + 2, j, k), (i, j + 2, k), (i, j, k + 2)):
+                new[key] = new.get(key, 0) - c
+        out = new
+    norm = math.sqrt(sum(abs(c) ** 2 * math.prod(map(math.factorial, k)) for k, c in out.items()))
+    return {k: c / norm for k, c in out.items()}
+
+
+def relative(f, g):
+    """The product f(nucleon 1) g(nucleon 2) as a polynomial in the operators of the relative and the c.o.m. motion."""
+    out = {}
+    for (k1, c1), (k2, c2) in itertools.product(f.items(), g.items()):
+        axes = []
+        for a, b in zip(k1, k2):  # ((R+r)/sqrt2)^a ((R-r)/sqrt2)^b
+            axis = {}
+            for i, j in itertools.product(range(a + 1), range(b + 1)):
+                axis[i + j] = axis.get(i + j, 0) + math.comb(a, i) * math.comb(b, j) * (-1) ** j * 0.5 ** ((a + b) / 2)
+            axes.append([(r, a + b - r, c) for r, c in axis.items()])
+        for x, y, z in itertools.product(*axes):
+            key = (x[0], y[0], z[0], x[1], y[1], z[1])
+            out[key] = out.get(key, 0) + c1 * c2 * x[2] * y[2] * z[2]
+    return out
+
+
+def test_pair_states():
+    h = 0.5
+    solids = {}
+
+    def orbital(n, l, m):
+        if (n, l, m) not in solids:
+            solids[n, l, m] = solid(n, l, m)
+        return solids[n, l, m]
+
+    brackets = {}
+
+    def bracket(r, c, o1, o2):
+        """<n l ml, N L ML | n1 l1 m1, n2 l2 m2>"""
+        key = (r, c, o1, o2)
+        if key not in brackets:
+            pair = relative(orbital(*o1), orbital(*o2))
+            total = 0
+            for (k1, c1), (k2, c2) in itertools.product(orbital(*r).items(), orbital(*c).items()):
+                total += np.conj(c1 * c2) * pair.get(k1 + k2, 0) * math.prod(map(math.factorial, k1 + k2))
+            brackets[key] = total.real
+        return brackets[key]
+
+    def moshinsky(n, l, N, L, o1, o2, Lam):
+        return sum(cg(l, m, L, Lam - m, Lam, Lam) * cg(o1[1], m1, o2[1], Lam - m1, Lam, Lam)
+                   * bracket((n, l, m), (N, L, Lam - m), (*o1, m1), (*o2, Lam - m1))
+                   for m in range(-l, l + 1) if abs(Lam - m) <= L for m1 in range(-o1[1], o1[1] + 1) if abs(Lam - m1) <= o2[1])
+
+    def states(E):
+        for S, n, l in itertools.product((0, 1), range(E // 2 + 1), range(E + 1)):
+            for N in range((E - 2 * n - l) // 2 + 1 if 2 * n + l <= E else 0):
+                for j in range(abs(l - S), l + S + 1):
+                    yield n, l, S, j, N, E - 2 * n - l - 2 * N, (l + S + 1) % 2
+
+    def coefficient(a, s1, t1, s2, t2, J):
+        """eq:RJ"""
+        n, l, S, j, N, L, T = a
+        (n1, l1, j1), (n2, l2, j2) = s1, s2
+        total = 0
+        for Lam in range(max(abs(l - L), abs(l1 - l2), abs(J - S)), min(l + L, l1 + l2, J + S) + 1):
+            total += ((-1) ** (j + Lam + S + L) * math.sqrt((2 * j1 + 1) * (2 * j2 + 1) * (2 * S + 1) * (2 * Lam + 1) * (2 * Lam + 1) * (2 * j + 1))
+                      * ninej(l1, h, j1, l2, h, j2, Lam, S, J) * safe6(j, L, J, Lam, S, l) * moshinsky(n, l, N, L, (n1, l1), (n2, l2), Lam))
+        return math.sqrt(2) * cg(h, t1, h, t2, T, t1 + t2) * total
+
+    def product(a, mA, MA, s1, m1, t1, s2, m2, t2):
+        """<a; mA MA | (s1 m1 t1)(s2 m2 t2)>, product of two orbitals without antisymmetrization"""
+        n, l, S, j, N, L, T = a
+        (n1, l1, j1), (n2, l2, j2) = s1, s2
+        total = 0
+        for v1, v2 in itertools.product((h, -h), (h, -h)):
+            MS, k1, k2 = v1 + v2, m1 - v1, m2 - v2
+            if abs(MS) <= S and abs(k1) <= l1 and abs(k2) <= l2 and abs(mA - MS) <= l and mA - MS + MA == k1 + k2:
+                total += (cg(l, mA - MS, S, MS, j, mA) * cg(h, v1, h, v2, S, MS) * cg(l1, k1, h, v1, j1, m1) * cg(l2, k2, h, v2, j2, m2)
+                          * bracket((n, l, int(mA - MS)), (N, L, MA), (n1, l1, int(k1)), (n2, l2, int(k2))))
+        return total * cg(h, t1, h, t2, T, t1 + t2)
+
+    val, ref, norm, one, plus, minus, summed, strength, mixed = ([] for _ in range(9))
+    shells = [((0, 0, h), (0, 1, 1 + h)), ((0, 1, h), (0, 1, 1 + h)), ((0, 1, 1 + h), (0, 1, 1 + h)), ((0, 0, h), (1, 0, h))]
+    for s1, s2 in shells:
+        E = 2 * s1[0] + s1[1] + 2 * s2[0] + s2[1]
+        Js = range(int(abs(s1[2] - s2[2])), int(s1[2] + s2[2]) + 1)
+        for t1, t2 in ((h, -h), (-h, h), (h, h)):
+            basis = [a for a in states(E) if a[6] or t1 != t2]
+            R = {(a, J): coefficient(a, s1, t1, s2, t2, J) if abs(a[3] - a[5]) <= J <= a[3] + a[5] else 0. for a in basis for J in Js}
+            for J in Js:  # norm of the coupled state: 1; two like nucleons in one shell: 2 or 0
+                norm.append(sum(R[a, J] ** 2 for a in basis))
+                one.append(1. if s1 != s2 or t1 != t2 else 1. + (-1) ** J)
+            for a in basis:  # interchange of the charges: the same coefficients times (-)^(T+1)
+                for J in Js:
+                    if R[a, J] and t1 != t2:
+                        plus.append(coefficient(a, s1, t2, s2, t1, J))
+                        minus.append((-1) ** (a[6] + 1) * R[a, J])
+            if s1 == s2:
+                mixed += [R[a, J] * R[b, J] for a, b, J in itertools.product(basis, basis, Js) if a[6] != b[6]]
+            C = {}
+            for a in basis:
+                for m1, m2 in itertools.product(np.arange(-s1[2], s1[2] + 1), np.arange(-s2[2], s2[2] + 1)):
+                    M = m1 + m2
+                    for MA in range(-a[5], a[5] + 1):
+                        if abs(M - MA) <= a[3]:
+                            direct = (product(a, M - MA, MA, s1, m1, t1, s2, m2, t2) - product(a, M - MA, MA, s2, m2, t2, s1, m1, t1)) / math.sqrt(2)
+                            C[a, M - MA, MA, m1, m2] = direct
+                            val.append(sum(cg(s1[2], m1, s2[2], m2, J, M) * cg(a[3], M - MA, a[5], MA, J, M) * R[a, J] for J in Js if abs(M) <= J and R[a, J]))
+                            ref.append(direct)
+            if s1[1] + s2[1] <= 1:  # eq:app_sdef against eq:sJ, weight 1
+                for a, b, J in itertools.product(basis, basis, Js):
+                    if R[a, J] and R[b, J]:
+                        total = 0
+                        for M, MA, MB in itertools.product(range(-J, J + 1), range(-a[5], a[5] + 1), range(-b[5], b[5] + 1)):
+                            if abs(M - MA) <= a[3] and abs(M - MB) <= b[3]:
+                                V = sum(C.get((a, M - MA, MA, m1, M - m1), 0) * C.get((b, M - MB, MB, m1, M - m1), 0) for m1 in np.arange(-s1[2], s1[2] + 1))
+                                total += V * cg(a[3], M - MA, a[5], MA, J, M) * cg(b[3], M - MB, b[5], MB, J, M)
+                        summed.append(total)
+                        strength.append((2 * J + 1) * R[a, J] * R[b, J])
+    check("pair states: coefficients R_J against the orbitals written out", val, ref, 1e-12)
+    check("pair states: norm 1, for like nucleons in one shell 2 or 0", norm, one, 1e-12)
+    check("pair states: interchange of the charges gives (-)^(T+1)", plus, minus, 1e-12)
+    check("pair states: 1 + products with different T, proton and neutron in one shell", 1 + np.array(mixed), np.ones(len(mixed)), 1e-12)
+    check("pair states: strengths from the sums over all projections", summed, strength, 1e-12)
+
+
 def test_spectral_cm():
     """eq:app_channel, eq:app_occupation and eq:app_modes in one dimension, where the c.o.m. of A fermions in the levels 0 ... A-1 is in the state 0 as well."""
     nu, A = 0.7, 5
@@ -426,6 +573,7 @@ if __name__ == "__main__":
     test_twobody()
     test_centre_of_mass()
     test_koltun()
+    test_pair_states()
     test_spectral_cm()
     print("all checks passed" if not fails else f"{fails} checks FAILED")
     sys.exit(bool(fails))

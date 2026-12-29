@@ -1,23 +1,57 @@
 \section{Pair states and strengths}
 \label{sec:pairs}
 
-In this section the pairs of the Slater determinant are expanded in states of relative and c.o.m.\ motion, and the action of the correlation operators on these states is given. The derivations are given in Appendix~\ref{app:pairs}.
+The effective operators of Section~\ref{sec:formalism} act on pairs of nucleons, and all expectation values are sums over the pairs of the Slater determinant. The correlation operators act on the relative motion of a pair, whereas the orbitals are functions of the coordinates of the single nucleons. In this section we therefore proceed in the following steps. The sum over the pairs is written as a sum over pairs of shells (Section~\ref{ssec:pairsum}). The state of a pair is expanded in states of relative and c.o.m.\ motion (Section~\ref{ssec:expansion}), on which the action of the correlation operators is simple (Section~\ref{ssec:operators}). The coefficients of the expansion are combined into the strengths, which contain all information about the nucleus (Section~\ref{ssec:strengths}). Finally, the strengths are divided over the isospin channels (Section~\ref{ssec:isoelements}). Appendix~\ref{app:pairs} contains the derivations in the same order.
+
+\subsection{Pairs of nucleons in the IPM}
+\label{ssec:pairsum}
+We denote a shell by $\alpha=(n_\alpha l_\alpha j_\alpha t_\alpha)$, with $t_\alpha=\frac12$ for protons and $-\frac12$ for neutrons, and an orbital in this shell by $\alpha m$. Two nucleons in the orbitals $\alpha_1m_1$ and $\alpha_2m_2$ are in the normalized antisymmetric (nas) state
+\begin{align}\label{eq:nas}
+\ket{\alpha_1m_1,\alpha_2m_2}_{\rm nas}=\tfrac1{\sqrt2}\big(\ket{\alpha_1m_1,\alpha_2m_2}-\ket{\alpha_2m_2,\alpha_1m_1}\big)\, ,
+\end{align}
+where the first label in the product states on the right-hand side belongs to nucleon 1. The expectation value of a two-body operator $\widehat O$ in the Slater determinant is the sum over all pairs of occupied orbitals (Appendix~\ref{app:slater}). As a sum over pairs of shells it is
+\begin{align}\label{eq:pairsum}
+\Braket{\sum_{i<j}\widehat O_{ij}}=\sum_{\alpha_1\alpha_2}w(\alpha_1\alpha_2)\sum_{m_1m_2}{}_{\rm nas}\!\braket{\alpha_1m_1,\alpha_2m_2|\widehat O|\alpha_1m_1,\alpha_2m_2}_{\rm nas}\, .
+\end{align}
+Each pair of shells occurs once, and for np pairs the sum includes all combinations of a proton shell and a neutron shell. The weight $w$ is the probability that both orbitals are occupied, with an additional factor $\frac12$ for two like nucleons in the same shell. With $N_\alpha$ the number of nucleons in the shell $\alpha$,
+\begin{align}\label{eq:weight}
+w(\alpha_1\alpha_2)=\begin{cases}
+\dfrac{N_{\alpha_1}}{2j_{\alpha_1}+1}\,\dfrac{N_{\alpha_2}}{2j_{\alpha_2}+1}&\alpha_1\neq\alpha_2\,,\\[4mm]
+\dfrac12\,\dfrac{N_\alpha(N_\alpha-1)}{(2j_\alpha+1)\,2j_\alpha}&\alpha_1=\alpha_2=\alpha\, .
+\end{cases}
+\end{align}
+The first line applies to all np pairs, also if proton and neutron have the same $n$, $l$ and $j$, because $\alpha$ includes the charge. The second line is for two like nucleons in the same shell. The factor $\frac12$ is needed because the sum over $m_1$ and $m_2$ in Eq.~\eqref{eq:pairsum} counts each of these pairs twice. For filled shells $w$ is thus 1 or $\frac12$. The weight does not depend on $m_1$ and $m_2$, which follows from the equal occupation of the states in a partially filled shell (Section~\ref{sec:formalism}). Nucleons in a partially filled shell that are coupled to a definite $J$ would require a different expression.
 
 \subsection{Expansion in relative and c.o.m.\ states}
-The correlation operators act on the relative motion of a pair. The normalized antisymmetric (nas) state of two nucleons in the orbits $\alpha_1$, $\alpha_2$ is therefore expanded in the coupled states
-\begin{align}\label{eq:pairstate}
-\ket A=\ket{\,[n(lS)j,\,NL]\,JM;\,TM_T}\,,\qquad l+S+T\ \text{odd}\, ,
+\label{ssec:expansion}
+Two kinds of pair states occur in the following. The first describes two nucleons in given \emph{shells}, whose angular momenta $j_1$ and $j_2$ are coupled to $J$,
+\begin{align}\label{eq:coupledpair}
+\ket{\alpha_1\alpha_2;JM}_{\rm nas}=\sum_{m_1m_2}\braket{j_1m_1\,j_2m_2|JM}\,\ket{\alpha_1m_1,\alpha_2m_2}_{\rm nas}\, .
 \end{align}
-where $n,l$ ($N,L$) are the HO quantum numbers of the relative (c.o.m.) motion. The condition on $l+S+T$ is the Pauli principle: the interchange of the two nucleons multiplies the relative, spin and isospin parts by $(-)^l$, $(-)^{S+1}$ and $(-)^{T+1}$ and leaves the c.o.m.\ part unchanged, and the product of these factors must be $-1$. Pairs in a relative $S$ wave consequently have $(S,T)=(1,0)$ or $(0,1)$, and for pp and nn pairs ($T=1$) only $S=0$ is possible. For orbits coupled to $J$ the expansion coefficients are
+The second has definite quantum numbers of the \emph{relative and c.o.m.\ motion},
+\begin{align}\label{eq:pairstate}
+\ket{a;JM}=\ket{\,[n(lS)j,\,NL]\,JM;\,TM_T}\,,\qquad a=\big(n(lS)j,\,NL,\,T\big)\,,\qquad l+S+T\ \text{odd}\, .
+\end{align}
+Here $n,l$ ($N,L$) are the HO quantum numbers of the relative (c.o.m.) motion in the coordinates of Eq.~\eqref{eq:coordinates}, and $S$ and $T$ the total spin and isospin of the pair. The relative orbital angular momentum $l$ and the spin $S$ are coupled to $j$, and $j$ and $L$ to $J$. The index $a$ stands for all quantum numbers of the state except $J$, $M$ and $M_T=t_{\alpha_1}+t_{\alpha_2}$. In matrix elements the state in the bra is denoted by $a$ and the one in the ket by $b$, with quantum numbers $n_A,l_A,\dots$ and $n_B,l_B,\dots$
+
+The condition on $l+S+T$ is the Pauli principle: the interchange of the two nucleons multiplies the relative, spin and isospin parts by $(-)^l$, $(-)^{S+1}$ and $(-)^{T+1}$ and leaves the c.o.m.\ part unchanged, and the product of these factors must be $-1$. Pairs in a relative $S$ wave consequently have $(S,T)=(1,0)$ or $(0,1)$, and for pp and nn pairs ($T=1$) only $S=0$ is possible.
+
+The states of the first kind are expanded in those of the second kind,
+\begin{align}\label{eq:expansion}
+\ket{\alpha_1\alpha_2;JM}_{\rm nas}=\sum_aR_J^a(\alpha_1\alpha_2)\,\ket{a;JM}\, ,
+\end{align}
+with the coefficients
 \begin{multline}\label{eq:RJ}
-R_J^{a}(\alpha_1\alpha_2)=\sqrt2\,\braket{\tfrac12t_1\tfrac12t_2|TM_T}\sum_\Lambda(-1)^{j+\Lambda+S+L}\,\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\,\hat\Lambda\hat\jmath\\
-\times\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, ,
+R_J^{a}(\alpha_1\alpha_2)=\braket{a;JM|\alpha_1\alpha_2;JM}_{\rm nas}=\sqrt2\,\braket{\tfrac12t_1\tfrac12t_2|TM_T}\sum_\Lambda(-1)^{j+\Lambda+S+L}\,\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\,\hat\Lambda\hat\jmath\\
+\times\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, .
 \end{multline}
-with $a=(n(lS)j,NL,T)$ and the Moshinsky bracket as last factor (Appendix~\ref{app:overlap}). For HO orbitals this expansion is finite, as $2n+l+2N+L=2n_1+l_1+2n_2+l_2$.
+The factor $\sqrt2$ is the result of the antisymmetrization. The sum runs over the total orbital angular momentum $\Lambda$ of the pair, which can be obtained from the orbitals ($\vec l_1+\vec l_2$) or from the relative and c.o.m.\ motion ($\vec l+\vec L$). The $9j$ symbol belongs to the first and the $6j$ symbol to the second of these couplings, and the last factor is the Moshinsky bracket that connects the two (Appendix~\ref{app:overlap}). For HO orbitals the expansion is finite, as $2n+l+2N+L=2n_1+l_1+2n_2+l_2$.
+
+Both sides of Eq.~\eqref{eq:expansion} have the same $J$ and $M$. The coefficients $R_J^a$ are therefore independent of $M$, and no Clebsch-Gordan coefficients for the coupling to $J$ occur in Eq.~\eqref{eq:RJ}. They are part of the definition of the states, Eq.~\eqref{eq:coupledpair}. Clebsch-Gordan coefficients do appear in the overlap of orbitals with given $m_1$, $m_2$ and relative states with given projections, which is Eq.~\eqref{eq:app_uncoupled} in Appendix~\ref{app:projection}.
 
 \subsection{Action of the correlation operators}
 \label{ssec:operators}
-The operators in Eq.~\eqref{eq:l} are scalars in spin-orbital space and in isospin space, and leave the c.o.m.\ motion unaffected. They conserve $S$, $T$, $j$, $N$ and $L$. For a pair with given $S$ and $T$ one has $\vec\sigma_1\cdot\vec\sigma_2\to4S-3$ and $\vec\tau_1\cdot\vec\tau_2\to4T-3$, and the factors of the three correlation functions are given in Table~\ref{tab:operators} (see also Appendix~\ref{app:isospin}). The tensor operator vanishes for $S=0$. For $S=1$ it changes the relative orbital angular momentum by 0 or 2, with the matrix elements $\braket{(l'1)j|\widehat S_{12}|(l1)j}$
+The correlation operators in Eq.~\eqref{eq:l} are scalars in spin-orbital space and in isospin space, and leave the c.o.m.\ motion unaffected. Acting on a state $\ket{a;JM}$ they conserve $S$, $T$, $j$, $N$ and $L$. For a pair with given $S$ and $T$ one has $\vec\sigma_1\cdot\vec\sigma_2\to4S-3$ and $\vec\tau_1\cdot\vec\tau_2\to4T-3$, and the factors of the three correlation functions are given in Table~\ref{tab:operators} (see also Appendix~\ref{app:corrops}). The tensor operator vanishes for $S=0$. For $S=1$ it changes the relative orbital angular momentum by 0 or 2, with the matrix elements $\braket{(l'1)j|\widehat S_{12}|(l1)j}$
 \begin{center}
 \begin{tabular}{c|ccc}
 \toprule
@@ -43,25 +77,59 @@ tensor, $(4T-3)$ times $\widehat S_{12}$ & $-3$ & 0 & 0 & 1\\
 \label{tab:operators}
 \end{table}
 
-The relative wave function of the state $a$ after the action of $1+\hat l$ has the components $l'=l,\,l\pm2$. In momentum space they are
+The relative wave function of the state $a$ after the action of $1+\hat l$ has the components $l'=l,\,l\pm2$, each still coupled with the same $S$ to the same $j$,
+\begin{align}\label{eq:components}
+(1+\hat l)\ket{a;JM}=\sum_{l'}\ket{\phi_{a,l'}\,;\,[(l'S)j,\,NL]\,JM;\,TM_T}\, .
+\end{align}
+In momentum space the radial functions are
 \begin{align}\label{eq:phi}
 \phi_{a,l'}(\kappa)=\delta_{l'l}\,\Pi_{nl}(\kappa)+\sum_{x=c,t,s}O^x_{l'l}\,\chi^x_{nl,l'}(\kappa)\,,\qquad
 \chi^x_{nl,l'}(\kappa)=\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^2f_x(r)R_{nl}(r)\,j_{l'}(\kappa r)\, ,
 \end{align}
-with $\Pi_{nl}$ the HO function in momentum space (Appendix~\ref{app:ho}) and $O^x_{l'l}$ the matrix elements of the operators, including the sign of the central term. With the parametrization \eqref{eq:fits}, the $\chi$ are finite sums of Kummer functions (Section~\ref{ssec:closed}).
+with $\Pi_{nl}$ the HO function in momentum space (Appendix~\ref{app:ho}) and $O^x_{l'l}$ the matrix elements of the operators for the values of $S$, $j$ and $T$ of the state $a$, including the sign of the central term. The index $x=c,t,s$ refers to the central, tensor and spin-isospin terms. The spin dependence of the correlation operators is thus contained in the numbers $O^x_{l'l}$. With the parametrization \eqref{eq:fits}, the $\chi$ are finite sums of Kummer functions (Section~\ref{ssec:closed}).
 
 \subsection{Projected strengths}
 \label{ssec:strengths}
-All observables considered here are averaged over directions and summed over the spin, or can be reduced to such quantities. The corresponding operators are rotational scalars, whose matrix elements are diagonal in $J$ and independent of $M$. Hence any one- or two-body expectation value has the form
+All observables considered here are averaged over directions and summed over the spin, or can be reduced to such quantities. The corresponding operators $\widehat O$ are rotational scalars, whose matrix elements are diagonal in $J$ and $M$ and independent of $M$. We write $\braket{a;J|\widehat O|b;J}$ for the matrix element between the states \eqref{eq:pairstate} with any $M$. As the weight $w$ in Eq.~\eqref{eq:pairsum} does not depend on $m_1$ and $m_2$, the sum over these projections can be replaced by the sum over $J$ and $M$ of the coupled states \eqref{eq:coupledpair}. Insertion of the expansion \eqref{eq:expansion} in bra and ket gives
+\begin{align}\label{eq:onepair}
+\sum_{m_1m_2}{}_{\rm nas}\!\braket{\alpha_1m_1,\alpha_2m_2|\widehat O|\alpha_1m_1,\alpha_2m_2}_{\rm nas}=\sum_J(2J+1)\sum_{ab}R_J^a(\alpha_1\alpha_2)\,R_J^b(\alpha_1\alpha_2)\braket{a;J|\widehat O|b;J}\, ,
+\end{align}
+where the sum over $M$ yields the factor $2J+1$. The shells only occur in the coefficients $R_J$ and in $w$. After the sum over the pairs of shells any one- or two-body expectation value has the form
 \begin{align}\label{eq:master}
-\sum_{\rm pairs}\braket{\alpha_1\alpha_2|\widehat O|\alpha_1\alpha_2}_{\rm nas}=\sum_{ab}\sum_Js_J^{ab}\,\braket{a;J|\widehat O|b;J}\, ,
+\Braket{\sum_{i<j}\widehat O_{ij}}=\sum_{ab}\sum_Js_J^{ab}\,\braket{a;J|\widehat O|b;J}\, ,
 \end{align}
 with the projected strengths
 \begin{align}\label{eq:sJ}
 \boxed{\;s_J^{ab}=(2J+1)\sum_{\alpha_1\alpha_2}w(\alpha_1\alpha_2)\,R_J^{a}(\alpha_1\alpha_2)\,R_J^{b}(\alpha_1\alpha_2)\;}
 \end{align}
-that contain all information about the nucleus. The sums over the magnetic quantum numbers that lead to this result are performed in Appendix~\ref{app:projection}. The sum runs over pairs of shells. The weight $w$ is the probability that both orbits are occupied: $1$ for filled shells, $N_s/(2j+1)$ for each partially filled shell $s$ with $N_s$ nucleons, and $N_s(N_s-1)/[(2j+1)2j]$ for two like nucleons in the same shell, with an additional factor $\frac12$ for like nucleons in equal shells to avoid double counting. The strengths exist for pp, nn and np pairs separately. For np pairs, those with $T_A\neq T_B$ carry the difference between proton and neutron (Table~\ref{tab:isofactors}).
+that contain all information about the nucleus. Here $a$ and $b$ are the relative and c.o.m.\ states of Eq.~\eqref{eq:pairstate} in bra and ket, $R_J$ the coefficients of Eq.~\eqref{eq:RJ}, and $w$ the weight of Eq.~\eqref{eq:weight}. Strengths with $a\neq b$ occur because one pair of shells contributes to several relative and c.o.m.\ states. The sum over $\alpha_1\alpha_2$ is restricted to the pp, nn or np pairs, which have separate strengths $s_J^{ab,\pp}$, $s_J^{ab,\nn}$ and $s_J^{ab,\np}$. Appendix~\ref{app:projection} generalizes the result to weights that depend on the magnetic quantum numbers.
 
-Equation~\eqref{eq:sJ} holds for open shells as long as $w$ is independent of the magnetic quantum numbers. Nucleons in a partially filled shell that are coupled to a definite $J$ would require a different expression. As the strengths are additive in the pairs of shells, the contribution of selected shells to any observable is obtained by restricting the sum.
+\paragraph{Contributions of the shells.} Equation~\eqref{eq:sJ} is a sum over pairs of shells, and Eq.~\eqref{eq:master} is linear in the strengths. Each pair of shells $\alpha_1\alpha_2$ therefore gives a separate contribution to an observable, which is $w(\alpha_1\alpha_2)$ times Eq.~\eqref{eq:onepair}, and the sum of these contributions is the full result. If only one term is retained in Eq.~\eqref{eq:sJ}, for instance the one with a proton in $0s_{1/2}$ and a neutron in $0p_{3/2}$, Eq.~\eqref{eq:master} gives the contribution of the np pairs that occupy these two shells in the IPM. For the correlated part of $n(p)$ this is the momentum distribution generated by the SRCs between a nucleon in $0s_{1/2}$ and one in $0p_{3/2}$. The label refers to the IPM state on which the correlation operators act, as the correlated nucleons themselves are no longer in definite shells. This is different from a restriction of the sum over $a$ and $b$ in Eq.~\eqref{eq:master}, which selects the relative motion of the pairs (for instance $n=l=0$) and includes contributions of all shells. Both selections are available and are discussed in Section~\ref{ssec:selections}, together with the normalization and the case without the c.o.m.\ motion of the nucleus.
 
-\paragraph{Comparison with the previous method.} In the original code the expansion included all magnetic quantum numbers, $\ket{n(lS)jm_j,NLM_L}$, and the full matrix element (with its sums over $3j$ symbols) was evaluated for each linked pair of such states. The projection on $J$ gives the same result with far fewer evaluations: for \nuc{48}{Ca} the 116\,000 pairs of states reduce to 3\,400. The strengths are now obtained directly from the shells, without the products of coefficients with magnetic quantum numbers and without the cuts on small coefficients that were necessary before (coefficients below $0.007$ and links below $10^{-5}$). The IPM norm of \nuc{208}{Pb} is now 1 to $10^{-14}$, compared to 0.9995, and the time for the pair setup is reduced from 7~min to 0.03~s. The sums over all magnetic quantum numbers remain available for the tests (\code{fill\_direct}, \code{sum\_me\_*\_direct}).
+\paragraph{Comparison with the previous method.} In the original code the expansion included all magnetic quantum numbers, $\ket{n(lS)jm_j,NLM_L}$ (Appendix~\ref{app:projection}), and the full matrix element (with its sums over $3j$ symbols) was evaluated for each linked pair of such states. The projection on $J$ gives the same result with far fewer evaluations: for \nuc{48}{Ca} the 116\,000 pairs of states reduce to 3\,400. The strengths are now obtained directly from the shells, without the products of coefficients with magnetic quantum numbers and without the cuts on small coefficients that were necessary before (coefficients below $0.007$ and links below $10^{-5}$). The IPM norm of \nuc{208}{Pb} is now 1 to $10^{-14}$, compared to 0.9995, and the time for the pair setup is reduced from 7~min to 0.03~s. The sums over all magnetic quantum numbers remain available for the tests (\code{fill\_direct}, \code{sum\_me\_*\_direct}).
+
+\subsection{Isospin channels}
+\label{ssec:isoelements}
+A two-body operator that does not depend on the charges has the expectation value \eqref{eq:master} for the pp, nn and np pairs, each with its own strengths. For a one-body operator the np pairs contribute to two channels (Section~\ref{ssec:isospin}): $\npp$ if the operator acts on the proton and $\npn$ if it acts on the neutron. Let $\widehat\Omega_t$ be the operator that acts on the nucleon with charge $t$ of a pair ($t=\frac12$ for a proton), and $\widehat\Omega_1$, $\widehat\Omega_2$ the operators that act on nucleon 1 and 2 regardless of their charge. For a pair with $M_T=0$ the matrix elements are
+\begin{align}\label{eq:isospin}
+\braket{a;J|\widehat\Omega_t|b;J}=\begin{cases}
+\tfrac12\braket{a;J|\widehat\Omega_1+\widehat\Omega_2|b;J} & T_A=T_B\,,\\[1mm]
+t\,\braket{a;J|\widehat\Omega_1-\widehat\Omega_2|b;J} & T_A\neq T_B\, ,
+\end{cases}
+\end{align}
+with only the spatial and spin parts on the right-hand side. The derivation is given in Appendix~\ref{app:isospin}. For pp and nn pairs only the first line occurs, without the factor $\frac12$. Table~\ref{tab:isofactors} gives the resulting factors for the four channels.
+
+The $T_A\neq T_B$ terms have opposite signs for the proton and the neutron and cancel in their sum. They generate the difference between $\npp$ and $\npn$, and vanish when protons and neutrons have the same orbitals and occupations (Appendix~\ref{app:isospin}). As $\widehat\Omega_1-\widehat\Omega_2$ is odd under the exchange of the nucleons, these terms connect relative states of opposite parity: $\vec R_{12}\cdot\vec r_{12}$ for the radius, $\vec K\cdot\vec\kappa$ for the kinetic energy and the odd multipoles for the momentum distributions.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{c|cccc}
+\toprule
+& pp & nn & $\npp$ & $\npn$\\ \midrule
+$T_A=T_B$, $\widehat\Omega_1+\widehat\Omega_2$ & $s^{\pp}$ & $s^{\nn}$ & $\frac12s^{\np}$ & $\frac12s^{\np}$\\
+$T_A\neq T_B$, $\widehat\Omega_1-\widehat\Omega_2$ & 0 & 0 & $\frac12s^{\np}$ & $-\frac12s^{\np}$\\
+\bottomrule
+\end{tabular}
+\caption{Factors that multiply the spatial matrix elements of a one-body operator in the four isospin channels, in terms of the strengths $s_J^{ab}$ of Eq.~\eqref{eq:sJ} for the pp, nn and np pairs.}
+\label{tab:isofactors}
+\end{table}
