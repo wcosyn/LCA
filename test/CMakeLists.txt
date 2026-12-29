@@ -68,7 +68,7 @@ add_test(NAME test_obwd_corr_Li7 COMMAND test_obwd_corr Li7)
 add_test(NAME test_obwd_corr_C12 COMMAND test_obwd_corr C12)
 set_tests_properties(test_obwd_corr_Li7 test_obwd_corr_C12 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
-# norm_tb vs norm_iso_ob and its three-body part, per combination of correlation operators
+# lca::TwoBodyNorm vs norm_iso_ob and its three-body part, per combination of correlation operators
 add_executable(test_norm_tb test_norm_tb.cpp)
 target_link_libraries(test_norm_tb ${LIBS} nmd)
 target_compile_definitions(test_norm_tb PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
@@ -79,7 +79,7 @@ target_link_libraries(test_heavy_mean_field ${LIBS} nmd)
 target_compile_definitions(test_heavy_mean_field PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
 add_test(NAME test_heavy_mean_field COMMAND test_heavy_mean_field)
 
-# density_rel (relative momentum distribution from three-nucleon states): normalisation of mf / 2b / 3b parts
+# lca::TripletRelativeDensity (relative momentum distribution from three-nucleon states): normalisation of mf / 2b / 3b parts
 add_executable(test_tbmd_rel test_tbmd_rel.cpp)
 target_link_libraries(test_tbmd_rel ${LIBS} nmd)
 target_compile_definitions(test_tbmd_rel PRIVATE DATA_MOSH_DIR="${CMAKE_SOURCE_DIR}/data/mosh")
@@ -87,7 +87,7 @@ add_test(NAME test_tbmd_rel_d COMMAND test_tbmd_rel d)
 add_test(NAME test_tbmd_rel_He4 COMMAND test_tbmd_rel He4)
 set_tests_properties(test_tbmd_rel_d test_tbmd_rel_He4 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=8")
 
-# density_td (n2(k,P)): integrals of the mf / correlated parts vs norm_tb
+# lca::PairSumDensity (n2(k,P)): integrals of the mf / correlated parts vs lca::TwoBodyNorm
 # selection of the states of the correlated pair: against the three-nucleon states, and sums of the selections
 add_executable(test_wigner_density test_wigner_density.cpp)
 target_link_libraries(test_wigner_density ${LIBS} nmd)
@@ -129,7 +129,7 @@ add_test(NAME test_tbmd_shape_Ca40 COMMAND test_tbmd_shape Ca40)
 add_test(NAME test_tbmd_shape_He4_vmc COMMAND test_tbmd_shape He4 vmc)
 add_test(NAME test_tbmd_shape_O16_vmc COMMAND test_tbmd_shape O16 vmc)
 set_tests_properties(test_tbmd_shape_He4_vmc test_tbmd_shape_O16_vmc test_tbmd_shape_He4 test_tbmd_shape_O16 test_tbmd_shape_Ca40 PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=4")
-# radial integrals of the three-body part of density_rel: fixed rule vs adaptive integration
+# radial integrals of the three-body part of lca::TripletRelativeDensity: fixed rule vs adaptive integration
 add_executable(test_rel_quadrature test_rel_quadrature.cpp)
 target_link_libraries(test_rel_quadrature ${LIBS} nmd)
 add_test(NAME test_rel_quadrature COMMAND test_rel_quadrature)

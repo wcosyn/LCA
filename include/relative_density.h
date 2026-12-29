@@ -2,7 +2,7 @@
  * @file relative_density.h
  * @brief Relative two-nucleon momentum distribution n2(k): n2(k, P, theta) of lca::PairDensity and lca::SpectatorDensity integrated over P and the angle.
  *
- * k = |k1 - k2|/2; pairs per k^2 dk, per type of the measured pair. The former calculation with three-nucleon states (density_rel) is the reference of the tests.
+ * k = |k1 - k2|/2; pairs per k^2 dk, per type of the measured pair. The former calculation with three-nucleon states (lca::TripletRelativeDensity) is the reference of the tests.
  */
 #ifndef RELATIVE_DENSITY_H
 #define RELATIVE_DENSITY_H

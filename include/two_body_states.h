@@ -2,7 +2,7 @@
 #define LCA_TWO_BODY_STATES_H
 /**
  * @file two_body_states.h
- * @brief Pieces shared by the reference operators for two-body quantities (norm_tb, density_rel, density_td): sums over the states of a pair or a triplet,
+ * @brief Pieces shared by the reference operators for two-body quantities (lca::TwoBodyNorm, lca::TripletRelativeDensity, lca::PairSumDensity): sums over the states of a pair or a triplet,
  *        the Kronecker deltas and the selections.
  *
  * The matrix elements of these operators are written once, as templates on the type of the states: Newcoef (states of one pair) and Paircoef (states collected

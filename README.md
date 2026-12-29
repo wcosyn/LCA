@@ -491,6 +491,7 @@ Work happens on branches and pull requests, see `CLAUDE.md` ("Workflow").
 Results written before these fixes are slightly off. The code version of an output file is in its `# provenance: code = ...` line
 (`git describe`; files from before the provenance header have none and count as affected); a file is fine if its commit contains the fix
 (`git merge-base --is-ancestor <fix> <commit>`).
+The table has the names of the time: `density_rel`, `density_td` and `norm_tb` are now `lca::TripletRelativeDensity`, `lca::PairSumDensity` and `lca::TwoBodyNorm`.
 
 | fix (PR, commit) | affects | size |
 |---|---|---|

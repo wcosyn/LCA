@@ -62,7 +62,7 @@ Other calculations to compare with (not LCA; tables on the website of the Argonn
 | LCA matrix elements | 2.2.2, App. D | App. Pair matrix elements and strengths | `norm_iso_ob`, `isolinkstrength.h`, `projected_links.h` |
 | Correlation functions | App. C | Sec. The low-order correlation operator approximation, App. Conventions | `correlation_functions.h`, `fitcode` |
 | Momentum distribution, density | 3.4 | Sec. One-body observables, App. One-body distributions | `one_body_density.h`, `density_iso_ob3` |
-| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Sec. Two-body momentum distributions, App. Two-body distributions | `pair_density.h`, `spectator_density.h`, `norm_tb`; reference: `density_rel`, `density_td` |
+| Two-body distributions | 3.6 (and 3.3 for the reaction context) | Sec. Two-body momentum distributions, App. Two-body distributions | `pair_density.h`, `spectator_density.h`, `lca::TwoBodyNorm`; reference: `lca::TripletRelativeDensity`, `lca::PairSumDensity` |
 | Wigner distribution, radii, kinetic energy | not in the thesis | Sec. One-body observables, App. One-body distributions | `wigner_density.h`, `wigner_iso_ob3`, `rms_iso_ob`, `kinenergy_iso_ob` |
 | Spectral function | not in the thesis | Sec. and App. Spectral function | `spectral_function.h`, `two_hole_density.h`, `hole_energies.h` |
 

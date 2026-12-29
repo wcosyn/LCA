@@ -1,10 +1,10 @@
-// Test of the radial integrals of the three-body part of density_rel (density_rel_integrand2):
+// Test of the radial integrals of the three-body part of lca::TripletRelativeDensity (lca::TripletRelativeIntegral):
 //  - fixed rule (integration::com_fixed, chi at its nodes) against an adaptive integration with chi calculated at every point it asks for,
 //    for quantum numbers up to the sd shell and every pair of correlation functions,
 //  - get() before prepare() is an error, strengths of equal keys add up, parallel and serial add() agree.
 #include "check.h"
 #include "correlation_functions.h"
-#include "density_rel_integrand2.h"
+#include "triplet_relative_integral.h"
 #include "lca_error.h"
 #include <algorithm>
 #include <array>
@@ -27,7 +27,7 @@ int main() {
             for (int iq = 0; iq < (int)qs.size(); iq++) {
                 const double k = std::vector<double>{0., 0.7, 2.1, 4.9, 10.}[ik];
                 const Q& q = qs[iq];
-                density_rel_integrand2 integral(nu);
+                lca::TripletRelativeIntegral integral(nu);
                 integral.add(q.nA, q.lA, q.NA, q.LA, q.nB, q.lB, q.NB, q.LB, q.l, q.la, q.k, 1.);
                 integral.prepare();
                 for (int a = 0; a < 4; a++)
@@ -55,7 +55,7 @@ int main() {
         integration::com_fixed = {9., 3., 4};
         density_ob_integrand_cf cA(16, 1.4, f[1], 0.4), cB(16, 1.4, f[0], 0.4);
         integration::com_fixed = standard;
-        density_rel_integrand2 integral(0.4);
+        lca::TripletRelativeIntegral integral(0.4);
         integral.add(0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1.);
         integral.prepare();
         const double exact = integral.get_adaptive(cA, cB);
@@ -64,11 +64,11 @@ int main() {
 
     const double nu = 0.4;
     density_ob_integrand_cf c0(12, 1.4, f[0], nu), ct(12, 1.4, f[2], nu);
-    density_rel_integrand2 serial(nu), parallel(nu);
+    lca::TripletRelativeIntegral serial(nu), parallel(nu);
     const int repeat = 400;
     double expected = 0.;
     for (const Q& q : qs) {
-        density_rel_integrand2 one(nu);
+        lca::TripletRelativeIntegral one(nu);
         one.add(q.nA, q.lA, q.NA, q.LA, q.nB, q.lB, q.NB, q.LB, q.l, q.la, q.k, 1.);
         one.prepare();
         expected += repeat * one.get(c0, ct);

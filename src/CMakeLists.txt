@@ -21,9 +21,9 @@ set( SRC
 	output_layout.cpp
 	density_iso_ob_integrand3.cpp
 	density_ob_integrand_cf.cpp
-	density_rel.cpp
-	density_rel_integrand2.cpp
-	density_td.cpp
+	triplet_relative_density.cpp
+	triplet_relative_integral.cpp
+	pair_sum_density.cpp
 	isolinkstrength.cpp
 	isopaircoef.cpp
 	projected_links.cpp
@@ -31,7 +31,7 @@ set( SRC
 	kinenergy_iso_ob.cpp
 	newcoef.cpp
 	norm_iso_ob.cpp
-	norm_tb.cpp
+	two_body_norm.cpp
 	nucleusall.cpp
 	nucleus.cpp
 	nucleusnn.cpp

@@ -1,43 +1,44 @@
-#ifndef NORM_TB_H
-#define NORM_TB_H
+#ifndef TWO_BODY_NORM_H
+#define TWO_BODY_NORM_H
 #include "operator_virtual.h"
 #include <vector>
 
+namespace lca {
 
 /**
- * @struct norm_tb_params
- * \brief Structure used by the norm_tb class.
+ * @struct TwoBodyNormParams
+ * \brief Structure used by the TwoBodyNorm class.
  *
- * @var norm_tb_params::nA
+ * @var TwoBodyNormParams::nA
  * \brief Selects correlated pairs with certain qn.
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_tb_params::lA
+ * @var TwoBodyNormParams::lA
  * \brief Selects correlated pairs with certain qn.
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_tb_params::nB
+ * @var TwoBodyNormParams::nB
  * \brief Selects correlated pairs with certain qn.
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_tb_params::lB
+ * @var TwoBodyNormParams::lB
  * \brief Selects correlated pairs with certain qn.
  *
  * -1 if you want all.
  * correlated pairs = pairs on which subject to the correlation operator
- * @var norm_tb_params::S
+ * @var TwoBodyNormParams::S
  * \brief Select tagged pairs with certain qn.
  *
- * tagged pair= pair on wich the norm_tb operator acts
- * @var norm_tb_params::T
+ * tagged pair= pair on wich the TwoBodyNorm operator acts
+ * @var TwoBodyNormParams::T
  * \brief Select tagged pairs with certain qn.
  *
- * tagged pair= pair on wich the norm_tb operator acts
+ * tagged pair= pair on wich the TwoBodyNorm operator acts
  */
-struct norm_tb_params {
+struct TwoBodyNormParams {
     int nA;
     int lA;
     int nB;
@@ -49,9 +50,10 @@ struct norm_tb_params {
 /**
  * \brief calculates the two-nucleon norm
  *
- * See appendix D2 of my thesis for information about the formulas.
+ * Reference of the tests, driver `normtb`; the distributions take their norm from norm_iso_ob, see driver::pair_norm(). Until December 2026 the class was called
+ * `norm_tb`. See appendix D2 of my thesis for information about the formulas.
  */
-class norm_tb : public operator_virtual<norm_tb_params>
+class TwoBodyNorm : public operator_virtual<TwoBodyNormParams>
 {
 public:
     /**
@@ -63,26 +65,26 @@ public:
      * @param nucleus
      * @param s central correlation function, correlations switched on, a and b (default: hard core, all, 45, 25)
      */
-    explicit norm_tb(Nucleus* nucleus, const options::Settings& s = options::Settings());
+    explicit TwoBodyNorm(Nucleus* nucleus, const options::Settings& s = options::Settings());
     /**
      * \brief Destructor
      */
-    virtual ~norm_tb() {};
+    virtual ~TwoBodyNorm() {};
 
-    virtual double get_me( Pair* pair, const norm_tb_params& params ) override;
-    virtual double get_me_corr_left( Pair* pair, const norm_tb_params& params) override;
-    virtual double get_me_corr_right( Pair* pair, const norm_tb_params& params) override;
-    virtual double get_me_corr_both( Pair* pair, const norm_tb_params& params) override;
+    virtual double get_me( Pair* pair, const TwoBodyNormParams& params ) override;
+    virtual double get_me_corr_left( Pair* pair, const TwoBodyNormParams& params) override;
+    virtual double get_me_corr_right( Pair* pair, const TwoBodyNormParams& params) override;
+    virtual double get_me_corr_both( Pair* pair, const TwoBodyNormParams& params) override;
 
-    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val= 1) override;
-    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val= 1) override;
-    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const norm_tb_params& params, double val= 1) override;
+    virtual double get_me_corr_left( Paircoef* pc1, Paircoef* pc2, const TwoBodyNormParams& params, double val= 1) override;
+    virtual double get_me_corr_right( Paircoef* pc1, Paircoef* pc2, const TwoBodyNormParams& params, double val= 1) override;
+    virtual double get_me_corr_both( Paircoef* pc1, Paircoef* pc2, const TwoBodyNormParams& params, double val= 1) override;
 
-    virtual double get_me_3b_corr_left( Triplet* triplet, const norm_tb_params& params) override;
-    virtual double get_me_3b_corr_both( Triplet* triplet, const norm_tb_params& params) override;
+    virtual double get_me_3b_corr_left( Triplet* triplet, const TwoBodyNormParams& params) override;
+    virtual double get_me_3b_corr_both( Triplet* triplet, const TwoBodyNormParams& params) override;
 
-    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val= 1) override;
-    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const norm_tb_params& params, double val= 1) override;
+    virtual double get_me_3b_corr_left( Tripletcoef* tc1, Tripletcoef* tc2, const TwoBodyNormParams& params, double val= 1) override;
+    virtual double get_me_3b_corr_both( Tripletcoef* tc1, Tripletcoef* tc2, const TwoBodyNormParams& params, double val= 1) override;
 
 private:
     static const int POWERS= 11; ///< number of powers of r in the correlation functions
@@ -112,10 +114,11 @@ private:
     /// Two-body matrix element with the correlation operators on both states
     template <class State> double quadratic_me( const State& a, const State& b ) const;
     /// Three-body matrix element with the correlation operator on A, average over the two orders of a selection with different A and B
-    template <class State> double three_linear( const State& a, const State& b, const norm_tb_params& params ) const;
+    template <class State> double three_linear( const State& a, const State& b, const TwoBodyNormParams& params ) const;
     /// Three-body matrix element with the correlation operators on both states
-    template <class State> double three_quadratic( const State& a, const State& b, const norm_tb_params& params ) const;
+    template <class State> double three_quadratic( const State& a, const State& b, const TwoBodyNormParams& params ) const;
 };
 
+} // namespace lca
 
-#endif // NORM_H
+#endif // TWO_BODY_NORM_H

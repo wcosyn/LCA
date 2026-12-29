@@ -1,9 +1,9 @@
 #include <vector>
 #include "log.h"
 #include "operator_virtual.h"
-#include "norm_tb.h"
-#include "density_rel.h"
-#include "density_td.h"
+#include "two_body_norm.h"
+#include "triplet_relative_density.h"
+#include "pair_sum_density.h"
 
 #include <omp.h>
 #include <iostream>
@@ -210,6 +210,6 @@ double operator_virtual<Params>::sum_me( const Params& params )
 }
 
 // the parameter types of the operators in the library; a new operator with another type needs a line here
-template class operator_virtual<norm_tb_params>;
-template class operator_virtual<dens_rel_params>;
-template class operator_virtual<dens_td_params>;
+template class operator_virtual<lca::TwoBodyNormParams>;
+template class operator_virtual<lca::TripletRelativeParams>;
+template class operator_virtual<lca::PairSumParams>;

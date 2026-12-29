@@ -1,4 +1,4 @@
-// Test: shape of the three-body part of n2(k) (density_rel) for p-shell nuclei against an independent calculation.
+// Test: shape of the three-body part of n2(k) (lca::TripletRelativeDensity) for p-shell nuclei against an independent calculation.
 //
 // Also n2(k, P, theta) from the same amplitudes at a point: mean field and two-body part (lca::PairDensity) and, per type of the measured pair, the three-body
 // part (lca::SpectatorDensity), also for every total spin and isospin of the measured pair.
@@ -18,10 +18,10 @@
 // No triplets, Jacobi coordinates, Moshinsky brackets, 3j symbols or multipole expansion; only the fitted correlation functions are taken from the
 // library. The same amplitudes give the two-body part, which is included in the columns per correlation function.
 //
-// Tolerance: density_rel writes 4 digits (5e-4). The 16O case takes about a minute and is not part of ctest; 12C is sensitive to the same terms and, unlike 16O, to the linear tensor and tensor x spin-isospin terms.
+// Tolerance: lca::TripletRelativeDensity writes 4 digits (5e-4). The 16O case takes about a minute and is not part of ctest; 12C is sensitive to the same terms and, unlike 16O, to the linear tensor and tensor x spin-isospin terms.
 #include "check.h"
 #include "correlation_functions.h"
-#include "density_rel.h"
+#include "triplet_relative_density.h"
 #include "driver.h"
 #include "nucleus_iso.h"
 #include "nucleusall.h"
@@ -591,7 +591,7 @@ int main(int argc, char** argv) {
     const std::string which = argc >= 2 ? argv[1] : "";
     const int A = which == "He4" ? 4 : which == "C12" ? 12 : which == "O16" ? 16 : 0;
     if (!A) { std::cerr << "usage: test_tbmd_threebody He4|C12|O16" << std::endl; return 2; }
-    settings.qmax = density_rel::QMAX;
+    settings.qmax = lca::TripletRelativeDensity::QMAX;
     if (argc > 2 && std::string(argv[2]) == "vmc") {
         settings.central = options::Central::VMC;
         settings.a = 40.;
@@ -606,7 +606,7 @@ int main(int argc, char** argv) {
     check_spectator(A, dir);
     Nucleusall nucleus(DATA_MOSH_DIR, dir, A, A / 2);
     double mf, b2, b3;
-    density_rel(&nucleus, settings, 1.).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
+    lca::TripletRelativeDensity(&nucleus, settings, 1.).write(dir.c_str(), which.c_str(), -1, -1, -1, -1, -1, -1, &mf, &b2, &b3);
     const char* names[8] = {"two-body", "three-body", "central", "tensor", "spin-isospin", "central x tensor", "central x spin-isospin", "tensor x spin-isospin"};
     std::vector<std::array<std::array<double, 2>, 8>> rows;
     std::vector<double> ks;

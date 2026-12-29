@@ -155,7 +155,7 @@ struct PairRun {
 PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run = PairRun());
 
 /**
- * @brief Norm of the two-body distributions per pair: 1 + (2A - 3) c, c = correlated two-body norm of a pair (`norm_tb`); divided by it, the sum of the
+ * @brief Norm of the two-body distributions per pair: 1 + (2A - 3) c, c = correlated two-body norm of a pair (`lca::TwoBodyNorm`); divided by it, the sum of the
  *        mean-field, two-body and three-body part of all pairs integrates to A(A-1)/2.
  *
  * Calculated from `norm_iso_ob`: c = (its correlated norm)/(A - 1), and the three-body part is 2(A - 2) c (exact relations, `test_norm_tb`). It is the norm of
