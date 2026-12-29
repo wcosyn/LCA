@@ -348,8 +348,8 @@ ShellSplit compute_shell_split(NucleusIso& nuc, const options::Settings& s, cons
                 for (size_t ip = 0; ip < points.size(); ip++) {
                     double sum = 0.;
                     for (const auto& one : n) sum += one[ip];
-                    const double factor = lca::OscillatorReference::ratio(same * weight * exact.density(species, points[ip]), sum);
-                    for (auto& one : n) one[ip] *= factor;
+                    const double whole = same * weight * exact.density(species, points[ip]);
+                    for (auto& one : n) one[ip] = lca::OscillatorReference::scale(one[ip], whole, sum);
                 }
             }
             for (size_t i = 0; i < numbers.size(); i++) {
