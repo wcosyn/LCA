@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #252 (#253 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #253 (#254 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -272,6 +272,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #251 | consistency check of code, manual, notebooks and README. Corrected: outdated statements on `cm=yes`, `wsfit`, computing times and the spectral function, numbers in the manual that did not agree with the notebooks. New in the manual: parameters of the correlation functions, asymptotic relation between n_p and the pairs, fitted oscillator parameters, division of labour of the `cm=yes` classes, error of the mean-field tail of `obwd meanfield=ws`. Notebooks: Wigner distribution without the motion of the centre of mass (`wigner.ipynb` section 7), kinetic energies at rest, Woods-Saxon pairs at rest. The norms of the thesis (p. 97 and Table 3.1, 12 nuclei) agree within 0.001 |
 | #252 | reference classes for two-body quantities renamed and moved to the namespace `lca`: `density_rel` -> `TripletRelativeDensity`, `density_rel_integrand2` -> `TripletRelativeIntegral`, `density_td` -> `PairSumDensity`, `norm_tb` -> `TwoBodyNorm`; results unchanged (the labels printed by `normtb` have the new names). Whole test suite with the memory sanitizer (clang 21; libc++, GSL and OpenMP compiled with it): no report in 254 tests. Test of the Woods-Saxon fit with 208Pb alone (to-do list, C) |
 | #253 | `meanfield=wsfit` fitted again with a depth V + V1 A^(-1/3) (`WoodsSaxon::V_surface`, also in `potential=` in Python and in `tools/fit/fit_woods_saxon.py`), same data and weights. chi^2 163 -> 147 (hard core), 158 -> 150 (VMC); last proton level of 208Pb -4.5 -> -7.1 MeV (measured -8.0), of 196Pt (not in the fit) -4.2 -> -6.6 (-8.2); radii and densities as good as before, n(p) within 2%. 208Pb fitted alone (#252): chi^2 3.2, both levels within 0.1 MeV |
+| #254 | the three mean fields (`ho`, `ws`, `wsfit`; `cm=yes`) compared with VMC: n(p) and kinetic energy of 4He, 12C, 16O, 40Ca, n2(k) and np pairs at rest of 12C, increase of the tail with A, spectral function (manual ssec:vmc_wsfit, `one_body.ipynb` section 11, `two_body.ipynb` section 9). `wsfit` is better for 16O and 40Ca at small p and in T, worse for 12C; tail 5 to 8% lower than `ho`; the np pairs at rest of 12C do not change. 4He: use `ho` with the default a, b |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

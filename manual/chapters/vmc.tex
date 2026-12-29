@@ -79,6 +79,38 @@ n_2^{\np}(k,P)\approx|\psi_{\alpha d}(P)|^2\,n_d(k)+\int\!\frac{\dd\Omega_p}{4\p
 \end{align}
 In a nucleus at rest the deuteron has the momentum $\vec p$, and a pair in the $\alpha$ particle receives half of the recoil $-\vec p$. The normalization is the spectroscopic factor, 0.85. This state has no free parameters and gives 60 to 76\% of the VMC result above $1.5\fmi$. Three quarters of it stem from the deuteron, which moves slowly because its separation energy is only 1.5~MeV. An HO wave function with a single length for the internal motion of the deuteron and its motion around the $\alpha$ particle cannot describe this. We expect similar effects from the clustering in \nuc{12}{C}, which have not been calculated.
 
+\subsection{Mean field fitted with SRCs}
+\label{ssec:vmc_wsfit}
+The mean field of the previous comparisons gives nuclei that are too small once the SRCs are included (Section~\ref{ssec:charge}). The Woods-Saxon potential \code{wsfit} (Section~\ref{ssec:wsfit}) is adjusted to charge densities and separation energies with the SRCs included. Momentum distributions are not part of the fit. Table~\ref{tab:vmc_wsfit} compares the three mean fields with the VMC results. As \code{wsfit} should not be used for \nuc4{He}, we recommend the default HO parameters for this nucleus: its charge radius is then 1.71~fm (HC, c.o.m.\ motion removed), compared to 1.68~fm in experiment.
+
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{ll|cccccc|cc}
+\toprule
+& & \multicolumn{6}{c|}{protons, LCA/VMC, $p$ [$\mathrm{fm}^{-1}$]} & \multicolumn{2}{c}{$T/A$ [MeV]}\\
+& mean field & 0--1 & 1--1.5 & 1.5--2 & 2--3 & 3--4 & 4--5 & LCA & VMC\\ \midrule
+\nuc4{He} & HO & 1.10 & 0.77 & 0.46 & 0.71 & 0.97 & 1.07 & 24.3 & 27.6\\
+& \code{ws} & 1.08 & 0.80 & 0.56 & 0.74 & 1.04 & 1.17 & 25.6 & \\ \midrule
+\nuc{12}{C} & HO & 1.03 & 1.04 & 0.69 & 0.73 & 0.90 & 0.95 & 30.6 & 33.4\\
+& \code{ws} & 1.00 & 1.07 & 0.89 & 0.77 & 0.96 & 1.03 & 32.4 & \\
+& \code{wsfit} & 1.10 & 0.89 & 0.57 & 0.67 & 0.82 & 0.85 & 28.1 & \\ \midrule
+\nuc{16}{O} & HO & 0.93 & 1.29 & 1.10 & 0.89 & 1.10 & 1.21 & 31.4 & 28.8\\
+& \code{ws} & 0.90 & 1.33 & 1.35 & 0.92 & 1.17 & 1.30 & 33.1 & \\
+& \code{wsfit} & 1.00 & 1.08 & 0.85 & 0.81 & 1.00 & 1.08 & 28.6 & \\ \midrule
+\nuc{40}{Ca} & HO & 0.88 & 1.38 & 1.31 & 0.89 & 1.13 & 1.19 & 33.7 & 30.3\\
+& \code{ws} & 0.85 & 1.43 & 1.43 & 0.92 & 1.18 & 1.24 & 35.3 & \\
+& \code{wsfit} & 0.95 & 1.20 & 0.93 & 0.83 & 1.05 & 1.07 & 31.3 & \\ \bottomrule
+\end{tabular}
+\caption{Number of protons in a range of the momentum, LCA (hard core) divided by VMC (AV18 and Urbana), and the kinetic energy per nucleon. The c.o.m.\ motion is removed in all LCA results (\code{cm=yes}), and the VMC results are for a nucleus at rest.}
+\label{tab:vmc_wsfit}
+\end{table}
+
+The fitted potential is wider, which lowers the momenta of the nucleons in the IPM part and reduces the number of pairs at short distance. For \nuc{16}{O} and \nuc{40}{Ca} the agreement improves below $1.5\fmi$, for \nuc{40}{Ca} up to $2\fmi$, and the kinetic energies are within 1~MeV of the VMC ones. For \nuc{12}{C} the HO is closer to the VMC results above $1\fmi$, and the kinetic energy with \code{wsfit} is too small by 16\%. The mean field that describes the charge densities therefore does not improve the momentum distributions of all nuclei.
+
+The number of nucleons above $2\fmi$ is 5 to 8\% lower than with the HO. Its increase with $A$ depends on the mean field as well: from \nuc{12}{C} to \nuc{208}{Pb} the fraction of nucleons above $2\fmi$ grows by 9\% (\code{ws}), 16\% (HO) and 20\% (\code{wsfit}). This spread of about 10\% is an estimate of the uncertainty of the $A$ dependence that is related to the mean field. The ratio of \nuc{54}{Fe} to \nuc{48}{Ca} (all nucleons, not per nucleon) is between 1.15 and 1.17.
+
+For $n_2(k)$ of \nuc{12}{C} the number of pairs above $1.5\fmi$ decreases by 8 to 12\% compared to the HO, to 0.53 to 0.65 times the VMC result. The np pairs with $P=0$ change by at most 8\% above $1.5\fmi$: the ratios of Table~\ref{tab:vmc_rest} are 0.23, 0.27, 0.33, 0.46 and 0.57 with \code{wsfit}. The lack of np pairs at rest in \nuc{12}{C} is thus not related to the size of the mean field. In the spectral function the two-hole part decreases from 8.4 to 7.8\% for \nuc{12}{C} and from 9.9 to 9.3\% for \nuc{40}{Ca}, and the mean removal energy by about 1~MeV. Results: \nb{one\_body}{11}, \nb{two\_body}{9}.
+
 \subsection{Conclusions and limitations}
 The comparison shows how far the results of the LCA can be trusted for light nuclei. Quantities that are integrated over $P$ agree with the VMC results within about 40\% at high momenta, and the ratio of pp to np pairs is considerably more accurate. The distribution at $P=0$ singles out the pairs with c.o.m.\ angular momentum zero. It is sensitive to the coupling and the clustering of the nucleons in an open shell, which an IPM with occupation numbers does not contain. In the spin-isospin decomposition of \nuc4{He}, the LCA shifts 0.24 pairs to $(S,T)=(1,1)$ compared to 0.46 in the VMC calculation, as terms where the two nucleons are correlated with different spectators are of higher order.
 
