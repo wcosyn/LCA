@@ -1,4 +1,4 @@
-# Draft: to be completed before the first release on Zenodo with the licence ("license: ..."), and after it with the DOI.
+# To be completed with the DOI after the first release on Zenodo.
 # Zenodo takes authors, affiliations, ORCID iDs and licence from this file. See AUTHORS.md for who did what.
 cff-version: 1.2.0
 message: "If you use this software, please cite it together with the articles in the list of references."
@@ -31,6 +31,7 @@ contact:   # the maintainer
     orcid: "https://orcid.org/0000-0002-9312-8569"
     email: wcosyn@fiu.edu
 repository-code: "https://github.com/wcosyn/LCA"
+license: GPL-3.0-or-later
 keywords:
   - nuclear physics
   - short-range correlations

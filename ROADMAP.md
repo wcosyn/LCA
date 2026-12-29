@@ -3,15 +3,14 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #253 (#254 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #254 (#255 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
 In the checklists further down: `[x]` done, `[~]` partly done (the open part is in this list), `[ ]` open.
 
 **A. Waiting on the owner**
-- **Licence** (owner's request): the repository has no licence file, so formally nobody else may use or change the code. To choose: which licence, and the agreement of the authors whose code is in the present version (`AUTHORS.md`, #239). Jan Ryckebusch has agreed for all (former) Ghent authors (2026-12-28), which covers Maarten Vanhalst (original code) and Camille Colle; of Dylan Jeff's code only 30 lines are left (`#include`, braces, empty lines). The present version has no files from other sources any more (#241). The library links GSL, which is under the GPL (version 3 or later): that suggests the GPL; with a permissive licence for our own code, distributed binaries (Docker image) still fall under the GPL. Then: `LICENSE`, a line in the README, `pyproject.toml`, label of the Docker image.
-- **Zenodo** (owner's request), after the licence: add `license:` to `CITATION.cff`, switch the repository on in Zenodo, then make the GitHub release of `v2.0` (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
+- **Zenodo** (owner's request), possible since the licence of #255: switch the repository on in Zenodo, then make the GitHub release of `v2.0` (only releases made after that are archived, a tag is not enough), then the DOI for all versions into `CITATION.cff` and the README.
 
 **B. Correctness checks (small, could change results)**
 - none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
@@ -25,7 +24,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
 
 **E. Infrastructure**
-- Publish the Docker image (ghcr.io) and perhaps finished Python packages (PyPI): after the licence question (A), because both contain the GSL. The workflow `image.yml` is ready: Actions > "Publish the Docker image", by hand; it refuses without a `LICENSE` file. The package on GitHub is private until its owner makes it public.
+- Publish the Docker image (ghcr.io) and perhaps finished Python packages (PyPI): possible since the licence of #255. The workflow `image.yml` is ready: Actions > "Publish the Docker image", by hand. The package on GitHub is private until its owner makes it public.
 
 **F. Stretch goals (owner: not planned for the near future)**
 - **Woods-Saxon two-body distributions with S, T of the measured pair, faster**: the longest calculation of all is `tbmd_td meanfield=ws mS=each mT=each`: 27 to 44 min and 4.2 GB for A ~ 200 before #196. #196 and #199 gain little there: a whole run of 200Hg takes 25.9 min and 4.5 GB, before 26.9 min and 4.1 GB (the 16% of #196 are for a sample of 120Sn). Profile of a whole run of 200Hg before #196 (34 min, 4 threads): matrix products of the pair states 33%, their preparation with clearing and copying of memory 20%, sums over the radial integrals 14%, projection on multipoles 13%, sums into the radial integrals 11%; 2.2 instructions per cycle. No single hot spot is left; less time needs fewer pair states (`quanta`, costs accuracy) or a better algorithm (uncoupled spins and another order of coupling were considered, no clear gain).
@@ -273,6 +272,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #252 | reference classes for two-body quantities renamed and moved to the namespace `lca`: `density_rel` -> `TripletRelativeDensity`, `density_rel_integrand2` -> `TripletRelativeIntegral`, `density_td` -> `PairSumDensity`, `norm_tb` -> `TwoBodyNorm`; results unchanged (the labels printed by `normtb` have the new names). Whole test suite with the memory sanitizer (clang 21; libc++, GSL and OpenMP compiled with it): no report in 254 tests. Test of the Woods-Saxon fit with 208Pb alone (to-do list, C) |
 | #253 | `meanfield=wsfit` fitted again with a depth V + V1 A^(-1/3) (`WoodsSaxon::V_surface`, also in `potential=` in Python and in `tools/fit/fit_woods_saxon.py`), same data and weights. chi^2 163 -> 147 (hard core), 158 -> 150 (VMC); last proton level of 208Pb -4.5 -> -7.1 MeV (measured -8.0), of 196Pt (not in the fit) -4.2 -> -6.6 (-8.2); radii and densities as good as before, n(p) within 2%. 208Pb fitted alone (#252): chi^2 3.2, both levels within 0.1 MeV |
 | #254 | the three mean fields (`ho`, `ws`, `wsfit`; `cm=yes`) compared with VMC: n(p) and kinetic energy of 4He, 12C, 16O, 40Ca, n2(k) and np pairs at rest of 12C, increase of the tail with A, spectral function (manual ssec:vmc_wsfit, `one_body.ipynb` section 11, `two_body.ipynb` section 9). `wsfit` is better for 16O and 40Ca at small p and in T, worse for 12C; tail 5 to 8% lower than `ho`; the np pairs at rest of 12C do not change. 4He: use `ho` with the default a, b |
+| #255 | licence: GNU General Public License, version 3 or later (`LICENSE`, README section 9, `AUTHORS.md` with the data of others that it does not cover, `CITATION.cff`, `pyproject.toml`, label of the Docker image). Jan Ryckebusch agreed for all (former) Ghent authors |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

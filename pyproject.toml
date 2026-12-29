@@ -1,7 +1,7 @@
 # `pip install .` in this directory (or `pip install git+https://github.com/wcosyn/LCA`) compiles the code and installs the Python package `lca`
 # with the library, the drivers (command `lca`) and the data: the repository is not needed afterwards. See README, section 4.
 [build-system]
-requires = ["scikit-build-core>=0.10", "setuptools-scm>=8", "pybind11>=2.11"]
+requires = ["scikit-build-core>=0.11", "setuptools-scm>=8", "pybind11>=2.11"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -10,6 +10,8 @@ dynamic = ["version"]
 description = "Low-order Correlation Operator Approximation: momentum distributions and other properties of nuclei with short-range correlations"
 readme = "README.md"
 requires-python = ">=3.8"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "AUTHORS.md"]
 dependencies = ["numpy"]
 
 [project.urls]
