@@ -535,7 +535,7 @@ PYBIND11_MODULE(_core, m) {
                  s.quanta = quanta;
                  if (quanta > 0 && s.mean_field == options::MeanField::Oscillator) throw py::value_error("quanta needs the Woods-Saxon mean field");
              }, py::arg("mean_field"), py::arg("quanta"), "ho, ws or wsfit; quanta = 0: chosen by the code")
-        .def("set_potential", [](options::Settings& s, double V, double kappa, double radius, double offset, double a, double lambda, double radius_so) {
+        .def("set_potential", [](options::Settings& s, double V, double kappa, double radius, double offset, double a, double lambda, double radius_so, double V_surface) {
                  if (s.mean_field != options::MeanField::WoodsSaxon) throw py::value_error("own parameters of the potential need the mean field ws");
                  if (!(V > 0. && radius > 0. && a > 0. && radius_so > 0.)) throw py::value_error("V, radius, a and radius_so must be positive");
                  lca::WoodsSaxon w;
@@ -546,8 +546,9 @@ PYBIND11_MODULE(_core, m) {
                  w.a = a;
                  w.lambda = lambda;
                  w.radius_so = radius_so;
+                 w.V_surface = V_surface;
                  s.potential = std::make_shared<const lca::WoodsSaxon>(w);
-             }, py::arg("V"), py::arg("kappa"), py::arg("radius"), py::arg("offset"), py::arg("a"), py::arg("lambda_"), py::arg("radius_so"), "Own parameters of the Woods-Saxon potential (lca::WoodsSaxon)")
+             }, py::arg("V"), py::arg("kappa"), py::arg("radius"), py::arg("offset"), py::arg("a"), py::arg("lambda_"), py::arg("radius_so"), py::arg("V_surface"), "Own parameters of the Woods-Saxon potential (lca::WoodsSaxon)")
         .def("woods_saxon", [](const options::Settings& s) {
                  const lca::WoodsSaxon w = s.woods_saxon();
                  py::dict d;
@@ -558,6 +559,7 @@ PYBIND11_MODULE(_core, m) {
                  d["a"] = w.a;
                  d["lambda_"] = w.lambda;
                  d["radius_so"] = w.radius_so;
+                 d["V_surface"] = w.V_surface;
                  return d;
              }, "The parameters of the Woods-Saxon potential")
         .def_readwrite("cm", &options::Settings::cm, "Remove the motion of the centre of mass")

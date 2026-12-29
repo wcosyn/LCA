@@ -20,13 +20,14 @@ enum class Species { Proton = 0, Neutron = 1 };
  * "Woods-Saxon mean field". The defaults are the ones of WSWF (Schwierz, Wiedenhoever, Volya, arXiv:0709.3525), fitted to single-nucleon spectra without correlations; see also fitted().
  */
 struct WoodsSaxon {
-    double V = 52.06;       ///< [MeV] depth for N = Z without the isospin term
+    double V = 52.06;       ///< [MeV] depth for N = Z without the isospin term and without V_surface
     double kappa = 0.639;   ///< strength of the isospin term t.T
     double radius = 1.26;   ///< [fm] R = radius A^(1/3) + offset, also of the Coulomb potential of a charged sphere
     double a = 0.662;       ///< [fm] diffuseness of the central and the spin-orbit part
     double lambda = 24.1;   ///< strength of the spin-orbit part in units of V
     double radius_so = 1.16; ///< [fm] radius of the spin-orbit part, divided by A^(1/3)
     double offset = 0.;     ///< [fm] part of the radius of the central potential that does not depend on A
+    double V_surface = 0.;  ///< [MeV] the depth of the central potential is V + V_surface A^(-1/3); the spin-orbit part does not have it
 
     /**
      * @brief The radius of the central and of the Coulomb potential.
@@ -34,6 +35,12 @@ struct WoodsSaxon {
      * @return [fm]
      */
     double R( int A ) const;
+    /**
+     * @brief The depth of the central potential without the isospin term.
+     * @param A mass number
+     * @return [MeV]
+     */
+    double depth( int A ) const;
     /**
      * @brief Parameters for calculations with correlations (`meanfield=wsfit`).
      *

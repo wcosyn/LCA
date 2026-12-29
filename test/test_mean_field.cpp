@@ -496,6 +496,13 @@ void fitted_potential() {
     CHECK_NEAR(radius(soft), measured, 0.02 * measured);
     CHECK(radius(before) < 0.94 * measured); // without the fit the correlations make the nucleus too small
     CHECK_NEAR(radius(own), radius(s), 1e-12);
+    lca::WoodsSaxon constant = hard; // the same depths for this A without the part that depends on A
+    CHECK(hard.V_surface != 0. && std::fabs(hard.depth(A) - hard.V - hard.V_surface / std::cbrt(16.)) < 1e-12);
+    constant.V = hard.depth(A);
+    constant.lambda = hard.lambda * hard.V / constant.V;
+    constant.V_surface = 0.;
+    own.potential = std::make_shared<const lca::WoodsSaxon>(constant);
+    CHECK_NEAR(radius(own), radius(s), 1e-10);
 
     // a nucleus belongs to one set of parameters
     const std::unique_ptr<NucleusIso> nuc = driver::make_nucleus({A, Z, "O16"}, s);

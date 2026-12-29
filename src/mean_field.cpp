@@ -86,15 +86,18 @@ std::vector<MeanField::Expansion> diagonalise( int l, double nu, double mass, co
 
 double WoodsSaxon::R( int A ) const { return radius*std::cbrt( double( A ) )+offset; }
 
+double WoodsSaxon::depth( int A ) const { return V+V_surface/std::cbrt( double( A ) ); }
+
 WoodsSaxon WoodsSaxon::fitted( bool hard )
 {
     const WoodsSaxon standard;
     WoodsSaxon w;
-    w.V = hard ? 47.4445 : 47.7480;
-    w.kappa = hard ? 0.5485 : 0.5993;
-    w.radius = hard ? 1.2074 : 1.2340;
-    w.offset = hard ? 0.5225 : 0.3547;
-    w.a = hard ? 0.6837 : 0.6348;
+    w.V = hard ? 50.7862 : 50.0206;
+    w.kappa = hard ? 0.6776 : 0.6782;
+    w.radius = hard ? 1.2225 : 1.2409;
+    w.offset = hard ? 0.4807 : 0.3386;
+    w.a = hard ? 0.6573 : 0.6137;
+    w.V_surface = hard ? -13.9672 : -9.5457;
     w.lambda = standard.lambda*standard.V/w.V;
     return w;
 }
@@ -105,7 +108,7 @@ double woods_saxon_potential( const WoodsSaxon& w, int A, int Z, Species species
     // t.T of the nucleon and the other A-1 nucleons (2Tz = N-Z), isospin T of the nucleus as small as possible
     const int excess = A-2*Z; // N-Z
     const double factor = excess == 0? 3. : excess > 0? ( proton? excess+3. : 1.-excess ) : ( proton? excess+1. : 3.-excess );
-    const double V0 = w.V*( 1.+w.kappa*factor/A ), size = std::cbrt( double( A ) ), R = w.R( A ), Rso = w.radius_so*size;
+    const double V0 = w.depth( A )*( 1.+w.kappa*factor/A ), size = std::cbrt( double( A ) ), R = w.R( A ), Rso = w.radius_so*size;
     const double mass = reduced_mass( A, species ), VSO = 0.5*w.lambda*w.V*HBARC*HBARC/( mass*mass );
     const double ls = 0.5*( 0.25*two_j*( two_j+2. )-l*( l+1. )-0.75 );
     const double edge = 1./( 2.+2.*std::cosh( ( r-Rso )/w.a ) ); // exp/(1+exp)^2

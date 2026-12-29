@@ -178,13 +178,13 @@ that is not bound gives an error. Compared with the oscillator (A >= 12): radii 
 `meanfield=wsfit` (#249) is a Woods-Saxon potential fitted with the correlations included, because the potential of `ws`, fitted to spectra without them, gives charge radii that are 3 to 8% (hard core) or 1 to 6% (VMC) too small (A >= 12). Use it with `cm=yes`: the calculated nuclei of the fit have no motion of the centre of mass.
 The data are charge radii, measured charge densities and separation energies of 12C, 16O, 40Ca, 48Ca, 58Ni, 88Sr, 124Sn, 208Pb; `hardcore` and `vmc` have their own parameters, and `_wsfit` is added to the directory name (all results below with `cm=yes`):
 
-| | V [MeV] | kappa | R [fm] | a [fm] | radii of the 8 nuclei | displaced charge |
+| | V(A) [MeV] | kappa | R [fm] | a [fm] | radii of the 8 nuclei | displaced charge |
 |---|---|---|---|---|---|---|
 | `ws` | 52.06 | 0.639 | 1.26 A^(1/3) | 0.662 | hardcore -3.7 to -7.5%, vmc -1.5 to -5.8% | 5.3-9.6%, 2.1-7.2% |
-| `wsfit`, hardcore | 47.44 | 0.549 | 1.207 A^(1/3) + 0.523 | 0.684 | -1.4 to +1.9% | 0.8-2.2% |
-| `wsfit`, vmc | 47.75 | 0.599 | 1.234 A^(1/3) + 0.355 | 0.635 | -1.6 to +2.0% | 0.9-2.1% |
+| `wsfit`, hardcore | 50.79 - 13.97 A^(-1/3) | 0.678 | 1.223 A^(1/3) + 0.481 | 0.657 | -1.4 to +2.3% | 0.8-2.3% |
+| `wsfit`, vmc | 50.02 - 9.55 A^(-1/3) | 0.678 | 1.241 A^(1/3) + 0.339 | 0.614 | -1.6 to +2.2% | 1.0-2.3% |
 
-Compared with `ws` (hardcore) n(p) decreases by 6% (208Pb) to 15% (16O) at 3 to 4 fm^-1 and the kinetic energy by 2 to 4 MeV per nucleon. Not for 4He (charge radius 8% too large); the last proton shell of 208Pb is at -4.5 MeV (measured -8.0). The energies of `spectral` are those of `ws` for every mean field.
+Compared with `ws` (hardcore) n(p) decreases by 6% (208Pb) to 16% (12C) at 3 to 4 fm^-1 and the kinetic energy by 2 to 4.5 MeV per nucleon. Not for 4He (charge radius 9% too large); the last proton shell of 208Pb is at -7.1 MeV (hardcore; measured -8.0). Files written with `wsfit` before #253 (code version in the header) have the first fit, without the part of the depth that depends on A: V = 47.44 (hardcore), 47.75 MeV (vmc), last proton shell of 208Pb at -4.5 MeV, n(p) within 2% (208Pb at 1.5 fm^-1: 5%). The energies of `spectral` are those of `ws` for every mean field.
 The fit: `tools/fit/fit_woods_saxon.py hardcore` (needs the Python module; `--check` only prints the comparison). In Python also own parameters: `lca.Nucleus(40, 20, meanfield="ws", potential={"V": 50., "radius": 1.25, "offset": 0.1})`. Manual, sections "Potential fitted with correlations" and "Fit of the potential with correlations".
 
 **Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd`, `obdens`, `obwd`, `tbmd_td` and `spectral` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:

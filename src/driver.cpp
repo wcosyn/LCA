@@ -71,7 +71,9 @@ std::unique_ptr<NucleusIso> make_nucleus(const NucleusSpec& spec, const options:
     const lca::WoodsSaxon w = s.woods_saxon();
     const auto field = std::make_shared<const lca::MeanField>(lca::MeanField::woods_saxon(spec.A, spec.Z, s.nu(spec.A), quanta, w, s.field_name()));
     std::ostringstream parameters;
-    parameters << "V " << w.V << " MeV, kappa " << w.kappa << ", R " << w.radius << " A^(1/3) + " << w.offset << " fm, a " << w.a << " fm, lambda " << w.lambda << ", R_so " << w.radius_so << " A^(1/3) fm";
+    parameters << "V " << w.V;
+    if (w.V_surface != 0.) parameters << (w.V_surface > 0. ? " + " : " - ") << std::fabs(w.V_surface) << " A^(-1/3)";
+    parameters << " MeV, kappa " << w.kappa << ", R " << w.radius << " A^(1/3) + " << w.offset << " fm, a " << w.a << " fm, lambda " << w.lambda << ", R_so " << w.radius_so << " A^(1/3) fm";
     provenance::set("Woods-Saxon potential", parameters.str());
     provenance::set("Woods-Saxon functions", "expanded in oscillator functions up to " + std::to_string(quanta) + " quanta");
     for (const lca::Species species : {lca::Species::Proton, lca::Species::Neutron}) {

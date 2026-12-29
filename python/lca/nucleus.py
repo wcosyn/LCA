@@ -56,8 +56,8 @@ class Nucleus:
     ``meanfield="ws"``: the nucleons are in the shells of a Woods-Saxon potential instead of an oscillator; ``a`` and ``b`` then only choose the
     oscillator functions of the expansion (up to ``quanta`` oscillator quanta, default: those of the last shell + 10) and hardly matter. Not available
     with it: ``obmd_shells`` with a selection of pair states. The parameters of the potential are those of arXiv:0709.3525, fitted to spectra
-    without correlations; ``potential`` replaces some of them, e.g. ``{"V": 50., "radius": 1.25, "offset": 0.1}`` (depth V in MeV, isospin
-    strength kappa, R = radius A^(1/3) + offset and diffuseness a in fm, spin-orbit strength lambda_ and radius_so); only with ``"ws"``.
+    without correlations; ``potential`` replaces some of them, e.g. ``{"V": 50., "radius": 1.25, "offset": 0.1}`` (depth V + V_surface A^(-1/3) in
+    MeV, isospin strength kappa, R = radius A^(1/3) + offset and diffuseness a in fm, spin-orbit strength lambda_ and radius_so); only with ``"ws"``.
     ``meanfield="wsfit"``: parameters fitted to measured charge densities and separation energies with all correlations and ``cm=True``, different for
     the two central correlation functions. What is said about ``"ws"`` holds for it too, except for ``potential``.
 
