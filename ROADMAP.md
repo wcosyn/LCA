@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #254 (#255 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #255 (#256 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -16,9 +16,9 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 - none that is expected to change a result (valgrind and the address, undefined-behaviour and memory sanitizers are clean).
 
 **C. Features**
-- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: none (`spectral_v3` was added on 2026-12-28, #245).
+- **Add the new series to the archive** (`lca_reference/`, one zip file per series since #217): `archive.py add` with all folders together when the series that are needed are finished, `check`, README section 8, ask the owner before deleting the folders. New series stay in `~/Git/LCA_runs/<series>/` until then. Waiting: `regen_wsfit_2026-12-29` (0.64 GB, #256).
 - **Notebooks** (`notebooks/`; everything is calculated in memory with `lca.Nucleus`, no distributions from files, no rescaling by integrals: owner's decisions). Nothing planned. The web pages (#207) follow the notebooks on `master`.
-- **Woods-Saxon mean field**: the potential is fitted with correlations (`meanfield=wsfit`, #249). Open: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), the density in the center is 12 to 20% too high for Ca and Pb; 4He has no fit; the notebooks other than section 13 of `one_body.ipynb` use `ho` and `ws`; there is no series of the 35 nuclei with `wsfit` and `cm=yes`.
+- **Woods-Saxon mean field**: the potential is fitted with correlations (`meanfield=wsfit`, #249). Open: the energy of the last proton shell of heavy nuclei is 3 to 4 MeV too high (one potential does not give the radii and these energies), the density in the center is 12 to 20% too high for Ca and Pb; 4He has no fit; the notebooks other than section 13 of `one_body.ipynb` use `ho` and `ws`; the series with `wsfit` and `cm=yes` (#256) has 22 nuclei, only two of them with A > 63.
 
 **D. Performance (only if needed)**
 - Times of 208Pb with 4 threads: `obwd` 5 s, 0.2 GB, `tbmd_td` with `tbmd_rel` 12 s, 1.0 GB, everything else a few seconds. Slowest: all S, T of the measured pair (1 min) and Woods-Saxon (`obwd` 2.7 min, 3.7 GB, two-body distributions 5 min, 2.9 GB). The two together: see "Stretch goals".
@@ -273,6 +273,7 @@ In the checklists further down: `[x]` done, `[~]` partly done (the open part is 
 | #253 | `meanfield=wsfit` fitted again with a depth V + V1 A^(-1/3) (`WoodsSaxon::V_surface`, also in `potential=` in Python and in `tools/fit/fit_woods_saxon.py`), same data and weights. chi^2 163 -> 147 (hard core), 158 -> 150 (VMC); last proton level of 208Pb -4.5 -> -7.1 MeV (measured -8.0), of 196Pt (not in the fit) -4.2 -> -6.6 (-8.2); radii and densities as good as before, n(p) within 2%. 208Pb fitted alone (#252): chi^2 3.2, both levels within 0.1 MeV |
 | #254 | the three mean fields (`ho`, `ws`, `wsfit`; `cm=yes`) compared with VMC: n(p) and kinetic energy of 4He, 12C, 16O, 40Ca, n2(k) and np pairs at rest of 12C, increase of the tail with A, spectral function (manual ssec:vmc_wsfit, `one_body.ipynb` section 11, `two_body.ipynb` section 9). `wsfit` is better for 16O and 40Ca at small p and in T, worse for 12C; tail 5 to 8% lower than `ho`; the np pairs at rest of 12C do not change. 4He: use `ho` with the default a, b |
 | #255 | licence: GNU General Public License, version 3 or later (`LICENSE`, README section 9, `AUTHORS.md` with the data of others that it does not cover, `CITATION.cff`, `pyproject.toml`, label of the Docker image). Jan Ryckebusch agreed for all (former) Ghent authors |
+| #256 | `obmd`, `obdens`, `spectral` with Woods-Saxon functions and `cm=yes`: the mean field of 108Ag was -inf at every p, because a ratio overflowed at a momentum where the mean field is the smallest number of a double (`OscillatorReference::scale`, test in `test_parts_at_rest`; finite results do not change). New series `regen_wsfit_2026-12-29` (22 nuclei, hard core and VMC, README section 8) |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

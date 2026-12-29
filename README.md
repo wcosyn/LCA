@@ -184,7 +184,7 @@ The data are charge radii, measured charge densities and separation energies of 
 | `wsfit`, hardcore | 50.79 - 13.97 A^(-1/3) | 0.678 | 1.223 A^(1/3) + 0.481 | 0.657 | -1.4 to +2.3% | 0.8-2.3% |
 | `wsfit`, vmc | 50.02 - 9.55 A^(-1/3) | 0.678 | 1.241 A^(1/3) + 0.339 | 0.614 | -1.6 to +2.2% | 1.0-2.3% |
 
-Compared with `ws` (hardcore) n(p) decreases by 6% (208Pb) to 16% (12C) at 3 to 4 fm^-1 and the kinetic energy by 2 to 4.5 MeV per nucleon. Not for 4He (charge radius 9% too large; use `ho` with the default a, b: +2% hardcore, +5% vmc); the last proton shell of 208Pb is at -7.1 MeV (hardcore; measured -8.0). Files written with `wsfit` before #253 (code version in the header) have the first fit, without the part of the depth that depends on A: V = 47.44 (hardcore), 47.75 MeV (vmc), last proton shell of 208Pb at -4.5 MeV, n(p) within 2% (208Pb at 1.5 fm^-1: 5%). The energies of `spectral` are those of `ws` for every mean field.
+Compared with `ws` (hardcore) n(p) decreases by 6% (208Pb) to 16% (12C) at 3 to 4 fm^-1 and the kinetic energy by 2 to 4.5 MeV per nucleon. Not for 4He (charge radius 9% too large; use `ho` with the default a, b: +2% hardcore, +5% vmc); the last proton shell of 208Pb is at -7.1 MeV (hardcore; measured -8.0). Files written with `wsfit` before #253 (code version in the header) have the first fit, without the part of the depth that depends on A: V = 47.44 (hardcore), 47.75 MeV (vmc), last proton shell of 208Pb at -4.5 MeV, n(p) within 2% (208Pb at 1.5 fm^-1: 5%). The energies of `spectral` are those of `ws` for every mean field. Results for 22 nuclei: section 8.
 The fit: `tools/fit/fit_woods_saxon.py hardcore` (needs the Python module; `--check` only prints the comparison). In Python also own parameters: `lca.Nucleus(40, 20, meanfield="ws", potential={"V": 50., "radius": 1.25, "offset": 0.1})`. Manual, sections "Potential fitted with correlations" and "Fit of the potential with correlations".
 
 **Motion of the centre of mass.** The mean field has a fixed centre, so the nucleus as a whole moves in it. `cm=yes` removes this motion from the results of `radius`, `kinenergy`, `obmd`, `obdens`, `obwd`, `tbmd_td` and `spectral` (default `no`; `_cm` is added to the directory name). For the oscillator this is exact, also with correlations and for open shells:
@@ -777,6 +777,38 @@ The part of n = 0, l = 0 falls with A because pairs with l = 0 and n > 0 take ov
 **With the Woods-Saxon mean field** (the last three columns; series `selection_l0_ws_2026-12-26`, l = 0, 1, 2 and n = 0 to 4 with l = 0, 560 runs in 34 minutes, commit `b8a0309`, the totals are those of `regen_tree_ws_2026-12-24`) the pairs with l = 0 give the same part of the tail: 0.88 to 0.93 above 4He (VMC 0.83 to 0.89). The difference from the oscillator is at most 0.017 (8Be) and below 0.01 for all nuclei above 12C. The part of n = 0, l = 0 changes more: it is smaller than with the oscillator (except for 11Be, 0.01 larger), by up to 0.08 for light nuclei above 4He and 0.01 to 0.02 for A > 180. n has less meaning here: n and l are those of oscillator states, a Woods-Saxon pair is a mixture of several n, and the interference between them (l = 0 minus the sum over n) is up to 0.07 of the tail above 4He, against at most 0.004 with the oscillator. So the statement on l = 0 does not depend on the mean field, the one on n does. The tail itself changes by -3% (11Be) to +9%.
 
 **Woods-Saxon, 197Au, 200Hg, 202Hg** (series `ws_heavy_2026-12-26`, 47 MB, commit `19c6c12`): `obdens`, `obmd shells=pairs` and n2(k, P, theta) at four angles, hard-core and VMC. With `ws_spin_isospin_2026-12-25` this completes `regen_tree_extra_2026-12-24`: every quantity now exists for all 35 nuclei with both mean fields. Four to six minutes per nucleus and correlation function. Checks: `obmd` equals `regen_tree_ws_2026-12-24` in all digits, the integral of r^2 rho(r) is A to 4e-5, and the radii from rho(r) equal those in `radius.dat` to 6e-5 fm.
+
+**Fitted Woods-Saxon potential** (series `regen_wsfit_2026-12-29`, 0.64 GB, commit `c02ec6e`; `obmd` and `spectral` of 108Ag `75db7e3`, see below; not in the archive yet): `meanfield=wsfit` with `cm=yes`, hard-core and VMC, for 22 nuclei: those of the usual list from 8Be to 63Cu, 108Ag and 208Pb (no 4He, for which `wsfit` is not meant). Radii, kinetic energy, `obmd`, `obwd`, `obdens` with the charge density, `tbmd_td`, `tbmd_rel` and `spectral` (without the tables for event generators, energies of the holes as for every mean field: shifted eigenvalues of `ws`). 1 h 45 min with 4 threads, of which 208Pb takes 55 min (`spectral` 19 min per correlation function).
+Checks: all values are finite, the integral of r^2 rho(r) is A to 7e-5, the radii from rho(r) equal those in `radius.dat` to 6e-5 fm, the spectral function summed over E equals `obmd` below 2 fm^-1 to 2e-4 of the maximum (4e-4 for 108Ag).
+
+Charge radius, charge density at small r relative to the measured one (two values: two analyses of the data) and kinetic energy per nucleon in MeV, all without the motion of the centre of mass:
+
+| nucleus | measured r_ch [fm] | hard core: r_ch | rho/measured, r < 1 fm | T IPM, LCA | VMC: r_ch | rho/measured, r < 1 fm | T IPM, LCA |
+|---|---|---|---|---|---|---|---|
+| 8Be | - | 2.329 | - | 13.1, 25.8 | 2.331 | - | 13.8, 23.3 |
+| 9Be | 2.519 | 2.329 | - | 12.7, 25.0 | 2.326 | - | 13.4, 22.6 |
+| 10Be | 2.355 | 2.326 | - | 12.8, 25.1 | 2.322 | - | 13.4, 22.6 |
+| 10B | 2.4277 | 2.441 | - | 13.7, 27.1 | 2.440 | - | 14.4, 24.4 |
+| 11Be | 2.463 | 2.335 | - | 12.5, 24.5 | 2.328 | - | 13.1, 22.0 |
+| 11B | 2.406 | 2.439 | - | 13.3, 26.5 | 2.435 | - | 13.9, 23.8 |
+| 12C | 2.4702 | 2.527 | 0.99 | 13.9, 28.1 | 2.525 | 0.96 | 14.6, 25.2 |
+| 16O | 2.6991 | 2.674 | 1.02, 1.01 | 13.6, 28.6 | 2.669 | 1.01, 1.00 | 14.3, 25.6 |
+| 18O | 2.7726 | 2.675 | - | 13.9, 28.3 | 2.665 | - | 14.5, 25.3 |
+| 20Ne | 3.0055 | 2.881 | - | 14.7, 29.6 | 2.873 | - | 15.4, 26.5 |
+| 27Al | 3.061 | 3.100 | 0.73 | 15.3, 30.4 | 3.089 | 0.78 | 15.9, 27.2 |
+| 40Ar | 3.4274 | 3.350 | 1.34 | 15.4, 31.1 | 3.342 | 1.37 | 15.9, 27.8 |
+| 40Ca | 3.4776 | 3.429 | 1.17, 1.19 | 15.3, 31.4 | 3.422 | 1.20, 1.22 | 15.7, 27.9 |
+| 48Ca | 3.4771 | 3.462 | 1.17 | 15.8, 31.4 | 3.448 | 1.23 | 16.2, 27.9 |
+| 52Cr | 3.6452 | 3.661 | 1.08 | 16.1, 32.1 | 3.649 | 1.14 | 16.6, 28.5 |
+| 54Fe | 3.6933 | 3.750 | 1.03 | 16.2, 32.2 | 3.738 | 1.10 | 16.6, 28.6 |
+| 56Fe | 3.7377 | 3.752 | 1.07 | 16.2, 32.2 | 3.742 | 1.12 | 16.6, 28.6 |
+| 56Ni | - | 3.831 | - | 16.3, 32.4 | 3.820 | - | 16.7, 28.8 |
+| 58Ni | 3.7757 | 3.833 | 0.99 | 16.2, 32.4 | 3.823 | 1.04 | 16.7, 28.7 |
+| 63Cu | 3.8823 | 3.875 | 1.03 | 16.2, 32.4 | 3.868 | 1.06 | 16.6, 28.8 |
+| 108Ag | - | 4.515 | - | 16.7, 33.2 | 4.508 | - | 17.0, 29.3 |
+| 208Pb | 5.5012 | 5.497 | 1.14, 1.11 | 17.2, 33.8 | 5.501 | 1.15, 1.12 | 17.4, 29.6 |
+
+From 12C on the charge radii are within 2.3% of the data, except those of 18O (-4%), 20Ne (-4%) and 40Ar (-2.5%). 9Be and 11Be are 5 to 8% too small: spherical j shells of one potential contain neither the clusters of 9Be nor the halo of 11Be, and none of these nuclei is in the fit.
 
 **Spectral functions** (series `spectral_v3`, 2.0 GB, commit `b514941`; 316 MB in the archive, added on 2026-12-28): P(p, E) of protons and neutrons (`spectral.p.dat`, `spectral.n.dat`) for all 35 nuclei, hard-core and VMC, each for three settings: the oscillator mean field with the motion of the centre of mass, the same without it (`cm=yes`), and Woods-Saxon functions (with the motion). a = 45, b = 25, default grid (p up to 4.9 fm^-1, E from 0 to 600 MeV in bins of 1 MeV), default energies of the shells (shifted Woods-Saxon eigenvalues, see "Spectral function" in section 2), no tables for event generators (`--pke no`).
 All 210 runs finished, in 4 h 3 min.
