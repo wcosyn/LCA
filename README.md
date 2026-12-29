@@ -475,7 +475,7 @@ files unchanged, builds the Docker and the Apptainer image, and runs the Python 
 `ctest` in `build/` runs unit tests (3j symbols, Moshinsky brackets, shells, pair counting, link strengths, argument parsing,
 provenance, the Python readers) and regression tests against reference results: norms (`results/norms.dat`, `norms_VMC.dat`), rms radii, the
 kinetic energy operator, the Woods-Saxon side branch (radial states, HO expansion, `WSNucleus*` for 4He, and against the oscillator nucleus for 9Li to 18O), and momentum/Wigner distributions of 4He and 12C against stored results from earlier versions of the
-code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The Woods-Saxon mean field is tested with oscillator functions of another size, which must give the ordinary results. The full suite (254 tests) takes about a minute (`ctest -j4`); tests that are sensitive
+code (reproduced to the printed digits). The two-body distributions are compared with independent calculations (Cartesian orbitals, closed forms) and with the norms. The Woods-Saxon mean field is tested with oscillator functions of another size, which must give the ordinary results. The full suite (255 tests) takes about a minute (`ctest -j4`); tests that are sensitive
 to thread safety run with `OMP_NUM_THREADS=8`. `ctest -L cli` runs only the argument-checking tests; Details and
 status: `CLAUDE.md` ("Testing status") and `ROADMAP.md`.
 
