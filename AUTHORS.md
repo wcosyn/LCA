@@ -22,6 +22,19 @@ The form in which the code should be cited, with affiliations and ORCID iDs, is 
 
 The revision that started in December 2026 was written to a large extent with Claude (Anthropic), at the request and under the direction of Wim Cosyn. The commits concerned have a `Co-Authored-By: Claude` line.
 
+## License
+
+The code is free software under the GNU General Public License, version 3 or (at your option) any later version, see `LICENSE`. Jan Ryckebusch agreed on behalf of the authors who worked at Ghent University (December 2026).
+
+## Data from other sources
+
+These files contain published results of others and are not covered by the license of the code. Cite their sources when you use them:
+
+- `notebooks/vmc_tables/`: variational Monte Carlo momentum distributions of the Argonne theory group; references in `docs/LITERATURE.md`.
+- `notebooks/deuteron.table`: deuteron wave functions, calculated from published parametrizations, sources at the top of the file.
+- `data/radii/`, `data/densities/`: measured charge radii and charge densities, sources at the top of the files.
+- `data/energies/`: energies and widths of the shells from the literature, sources in the files.
+
 ## Libraries
 
-The library uses the GNU Scientific Library (GSL), which is not part of this repository.
+The library uses the GNU Scientific Library (GSL, GNU General Public License, version 3 or later), which is not part of this repository.

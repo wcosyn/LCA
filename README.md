@@ -9,7 +9,7 @@ spin-isospin correlation operators, expanded to low order. Per isospin channel (
 - **norms** (`normob_iso`), **rms radii** (`rms_iso`, `rms_calc`), pair counting (`pairs`), kinetic energy,
 - two-body **momentum distributions** of the relative and pair momentum, n2(k), n2(k, P) and with the angle between them (`tbmd_rel`, `tbmd_td`), per type of the measured pair and with the three-body part split by triplet (ppp, ppn, ...).
 
-The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and extended by Camille Colle, Wim Cosyn and others, see `AUTHORS.md`; to cite it use `CITATION.cff`. The `_iso_`
+The code was written by Maarten Vanhalst (PhD thesis, Ghent University) and extended by Camille Colle, Wim Cosyn and others, see `AUTHORS.md`; to cite it use `CITATION.cff`. License: GNU General Public License, version 3 or later (section 9). The `_iso_`
 classes are the current version: all isospin combinations come out of a single pass. Background and derivations:
 `manual/lca_manual.pdf` (theory, checks, and where everything is in the code). The earlier manuals `manual/manual.pdf` and `manual/manual_reorg.pdf` are kept as archives. Plans: `ROADMAP.md`.
 
@@ -465,7 +465,7 @@ apptainer run lca.sif obmd 4 2 He4 all iso hardcore .              # any driver;
 apptainer exec lca.sif python3 script.py                           # Python with the package lca
 ```
 
-No finished images are published yet: `.github/workflows/image.yml` puts the Docker image on ghcr.io when it is started by hand on GitHub, and refuses while the repository has no `LICENSE` file.
+No finished images are published yet: `.github/workflows/image.yml` puts the Docker image on ghcr.io when it is started by hand on GitHub.
 
 `.github/workflows/ci.yml` builds, installs and runs `ctest` on every push and pull request, checks that the tests leave tracked
 files unchanged, builds the Docker and the Apptainer image, and runs the Python tests with the package installed by `pip`. The image contains the Python package with the compiled module (`docker run --rm -it lca python3`, then `import lca`).
@@ -874,3 +874,11 @@ Wall times (4 threads, setup + radius + kinetic energy + obmd): up to 20Ne about
 196Pt / 197Au / 200Hg 3.0-3.2 h with a peak of 8.1-8.2 GB (the thread-local 3j tables grow with the run). 202Hg was killed by the memory watchdog a few minutes before the end (available memory below 1.5 GB), 208Pb was stopped by hand after 37 minutes of obmd; both are to be rerun. The rows of these files are in thread-completion order (the ordered writers came with #101).
 These times are from before #104, which sums over the angular momentum projections first. With it `obmd` alone takes 2 s for 48Ca, 7 s for 84Kr (was 202 s) and 85 s for 200Hg (was 3 h, peak now 3.6 GB); the pair setup (5-6 min for 200Hg) is then the longest step. #108 does the same for the radii and the kinetic energy (84Kr: 11.7 s to 0.4 s together) and #109 for the pair setup (208Pb: 7 min to 0.03 s). #110 does it for `obwd` (48Ca: 83 s to 5 s; 108Ag 43 s with 2.2 GB). #111 reduces the memory of `obwd` (108Ag 0.5 GB, 208Pb 4.0 GB and 5 min).
 The 200Hg `obmd` files of #104 agree with those of this first regeneration at the printed digits, apart from the last digit of some numbers and a few entries of the tensor cross-term columns where these nearly vanish (1e-5 of the column maximum).
+
+## 9. License
+
+The code, its manual and its notebooks are free software: you can redistribute them and/or modify them under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version. They are distributed in the hope that they will be useful, but without any warranty;
+without even the implied warranty of merchantability or fitness for a particular purpose. The full text is in `LICENSE`, the authors are in `AUTHORS.md`.
+
+The tables with results of others (`notebooks/vmc_tables/`, `data/radii/`, `data/densities/`, `data/energies/`) are not covered by this license; `AUTHORS.md` says where their sources are.

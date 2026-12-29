@@ -25,6 +25,6 @@ jobs:
         run: |
           version=$(git describe --always --match 'v[0-9]*')
           image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lca:$version
-          docker build --build-arg GIT_DESCRIBE="$version" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$version" -t "$image" .
+          docker build --build-arg GIT_DESCRIBE="$version" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.version=$version" --label "org.opencontainers.image.licenses=GPL-3.0-or-later" -t "$image" .
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           docker push "$image"
