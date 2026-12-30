@@ -66,6 +66,26 @@ and likewise $\vec\tau_1\cdot\vec\tau_2\to4T-3$. The operator $1+\hat l$ of Eq.~
 \end{align}
 from which Table~\ref{tab:operators} follows.
 
+\paragraph{Matrix elements of the tensor operator.} We derive the matrix elements $\braket{(l'1)j|\widehat S_{12}|(l1)j}$ of Section~\ref{ssec:operators}. With the total spin $\vec S=\frac12(\vec\sigma_1+\vec\sigma_2)$ one has $(\vec S\cdot\hat r)^2=\frac12\big[1+(\vec\sigma_1\cdot\hat r)(\vec\sigma_2\cdot\hat r)\big]$ and $\vec S^{\,2}=\frac12(3+\vec\sigma_1\cdot\vec\sigma_2)$, and the definition \eqref{eq:S12} becomes
+\begin{align}\label{eq:app_S12}
+\widehat S_{12}=2\big[3(\vec S\cdot\hat r)^2-\vec S^{\,2}\big]\, .
+\end{align}
+The operator only contains the total spin. It conserves $S$ and vanishes for $S=0$. It is a scalar under simultaneous rotations of $\hat r$ and the spins, so it conserves $j$, and it is even in $\hat r$, so $l'-l$ is even. For $S=1$ this leaves $l'=l$ and the transitions between $l=j-1$ and $l=j+1$.
+
+As $\widehat S_{12}$ is a scalar, its matrix elements do not depend on the projection $m$ of $j$ and can be averaged over $m$. After this average the integrand no longer depends on the direction of $\hat r$, and the angular integral is $4\pi$ times its value for $\hat r$ along the $z$ axis. For this direction $Y_{l\mu}(\hat z)=\delta_{\mu0}\sqrt{(2l+1)/4\pi}$, and the state $\ket{(l1)jm}$ reduces to a single spin state $\ket{S=1,m}$ with the amplitude $\sqrt{(2l+1)/4\pi}\,\braket{l0\,1m|jm}$. According to Eq.~\eqref{eq:app_S12} the operator is diagonal in these spin states, with the values $6m^2-4$: 2 for $m=\pm1$ and $-4$ for $m=0$. Hence
+\begin{align}
+\braket{(l'1)j|\widehat S_{12}|(l1)j}=\frac{\sqrt{(2l+1)(2l'+1)}}{2j+1}\sum_{m=-1}^{1}(6m^2-4)\,\braket{l0\,1m|jm}\braket{l'0\,1m|jm}\, .
+\end{align}
+We write $6m^2-4=2-6\,\delta_{m0}$. The sum over $m$ with the constant 2 is an orthogonality relation of the Clebsch-Gordan coefficients, and
+\begin{align}\label{eq:app_S12me}
+\braket{(l'1)j|\widehat S_{12}|(l1)j}=2\,\delta_{ll'}-6\,\beta_l\beta_{l'}\,,\qquad\beta_l=\sqrt{\frac{2l+1}{2j+1}}\,\braket{l0\,10|j0}\, .
+\end{align}
+The number $\beta_l$ is the amplitude of the spin state with $\vec S\cdot\hat r=0$. Its values are
+\begin{align}
+\beta_{j-1}=\sqrt{\frac{j}{2j+1}}\,,\qquad\beta_j=0\,,\qquad\beta_{j+1}=-\sqrt{\frac{j+1}{2j+1}}\, ,
+\end{align}
+and Eq.~\eqref{eq:app_S12me} gives the table of Section~\ref{ssec:operators}. For the deuteron channel $j=1$ the matrix elements are 0 for $l=l'=0$, $2\sqrt2$ between $l=0$ and $l=2$, and $-2$ for $l=l'=2$. The tensor operator thus has no diagonal matrix element in a relative $S$ wave, and its effect is the admixture of a $D$ wave. For $l=j$ the component with $\vec S\cdot\hat r=0$ is absent, and the matrix element is 2 for every $j$.
+
 \subsection{Projection on the total angular momentum}
 \label{app:projection}
 In Section~\ref{ssec:strengths} the strengths $s_J^{ab}$ were obtained with pair states that are coupled to $J$. The original code used states with magnetic quantum numbers. In this section we give the relation between the two, which also shows what changes if the weight depends on the magnetic quantum numbers.

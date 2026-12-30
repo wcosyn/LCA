@@ -12,7 +12,8 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 6. app:overlap, app:projection, app:isospin: overlaps of the antisymmetrized pairs of nucleons with the relative and c.o.m. states, written out
    with creation operators of the oscillator, against eq:RJ with eq:app_uncoupled; norms, strengths eq:sJ, and eq:app_charges:
    interchange of the charges, no products with different T for proton and neutron in the same shell.
-7. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
+7. eq:S12, eq:app_S12me: matrix elements of the tensor operator, table in ssec:operators, integral over the angles.
+8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 """
 import itertools
 import math
@@ -494,6 +495,35 @@ def test_pair_states():
     check("pair states: strengths from the sums over all projections", summed, strength, 1e-12)
 
 
+def test_tensor():
+    pauli = [np.array([[0, 1], [1, 0]], complex), np.array([[0, -1j], [1j, 0]]), np.diag([1.0 + 0j, -1])]
+    spin = {1: np.array([1, 0, 0, 0]), 0: np.array([0, 1, 1, 0]) / math.sqrt(2), -1: np.array([0, 0, 0, 1])}  # S = 1
+    x, wx = np.polynomial.legendre.leggauss(12)
+    phi = np.arange(24) * 2 * np.pi / 24
+    points = [(math.acos(c), f, w * 2 * np.pi / 24) for c, w in zip(x, wx) for f in phi]
+
+    def state(l, j, m, th, f):
+        return sum(cg(l, m - s, 1, s, j, m) * sph_harm_y(l, m - s, th, f) * spin[s] for s in spin if abs(m - s) <= l)
+
+    direct, formula, table = [], [], []
+    for j in range(1, 5):
+        beta = {l: math.sqrt((2 * l + 1) / (2 * j + 1)) * cg(l, 0, 1, 0, j, 0) for l in (j - 1, j, j + 1)}
+        off = 6 * math.sqrt(j * (j + 1)) / (2 * j + 1)
+        values = {(j - 1, j - 1): -2 * (j - 1) / (2 * j + 1), (j, j): 2, (j + 1, j + 1): -2 * (j + 2) / (2 * j + 1), (j - 1, j + 1): off, (j + 1, j - 1): off}
+        for lp, l in itertools.product((j - 1, j, j + 1), repeat=2):
+            total = 0
+            for th, f, w in points:
+                n = (math.sin(th) * math.cos(f), math.sin(th) * math.sin(f), math.cos(th))
+                along = sum(a * s for a, s in zip(n, pauli))
+                S12 = 3 * np.kron(along, along) - sum(np.kron(s, s) for s in pauli)
+                total += w * np.vdot(state(lp, j, 1, th, f), S12 @ state(l, j, 1, th, f))
+            direct.append(total)
+            formula.append(2 * (l == lp) - 6 * beta[l] * beta[lp])
+            table.append(values.get((lp, l), 0))
+    check("tensor operator: formula against the integral over the angles", formula, direct, 1e-12)
+    check("tensor operator: table against the integral over the angles", table, direct, 1e-12)
+
+
 def test_spectral_cm():
     """eq:app_channel, eq:app_occupation and eq:app_modes in one dimension, where the c.o.m. of A fermions in the levels 0 ... A-1 is in the state 0 as well."""
     nu, A = 0.7, 5
@@ -574,6 +604,7 @@ if __name__ == "__main__":
     test_centre_of_mass()
     test_koltun()
     test_pair_states()
+    test_tensor()
     test_spectral_cm()
     print("all checks passed" if not fails else f"{fails} checks FAILED")
     sys.exit(bool(fails))

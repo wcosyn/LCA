@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #265 (#266 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #266 (#267 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -279,6 +279,7 @@ In the checklists further down: `[x]` done, `[ ]` a stretch goal of this list.
 | #264 | after the release of `v2.0`: DOI, how to get the Docker image; everything that was still open moved to the stretch goals |
 | #265 | notebooks left out of the language count of GitHub (96% of their size is stored images) |
 | #266 | manual, sections 2 and 3 and appendix B: definitions first (shells, the weight w, the two kinds of pair states and their expansion), one order in text and appendix, isospin matrix elements after the pair states; why the T = 0/1 strengths vanish for N = Z, tensor correlations and the separation of the spin; check of the coefficients R_J with orbitals written out in `appendix_checks.py` |
+| #267 | manual: definition of the tensor operator S12 (eq:S12) and derivation of its matrix elements (app:corrops), check in `appendix_checks.py` |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.

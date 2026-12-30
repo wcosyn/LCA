@@ -11,7 +11,11 @@ with $\widehat{\mathcal S}$ the symmetrization operator. The operator $\hat l$ c
 \begin{align}\label{eq:l}
 \hat l(i,j)=-g_c(r_{ij})+f_{\sigma\tau}(r_{ij})\,\vec\sigma_i\cdot\vec\sigma_j\,\vec\tau_i\cdot\vec\tau_j+f_{t\tau}(r_{ij})\,\widehat S_{ij}\,\vec\tau_i\cdot\vec\tau_j\, ,
 \end{align}
-where $\widehat S_{ij}$ is the tensor operator. The correlation functions are the same for all nuclei. For $g_c$ there are two choices: a function with a hard core, $g_c(0)=1$, from the $G$-matrix calculation of Gearhart and Dickhoff (\code{hardcore}, see Ref.~\cite{Vanhalst:2014cqa}), and a softer one from variational Monte Carlo (VMC) calculations (\code{vmc}). The functions $f_{\sigma\tau}$ and $f_{t\tau}$ are taken from VMC calculations \cite{Vanhalst:2014cqa}. All are parametrized as
+where $\widehat S_{ij}$ is the tensor operator
+\begin{align}\label{eq:S12}
+\widehat S_{ij}=3\,(\vec\sigma_i\cdot\hat r_{ij})(\vec\sigma_j\cdot\hat r_{ij})-\vec\sigma_i\cdot\vec\sigma_j\,,\qquad \hat r_{ij}=\frac{\vec r_i-\vec r_j}{|\vec r_i-\vec r_j|}\, .
+\end{align}
+The correlation functions are the same for all nuclei. For $g_c$ there are two choices: a function with a hard core, $g_c(0)=1$, from the $G$-matrix calculation of Gearhart and Dickhoff (\code{hardcore}, see Ref.~\cite{Vanhalst:2014cqa}), and a softer one from variational Monte Carlo (VMC) calculations (\code{vmc}). The functions $f_{\sigma\tau}$ and $f_{t\tau}$ are taken from VMC calculations \cite{Vanhalst:2014cqa}. All are parametrized as
 \begin{align}\label{eq:fits}
 f_x(r)=\sum_\lambda a^x_\lambda\,r^\lambda\,e^{-b_xr^2}\,,\qquad x=c,\,\sigma\tau,\,t\tau\, .
 \end{align}
