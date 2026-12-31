@@ -14,6 +14,7 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
    interchange of the charges, no products with different T for proton and neutron in the same shell.
 7. eq:S12, eq:app_S12me: matrix elements of the tensor operator, table in ssec:operators, integral over the angles.
 8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
+9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
 """
 import itertools
 import math
@@ -395,6 +396,40 @@ def relative(f, g):
     return out
 
 
+def test_norms():
+    """Norms of the LCA and the terms with the operator outside the correlated pair: a Slater determinant of 4 nucleons in 5 orbitals written out."""
+    A, size = 4, 5
+    rng = np.random.default_rng(1)
+    omega = rng.normal(size=(size, size))
+    omega += omega.T
+    L = rng.normal(size=(size,) * 4)          # <ab|L|cd>, symmetric in the nucleons and hermitian
+    L = L + L.transpose(1, 0, 3, 2)
+    L = L + L.transpose(2, 3, 0, 1)
+    phi = np.zeros((size,) * A)
+    for p in itertools.permutations(range(A)):
+        phi[p] = np.linalg.det(np.eye(A)[list(p)]) / math.sqrt(math.factorial(A))
+
+    def one(k, f):
+        return np.moveaxis(np.tensordot(omega, f, axes=(1, k)), 0, k)
+
+    def two(i, j, f):
+        return np.moveaxis(np.tensordot(L, f, axes=((2, 3), (i, j))), (0, 1), (i, j))
+    pairs = list(itertools.combinations(range(A), 2))
+    correlated = {p: two(*p, phi) for p in pairs}
+    outside = sum((phi * one(k, correlated[p])).sum() for p in pairs for k in range(A) if k not in p)
+    norm = sum((phi * f).sum() for f in correlated.values())
+
+    occ = L[:A, :A, :A, :A]
+    C = 0.5 * (np.einsum("ijij", occ) - np.einsum("ijji", occ))
+    Chh = np.einsum("ajbj->ab", occ) - np.einsum("ajjb->ab", occ)
+    check("norms: C from pairs of orbitals", norm, C, 1e-12)
+    check("norms: operator outside the correlated pair", outside, np.trace(omega[:A, :A]) * C - (omega[:A, :A] * Chh.T).sum(), 1e-12)
+    check("norms: sum of C_hh", np.trace(Chh), 2 * C, 1e-12)
+    # unit operator: measured nucleons in the pair; measured pairs that share one or two nucleons with it
+    check("norms: one-body", sum(len(p) * (phi * correlated[p]).sum() for p in pairs), 2 * C, 1e-12)
+    check("norms: two-body", sum((phi * correlated[p]).sum() for p in pairs for q in pairs if set(p) & set(q)), (2 * A - 3) * C, 1e-12)
+
+
 def test_pair_states():
     h = 0.5
     solids = {}
@@ -603,6 +638,7 @@ if __name__ == "__main__":
     test_twobody()
     test_centre_of_mass()
     test_koltun()
+    test_norms()
     test_pair_states()
     test_tensor()
     test_spectral_cm()

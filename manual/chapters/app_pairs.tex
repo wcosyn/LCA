@@ -22,6 +22,36 @@ which is the origin of the factor $1/(A-1)$ in the IPM part. The terms with corr
 \end{align}
 Only states with $l+S+T$ odd are antisymmetric. As $\widehat\Omega_2=\mathcal P_{12}\widehat\Omega_1\mathcal P_{12}$, the complete matrix elements of $\widehat\Omega_1$ and $\widehat\Omega_2$ between two such states are equal, and it is sufficient to calculate one of them. If the operator also selects the charge of the nucleon, the spatial and the isospin part have to be exchanged together, which leads to the result of Appendix~\ref{app:isospin}.
 
+\subsection{Operator outside the correlated pair}
+\label{app:neglected}
+We derive Eq.~\eqref{eq:neglected}. The operator $\widehat\Omega_k\widehat L_{ij}$ with $k\ne i,j$ is a three-body operator. For a Slater determinant its expectation value is a sum over three occupied orbitals $h,i,j$ and over the permutations $P$ of these orbitals in the ket, with the sign $(-)^P$,
+\begin{align}\label{eq:app_threebody}
+\braket{\Phi|\sum_{i<j}\sum_{k\ne i,j}\widehat\Omega_k\widehat L_{ij}|\Phi}=\frac12\sum_{hij}\sum_P(-)^P\braket{hij|\widehat\Omega_1\widehat L_{23}|P(hij)}\, .
+\end{align}
+The sums over $h$, $i$ and $j$ are unrestricted, since the sum over the permutations vanishes if two orbitals are equal. The factor $\frac12$ is needed because $(i,j)$ and $(j,i)$ denote the same pair. The six permutations fall into two groups.
+\begin{itemize}
+\item \emph{$h$ remains with nucleon 1} (the identity and the exchange of $i$ and $j$). The matrix element factorizes, and the sum is
+\begin{align}
+\sum_h\braket{h|\widehat\Omega|h}\;\frac12\sum_{ij}\braket{ij|\widehat L_{12}|ij-ji}=\braket{\widehat\Omega}^{\rm IPM}\,C\, .
+\end{align}
+\item \emph{$h$ moves to nucleon 2 or 3.} If nucleon 1 is in the orbital $i$ in the ket, the two permutations $\ket{ihj}$ and $\ket{ijh}$ have the signs $-$ and $+$, and yield
+\begin{align}
+-\frac12\sum_{hij}\braket{h|\widehat\Omega|i}\braket{ij|\widehat L_{12}|hj-jh}\, .
+\end{align}
+The two permutations with nucleon 1 in the orbital $j$ give the same result, because $\widehat L_{12}$ is symmetric in the two nucleons. With $i=h'$ the sum of the four is the second term of Eq.~\eqref{eq:neglected}.
+\end{itemize}
+In the first group the sums over $h$ and over the pairs are independent, so it contains terms where $h$ is one of the orbitals $i$, $j$. They violate the Pauli principle and are removed by the terms with $h'=h$ of the second group: $C_{hh}$ is the part of $C$ that stems from the pairs with a nucleon in $h$. Each pair contains two orbitals, and
+\begin{align}
+\sum_hC_{hh}=\sum_{hj}\braket{hj|\widehat L_{12}|hj-jh}=2C\, .
+\end{align}
+The elements with $h'\ne h$ connect orbitals with equal $l$, $j$, $m$ and charge, and only occur if several shells with the same $l$ and $j$ are filled ($0s$ and $1s$ in \nuc{40}{Ca}).
+
+The norm of the correlated state is $\mathcal N=1+C$ to the same order. The complete expectation value to first order in the correlated pairs is thus
+\begin{align}\label{eq:app_firstorder}
+\frac{\braket{\widehat\Omega}^{\rm IPM}(1+C)+\Delta\Omega-\sum_{hh'}\braket{h|\widehat\Omega|h'}C_{h'h}}{1+C}\;\approx\;\braket{\widehat\Omega}^{\rm IPM}+\Delta\Omega-\sum_{hh'}\braket{h|\widehat\Omega|h'}C_{h'h}\, ,
+\end{align}
+where the products of $C$ with the correlated terms are of second order. They cancel against the disconnected terms with two correlated pairs. For $\widehat\Omega=1$ the correlated part is $\Delta\Omega=2C$, and Eq.~\eqref{eq:app_firstorder} gives $A$.
+
 \subsection{Overlap of a pair of shells with the relative states}
 \label{app:overlap}
 We derive the coefficients $R_J^a=\braket{a;JM|\alpha_1\alpha_2;JM}_{\rm nas}$ of the expansion \eqref{eq:expansion}. Both states are coupled to $J$ and $M$.

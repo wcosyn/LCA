@@ -38,12 +38,12 @@ where the operator only acts on the nucleons of the correlated pair (Fig.~\ref{f
 &+\sum_{i<j}\Big[\hat l_{ij}^\dagger\widehat\Omega_{ij}+\widehat\Omega_{ij}\hat l_{ij}+\hat l_{ij}^\dagger\widehat\Omega_{ij}\hat l_{ij}\Big]\nonumber\\
 &+\sum_{i<j}\sum_{c\neq i,j}\Big[\hat l_{ij}^\dagger\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)+\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)\hat l_{ij}+\hat l_{ij}^\dagger\big(\widehat\Omega_{ic}+\widehat\Omega_{jc}\big)\hat l_{ij}\Big]\, .
 \end{align}
-The second term is the \emph{two-body part}, in which the measured pair is the correlated one. In the third term, the \emph{three-body part}, the measured pair shares one nucleon with the correlated pair (Fig.~\ref{fig:twobody}). Contributions where the operator does not act on any nucleon of the correlated pair are not included explicitly in either expansion. Their effect is accounted for by the norm.
+The second term is the \emph{two-body part}, in which the measured pair is the correlated one. In the third term, the \emph{three-body part}, the measured pair shares one nucleon with the correlated pair (Fig.~\ref{fig:twobody}). Contributions where the operator does not act on any nucleon of the correlated pair are not included in either expansion. The largest part of them cancels against the norm of the correlated state, and the remainder is neglected (Section~\ref{ssec:norms}).
 
 \begin{figure}[htb]
 \centering
 \includegraphics[scale=0.62]{figures/one_body_with_eq.pdf}
-\caption{Diagrams for the effective one-body operator of Eq.~\eqref{eq:onebody_eff}. The dot is the nucleon on which the operator acts, the dashed line a correlation operator.}
+\caption{Diagrams for the effective one-body operator of Eq.~\eqref{eq:onebody_eff}. The dot is the nucleon on which the operator acts, the dashed line a correlation operator. The diagrams on the right are not included, see Fig.~\ref{fig:exchange}.}
 \label{fig:onebody}
 \end{figure}
 \begin{figure}[htb]
@@ -55,15 +55,96 @@ The second term is the \emph{two-body part}, in which the measured pair is the c
 
 \subsection{Norms}
 \label{ssec:norms}
-As the correlation operators are not unitary, all results have to be divided by the norm $\mathcal N$. The norm is calculated in the same approximation as the operator: it follows from Eq.~\eqref{eq:onebody_eff} or \eqref{eq:twobody_eff} after replacing $\widehat\Omega$ by the unit operator (divided by $A$ or by the number of pairs). With
+As the correlation operators are not unitary, the expectation values have to be divided by a norm. We distinguish the norm $\mathcal N$ of the correlated state, Eq.~\eqref{eq:Psi}, from the norms $\mathcal N^{[1]}$ and $\mathcal N^{[2]}$ by which the results of the LCA are divided. The latter are calculated in the same approximation as the operator: they follow from Eq.~\eqref{eq:onebody_eff} or \eqref{eq:twobody_eff} with the unit operator for $\widehat\Omega$, divided by the number of nucleons or pairs. We write
 \begin{align}\label{eq:C}
-C=\sum_{i<j}\braket{ij|\hat l^\dagger+\hat l+\hat l^\dagger\hat l|ij-ji}
+\widehat L_{ij}=\hat l_{ij}^\dagger+\hat l_{ij}+\hat l_{ij}^\dagger\hat l_{ij}\,,\qquad C=\braket{\Phi|\sum_{i<j}\widehat L_{ij}|\Phi}=\sum_{i<j}\braket{ij|\widehat L_{12}|ij-ji}\, ,
 \end{align}
-one obtains
+where the last sum runs over the pairs of occupied orbitals.
+
+\paragraph{One-body operators.} With $\widehat\Omega_i=1$ the IPM term of Eq.~\eqref{eq:onebody_eff} equals $A$. In the correlated terms $\widehat\Omega_i+\widehat\Omega_j=2$ for each pair, which leaves $2\widehat L_{ij}$: either of the two nucleons of a correlated pair can be the measured one. The expectation value is $A+2C$.
+
+\paragraph{Two-body operators.} With $\widehat\Omega_{ij}=1$ the IPM term of Eq.~\eqref{eq:twobody_eff} is the number of pairs, $\frac12A(A-1)$, and the two-body part is $C$. In the three-body part $\widehat\Omega_{ic}+\widehat\Omega_{jc}=2$ for each of the $A-2$ possible spectators $c$, and it contributes $2(A-2)C$. The sum of the correlated terms is $[1+2(A-2)]\,C=(2A-3)\,C$.
+
+Division by $A$ and $\frac12A(A-1)$ yields
 \begin{align}\label{eq:norms}
 \mathcal N^{[1]}=1+\frac{2C}{A}\,,\qquad \mathcal N^{[2]}=1+\frac{(2A-3)\,C}{\frac12A(A-1)}\, .
 \end{align}
 The norms for one- and two-body operators differ, as the expansions contain a different number of terms per correlated pair.
+
+\paragraph{Contributions that are not included.} In the terms that are absent from Eq.~\eqref{eq:onebody_eff}, the operator acts on a nucleon $k$ outside the correlated pair $ij$. Their expectation value consists of two parts (Appendix~\ref{app:neglected}),
+\begin{align}\label{eq:neglected}
+\braket{\Phi|\sum_{i<j}\sum_{k\ne i,j}\widehat\Omega_k\widehat L_{ij}|\Phi}=\braket{\widehat\Omega}^{\rm IPM}\,C-\sum_{hh'}\braket{h|\widehat\Omega|h'}\,C_{h'h}\,,\qquad C_{h'h}=\sum_j\braket{h'j|\widehat L_{12}|hj-jh}\, ,
+\end{align}
+where $h$, $h'$ and $j$ are occupied orbitals and $\braket{\widehat\Omega}^{\rm IPM}=\sum_h\braket{h|\widehat\Omega|h}$. Figure~\ref{fig:exchange} shows the diagrams. In the first part the measured nucleon and the correlated pair are \emph{disconnected}. It cancels in the division by the norm of the correlated state, which is $\mathcal N=1+C$ to the same order, and it appears neither in the operator nor in $\mathcal N^{[1]}$. The second part is due to the antisymmetry of $\ket\Phi$: the measured nucleon is exchanged with one of the correlated pair. This part is connected and does not cancel. It describes the depletion of the occupied orbitals, since the correlations move nucleons to states above the Fermi level. The LCA neglects it.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[line width=0.8pt,>=stealth,
+  corr/.style={dashed,line width=1.2pt},
+  op/.style={circle,fill,inner sep=2.6pt},
+  arr/.style={->,line width=0.8pt}]
+% #1: x shift
+\newcommand{\pairladder}{%
+  \draw[corr] (0,0)--(1.5,0) node[midway,below]{$\hat l$};
+  \draw[corr] (0,1.5)--(1.5,1.5) node[midway,above]{$\hat l^\dagger$};
+  \draw (0,0)--(0,1.5); \draw (1.5,0)--(1.5,1.5);
+  \draw[arr] (1.5,0)--(1.5,0.85);
+  \draw (0,1.5) .. controls (-0.35,2.5) and (-1,2.1) .. (-1,0.75) .. controls (-1,-0.6) and (-0.35,-1) .. (0,0);
+  \draw (1.5,1.5) .. controls (1.85,2.5) and (2.5,2.1) .. (2.5,0.75) .. controls (2.5,-0.6) and (1.85,-1) .. (1.5,0);
+  \draw[arr] (2.5,0.76)--(2.5,0.65);}
+\begin{scope}
+  \pairladder
+  \node[op] at (0,0.75) {}; \node[right] at (0.05,0.75) {$\widehat\Omega$};
+  \draw[arr] (-1,0.76)--(-1,0.65);
+  \node[left] at (-1,0.75) {$i$}; \node[right] at (2.5,0.75) {$j$};
+  \node at (0.75,-1.5) {(a) included};
+\end{scope}
+\begin{scope}[xshift=6.3cm]
+  \pairladder
+  \draw[arr] (0,0)--(0,0.85);
+  \draw[arr] (-1,0.76)--(-1,0.65);
+  \node[left] at (-0.98,0.95) {$i$}; \node[right] at (2.5,0.75) {$j$};
+  \draw (-1.95,0.75) circle (0.45);
+  \node[op] at (-2.4,0.75) {}; \node[above left] at (-2.35,0.8) {$\widehat\Omega$};
+  \node[below] at (-1.95,0.25) {$h$};
+  \node at (0.2,-1.5) {(b) disconnected};
+\end{scope}
+\begin{scope}[xshift=11.6cm]
+  \pairladder
+  \draw[arr] (0,0)--(0,0.85);
+  \node[op] at (-1,0.75) {}; \node[right] at (-0.98,0.75) {$\widehat\Omega$};
+  \node[left] at (-0.82,1.65) {$h'$}; \node[left] at (-0.82,-0.15) {$h$}; \node[right] at (2.5,0.75) {$j$};
+  \node at (0.75,-1.5) {(c) exchange};
+\end{scope}
+\end{tikzpicture}
+\caption{Terms with two correlation operators for a one-body operator. The outer lines are occupied orbitals, the vertical lines between $\hat l$ and $\hat l^\dagger$ the nucleons of the correlated pair. (a) The operator acts on a nucleon of the correlated pair, last term of Eq.~\eqref{eq:onebody_eff}. (b) First part of Eq.~\eqref{eq:neglected}, which cancels against the norm of the correlated state. (c) Second part of Eq.~\eqref{eq:neglected}, which is neglected: the operator acts on the occupied orbital from which the correlated nucleon originates. The terms linear in $\hat l$ or $\hat l^\dagger$ have the same structure with one dashed line. The diagrams with the two orbitals interchanged at one of the dashed lines are not shown.}
+\label{fig:exchange}
+\end{figure}
+
+For the unit operator the exchange term equals $-\sum_hC_{hh}=-2C$. It cancels the contribution $2C$ of the correlated pairs, and a calculation that includes it conserves the number of nucleons by itself. In the LCA this is the task of $\mathcal N^{[1]}$. To first order in $C$
+\begin{align}\label{eq:depletion}
+\frac{\braket{\widehat\Omega}^{\rm IPM}+\Delta\Omega}{\mathcal N^{[1]}}\approx\braket{\widehat\Omega}^{\rm IPM}+\Delta\Omega-\frac{2C}{A}\,\braket{\widehat\Omega}^{\rm IPM}\, ,
+\end{align}
+with $\Delta\Omega$ the correlated part of Eq.~\eqref{eq:onebody_eff}. The last term is the exchange term of Eq.~\eqref{eq:neglected} with $C_{h'h}$ replaced by its average $\frac{2C}A\delta_{h'h}$. The norm thus restores the number of nucleons, and depletes all occupied orbitals by the same fraction. As $2C/A$ is not small (0.3 to 0.6 in Table~\ref{tab:depletion}), the difference between $1-2C/A$ and $1/\mathcal N^{[1]}$ is considerable, and Eq.~\eqref{eq:depletion} serves as an interpretation of the norm.
+
+The actual $C_{hh}$ depend on the orbital. Table~\ref{tab:depletion} lists them for nuclei with $N=Z$. They are largest for the $0s$ shell, as these nucleons are in the center of the nucleus, where the density is highest and more nucleons are within the range of the correlation functions. For \nuc{16}{O} the value for $0s$ is 29\% above the average and that for $0p$ 10\% below it. An orbital-dependent depletion would therefore reduce the $0s$ contribution to the IPM part more than the norm does.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+& average $2C/A$ & $0s$ & $0p$ & $0d$ & $1s$\\ \midrule
+\nuc4{He} & 0.33 & 0.33 & & &\\
+\nuc{12}{C} & 0.43 & 0.58 & 0.36 & &\\
+\nuc{16}{O} & 0.53 & 0.68 & 0.48 & &\\
+\nuc{40}{Ca} & 0.64 & 0.93 & 0.72 & 0.54 & 0.58\\
+\bottomrule
+\end{tabular}
+\caption{Diagonal elements $C_{hh}$ of Eq.~\eqref{eq:neglected} per nucleon in a shell, and their average, for the hard-core correlation function and HO orbitals without c.o.m.\ correction. From \code{obmd\_shells}: half of the correlated norm of a pair of like nucleons belongs to each shell.}
+\label{tab:depletion}
+\end{table}
+
+For two-body operators the terms where neither measured nucleon belongs to the correlated pair separate in the same way. The disconnected part cancels against $\mathcal N$, the exchange terms are neglected, and $\mathcal N^{[2]}$ restores the number of pairs. In Section~\ref{ssec:isospin} the norm is calculated separately for each isospin channel, and the average depletion is then that of the channel.
 
 \subsection{Isospin channels}
 \label{ssec:isospin}
