@@ -67,11 +67,28 @@ The Gaussian $e^{-p^2/\nu}$ is contained in the functions $\Pi_{m0}$. A numerica
 \begin{align}\label{eq:app_shift}
 \braket{\psi_A|e^{i\vec\xi\cdot\hat{\vec\kappa}}|\psi_B}=\int\dd^3\rho\;\psi_A^*(\vec\rho_-)\,\psi_B(\vec\rho_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\, .
 \end{align}
-This expresses the integrals $D^u$ in coordinate space, where the correlation functions are known. We take $\vec\xi=\vec x/\sqrt2$ along the $z$ axis. The operator then conserves $m$, and from the plane-wave expansion
-\begin{align}\label{eq:app_Dm}
-\int\dd^3\rho\,\phi_{a,l'_A}(\rho_-)\phi_{b,l'_B}(\rho_+)Y^*_{l'_Am}(\hat\rho_-)Y_{l'_Bm}(\hat\rho_+)=\sum_ui^{\,u+l'_A-l'_B}(2u+1)\braket{l'_Am|C_{u0}|l'_Bm}\,D^u(x)\, ,
+We take $\vec\xi=\vec x/\sqrt2$ along the $z$ axis, and calculate this matrix element for two relative functions with $l'_A$, $l'_B$ and the same $m$ in two ways. The comparison expresses the integrals $D^u$ in coordinate space, where the correlation functions are known. The operator conserves $m$, as it is invariant under rotations around the $z$ axis.
+
+In coordinate space the wave functions are $\phi_{a,l'}(\rho)\,Y_{l'm}(\hat\rho)$, with
+\begin{align*}
+\phi_{a,l'}(\rho)=\Big[\delta_{l'l}+\sum_xO^x_{l'l}f_x(\rho)\Big]R_{nl}(\rho)\, .
+\end{align*}
+The Bessel transform of this function is $\phi_{a,l'}(\kappa)$ of Eq.~\eqref{eq:phi}. We use the same symbol for both and distinguish them by the argument. Equation~\eqref{eq:app_shift} is then
+\begin{align}\label{eq:app_Dmleft}
+I_m=\int\dd^3\rho\;\phi_{a,l'_A}(\rho_-)\,Y^*_{l'_Am}(\hat\rho_-)\;\phi_{b,l'_B}(\rho_+)\,Y_{l'_Bm}(\hat\rho_+)\, .
 \end{align}
-where $D^u$ is Eq.~\eqref{eq:DE} without the subtraction. Next, we define the combination with rank $K$
+In momentum space the wave functions are $(-i)^{l'}\phi_{a,l'}(\kappa)\,Y_{l'm}(\hat\kappa)$, and the operator is the multiplication with $e^{i\vec\xi\cdot\vec\kappa}$. For $\hat\xi$ along $z$ only $\mu=0$ contributes to the expansion \eqref{eq:app_planewave}, since $C_{u\mu}(\hat z)=\delta_{\mu0}$, and
+\begin{align}
+e^{i\vec\xi\cdot\vec\kappa}=\sum_ui^u(2u+1)\,j_u(\kappa\xi)\,C_{u0}(\hat\kappa)\, .
+\end{align}
+For each $u$ the integral over $\vec\kappa$ separates into a radial and an angular part,
+\begin{align}\label{eq:app_Dm}
+I_m&=\sum_u\underbrace{i^{\,l'_A}(-i)^{l'_B}}_{\text{bra and ket}}\;\underbrace{i^u(2u+1)}_{\text{operator}}\;\underbrace{\int\dd\Omega_\kappa\,Y^*_{l'_Am}C_{u0}Y_{l'_Bm}}_{\braket{l'_Am|C_{u0}|l'_Bm}}\;\underbrace{\int_0^\infty\!\dd\kappa\,\kappa^2\,j_u(\kappa\xi)\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)}_{D^u(x)}\nonumber\\
+&=\sum_ui^{\,u+l'_A-l'_B}(2u+1)\braket{l'_Am|C_{u0}|l'_Bm}\,D^u(x)\, .
+\end{align}
+Here $D^u$ is Eq.~\eqref{eq:DE} without the subtraction, with $\kappa\xi=\kappa x/\sqrt2$. The phase is real, because the angular matrix element is only different from zero for even $u+l'_A-l'_B$.
+
+The integral $I_m$ contains all multipoles $u$ between $|l'_A-l'_B|$ and $l'_A+l'_B$, whereas Eq.~\eqref{eq:np} requires each $D^u$ separately. The multipoles differ in their dependence on $m$, and a suitable sum over $m$ selects one of them. We define the combination with rank $K$
 \begin{align}\label{eq:app_rank}
 \big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}=(2K+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\threej{l'_A,K,l'_B,-m_A,m,m_B}\,Y^*_{l'_Am_A}(\hat\rho_-)\,Y_{l'_Bm_B}(\hat\rho_+)\, .
 \end{align}
