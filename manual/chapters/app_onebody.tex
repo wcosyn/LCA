@@ -43,7 +43,15 @@ Subtraction of the matrix element without correlation operators, multiplication 
 
 \paragraph{Isospin.} For $T_A=T_B$ and $S_A=S_B$ the Pauli principle ($l+S+T$ odd) requires $l_A-l_B$ even. The tensor operator changes $l$ by an even number, so $l'_A-l'_B$ and $u$ are even. For $T_A\ne T_B$ they are odd. The factor $(-)^u=-1$ that distinguishes nucleon 1 from nucleon 2 is consistent with Eq.~\eqref{eq:isospin}, in which only $\widehat\Omega_1-\widehat\Omega_2$ connects states with different $T$.
 
-\paragraph{Norm.} From $\frac2\pi\int\dd p\,p^2j_0(px)=\delta(x)/x^2$ the integral of $n^{\rm corr}(p)$ equals $2F(0)$. At $x=0$ only $j_0(0)=1$ is different from zero, and $E^0_{ab}(0)=\delta_{N_AN_B}$ for $L_A=L_B$. The result is the norm of the correlated pairs.
+\paragraph{Norm.} The function $F(x)$ of Eq.~\eqref{eq:np} is the sum over all pair states of the matrix elements \eqref{eq:app_obme} without their IPM part, multiplied with the strengths. It is the expectation value of the operator $e^{i\vec x\cdot\hat{\vec p}_1}$, averaged over the direction of $\vec x$, in the correlated part. The momentum distribution is its Fourier transform,
+\begin{align}
+n^{\rm corr}(p)=2\cdot\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\,F(x)\, .
+\end{align}
+From $\frac2\pi\int_0^\infty\dd p\,p^2j_0(px)=\delta(x)/x^2$ the integral of $n^{\rm corr}(p)$ equals $2F(0)$, as expected: at $x=0$ the operator is the unit operator. In Eq.~\eqref{eq:DE} only $j_0(0)=1$ is different from zero, hence $u=0$. For $u=0$ the angular factor \eqref{eq:angular} is one for $l'_A=l'_B$, $L_A=L_B$ and $j_A=j_B$ and zero otherwise, and $E^0_{ab}(0)=\delta_{N_AN_B}$. This leaves
+\begin{align}\label{eq:app_F0}
+\int_0^\infty\!\dd p\,p^2\,n^{\rm corr}(p)=2F(0)={}&2\sum_{ab}\delta_{N_AN_B}\delta_{L_AL_B}\delta_{S_AS_B}\delta_{j_Aj_B}\sum_Js_J^{ab}\nonumber\\&\times\sum_{l'}\int_0^\infty\!\dd\kappa\,\kappa^2\big[\phi_{a,l'}\phi_{b,l'}-\delta_{l'l_A}\delta_{l'l_B}\Pi_{n_Al'}\Pi_{n_Bl'}\big](\kappa)\, .
+\end{align}
+Terms with $T_A\ne T_B$ are absent, since equal $S$ and $l'$ imply equal $T$. This is the contribution of the correlated pairs to the norm, $2C$ in Eq.~\eqref{eq:norms} for the sum of all channels.
 
 \subsection{IPM part}
 \label{app:obipm}
