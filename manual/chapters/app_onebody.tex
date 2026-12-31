@@ -92,7 +92,7 @@ For each $u$ the integral over $\vec\kappa$ separates into a radial and an angul
 I_m&=\sum_u\underbrace{i^{\,l'_A}(-i)^{l'_B}}_{\text{bra and ket}}\;\underbrace{i^u(2u+1)}_{\text{operator}}\;\underbrace{\int\dd\Omega_\kappa\,Y^*_{l'_Am}(\hat\kappa)\,C_{u0}(\hat\kappa)\,Y_{l'_Bm}(\hat\kappa)}_{\braket{l'_Am|C_{u0}|l'_Bm}}\;\underbrace{\int_0^\infty\!\dd\kappa\,\kappa^2\,j_u(\kappa\xi)\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)}_{D^u(x)}\nonumber\\
 &=\sum_ui^{\,u+l'_A-l'_B}(2u+1)\braket{l'_Am|C_{u0}|l'_Bm}\,D^u(x)\, .
 \end{align}
-Here $D^u$ is Eq.~\eqref{eq:DE} without the subtraction, with $\kappa\xi=\kappa x/\sqrt2$. The phase is real, because the angular matrix element is only different from zero for even $u+l'_A-l'_B$.
+Here $D^u$ is Eq.~\eqref{eq:DE} without the subtraction of the IPM product, which is included below in Eq.~\eqref{eq:app_Dsubtracted}, and $\kappa\xi=\kappa x/\sqrt2$. The phase is real, because the angular matrix element is only different from zero for even $u+l'_A-l'_B$.
 
 The integral $I_m$ contains all multipoles $u$ between $|l'_A-l'_B|$ and $l'_A+l'_B$, whereas Eq.~\eqref{eq:np} requires each $D^u$ separately. The multipoles differ in their dependence on $m$, and a suitable sum over $m$ selects one of them. We define the combination with rank $K$
 \begin{align}\label{eq:app_rank}
@@ -103,6 +103,17 @@ The Wigner-Eckart theorem, $\braket{l'_Am|C_{u0}|l'_Bm}=(-)^{l'_A-m}\threej{l'_A
 D^u(x)=\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\int\dd^3\rho\;\phi_{a,l'_A}(\rho_-)\,\phi_{b,l'_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{u0}\, .
 \end{align}
 The reduced matrix element cancels the factor $\braket{l'_A||C_u||l'_B}$ in the angular factor $\mathcal A^{uJ}$, Eq.~\eqref{eq:angular}. In the following we omit the arguments $\hat\rho_\mp$ in the square brackets.
+
+\paragraph{Subtraction of the IPM product.} The derivation holds for any two radial functions, and Eq.~\eqref{eq:app_Dshift} is linear in their product. It can therefore be applied to $\phi_{a,l'_A}\phi_{b,l'_B}$ and to the IPM product $\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}$, whose functions in coordinate space are $R_{n_Al_A}$ and $R_{n_Bl_B}$. The difference of the two is the complete $D^u$ of Eq.~\eqref{eq:DE},
+\begin{align}\label{eq:app_Dsubtracted}
+D^u(x)=\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\int\dd^3\rho\;&\big[\phi_{a,l'_A}(\rho_-)\,\phi_{b,l'_B}(\rho_+)-\delta_{l'_Al_A}\delta_{l'_Bl_B}R_{n_Al_A}(\rho_-)R_{n_Bl_B}(\rho_+)\big]\nonumber\\
+&\times\big[Y^*_{l'_A}Y_{l'_B}\big]_{u0}\, .
+\end{align}
+Insertion of the functions $\phi_{a,l'}(\rho)$ defined above shows that the first square bracket is the product $R_{n_Al_A}(\rho_-)R_{n_Bl_B}(\rho_+)$ times
+\begin{align}\label{eq:app_corrbracket}
+\delta_{l'_Al_A}\sum_yO^y_{l'_Bl_B}f_y(\rho_+)+\delta_{l'_Bl_B}\sum_xO^x_{l'_Al_A}f_x(\rho_-)+\sum_{xy}O^x_{l'_Al_A}O^y_{l'_Bl_B}f_x(\rho_-)f_y(\rho_+)\, .
+\end{align}
+The IPM term has dropped out, as in Eq.~\eqref{eq:corrproducts}. This is the meaning of $[f_i(\rho_-)f_j(\rho_+)]_{\rm corr}$ in Eq.~\eqref{eq:Fproducts}: $i$ and $j$ run over $1$ and the three correlation functions, and the combination $i=j=1$ is left out.
 
 \paragraph{Expansion.} An HO function $R_{nl}(\rho)Y_{lm}(\hat\rho)$ is a polynomial in the components of $\vec\rho$ times $e^{-\nu\rho^2/2}$. In the product of two functions with arguments $\vec\rho_\mp$ the exponent is
 \begin{align}
