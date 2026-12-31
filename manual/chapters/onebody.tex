@@ -5,11 +5,17 @@ We first give the structure that is common to all one-body observables, and then
 
 \subsection{Structure}
 \label{ssec:ob_structure}
-For a one-body operator, Eqs.~\eqref{eq:onebody_eff} and \eqref{eq:master} lead to a common structure for all observables. Since the two nucleons of a pair contribute equally,
+For a one-body operator, Eqs.~\eqref{eq:onebody_eff} and \eqref{eq:master} lead to a common structure for all observables,
 \begin{align}\label{eq:ob_structure}
 \braket{\widehat\Omega}^{\rm corr}=2\sum_{ab}\sum_Js_J^{ab}\Big[\braket{a;J|(1+\hat l^\dagger)\,\widehat\Omega_1\,(1+\hat l)|b;J}-\braket{a;J|\widehat\Omega_1|b;J}\Big]
 \end{align}
-for each isospin channel, with the strengths of Table~\ref{tab:isofactors}. The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. The IPM part is the second term in Eq.~\eqref{eq:ob_structure} divided by $A-1$, the number of pairs that contain a given nucleon. Each channel is divided by its norm as in Eq.~\eqref{eq:channelnorm}.
+for each isospin channel, where the factors of Table~\ref{tab:isofactors} replace $s_J^{ab}$. The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. The IPM part is the second term in Eq.~\eqref{eq:ob_structure} divided by $A-1$, the number of pairs that contain a given nucleon. Each channel is divided by its norm as in Eq.~\eqref{eq:channelnorm}.
+
+\paragraph{The two nucleons of a pair and the isospin channels.} Equation~\eqref{eq:ob_structure} only contains the operator $\widehat\Omega_1$ that acts on nucleon 1. The spatial and spin parts of the pair states are multiplied by $(-)^T$ under the interchange of the nucleons, since the complete states are antisymmetric, and the correlation operators do not change this symmetry. The matrix elements for the two nucleons are therefore related by
+\begin{align}\label{eq:twonucleons}
+\braket{a;J|\widehat\Omega_2|b;J}=\begin{cases}+\braket{a;J|\widehat\Omega_1|b;J}&T_A=T_B\,,\\-\braket{a;J|\widehat\Omega_1|b;J}&T_A\ne T_B\,.\end{cases}
+\end{align}
+The operators of Table~\ref{tab:isofactors} are $\widehat\Omega_1+\widehat\Omega_2$ for $T_A=T_B$ and $\widehat\Omega_1-\widehat\Omega_2$ for $T_A\ne T_B$. Both are equal to $2\widehat\Omega_1$ in these matrix elements, which is the origin of the factor 2 in Eq.~\eqref{eq:ob_structure}. The strengths of the np pairs enter with the factor $\frac12$ for $T_A=T_B$, equal for $\npp$ and $\npn$, and with $\pm\frac12$ for $T_A\ne T_B$. The terms with $T_A=T_B$ thus give the average of the proton and neutron contributions of the np pairs. Those with $T_A\ne T_B$ give half of their difference, with opposite signs for $\npp$ and $\npn$. They do not contribute to the norm, as the states $a$ and $b$ have relative wave functions of opposite parity, and vanish for $N=Z$ if protons and neutrons have the same orbitals. This holds for all observables of this section (see Section~\ref{ssec:isoelements} and Appendix~\ref{app:isospin}).
 
 \subsection{Momentum distribution}
 \label{ssec:obmd}
@@ -97,7 +103,7 @@ The derivation can be repeated with the position $\hat{\vec r}_1=(\hat{\vec R}_{
 \begin{align}\label{eq:rho}
 \rho^{\rm corr}(r)=2\cdot\frac2\pi\int_0^\infty\!\dd y\,y^2\,j_0(ry)\,\tilde F(y)\,,\qquad\int_0^\infty\dd r\,r^2\rho_p(r)=Z\, ,
 \end{align}
-where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. The derivation is given in Appendix~\ref{app:density}. Results: \nb{one\_body}{13}.
+where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. As for the momentum distribution, the terms with $T_A\ne T_B$ are those with odd $u$. They vanish at $y=0$, and in the mean square radius only $u=1$ remains, the term $\vec R_{12}\cdot\vec r_{12}$ of Section~\ref{ssec:radii}. The derivation is given in Appendix~\ref{app:density}. Results: \nb{one\_body}{13}.
 
 \subsection{Wigner distribution}
 \label{ssec:wigner}
@@ -120,7 +126,7 @@ With two independent directions the multipoles are no longer limited by triangle
 Q^{ij}_m(tq;kb;x)&=\sum_{ab}\sum_KS^{ab}_K\,(-)^{L_A+L_B+K}\,e_{tq}(\xi)\,e_{kb}(\xi)\, ,\\
 S_K^{ab}&=\sum_Js_J^{ab}\,\frac{\braket{(j_AL_A)J|T^K\cdot U^K|(j_BL_B)J}}{2K+1}\, ,\nonumber
 \end{align}
-with $T^K$ and $U^K$ tensor operators with unit reduced matrix elements between $l'_A,l'_B$ and $L_A,L_B$. The remaining integrals,
+with $T^K$ and $U^K$ tensor operators with unit reduced matrix elements between $l'_A,l'_B$ and $L_A,L_B$. The terms with $T_A\ne T_B$ are those in which $l'_A-l'_B$ and $L_A-L_B$ are odd. In contrast to $u$ in the momentum distribution, the parity of $K$ does not distinguish them, because terms with $K+l'_A+l'_B$ odd occur for $m>0$ (Appendix~\ref{app:wigner}). The remaining integrals,
 \begin{align}\label{eq:wfinal}
 \bar F(x,y)=\;&4\pi\sum_{m\ge0}(2-\delta_{m0})\sum_{ij}\sum_{kb}(-)^b\,\tilde\chi_{kb}(\eta)\sum_{tq}Q^{ij}_m(tq;kb;x)\nonumber\\
 &\times\int\!\dd^3\rho\;f_i(\rho_-)f_j(\rho_+)\,\chi_{tq}(\rho)\,\Theta_{qm}(\hat\rho)\,\Theta_{bm}(\hat\rho)\,j_b(\eta\rho)\, ,
