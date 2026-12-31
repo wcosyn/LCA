@@ -139,7 +139,17 @@ In the parametrization $f_{t\tau}$ vanishes linearly at $\rho=0$, so that $f_{t\
 \begin{align}\label{eq:app_Qx}
 Q^{ij}(tq;x)=\sum_{ab}\sum_{l'_Al'_Bu}(-)^u\Big[\sum_Js_J^{ab}\mathcal A^{uJ}\Big]E^u_{ab}(x)\,\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\,O^i_{l'_Al_A}O^j_{l'_Bl_B}\,e_{tq}(\xi)\, ,
 \end{align}
-with $O^i$ the matrix elements of the operators as in Eq.~\eqref{eq:phi} and the coefficients of Eq.~\eqref{eq:app_merge} included for the tensor operator. $Q$ is $x^{0\text{ or }1}$ times a polynomial in $x^2$ times $e^{-\nu x^2/4}$, and has to be calculated at $\mathcal N/2+1$ values of $x$ at most. As the polynomial becomes shorter with increasing $q+2t$, most coefficients require only the first few of these values. The values are ordered such that the first $n$ of them are suited for each polynomial with $n$ terms (a Leja sequence).
+with $O^i$ the matrix elements of the operators as in Eq.~\eqref{eq:phi} and the coefficients of Eq.~\eqref{eq:app_merge} included for the tensor operator.
+
+\paragraph{Interpolation in $x$.} The coefficients $e_{tq}(\xi)$ and the c.o.m.\ integrals $E^u(x)$ are both polynomials times $e^{-\nu x^2/8}$. Let $\mathcal N_x$ be the largest value of $2n_A+l_A+2N_A+L_A+2n_B+l_B+2N_B+L_B$ of all linked states, increased by 4 with the tensor operator (2 each for bra and ket, Eq.~\eqref{eq:app_merge}). It is even because of parity. $Q^{ij}(tq;x)$ then contains at most the power $\mathcal N_x-q-2t$ of $x$, and only powers with the parity of $q$. Hence it is $x^\sigma e^{-\nu x^2/4}$ times a polynomial in $x^2$ with
+\begin{align}
+n=\Big\lfloor\frac{\mathcal N_x-q-2t}{2}\Big\rfloor+1
+\end{align}
+terms, where $\sigma=0$ for even and $\sigma=1$ for odd $q$. Its values at any $n$ different points $x_i>0$ determine it at each $x$ (Lagrange interpolation in $x^2$),
+\begin{align}\label{eq:app_lagrange}
+Q^{ij}(tq;x)=\sum_{i'=1}^{n}\Big(\frac{x}{x_{i'}}\Big)^{\sigma}e^{-\nu(x^2-x_{i'}^2)/4}\prod_{\substack{j'=1\\ j'\ne i'}}^{n}\frac{x^2-x_{j'}^2}{x_{i'}^2-x_{j'}^2}\;Q^{ij}(tq;x_{i'})\, .
+\end{align}
+This is an identity and introduces no error apart from rounding. Rounding errors grow if points lie close together or in the region where the Gaussian is small, so the points are chosen as follows. The candidates are the $\mathcal N_x/2+2$ zeros of the HO function with $l=0$, radial quantum number $\mathcal N_x/2+2$ and the Gaussian $e^{-\nu x^2/4}$, which cover the region where $Q$ differs from zero. The first point is the smallest zero. Each following point is the candidate for which $e^{-\nu x^2/4}\prod_{j'}|x^2-x_{j'}^2|$, with the product over the points already chosen, is largest (a Leja sequence). With this order the first $n$ points are suited for each polynomial with $n$ terms. As $n$ decreases with increasing $q+2t$, the point $x_{i'}$ is only needed for the coefficients with $q+2t\le\mathcal N_x-2(i'-1)$, and most coefficients are calculated at the first few points only.
 
 \paragraph{Interchange of bra and ket.} The inversion $\vec\rho\to-\vec\rho$ interchanges $\vec\rho_-$ and $-\vec\rho_+$. Together with the symmetry of the $3j$ symbol in Eq.~\eqref{eq:app_rank} this relates the coefficients of the pairs $(a,b)$ and $(b,a)$,
 \begin{align}\label{eq:app_mirror}
