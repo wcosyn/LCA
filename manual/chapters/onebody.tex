@@ -15,8 +15,13 @@ s_J^{ab,\np_t}=\begin{cases}\frac12\,s_J^{ab,\np}&T_A=T_B\,,\\t\,s_J^{ab,\np}&T_
 \end{align}
 For $T_A\ne T_B$ the two channels have opposite signs. That the proton has the positive sign is a consequence of the convention $t=+\frac12$ for the proton. The opposite convention also changes the sign of the coefficients $\braket{\frac12t_1\frac12t_2|00}$ in $R_J$, and hence that of $s_J^{ab,\np}$ for $T_A\ne T_B$, and the product is the same.
 
-In the remainder of this section and in Appendix~\ref{app:onebody} the label $x$ is omitted, and $s_J^{ab}$ stands for the strength of the channel under consideration. The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. The IPM part is the second term in Eq.~\eqref{eq:ob_structure} divided by $A-1$, the number of pairs that contain a given nucleon. Each channel is divided by its norm as in Eq.~\eqref{eq:channelnorm}.
+In the remainder of this section and in Appendix~\ref{app:onebody} the label $x$ is omitted, and $s_J^{ab}$ stands for the strength of the channel under consideration. The first term in the square brackets of Eq.~\eqref{eq:ob_structure} contains the matrix element without correlation operators, from the 1 in both factors, and the second term subtracts it. What remains are the terms with $\hat l^\dagger\widehat\Omega_1$, $\widehat\Omega_1\hat l$ and $\hat l^\dagger\widehat\Omega_1\hat l$ of Eq.~\eqref{eq:onebody_eff}. The IPM part is calculated separately,
+\begin{align}\label{eq:ob_ipm}
+\braket{\widehat\Omega}^{\rm IPM}_x=\frac{2}{A-1}\sum_{ab}\sum_Js_J^{ab,x}\braket{a;J|\widehat\Omega_1|b;J}\, .
+\end{align}
+It has a different weight than the correlated part: in the sum over pairs each nucleon is counted $A-1$ times (Eq.~\eqref{eq:app_onetotwo}), whereas each pair contributes once to the correlated part. The sum of the two parts is divided by the norm of the channel, Eq.~\eqref{eq:channelnorm}.
 
+The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. 
 \paragraph{The two nucleons of a pair and the isospin channels.} Equation~\eqref{eq:ob_structure} only contains the operator $\widehat\Omega_1$ that acts on nucleon 1. The spatial and spin parts of the pair states are multiplied by $(-)^T$ under the interchange of the nucleons, since the complete states are antisymmetric, and the correlation operators do not change this symmetry. The matrix elements for the two nucleons are therefore related by
 \begin{align}\label{eq:twonucleons}
 \braket{a;J|\widehat\Omega_2|b;J}=\begin{cases}+\braket{a;J|\widehat\Omega_1|b;J}&T_A=T_B\,,\\-\braket{a;J|\widehat\Omega_1|b;J}&T_A\ne T_B\,.\end{cases}
