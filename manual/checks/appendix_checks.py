@@ -423,7 +423,9 @@ def test_norms():
     C = 0.5 * (np.einsum("ijij", occ) - np.einsum("ijji", occ))
     Chh = np.einsum("ajbj->ab", occ) - np.einsum("ajjb->ab", occ)
     check("norms: C from pairs of orbitals", norm, C, 1e-12)
-    check("norms: operator outside the correlated pair", outside, np.trace(omega[:A, :A]) * C - (omega[:A, :A] * Chh.T).sum(), 1e-12)
+    check("norms: operator outside the correlated pair", outside, (np.diag(omega)[:A] * (C - np.diag(Chh))).sum()
+          - sum(omega[h, i] * Chh[i, h] for h in range(A) for i in range(A) if i != h), 1e-12)
+    check("norms: C - C_hh from the pairs without h", C - np.diag(Chh), [sum(occ[i, j, i, j] - occ[i, j, j, i] for i, j in pairs if h not in (i, j)) for h in range(A)], 1e-12)
     check("norms: sum of C_hh", np.trace(Chh), 2 * C, 1e-12)
     # unit operator: measured nucleons in the pair; measured pairs that share one or two nucleons with it
     check("norms: one-body", sum(len(p) * (phi * correlated[p]).sum() for p in pairs), 2 * C, 1e-12)
