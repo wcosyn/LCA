@@ -67,7 +67,13 @@ The Gaussian $e^{-p^2/\nu}$ is contained in the functions $\Pi_{m0}$. A numerica
 \begin{align}\label{eq:app_shift}
 \braket{\psi_A|e^{i\vec\xi\cdot\hat{\vec\kappa}}|\psi_B}=\int\dd^3\rho\;\psi_A^*(\vec\rho_-)\,\psi_B(\vec\rho_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\, .
 \end{align}
-We take $\vec\xi=\vec x/\sqrt2$ along the $z$ axis, and calculate this matrix element for two relative functions with $l'_A$, $l'_B$ and the same $m$ in two ways. The comparison expresses the integrals $D^u$ in coordinate space, where the correlation functions are known. The operator conserves $m$, as it is invariant under rotations around the $z$ axis.
+Here $\vec\rho=\vec r_{12}=(\vec r_1-\vec r_2)/\sqrt2$ is the relative coordinate of Eq.~\eqref{eq:coordinates}, which is conjugate to $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ without further factors, $[\hat\rho_i,\hat\kappa_j]=i\delta_{ij}$. The factor $\sqrt2$ is contained in $\vec\xi$: with $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$ the operator is
+\begin{align}
+e^{i\vec x\cdot\hat{\vec p}_1}=e^{i\vec\xi\cdot\hat{\vec K}}\,e^{i\vec\xi\cdot\hat{\vec\kappa}}\,,\qquad\vec\xi=\frac{\vec x}{\sqrt2}\, .
+\end{align}
+It shifts $\vec r_1$ by $\vec x$ and leaves $\vec r_2$ unchanged, so that both $\vec r_{12}$ and $\vec R_{12}$ are shifted by $\vec x/\sqrt2$.
+
+We take $\vec\xi$ along the $z$ axis, and calculate the matrix element \eqref{eq:app_shift} for two relative functions with $l'_A$, $l'_B$ and the same $m$ in two ways. The comparison expresses the integrals $D^u$ in coordinate space, where the correlation functions are known. The operator conserves $m$, as it is invariant under rotations around the $z$ axis.
 
 In coordinate space the wave functions are $\phi_{a,l'}(\rho)\,Y_{l'm}(\hat\rho)$, with
 \begin{align*}
