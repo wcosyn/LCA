@@ -9,10 +9,12 @@ For a one-body operator, Eqs.~\eqref{eq:onebody_eff} and \eqref{eq:master} lead 
 \begin{align}\label{eq:ob_structure}
 \braket{\widehat\Omega}^{\rm corr}_x=2\sum_{ab}\sum_Js_J^{ab,x}\Big[\braket{a;J|(1+\hat l^\dagger)\,\widehat\Omega_1\,(1+\hat l)|b;J}-\braket{a;J|\widehat\Omega_1|b;J}\Big]
 \end{align}
-for each isospin channel $x=\pp,\,\nn,\,\npp,\,\npn$. The strengths $s_J^{ab,\pp}$ and $s_J^{ab,\nn}$ are those of Eq.~\eqref{eq:sJ}. For the two np channels we include the factors $\pm\frac12$ of Table~\ref{tab:isofactors} in the strengths,
+for each isospin channel $x=\pp,\,\nn,\,\npp,\,\npn$. The strengths $s_J^{ab,\pp}$ and $s_J^{ab,\nn}$ are those of Eq.~\eqref{eq:sJ}. For the two np channels we include the factors of Table~\ref{tab:isofactors} in the strengths. With $t=\frac12$ for $\npp$ and $t=-\frac12$ for $\npn$, as in Eq.~\eqref{eq:isospin},
 \begin{align}\label{eq:channelstrengths}
-s_J^{ab,\npp}=\tfrac12\,s_J^{ab,\np}\,,\qquad s_J^{ab,\npn}=\begin{cases}+\frac12\,s_J^{ab,\np}&T_A=T_B\,,\\-\frac12\,s_J^{ab,\np}&T_A\ne T_B\, .\end{cases}
+s_J^{ab,\np_t}=\begin{cases}\frac12\,s_J^{ab,\np}&T_A=T_B\,,\\t\,s_J^{ab,\np}&T_A\ne T_B\, .\end{cases}
 \end{align}
+For $T_A\ne T_B$ the two channels have opposite signs. That the proton has the positive sign is a consequence of the convention $t=+\frac12$ for the proton. The opposite convention also changes the sign of the coefficients $\braket{\frac12t_1\frac12t_2|00}$ in $R_J$, and hence that of $s_J^{ab,\np}$ for $T_A\ne T_B$, and the product is the same.
+
 In the remainder of this section and in Appendix~\ref{app:onebody} the label $x$ is omitted, and $s_J^{ab}$ stands for the strength of the channel under consideration. The terms linear and quadratic in $\hat l$ and the interference terms between the operators are calculated separately, which gives the columns central, tensor, spin-isospin, and their three interference terms in the output. The IPM part is the second term in Eq.~\eqref{eq:ob_structure} divided by $A-1$, the number of pairs that contain a given nucleon. Each channel is divided by its norm as in Eq.~\eqref{eq:channelnorm}.
 
 \paragraph{The two nucleons of a pair and the isospin channels.} Equation~\eqref{eq:ob_structure} only contains the operator $\widehat\Omega_1$ that acts on nucleon 1. The spatial and spin parts of the pair states are multiplied by $(-)^T$ under the interchange of the nucleons, since the complete states are antisymmetric, and the correlation operators do not change this symmetry. The matrix elements for the two nucleons are therefore related by
