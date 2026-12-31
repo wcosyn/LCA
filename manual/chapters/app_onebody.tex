@@ -121,7 +121,7 @@ The IPM term has dropped out, as in Eq.~\eqref{eq:corrproducts}. This is the mea
 \end{align}
 and the term $\vec\rho\cdot\vec\xi$ has cancelled. The product is therefore a polynomial in $\vec\rho$ of degree $\mathcal N=2n_A+l'_A+2n_B+l'_B$ times $e^{-\nu\rho^2}$, and can be written as a finite sum of HO functions with parameter $2\nu$, Eq.~\eqref{eq:shifted}. The coefficients are the overlaps
 \begin{align}
-e_{tq}(\xi)=\int\dd^3\rho\;\chi_{tq}(\rho)\,Y^*_{qm}(\hat\rho)\,R_{n_Al'_A}(\rho_-)R_{n_Bl'_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}\, ,
+e_{tq}(\xi)=\int\dd^3\rho\;\mathcal R_{tq}(\rho)\,Y^*_{qm}(\hat\rho)\,R_{n_Al'_A}(\rho_-)R_{n_Bl'_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}\, ,
 \end{align}
 which a Gauss rule with $\mathcal N/2+2$ nodes in $\rho$ and $\mathcal N+2$ nodes in $\cos\theta$ calculates exactly. The total degree in $\vec\rho$ and $\vec\xi$ is $\mathcal N$ as well. The coefficient of a function with $q+2t$ quanta hence has at most the power $\mathcal N-q-2t$ of $\xi$, apart from the common factor $e^{-\nu\xi^2/4}$.
 
@@ -167,8 +167,8 @@ For the density the operator $e^{i\vec y\cdot\op{r}_1}$, with $\op{r}_1=(\op{R}_
 \end{align}
 The operator is local. Bra and ket have the same argument, and the expansion of the product is a single sum,
 \begin{align}
-R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)&=\sum_tc_t\,\chi_{tu}(\rho)\, ,\nonumber\\
-\tilde F(y)&=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int_0^\infty\!\dd\rho\,\rho^2\,[f_if_j]_{\rm corr}(\rho)\,\chi_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, ,
+R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)&=\sum_tc_t\,\mathcal R_{tu}(\rho)\, ,\nonumber\\
+\tilde F(y)&=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int_0^\infty\!\dd\rho\,\rho^2\,[f_if_j]_{\rm corr}(\rho)\,\mathcal R_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, ,
 \end{align}
 where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$. From $j_0(ry)=1-r^2y^2/6+\dots$ the expansion of $\tilde F$ at small $y$ yields
 \begin{align}
@@ -214,11 +214,11 @@ In contrast to the momentum distribution, $K+l'_A+l'_B$ may be odd for $m\ne0$, 
 \begin{align}
 \int\frac{\dd\Omega_y}{4\pi}\,e^{i\vec\eta\cdot(\vec\rho+\vec R)}=j_0\big(\eta|\vec\rho+\vec R|\big)=4\pi\sum_b(-)^bj_b(\eta\rho)\,j_b(\eta R)\sum_\mu Y_{b\mu}(\hat R)\,Y^*_{b\mu}(\hat\rho)\, .
 \end{align}
-The integral over $\vec R$ with the function $\chi_{kb}(R)\,Y^*_{bm}(\hat R)$ selects one term of this sum, and leaves
+The integral over $\vec R$ with the function $\mathcal R_{kb}(R)\,Y^*_{bm}(\hat R)$ selects one term of this sum, and leaves
 \begin{align}
-4\pi(-)^b\,\tilde\chi_{kb}(\eta)\,j_b(\eta\rho)\,Y^*_{bm}(\hat\rho)\,,\qquad\tilde\chi_{kb}(\eta)=\int_0^\infty\!\dd R\,R^2\,\chi_{kb}(R)\,j_b(\eta R)\, ,
+4\pi(-)^b\,\tilde{\mathcal R}_{kb}(\eta)\,j_b(\eta\rho)\,Y^*_{bm}(\hat\rho)\,,\qquad\tilde{\mathcal R}_{kb}(\eta)=\int_0^\infty\!\dd R\,R^2\,\mathcal R_{kb}(R)\,j_b(\eta R)\, ,
 \end{align}
-where $\tilde\chi$ is an HO function up to a constant. In the product $Y_{qm}(\hat\rho)Y^*_{bm}(\hat\rho)=\Theta_{qm}\Theta_{bm}$ the azimuthal angle drops out. The terms $m$ and $-m$ are equal according to Eq.~\eqref{eq:app_minusm}, which completes Eq.~\eqref{eq:wfinal}. In the correlated part the product $f_if_j$ without correlation functions is omitted.
+where $\tilde{\mathcal R}$ is an HO function up to a constant. In the product $Y_{qm}(\hat\rho)Y^*_{bm}(\hat\rho)=\Theta_{qm}\Theta_{bm}$ the azimuthal angle drops out. The terms $m$ and $-m$ are equal according to Eq.~\eqref{eq:app_minusm}, which completes Eq.~\eqref{eq:wfinal}. In the correlated part the product $f_if_j$ without correlation functions is omitted.
 
 \paragraph{Interchange of bra and ket.} The signs of Eq.~\eqref{eq:app_mirror} for the relative and the c.o.m.\ functions multiply to $(-)^{q+b}$, because the pair states in bra and ket have equal parity. The integrals in Eq.~\eqref{eq:wfinal} with $f_i(\rho_-)f_j(\rho_+)$ and $f_j(\rho_-)f_i(\rho_+)$ are related by the same sign. Hence only the combinations $Q^{ij}+(-)^{q+b}Q^{ji}$ are needed: six for even $q+b$ and three for odd $q+b$, for which the integrals with $i=j$ vanish.
 
