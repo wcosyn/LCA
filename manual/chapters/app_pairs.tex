@@ -24,7 +24,11 @@ Only states with $l+S+T$ odd are antisymmetric. As $\widehat\Omega_2=\mathcal P_
 
 \subsection{Operator outside the correlated pair}
 \label{app:neglected}
-We derive Eq.~\eqref{eq:neglected}. The operator $\widehat\Omega_k\widehat L_{ij}$ with $k\ne i,j$ is a three-body operator. For a Slater determinant its expectation value is a sum over three \emph{different} occupied orbitals $h,i,j$ and over the permutations $P$ of these orbitals in the ket, with the sign $(-)^P$,
+We derive Eq.~\eqref{eq:neglected}, with $C$ of Eq.~\eqref{eq:C} and the matrix elements between occupied orbitals defined in Eq.~\eqref{eq:neglected},
+\begin{align}\label{eq:app_Chh}
+C_{h'h}=\sum_j\braket{h'j|\widehat L_{12}|hj-jh}\, .
+\end{align}
+The operator $\widehat\Omega_k\widehat L_{ij}$ with $k\ne i,j$ is a three-body operator. For a Slater determinant its expectation value is a sum over three \emph{different} occupied orbitals $h,i,j$ and over the permutations $P$ of these orbitals in the ket, with the sign $(-)^P$,
 \begin{align}\label{eq:app_threebody}
 \braket{\Phi|\sum_{i<j}\sum_{k\ne i,j}\widehat\Omega_k\widehat L_{ij}|\Phi}=\frac12\sum_{\substack{hij\\\text{different}}}\sum_P(-)^P\braket{hij|\widehat\Omega_1\widehat L_{23}|P(hij)}\, .
 \end{align}
@@ -34,14 +38,14 @@ The factor $\frac12$ is needed because $(i,j)$ and $(j,i)$ denote the same pair.
 \begin{align}
 \sum_h\braket{h|\widehat\Omega|h}\;\frac12\sum_{i,j\ne h}\braket{ij|\widehat L_{12}|ij-ji}=\sum_h\braket{h|\widehat\Omega|h}\,(C-C_{hh})\, .
 \end{align}
-The sum over $i$ and $j$ runs over the pairs without the orbital $h$. This is $C$ minus the pairs that contain $h$, $C_{hh}=\sum_j\braket{hj|\widehat L_{12}|hj-jh}$.
+The sum over $i$ and $j$ runs over the pairs without the orbital $h$. This is $C$ minus the contribution of the pairs that contain $h$, which is the diagonal element $C_{hh}$ of Eq.~\eqref{eq:app_Chh}.
 \item \emph{$h$ moves to nucleon 2 or 3.} If nucleon 1 is in the orbital $i$ in the ket, the two permutations $\ket{ihj}$ and $\ket{ijh}$ have the signs $-$ and $+$, and yield
 \begin{align}
 -\frac12\sum_{\substack{hij\\\text{different}}}\braket{h|\widehat\Omega|i}\braket{ij|\widehat L_{12}|hj-jh}\, .
 \end{align}
-The two permutations with nucleon 1 in the orbital $j$ give the same result, because $\widehat L_{12}$ is symmetric in the two nucleons. The terms with $j=h$ or $j=i$ vanish by antisymmetry and can be included in the sum over $j$. With $i=h'$ the sum of the four permutations is the second term of Eq.~\eqref{eq:neglected}, with $h'\ne h$.
+The two permutations with nucleon 1 in the orbital $j$ give the same result, because $\widehat L_{12}$ is symmetric in the two nucleons. The terms with $j=h$ or $j=i$ vanish by antisymmetry and can be included in the sum over $j$. With $i=h'$ the sum over $j$ is $C_{h'h}$ of Eq.~\eqref{eq:app_Chh}, and the sum of the four permutations is the second term of Eq.~\eqref{eq:neglected}, with $h'\ne h$.
 \end{itemize}
-For filled shells the sum over $j$ in $C_{h'h}$ includes all projections, and $C_{h'h}$ is the matrix element of a scalar one-body operator. It vanishes unless $h$ and $h'$ have equal $l$, $j$, $m$ and charge. The same holds after the average over the projections in a partially filled shell.
+For filled shells the sum over $j$ in Eq.~\eqref{eq:app_Chh} includes all projections, and $C_{h'h}$ is the matrix element of a scalar one-body operator. It vanishes unless $h$ and $h'$ have equal $l$, $j$, $m$ and charge. The same holds after the average over the projections in a partially filled shell.
 
 As $\mathcal N=1+C$ to the same order, the complete expectation value is
 \begin{align}\label{eq:app_firstorder}
