@@ -26,12 +26,18 @@ this is Eq.~\eqref{eq:average}. For nucleon 2, $\hat{\vec p}_2=(\hat{\vec K}-\ha
 \subsection{Matrix elements}
 \label{app:obme}
 The wave functions in momentum space contain a factor $(-i)^{l'+L}$, Eq.~\eqref{eq:hop}. The correlation operators have been applied, so that the relative functions are the $\phi_{a,l'}(\kappa)$ of Eq.~\eqref{eq:phi} for each $l'$. The operator in Eq.~\eqref{eq:average} is a sum over $u$ of a function of $\kappa$ and $K$ times the scalar product $C_u\cdot C_u$. With Eqs.~\eqref{eq:app_spinout} and \eqref{eq:app_scalarproduct}
-\begin{align}
+\begin{align}\label{eq:app_obme}
 &\Big\langle a;J\Big|\int\frac{\dd\Omega_x}{4\pi}e^{i\vec x\cdot\hat{\vec p}_1}\Big|b;J\Big\rangle=\delta_{S_AS_B}\sum_{l'_Al'_B}\sum_u(-)^u(2u+1)\,i^{\,l'_A+L_A}(-i)^{l'_B+L_B}\nonumber\\
 &\times\int\!\dd\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\phi_{a,l'_A}\phi_{b,l'_B}\int\!\dd K\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_AL_A}\Pi_{N_BL_B}\nonumber\\
 &\times\sum_\Lambda X^a_{\Lambda J}X^b_{\Lambda J}(-)^{l'_B+L_A+\Lambda}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\, .
 \end{align}
-The factor $i^{\,l'_A+L_A}(-i)^{l'_B+L_B}=i^{\,l'_A+L_A-l'_B-L_B}$ is real, as the parities of the two states are equal. Subtraction of the matrix element without correlation operators, multiplication with $s_J^{ab}$ and with 2 for the two nucleons gives Eqs.~\eqref{eq:DE}--\eqref{eq:angular}.
+The phases have three different origins.
+\begin{itemize}
+\item \emph{Wave functions.} The Fourier transform of a function $R(r)Y_{lm}(\hat r)$ contains the factor $(-i)^l$, from the expansion of $e^{-i\vec p\cdot\vec r}$ in partial waves. In the ket, the relative component with $l'_B$ and the c.o.m.\ function with $L_B$ contribute $(-i)^{l'_B}(-i)^{L_B}$. For the relative motion the power is $l'_B$ and not $l_B$, because the tensor operator has changed the angular part to $Y_{l'_B}$ before the transformation. The bra contains the complex conjugate, $i^{\,l'_A}\,i^{L_A}$. The product is $i^{\,l'_A+L_A-l'_B-L_B}$. The exponent is even, as the parities of the two states are equal, and the factor is real. In coordinate space these factors are absent (Appendix~\ref{app:density}).
+\item \emph{Operator.} The expansions \eqref{eq:app_planewave} of the relative and the c.o.m.\ exponential each contribute $i^u$, and $i^{2u}=(-)^u$. This is the factor $(-)^u$ of Eq.~\eqref{eq:average}.
+\item \emph{Angular momentum coupling.} The factor $(-)^{l'_B+L_A+\Lambda}$ in the last line belongs to the scalar product of two tensor operators, Eq.~\eqref{eq:app_scalarproduct}. The reduced matrix elements \eqref{eq:app_Cu} contain the additional signs $(-)^{l'_A}$ and $(-)^{L_A}$.
+\end{itemize}
+Subtraction of the matrix element without correlation operators, multiplication with $s_J^{ab}$ and with 2 for the two nucleons gives Eqs.~\eqref{eq:DE}--\eqref{eq:angular}.
 
 \paragraph{Limits on $u$.} The $3j$ symbols in the reduced matrix elements require $|l'_A-l'_B|\le u\le l'_A+l'_B$ and $|L_A-L_B|\le u\le L_A+L_B$, with $u+l'_A+l'_B$ and $u+L_A+L_B$ even. As the operator is a scalar product of an operator on the relative coordinate, with total angular momentum $j$, and one on the c.o.m.\ coordinate, also $u\le j_A+j_B$.
 
