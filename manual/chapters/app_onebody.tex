@@ -6,10 +6,10 @@ This appendix contains the complete derivations of the momentum distribution, th
 \label{app:fourier}
 The momentum distribution, integrated over the direction of $\vec p$, is the expectation value of
 \begin{align}
-\int\dd\Omega_p\,\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd\Omega_p\int\dd^3x\,e^{-i\vec x\cdot\vec p}\,e^{i\vec x\cdot\hat{\vec p}_1}
-=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}\, .
+\int\dd\Omega_p\,\delta^{(3)}(\op{p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd\Omega_p\int\dd^3x\,e^{-i\vec x\cdot\vec p}\,e^{i\vec x\cdot\op{p}_1}
+=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\op{p}_1}\, .
 \end{align}
-We used $\int\dd\Omega_p\,e^{-i\vec x\cdot\vec p}=4\pi j_0(px)$. The remaining operator is the average of $e^{i\vec x\cdot\hat{\vec p}_1}$ over the direction of $\vec x$. With $\hat{\vec p}_1=(\hat{\vec K}+\hat{\vec\kappa})/\sqrt2$, and because $\hat{\vec K}$ and $\hat{\vec\kappa}$ commute, the exponential is a product. Each factor is expanded as
+We used $\int\dd\Omega_p\,e^{-i\vec x\cdot\vec p}=4\pi j_0(px)$. The remaining operator is the average of $e^{i\vec x\cdot\op{p}_1}$ over the direction of $\vec x$. With $\op{p}_1=(\op{K}+\op{\kappa})/\sqrt2$, and because $\op{K}$ and $\op{\kappa}$ commute, the exponential is a product. Each factor is expanded as
 \begin{align}\label{eq:app_planewave}
 e^{i\vec x\cdot\vec\kappa/\sqrt2}=\sum_{u\mu}i^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,C^*_{u\mu}(\hat x)\,C_{u\mu}(\hat\kappa)\, ,
 \end{align}
@@ -21,13 +21,13 @@ The product of the two expansions retains equal multipoles. With $i^{2u}=(-)^u$ 
 \begin{align}
 \sum_\mu(-)^\mu C_{u\mu}(\hat\kappa)C_{u-\mu}(\hat K)=C_u(\hat\kappa)\cdot C_u(\hat K)
 \end{align}
-this is Eq.~\eqref{eq:average}. For nucleon 2, $\hat{\vec p}_2=(\hat{\vec K}-\hat{\vec\kappa})/\sqrt2$, and the additional factor $(-)^u$ from $\vec\kappa\to-\vec\kappa$ cancels the one in Eq.~\eqref{eq:average}.
+this is Eq.~\eqref{eq:average}. For nucleon 2, $\op{p}_2=(\op{K}-\op{\kappa})/\sqrt2$, and the additional factor $(-)^u$ from $\vec\kappa\to-\vec\kappa$ cancels the one in Eq.~\eqref{eq:average}.
 
 \subsection{Matrix elements}
 \label{app:obme}
 The wave functions in momentum space contain a factor $(-i)^{l'+L}$, Eq.~\eqref{eq:hop}. The correlation operators have been applied, so that the relative functions are the $\phi_{a,l'}(\kappa)$ of Eq.~\eqref{eq:phi} for each $l'$. The operator in Eq.~\eqref{eq:average} is a sum over $u$ of a function of $\kappa$ and $K$ times the scalar product $C_u\cdot C_u$. With Eqs.~\eqref{eq:app_spinout} and \eqref{eq:app_scalarproduct}
 \begin{align}\label{eq:app_obme}
-&\Big\langle a;J\Big|\int\frac{\dd\Omega_x}{4\pi}e^{i\vec x\cdot\hat{\vec p}_1}\Big|b;J\Big\rangle=\delta_{S_AS_B}\sum_{l'_Al'_B}\sum_u(-)^u(2u+1)\,i^{\,l'_A+L_A}(-i)^{l'_B+L_B}\nonumber\\
+&\Big\langle a;J\Big|\int\frac{\dd\Omega_x}{4\pi}e^{i\vec x\cdot\op{p}_1}\Big|b;J\Big\rangle=\delta_{S_AS_B}\sum_{l'_Al'_B}\sum_u(-)^u(2u+1)\,i^{\,l'_A+L_A}(-i)^{l'_B+L_B}\nonumber\\
 &\times\int\!\dd\kappa\,\kappa^2\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\phi_{a,l'_A}\phi_{b,l'_B}\int\!\dd K\,K^2\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\Pi_{N_AL_A}\Pi_{N_BL_B}\nonumber\\
 &\times\sum_\Lambda X^a_{\Lambda J}X^b_{\Lambda J}(-)^{l'_B+L_A+\Lambda}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\, .
 \end{align}
@@ -43,7 +43,7 @@ Subtraction of the matrix element without correlation operators, multiplication 
 
 \paragraph{Isospin.} For $T_A=T_B$ and $S_A=S_B$ the Pauli principle ($l+S+T$ odd) requires $l_A-l_B$ even. The tensor operator changes $l$ by an even number, so $l'_A-l'_B$ and $u$ are even. For $T_A\ne T_B$ they are odd. The factor $(-)^u=-1$ that distinguishes nucleon 1 from nucleon 2 is consistent with Eq.~\eqref{eq:isospin}, in which only $\widehat\Omega_1-\widehat\Omega_2$ connects states with different $T$.
 
-\paragraph{Norm.} The function $F(x)$ of Eq.~\eqref{eq:np} is the sum over all pair states of the matrix elements \eqref{eq:app_obme} without their IPM part, multiplied with the strengths. It is the expectation value of the operator $e^{i\vec x\cdot\hat{\vec p}_1}$, averaged over the direction of $\vec x$, in the correlated part. The momentum distribution is its Fourier transform,
+\paragraph{Norm.} The function $F(x)$ of Eq.~\eqref{eq:np} is the sum over all pair states of the matrix elements \eqref{eq:app_obme} without their IPM part, multiplied with the strengths. It is the expectation value of the operator $e^{i\vec x\cdot\op{p}_1}$, averaged over the direction of $\vec x$, in the correlated part. The momentum distribution is its Fourier transform,
 \begin{align}
 n^{\rm corr}(p)=2\cdot\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\,F(x)\, .
 \end{align}
@@ -63,13 +63,13 @@ The Gaussian $e^{-p^2/\nu}$ is contained in the functions $\Pi_{m0}$. A numerica
 
 \subsection{Products of shifted functions}
 \label{app:shifted}
-\paragraph{Shift.} The operator $e^{i\vec\xi\cdot\hat{\vec\kappa}}$ is a translation in the coordinate conjugate to $\vec\kappa$, $e^{i\vec\xi\cdot\hat{\vec\kappa}}\psi(\vec\rho)=\psi(\vec\rho+\vec\xi)$. After a change of the integration variable
+\paragraph{Shift.} The operator $e^{i\vec\xi\cdot\op{\kappa}}$ is a translation in the coordinate conjugate to $\vec\kappa$, $e^{i\vec\xi\cdot\op{\kappa}}\psi(\vec\rho)=\psi(\vec\rho+\vec\xi)$. After a change of the integration variable
 \begin{align}\label{eq:app_shift}
-\braket{\psi_A|e^{i\vec\xi\cdot\hat{\vec\kappa}}|\psi_B}=\int\dd^3\rho\;\psi_A^*(\vec\rho_-)\,\psi_B(\vec\rho_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\, .
+\braket{\psi_A|e^{i\vec\xi\cdot\op{\kappa}}|\psi_B}=\int\dd^3\rho\;\psi_A^*(\vec\rho_-)\,\psi_B(\vec\rho_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\, .
 \end{align}
-Here $\vec\rho=\vec r_{12}=(\vec r_1-\vec r_2)/\sqrt2$ is the relative coordinate of Eq.~\eqref{eq:coordinates}, which is conjugate to $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ without further factors, $[\hat\rho_i,\hat\kappa_j]=i\delta_{ij}$. The factor $\sqrt2$ is contained in $\vec\xi$: with $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$ the operator is
+Here $\vec\rho=\vec r_{12}=(\vec r_1-\vec r_2)/\sqrt2$ is the relative coordinate of Eq.~\eqref{eq:coordinates}, which is conjugate to $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2$ without further factors, $[\op{\rho}_i,\op{\kappa}_j]=i\delta_{ij}$. The factor $\sqrt2$ is contained in $\vec\xi$: with $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$ the operator is
 \begin{align}
-e^{i\vec x\cdot\hat{\vec p}_1}=e^{i\vec\xi\cdot\hat{\vec K}}\,e^{i\vec\xi\cdot\hat{\vec\kappa}}\,,\qquad\vec\xi=\frac{\vec x}{\sqrt2}\, .
+e^{i\vec x\cdot\op{p}_1}=e^{i\vec\xi\cdot\op{K}}\,e^{i\vec\xi\cdot\op{\kappa}}\,,\qquad\vec\xi=\frac{\vec x}{\sqrt2}\, .
 \end{align}
 It shifts $\vec r_1$ by $\vec x$ and leaves $\vec r_2$ unchanged, so that both $\vec r_{12}$ and $\vec R_{12}$ are shifted by $\vec x/\sqrt2$.
 
@@ -89,20 +89,20 @@ e^{i\vec\xi\cdot\vec\kappa}=\sum_ui^u(2u+1)\,j_u(\kappa\xi)\,C_{u0}(\hat\kappa)\
 \end{align}
 For each $u$ the integral over $\vec\kappa$ separates into a radial and an angular part,
 \begin{align}\label{eq:app_Dm}
-I_m&=\sum_u\underbrace{i^{\,l'_A}(-i)^{l'_B}}_{\text{bra and ket}}\;\underbrace{i^u(2u+1)}_{\text{operator}}\;\underbrace{\int\dd\Omega_\kappa\,Y^*_{l'_Am}C_{u0}Y_{l'_Bm}}_{\braket{l'_Am|C_{u0}|l'_Bm}}\;\underbrace{\int_0^\infty\!\dd\kappa\,\kappa^2\,j_u(\kappa\xi)\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)}_{D^u(x)}\nonumber\\
+I_m&=\sum_u\underbrace{i^{\,l'_A}(-i)^{l'_B}}_{\text{bra and ket}}\;\underbrace{i^u(2u+1)}_{\text{operator}}\;\underbrace{\int\dd\Omega_\kappa\,Y^*_{l'_Am}(\hat\kappa)\,C_{u0}(\hat\kappa)\,Y_{l'_Bm}(\hat\kappa)}_{\braket{l'_Am|C_{u0}|l'_Bm}}\;\underbrace{\int_0^\infty\!\dd\kappa\,\kappa^2\,j_u(\kappa\xi)\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)}_{D^u(x)}\nonumber\\
 &=\sum_ui^{\,u+l'_A-l'_B}(2u+1)\braket{l'_Am|C_{u0}|l'_Bm}\,D^u(x)\, .
 \end{align}
 Here $D^u$ is Eq.~\eqref{eq:DE} without the subtraction, with $\kappa\xi=\kappa x/\sqrt2$. The phase is real, because the angular matrix element is only different from zero for even $u+l'_A-l'_B$.
 
 The integral $I_m$ contains all multipoles $u$ between $|l'_A-l'_B|$ and $l'_A+l'_B$, whereas Eq.~\eqref{eq:np} requires each $D^u$ separately. The multipoles differ in their dependence on $m$, and a suitable sum over $m$ selects one of them. We define the combination with rank $K$
 \begin{align}\label{eq:app_rank}
-\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}=(2K+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\threej{l'_A,K,l'_B,-m_A,m,m_B}\,Y^*_{l'_Am_A}(\hat\rho_-)\,Y_{l'_Bm_B}(\hat\rho_+)\, .
+\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{Km}=(2K+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\threej{l'_A,K,l'_B,-m_A,m,m_B}\,Y^*_{l'_Am_A}(\hat\rho_-)\,Y_{l'_Bm_B}(\hat\rho_+)\, .
 \end{align}
 The Wigner-Eckart theorem, $\braket{l'_Am|C_{u0}|l'_Bm}=(-)^{l'_A-m}\threej{l'_A,u,l'_B,-m,0,m}\braket{l'_A||C_u||l'_B}$, and the orthogonality of the $3j$ symbols project Eq.~\eqref{eq:app_Dm} on one multipole:
 \begin{align}\label{eq:app_Dshift}
-D^u(x)=\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\int\dd^3\rho\;\phi_{a,l'_A}(\rho_-)\,\phi_{b,l'_B}(\rho_+)\,\big[Y^*_{l'_A}Y_{l'_B}\big]_{u0}\, .
+D^u(x)=\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\int\dd^3\rho\;\phi_{a,l'_A}(\rho_-)\,\phi_{b,l'_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{u0}\, .
 \end{align}
-The reduced matrix element cancels the one in the angular factor $\mathcal A^{uJ}$.
+The reduced matrix element cancels the one in the angular factor $\mathcal A^{uJ}$. In the following we omit the arguments $\hat\rho_\mp$ in the square brackets.
 
 \paragraph{Expansion.} An HO function $R_{nl}(\rho)Y_{lm}(\hat\rho)$ is a polynomial in the components of $\vec\rho$ times $e^{-\nu\rho^2/2}$. In the product of two functions with arguments $\vec\rho_\mp$ the exponent is
 \begin{align}
@@ -134,7 +134,7 @@ so that only pairs with $a\le b$ have to be considered.
 
 \subsection{Density}
 \label{app:density}
-For the density the operator $e^{i\vec y\cdot\hat{\vec r}_1}$, with $\hat{\vec r}_1=(\hat{\vec R}_{12}+\hat{\vec r}_{12})/\sqrt2$, replaces $e^{i\vec x\cdot\hat{\vec p}_1}$. All steps of Appendices~\ref{app:fourier} and \ref{app:obme} carry over, with wave functions in coordinate space. These do not contain the factor $(-i)^{l'+L}$, and the phase $i^{\,l'_A+L_A-l'_B-L_B}$ is absent. The integrals are
+For the density the operator $e^{i\vec y\cdot\op{r}_1}$, with $\op{r}_1=(\op{R}_{12}+\op{r}_{12})/\sqrt2$, replaces $e^{i\vec x\cdot\op{p}_1}$. All steps of Appendices~\ref{app:fourier} and \ref{app:obme} carry over, with wave functions in coordinate space. These do not contain the factor $(-i)^{l'+L}$, and the phase $i^{\,l'_A+L_A-l'_B-L_B}$ is absent. The integrals are
 \begin{align}
 \tilde D^u(y)&=\int_0^\infty\!\dd\rho\,\rho^2\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\big[\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}R_{n_Al_A}R_{n_Bl_B}\big](\rho)\, ,\nonumber\\
 \tilde E^u(y)&=\int_0^\infty\!\dd R\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_AL_A}(R)R_{N_BL_B}(R)\,,\qquad
@@ -152,11 +152,11 @@ where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$. 
 
 \subsection{Wigner distribution}
 \label{app:wigner}
-\paragraph{Operator.} Applied to a wave function, $e^{i(\vec x\cdot\hat{\vec p}+\vec y\cdot\hat{\vec r})}\psi(\vec r)=e^{i\vec y\cdot(\vec r+\vec x/2)}\,\psi(\vec r+\vec x)$. The expectation value of Eq.~\eqref{eq:weyl} for a single particle is therefore
+\paragraph{Operator.} Applied to a wave function, $e^{i(\vec x\cdot\op{p}+\vec y\cdot\op{r})}\psi(\vec r)=e^{i\vec y\cdot(\vec r+\vec x/2)}\,\psi(\vec r+\vec x)$. The expectation value of Eq.~\eqref{eq:weyl} for a single particle is therefore
 \begin{align}
 \braket{\hat w(\vec p,\vec r)}=\frac1{(2\pi)^6}\int\dd^3x\,\dd^3y\,\dd^3r'\;e^{-i\vec x\cdot\vec p}\,e^{i\vec y\cdot(\vec r'-\vec r)}\,\psi^*(\vec r'-\tfrac{\vec x}2)\,\psi(\vec r'+\tfrac{\vec x}2)\, .
 \end{align}
-The integral over $\vec y$ gives $(2\pi)^3\delta^{(3)}(\vec r'-\vec r)$, and with $\vec s=-\vec x$ this is Eq.~\eqref{eq:wigner}. The advantage of the operator form is that $\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1$ is the sum of $\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho}$ and $\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R}$, which commute. Integration over the directions of $\vec p$ and $\vec r$ replaces the two plane waves by $4\pi j_0(px)$ and $4\pi j_0(ry)$, and
+The integral over $\vec y$ gives $(2\pi)^3\delta^{(3)}(\vec r'-\vec r)$, and with $\vec s=-\vec x$ this is Eq.~\eqref{eq:wigner}. The advantage of the operator form is that $\vec x\cdot\op{p}_1+\vec y\cdot\op{r}_1$ is the sum of $\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho}$ and $\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R}$, which commute. Integration over the directions of $\vec p$ and $\vec r$ replaces the two plane waves by $4\pi j_0(px)$ and $4\pi j_0(ry)$, and
 \begin{align}
 \frac{(4\pi)^2}{(2\pi)^6}\int\dd^3x\,\dd^3y=\frac4{\pi^2}\int\dd x\,x^2\,\dd y\,y^2\int\frac{\dd\Omega_x}{4\pi}\frac{\dd\Omega_y}{4\pi}
 \end{align}
@@ -164,7 +164,7 @@ gives Eq.~\eqref{eq:wpr}, with a factor 2 for the two nucleons.
 
 \paragraph{Why the sum over multipoles is finite.} The function $\bar F(x,y)$ is averaged over the directions of $\vec x$ and $\vec y$ separately. If each factor is expanded in bipolar harmonics $[C_{a}(\hat\xi)\otimes C_{b}(\hat\eta)]_K$, the averages retain equal $a$, $b$ and $K$ in the relative and the c.o.m.\ factor. The triangle rules limit $K$, but not $a$ and $b$, as two directions can couple any $a$ and $b\approx a$ to a small $K$. This is the origin of the infinite sum over $q$ in the previous method. The c.o.m.\ factor, however, is
 \begin{align}
-\braket{NLM|e^{i(\vec\xi\cdot\hat{\vec K}+\vec\eta\cdot\hat{\vec R})}|N'L'M'}=\int\dd^3R\,\phi^*_{NLM}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N'L'M'}(\vec R_+)\, ,
+\braket{NLM|e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|N'L'M'}=\int\dd^3R\,\phi^*_{NLM}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N'L'M'}(\vec R_+)\, ,
 \end{align}
 where the product of the two functions is a polynomial times $e^{-\nu R^2-\nu\xi^2/4}$. Completing the square with $\vec\eta$ yields $e^{-(\nu\xi^2+\eta^2/\nu)/4}$ times a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N=2N+L+2N'+L'$ at most. The Gaussian does not depend on the angle between the two vectors, and a polynomial of this degree only contains $a+b\le\mathcal N$. The relative factor has all multipoles because of the correlation functions, but only those of the c.o.m.\ factor are needed.
 
@@ -223,7 +223,8 @@ with $\chi$ of Eq.~\eqref{eq:oldchi}, multiplied by the matrix elements of the o
 \mathcal F={}&\Phi\sum_{M_S}(-)^{m_A+m_B+l'_A+l'_B}\threej{l'_A,S,j_A,m_A-M_S,M_S,-m_A}\threej{l'_B,S,j_B,m_B-M_S,M_S,-m_B}\nonumber\\
 &\times\sum_{m_q}\threej{L_A,l_b,q,-M_A,-m_{l_b},-m_q}\threej{L_B,l_a,q,M_B,m_{l_a},m_q}\nonumber\\
 &\times\threej{l'_B,l_b,k,m_B-M_S,m_{l_b},m_k}\threej{l'_A,l_a,k,M_S-m_A,-m_{l_a},-m_k}\, ,\\
-\Phi={}&\mathrm{Re}\big[i^{\,g}+i^{-g}\big]\,\hat\jmath_A\hat\jmath_B\hat L_A\hat L_B\hat l'_A\hat l'_B\,\hat l_a^2\hat l_b^2\hat q^2\hat k^2\nonumber\\
+\Phi={}&\mathrm{Re}\big[i^{\,g}+i^{-g}\big]\,\sqrt{(2j_A+1)(2j_B+1)(2L_A+1)(2L_B+1)(2l'_A+1)(2l'_B+1)}\nonumber\\
+&\times(2l_a+1)(2l_b+1)(2q+1)(2k+1)\nonumber\\
 &\times\threej{L_A,l_b,q,0,0,0}\threej{L_B,l_a,q,0,0,0}\threej{l'_B,l_b,k,0,0,0}\threej{l'_A,l_a,k,0,0,0}\,,\qquad g=L_A-L_B+l_b-l_a\, .\nonumber
 \end{align}
 The $3j$ symbols with zeros connect $l_a$ and $l_b$ to $q$ within $L_B$ and $L_A$, and $k$ to $l_a$ and $l_b$ within $l'_A$ and $l'_B$. None of them limits $q$. The angular factor of the Wigner distribution is the same for each $q$ separately, and the radial integral is replaced by the product of two integrals over $K$,
@@ -245,7 +246,8 @@ According to Eq.~\eqref{eq:isospin} the first operator contributes for $T_A=T_B$
 The second operator contributes for $T_A\ne T_B$. It is a scalar product of two vectors, and Eq.~\eqref{eq:app_scalarproduct} with $j$ in place of $l'$ gives Eq.~\eqref{eq:rcross}. The reduced matrix elements are
 \begin{align}\label{eq:app_vector}
 \braket{L_A||\vec R_{12}||L_B}&=\braket{L_A||C_1||L_B}\int_0^\infty\!\dd R\,R^3\,R_{N_AL_A}R_{N_BL_B}\, ,\\
-\braket{j_A||\vec r_{12}||j_B}&=\sum_{l'_Al'_B}(-)^{l'_A+S+j_B+1}\,\hat\jmath_A\hat\jmath_B\sixj{l'_A,j_A,S,j_B,l'_B,1}\braket{l'_A||C_1||l'_B}\int_0^\infty\!\dd r\,r^3\phi_{a,l'_A}\phi_{b,l'_B}\, ,\nonumber
+\braket{j_A||\vec r_{12}||j_B}&=\sum_{l'_Al'_B}(-)^{l'_A+S+j_B+1}\,\sqrt{(2j_A+1)(2j_B+1)}\,\sixj{l'_A,j_A,S,j_B,l'_B,1}\braket{l'_A||C_1||l'_B}\nonumber\\
+&\quad\times\int_0^\infty\!\dd r\,r^3\phi_{a,l'_A}\phi_{b,l'_B}\, ,\nonumber
 \end{align}
 with
 \begin{align}\label{eq:app_C1}

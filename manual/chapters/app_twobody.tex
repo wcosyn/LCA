@@ -18,7 +18,7 @@ The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean 
 \label{app:direx}
 The three-body operator in Eq.~\eqref{eq:twobody_eff} consists of terms in which nucleons $i$ and $j$ are correlated and the pair $ic$ or $jc$ is measured. The two contribute equally. For a Slater determinant, with nucleons 1 and 2 correlated and 2 and 3 measured, the expectation value is
 \begin{align}
-n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\,\delta^{(3)}(\hat{\vec p}_3-\vec p_3)\mathcal P_{t_3}(3)|\pi(abc)}\, ,
+n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\,\delta^{(3)}(\op{p}_3-\vec p_3)\mathcal P_{t_3}(3)|\pi(abc)}\, ,
 \end{align}
 where $\hat X$ of Eq.~\eqref{eq:X} acts on nucleons 1 and 2, and $\pi$ runs over the six permutations of the orbitals in the ket. Two permutations leave $c$ at nucleon 3 and give
 \begin{align}
@@ -36,7 +36,7 @@ with as many factors as the shell $s$ occurs in $\alpha\beta\gamma$. The weight 
 \label{app:exchange}
 Both $\delta$ functions are expanded in multipoles,
 \begin{align}
-\delta^{(3)}(\hat{\vec p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p_2)\;\hat\delta_\lambda\,,\qquad\hat\delta_{\lambda\mu}=\frac{\delta(\hat p_2-p_2)}{p_2^2}\,C_{\lambda\mu}(\hat\Omega_2)\, ,
+\delta^{(3)}(\op{p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p_2)\;\hat\delta_\lambda\,,\qquad\hat\delta_{\lambda\mu}=\frac{\delta(\hat p_2-p_2)}{p_2^2}\,C_{\lambda\mu}(\hat\Omega_2)\, ,
 \end{align}
 where $\hat\delta_\lambda$ stands for the component $\hat\delta_{\lambda\mu}$, and similarly for nucleon 3. In the exchange term nucleon 3 contributes $\braket{\gamma m_\gamma|\hat\delta_{\lambda'\mu'}|\alpha m_\alpha}$, with the radial part $i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)$. The pair matrix element, traced over the second orbital $b$, is that of a tensor operator between $\alpha m_\alpha$ and $\gamma m_\gamma$, with a reduced matrix element that we call $G^\lambda_{\alpha\gamma,\beta}(p_2)$. The Wigner-Eckart theorem gives a product of two $3j$ symbols, and
 \begin{align}
@@ -164,8 +164,9 @@ G^{\lambda\kappa}_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\
 \end{align}
 The spin operator acts on the relative part only. In Eq.~\eqref{eq:app_relme} $C_{u0}$ is replaced by $\sum_k\braket{u0\,1q|kq}\,[C_u\otimes\sigma(2)]_{kq}$, with the reduced matrix elements
 \begin{align}
-\braket{(l'_AS)j_A||[C_u\sigma(2)]_k||(l'_BS')j_B}&=\hat\jmath_A\hat\jmath_B\hat k\begin{Bmatrix}l'_A&l'_B&u\\S&S'&1\\j_A&j_B&k\end{Bmatrix}\braket{l'_A||C_u||l'_B}\braket{S||\sigma(2)||S'}\, ,\nonumber\\
-\braket{S||\sigma(2)||S'}&=(-)^S\sqrt6\,\hat S\hat S'\sixj{\frac12,S,\frac12,S',\frac12,1}\, .
+\braket{(l'_AS)j_A||[C_u\sigma(2)]_k||(l'_BS')j_B}&=\sqrt{(2j_A+1)(2j_B+1)(2k+1)}\begin{Bmatrix}l'_A&l'_B&u\\S&S'&1\\j_A&j_B&k\end{Bmatrix}\nonumber\\
+&\quad\times\braket{l'_A||C_u||l'_B}\braket{S||\sigma(2)||S'}\, ,\nonumber\\
+\braket{S||\sigma(2)||S'}&=(-)^S\sqrt6\,\sqrt{(2S+1)(2S'+1)}\,\sixj{\frac12,S,\frac12,S',\frac12,1}\, .
 \end{align}
 Singlet and triplet states of the correlated pair interfere here. As $l+S+T$ is odd for both, relative states of opposite parity are connected for equal $T$.
 

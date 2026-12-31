@@ -69,7 +69,7 @@ which is $\sqrt2$ times the overlap with the product state for $l+S+T$ odd, and 
 
 \paragraph{From $jj$ to $\Lambda S$ coupling.} In the product state the orbital angular momentum and the spin of each nucleon are coupled to $j_1$ and $j_2$. We first couple the two orbital angular momenta to $\vec\Lambda=\vec l_1+\vec l_2$ and the two spins to $S$,
 \begin{align}\label{eq:app_jjLS}
-\ket{(l_1\tfrac12)j_1(l_2\tfrac12)j_2;J}=\sum_{\Lambda S}\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\ket{(l_1l_2)\Lambda\,(\tfrac12\tfrac12)S;J}\, .
+\ket{(l_1\tfrac12)j_1(l_2\tfrac12)j_2;J}=\sum_{\Lambda S}\sqrt{(2j_1+1)(2j_2+1)(2S+1)(2\Lambda+1)}\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\ket{(l_1l_2)\Lambda\,(\tfrac12\tfrac12)S;J}\, .
 \end{align}
 This is usually called $LS$ coupling. We use the symbol $\Lambda$ for the total orbital angular momentum, as $L$ denotes the orbital angular momentum of the c.o.m.\ motion of the pair.
 
@@ -80,7 +80,7 @@ This is usually called $LS$ coupling. We use the symbol $\Lambda$ for the total 
 
 \paragraph{Coupling of $l$ and $S$ to $j$.} The spatial and spin part is now of the form $[(lL)\Lambda\,S]J$. In the states $\ket{a;JM}$ the relative orbital angular momentum is coupled with the spin to $j$, because the tensor operator conserves $j$. The overlap of the two orders of coupling is
 \begin{align}\label{eq:app_recoupling}
-X_{\Lambda J}=\braket{[(lS)j\,L]J|[(lL)\Lambda\,S]J}=(-)^{j+\Lambda+S+L}\,\hat\Lambda\,\hat\jmath\,\sixj{j,L,J,\Lambda,S,l}\, .
+X_{\Lambda J}=\braket{[(lS)j\,L]J|[(lL)\Lambda\,S]J}=(-)^{j+\Lambda+S+L}\,\sqrt{(2\Lambda+1)(2j+1)}\,\sixj{j,L,J,\Lambda,S,l}\, .
 \end{align}
 
 The product of $\sqrt2$, the isospin coefficient, the $9j$ coefficient of Eq.~\eqref{eq:app_jjLS}, the Moshinsky bracket of Eq.~\eqref{eq:app_moshinsky} and $X_{\Lambda J}$, summed over $\Lambda$, is Eq.~\eqref{eq:RJ}. The squares of the coefficients add up to the norm of the state \eqref{eq:coupledpair}: $\sum_a(R_J^a)^2=1$ for $\alpha_1\ne\alpha_2$. For two like nucleons in the same shell the sum is 2 for even $J$ and 0 for odd $J$, and the factor $\frac12$ in Eq.~\eqref{eq:weight} leads to the correct number of pairs.
@@ -226,5 +226,5 @@ Bra and ket have the same spin $S$, as neither $\widehat O$ nor the correlation 
 \end{align}
 This combination occurs in the momentum distributions of one nucleon (Appendix~\ref{app:onebody}) and of pairs (Appendix~\ref{app:twobody}) with $T^u=U^u=C_u$ and
 \begin{align}\label{eq:app_Cu}
-\braket{l||C_u||l'}=(-)^l\,\hat l\,\hat l'\,\threej{l,u,l',0,0,0}\, .
+\braket{l||C_u||l'}=(-)^l\,\sqrt{(2l+1)(2l'+1)}\,\threej{l,u,l',0,0,0}\, .
 \end{align}

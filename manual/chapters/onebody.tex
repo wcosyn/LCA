@@ -35,13 +35,13 @@ The momentum distribution is integrated over the direction of $\vec p$ and norma
 \int_0^\infty\dd p\,p^2\,n_p(p)=Z\,,\qquad\int_0^\infty\dd p\,p^2\,n_n(p)=N\, .
 \end{align}
 
-\paragraph{Factorization} (Appendix~\ref{app:fourier}). The operator $\delta^{(3)}(\hat{\vec p}_1-\vec p)$ involves both the relative and the c.o.m.\ momentum of the pair, as $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$. We separate the two by writing the $\delta$ function as a Fourier integral,
+\paragraph{Factorization} (Appendix~\ref{app:fourier}). The operator $\delta^{(3)}(\op{p}_1-\vec p)$ involves both the relative and the c.o.m.\ momentum of the pair, as $\vec p_1=(\vec K+\vec\kappa)/\sqrt2$. We separate the two by writing the $\delta$ function as a Fourier integral,
 \begin{align}\label{eq:delta}
-\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd^3x\;e^{-i\vec x\cdot\vec p}\;e^{i\vec x\cdot\hat{\vec K}/\sqrt2}\;e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}\, .
+\delta^{(3)}(\op{p}_1-\vec p)=\frac1{(2\pi)^3}\int\dd^3x\;e^{-i\vec x\cdot\vec p}\;e^{i\vec x\cdot\op{K}/\sqrt2}\;e^{i\vec x\cdot\op{\kappa}/\sqrt2}\, .
 \end{align}
 For fixed $\vec x$ the operator is a product of an operator on the relative motion and one on the c.o.m.\ motion. The average over the direction of $\vec p$ yields $j_0(px)$ and an average over the direction of $\vec x$. In the expansion of both exponentials in spherical harmonics the latter only retains equal multipoles,
 \begin{align}\label{eq:average}
-\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}=\sum_{u}(-)^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\;C_u(\hat\kappa)\cdot C_u(\hat K)\, .
+\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\op{p}_1}=\sum_{u}(-)^u(2u+1)\,j_u\Big(\frac{\kappa x}{\sqrt2}\Big)\,j_u\Big(\frac{Kx}{\sqrt2}\Big)\;C_u(\hat\kappa)\cdot C_u(\hat K)\, .
 \end{align}
 The multipole operators act between states with definite orbital angular momentum, and the triangle rules
 \begin{align}\label{eq:urange}
@@ -64,11 +64,11 @@ with the angular factor ($S_A=S_B$)
 \mathcal A^{uJ}={}&(2u+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\nonumber\\
 &\times\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\, .
 \end{align}
-Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion (Appendix~\ref{app:angular}), and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. The matrix elements are derived in Appendix~\ref{app:obme}.
+Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion (Appendix~\ref{app:angular}), and $\braket{l||C_u||l'}=(-)^l\sqrt{(2l+1)(2l'+1)}\,\threej{l,u,l',0,0,0}$. The matrix elements are derived in Appendix~\ref{app:obme}.
 
 \paragraph{Relation to the general expression.} Equation~\eqref{eq:np} is Eq.~\eqref{eq:ob_structure} for the operator
 \begin{align}\label{eq:npoperator}
-\widehat\Omega_1=\int\dd\Omega_p\,\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}\, .
+\widehat\Omega_1=\int\dd\Omega_p\,\delta^{(3)}(\op{p}_1-\vec p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\op{p}_1}\, .
 \end{align}
 The factor 2 in front is the one of Eq.~\eqref{eq:ob_structure}, the $s_J^{ab}$ are the strengths of the channel with the factors of Eq.~\eqref{eq:channelstrengths}, and the square brackets of Eq.~\eqref{eq:ob_structure} become $D^u$, as the correlation operators only act on the relative motion. The function $F(x)$ thus contains the sum over $a$, $b$ and $J$ for nucleon 1. The factor $(-)^u$ is part of the operator for nucleon 1, Eq.~\eqref{eq:average}. For nucleon 2 the sign of $\vec\kappa$ is reversed and this factor is absent, so that the two nucleons differ in the sign of the terms with odd $u$. This is Eq.~\eqref{eq:twonucleons} for the momentum distribution, since even $u$ belong to $T_A=T_B$, and odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
 
@@ -80,7 +80,7 @@ The code calculates the right-hand side. The IPM product is never added and subt
 
 \paragraph{IPM part.} For the IPM the corresponding function $F^{\rm IPM}(x)$ is a polynomial in $x^2$ times $e^{-\nu x^2/4}$. The code expands it in HO functions with parameter $\nu/2$, whose Fourier transforms are known, which gives the correct Gaussian fall-off at large $p$ without numerical noise (Appendix~\ref{app:obipm}).
 
-\paragraph{Evaluation with sums of oscillator functions.} Equation~\eqref{eq:DE} requires an integral for each pair of relative functions. In a Woods-Saxon well all pairs of energies are linked, and their number becomes prohibitively large. We therefore perform the sum over the pair states before the integration. In coordinate space the operator $e^{i\vec x\cdot\hat{\vec\kappa}/\sqrt2}$ shifts the arguments of bra and ket to $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$, with $\vec\xi=\vec x/\sqrt2$ along the $z$ axis. Apart from the correlation functions, the product of the two wave functions is a polynomial times $e^{-\nu\rho^2-\nu\xi^2/4}$, and thus a finite sum of HO functions $\chi_{tq}$ with parameter $2\nu$ and $q+2t\le\mathcal N$, the total number of quanta,
+\paragraph{Evaluation with sums of oscillator functions.} Equation~\eqref{eq:DE} requires an integral for each pair of relative functions. In a Woods-Saxon well all pairs of energies are linked, and their number becomes prohibitively large. We therefore perform the sum over the pair states before the integration. In coordinate space the operator $e^{i\vec x\cdot\op{\kappa}/\sqrt2}$ shifts the arguments of bra and ket to $\vec\rho_\mp=\vec\rho\mp\vec\xi/2$, with $\vec\xi=\vec x/\sqrt2$ along the $z$ axis. Apart from the correlation functions, the product of the two wave functions is a polynomial times $e^{-\nu\rho^2-\nu\xi^2/4}$, and thus a finite sum of HO functions $\chi_{tq}$ with parameter $2\nu$ and $q+2t\le\mathcal N$, the total number of quanta,
 \begin{align}\label{eq:shifted}
 \boxed{\;R_{n_Al_A}(\rho_-)\,R_{n_Bl_B}(\rho_+)\,\big[Y^*_{l'_A}(\hat\rho_-)\,Y_{l'_B}(\hat\rho_+)\big]_{Km}=\sum_{tq}e_{tq}(\xi)\,\chi_{tq}(\rho)\,Y_{qm}(\hat\rho)\;}
 \end{align}
@@ -122,7 +122,7 @@ time for \nuc{208}{Pb} (4 threads) & 97 s & 2 s\\
 
 \subsection{Density}
 \label{ssec:density}
-The derivation can be repeated with the position $\hat{\vec r}_1=(\hat{\vec R}_{12}+\hat{\vec r}_{12})/\sqrt2$. This gives
+The derivation can be repeated with the position $\op{r}_1=(\op{R}_{12}+\op{r}_{12})/\sqrt2$. This gives
 \begin{align}\label{eq:rho}
 \rho^{\rm corr}(r)=2\cdot\frac2\pi\int_0^\infty\!\dd y\,y^2\,j_0(ry)\,\tilde F(y)\,,\qquad\int_0^\infty\dd r\,r^2\rho_p(r)=Z\, ,
 \end{align}
@@ -136,9 +136,9 @@ W(\vec p,\vec r)=\frac1{(2\pi)^3}\int\dd^3s\;e^{i\vec p\cdot\vec s}\,\psi(\vec r
 \end{align}
 It is the expectation value of the operator
 \begin{align}\label{eq:weyl}
-\hat w(\vec p,\vec r)=\frac1{(2\pi)^6}\int\dd^3x\,\dd^3y\;e^{-i(\vec x\cdot\vec p+\vec y\cdot\vec r)}\;e^{i(\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1)}\, ,
+\hat w(\vec p,\vec r)=\frac1{(2\pi)^6}\int\dd^3x\,\dd^3y\;e^{-i(\vec x\cdot\vec p+\vec y\cdot\vec r)}\;e^{i(\vec x\cdot\op{p}_1+\vec y\cdot\op{r}_1)}\, ,
 \end{align}
-which factorizes into a relative and a c.o.m.\ operator, both of the form $e^{i(\vec\xi\cdot\hat{\vec\kappa}+\vec\eta\cdot\hat{\vec\rho})}$ with $\vec\xi=\vec x/\sqrt2$ and $\vec\eta=\vec y/\sqrt2$. After integration over the directions of $\vec p$ and $\vec r$,
+which factorizes into a relative and a c.o.m.\ operator, both of the form $e^{i(\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho})}$ with $\vec\xi=\vec x/\sqrt2$ and $\vec\eta=\vec y/\sqrt2$. After integration over the directions of $\vec p$ and $\vec r$,
 \begin{align}\label{eq:wpr}
 w(p,r)=2\cdot\frac{4}{\pi^2}\int_0^\infty\!\!\dd x\,x^2j_0(px)\int_0^\infty\!\!\dd y\,y^2j_0(ry)\;\bar F(x,y)\, ,
 \end{align}
@@ -202,7 +202,7 @@ for the momentum distribution and the density. The second moments become
 \end{align}
 which lowers the total kinetic energy by $\frac34\hbar\omega$. The norms are unaffected. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, Wigner distributions, radii and kinetic energies. For the spectral function it also changes the number of nucleons in the shells, see Section~\ref{ssec:sf_cm}. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion, and the corresponding correction of $n_2(k,P)$ is the subject of Section~\ref{ssec:tb_cm}. A selection of pair states (Section~\ref{ssec:selections}) acts on the relative motion of the pair only, so that Eq.~\eqref{eq:cmF} holds for every selected part. The split by pairs of shells requires the redistribution of strength of Appendix~\ref{app:sf_cm}, which is discussed in Section~\ref{ssec:selections}. For Woods-Saxon wave functions the correction is available for radii, kinetic energies, densities, $n(p)$ and $w(p,r)$, and approximately for selections of pair states, pairs of shells, $n_2(k,P)$ and the spectral function, see Sections~\ref{ssec:ws_cm} and \ref{ssec:sf_cm}. Table~\ref{tab:cmoverview} gives an overview. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
 
-\paragraph{Wigner distribution.} The operator $e^{i(\vec x\cdot\hat{\vec p}_1+\vec y\cdot\hat{\vec r}_1)}$ in Eq.~\eqref{eq:weyl} is the product of the same operator for $\vec p\,'=\vec p_1-\vec P_A/A$ and $\vec r\,'=\vec r_1-\vec R_A$ and of $e^{i(\vec x\cdot\hat{\vec P}_A/A+\vec y\cdot\hat{\vec R}_A)}$. The two commute, and the expectation value of the second one in the state \eqref{eq:cmstate} yields
+\paragraph{Wigner distribution.} The operator $e^{i(\vec x\cdot\op{p}_1+\vec y\cdot\op{r}_1)}$ in Eq.~\eqref{eq:weyl} is the product of the same operator for $\vec p\,'=\vec p_1-\vec P_A/A$ and $\vec r\,'=\vec r_1-\vec R_A$ and of $e^{i(\vec x\cdot\op{P}_A/A+\vec y\cdot\op{R}_A)}$. The two commute, and the expectation value of the second one in the state \eqref{eq:cmstate} yields
 \begin{align}\label{eq:cmwigner}
 \bar F_{\rm int}(x,y)=\bar F(x,y)\,\exp\Big[\frac1{4A}\Big(\nu x^2+\frac{y^2}\nu\Big)\Big]
 \end{align}
