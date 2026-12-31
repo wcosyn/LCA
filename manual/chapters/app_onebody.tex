@@ -139,7 +139,7 @@ In the parametrization $f_{t\tau}$ vanishes linearly at $\rho=0$, so that $f_{t\
 \begin{align}\label{eq:app_Qx}
 Q^{ij}(tq;x)=\sum_{ab}\sum_{l'_Al'_Bu}(-)^u\Big[\sum_Js_J^{ab}\mathcal A^{uJ}\Big]E^u_{ab}(x)\,\frac{(-)^{(l'_A-l'_B+u)/2}}{(2u+1)\braket{l'_A||C_u||l'_B}}\,O^i_{l'_Al_A}O^j_{l'_Bl_B}\,e_{tq}(\xi)\, ,
 \end{align}
-with $O^i$ the matrix elements of the operators as in Eq.~\eqref{eq:phi} and the coefficients of Eq.~\eqref{eq:app_merge} included for the tensor operator.
+with $O^i$ the matrix elements of the correlation operators, Eq.~\eqref{eq:Ox}, and the coefficients of Eq.~\eqref{eq:app_merge} included for the tensor operator.
 
 \paragraph{Interpolation in $x$.} The coefficients $e_{tq}(\xi)$ and the c.o.m.\ integrals $E^u(x)$ are both polynomials times $e^{-\nu x^2/8}$. Let $\mathcal N_x$ be the largest value of $2n_A+l_A+2N_A+L_A+2n_B+l_B+2N_B+L_B$ of all linked states, increased by 4 with the tensor operator (2 each for bra and ket, Eq.~\eqref{eq:app_merge}). It is even because of parity. $Q^{ij}(tq;x)$ then contains at most the power $\mathcal N_x-q-2t$ of $x$, and only powers with the parity of $q$. Hence it is $x^\sigma e^{-\nu x^2/4}$ times a polynomial in $x^2$ with
 \begin{align}
@@ -243,7 +243,7 @@ For reference we give the expression that was used before, for comparison with t
 \begin{align}
 \int_0^\infty\!\dd K\,K^2\,\Pi_{N_AL_A}(K)\,\Pi_{N_BL_B}(K)\,\chi^{kl_a}_{x,n_Al_A}(p,K)\,\chi^{kl_b}_{y,n_Bl_B}(p,K)\, ,
 \end{align}
-with $\chi$ of Eq.~\eqref{eq:oldchi}, multiplied by the matrix elements of the operators and by the angular factor
+with $\chi$ of Eq.~\eqref{eq:oldchi}, multiplied by the matrix elements $O^x_{l'l}$ of the correlation operators, Eq.~\eqref{eq:Ox}, and by the angular factor
 \begin{align}\label{eq:app_oldangular}
 \mathcal F={}&\Phi\sum_{M_S}(-)^{m_A+m_B+l'_A+l'_B}\threej{l'_A,S,j_A,m_A-M_S,M_S,-m_A}\threej{l'_B,S,j_B,m_B-M_S,M_S,-m_B}\nonumber\\
 &\times\sum_{m_q}\threej{L_A,l_b,q,-M_A,-m_{l_b},-m_q}\threej{L_B,l_a,q,M_B,m_{l_a},m_q}\nonumber\\
