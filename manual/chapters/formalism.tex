@@ -142,6 +142,12 @@ Each pair contains two orbitals, and $\sum_hC_{hh}=2C$. For the unit operator th
 \end{align}
 This is Eq.~\eqref{eq:firstorder} without the exchange term and with $C_{hh}$ replaced by its average $2C/A$. The norm thus restores the number of nucleons, and depletes all occupied orbitals by the same fraction. As $2C/A$ is not small (0.3 to 0.6 in Table~\ref{tab:depletion}), Eq.~\eqref{eq:depletion} is an interpretation of the norm and not an accurate expansion. For the $0s$ shell of \nuc{40}{Ca} the factor $1-C_{hh}$ is only 0.07, which shows that the first order is insufficient. The division by $\mathcal N^{[1]}$ keeps the contribution of the occupied orbitals positive.
 
+The results of the LCA have the correct normalization for any $C$, because the norm is the integral of the same truncated operator: for $n(p)$ the IPM and correlated parts integrate to $A+2C=A\,\mathcal N^{[1]}$. The normalization is therefore no measure of the size of the neglected terms. In Eq.~\eqref{eq:firstorder} it follows from counting. The correlated part integrates to $2C$, the depletion to $-2C$ since each orbital is normalized to one, and the exchange term to zero since $h$ and $h'$ are orthogonal. To first order, the momentum distribution of Eq.~\eqref{eq:depletion} minus that of Eq.~\eqref{eq:firstorder} is
+\begin{align}\label{eq:shapechange}
+\sum_h\Big(C_{hh}-\frac{2C}A\Big)\,|\phi_h(\vec p)|^2+\sum_{h\ne h'}\phi^*_h(\vec p)\,\phi_{h'}(\vec p)\,C_{h'h}\, .
+\end{align}
+This is a change of the shape with integral zero. In the first term the deviations from the average cancel in the sum over the orbitals, and in the second term each integral vanishes by orthogonality. Integrals with a weight, such as $\braket{r^2}$ and $\braket{p^2}$, differ between the orbitals and are affected by both terms.
+
 The actual $C_{hh}$ depend on the orbital. Table~\ref{tab:depletion} lists them for nuclei with $N=Z$. They are largest for the $0s$ shell, as these nucleons are in the center of the nucleus, where the density is highest and more nucleons are within the range of the correlation functions. For \nuc{16}{O} the value for $0s$ is 29\% above the average and that for $0p$ 10\% below it. An orbital-dependent depletion would therefore reduce the $0s$ contribution to the IPM part more than the norm does.
 
 \begin{table}[htb]

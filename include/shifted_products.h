@@ -5,7 +5,7 @@
  * @brief Products of two oscillator functions shifted by -xi/2 and +xi/2 along z, times correlation functions at the two shifted points.
  *
  * Shared by WignerDensity and OneBodyDensity, not meant for other code. The operator exp(i xi.kappa) shifts the two functions of a matrix element against each
- * other. Their product is a finite sum of oscillator functions chi_nl Theta_lm with the parameter 2 nu, and only the correlation functions are left
+ * other. Their product is a finite sum of oscillator functions chi_nl Theta_lm (calligraphic R in the manual) with the parameter 2 nu, and only the correlation functions are left
  * for a numerical integral (manual, appendix "Products of shifted functions").
  */
 #include "options.h"

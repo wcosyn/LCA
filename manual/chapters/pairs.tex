@@ -42,10 +42,10 @@ The states of the first kind are expanded in those of the second kind,
 \end{align}
 with the coefficients
 \begin{multline}\label{eq:RJ}
-R_J^{a}(\alpha_1\alpha_2)=\braket{a;JM|\alpha_1\alpha_2;JM}_{\rm nas}=\sqrt2\,\braket{\tfrac12t_1\tfrac12t_2|TM_T}\sum_\Lambda(-1)^{j+\Lambda+S+L}\,\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\,\hat\Lambda\hat\jmath\\
-\times\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, .
+R_J^{a}(\alpha_1\alpha_2)=\braket{a;JM|\alpha_1\alpha_2;JM}_{\rm nas}=\sqrt{2(2j_1+1)(2j_2+1)(2S+1)(2j+1)}\;\braket{\tfrac12t_1\tfrac12t_2|TM_T}\\
+\times\sum_\Lambda(-1)^{j+\Lambda+S+L}\,(2\Lambda+1)\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\sixj{j,L,J,\Lambda,S,l}\braket{nl\,NL;\Lambda|n_1l_1\,n_2l_2;\Lambda}\, .
 \end{multline}
-The factor $\sqrt2$ is the result of the antisymmetrization. The sum runs over the total orbital angular momentum $\Lambda$ of the pair, which can be obtained from the orbitals ($\vec l_1+\vec l_2$) or from the relative and c.o.m.\ motion ($\vec l+\vec L$). The $9j$ symbol belongs to the first and the $6j$ symbol to the second of these couplings, and the last factor is the Moshinsky bracket that connects the two (Appendix~\ref{app:overlap}). For HO orbitals the expansion is finite, as $2n+l+2N+L=2n_1+l_1+2n_2+l_2$.
+The first factor 2 under the square root is the result of the antisymmetrization. The sum runs over the total orbital angular momentum $\Lambda$ of the pair, which can be obtained from the orbitals ($\vec l_1+\vec l_2$) or from the relative and c.o.m.\ motion ($\vec l+\vec L$). The $9j$ symbol belongs to the first and the $6j$ symbol to the second of these couplings, and the last factor is the Moshinsky bracket that connects the two (Appendix~\ref{app:overlap}). For HO orbitals the expansion is finite, as $2n+l+2N+L=2n_1+l_1+2n_2+l_2$.
 
 Both sides of Eq.~\eqref{eq:expansion} have the same $J$ and $M$. The coefficients $R_J^a$ are therefore independent of $M$, and no Clebsch-Gordan coefficients for the coupling to $J$ occur in Eq.~\eqref{eq:RJ}. They are part of the definition of the states, Eq.~\eqref{eq:coupledpair}. Clebsch-Gordan coefficients do appear in the overlap of orbitals with given $m_1$, $m_2$ and relative states with given projections, which is Eq.~\eqref{eq:app_uncoupled} in Appendix~\ref{app:projection}.
 
@@ -87,7 +87,13 @@ In momentum space the radial functions are
 \phi_{a,l'}(\kappa)=\delta_{l'l}\,\Pi_{nl}(\kappa)+\sum_{x=c,t,s}O^x_{l'l}\,\chi^x_{nl,l'}(\kappa)\,,\qquad
 \chi^x_{nl,l'}(\kappa)=\sqrt{\frac2\pi}\int_0^\infty\!\dd r\,r^2f_x(r)R_{nl}(r)\,j_{l'}(\kappa r)\, ,
 \end{align}
-with $\Pi_{nl}$ the HO function in momentum space (Appendix~\ref{app:ho}) and $O^x_{l'l}$ the matrix elements of the operators for the values of $S$, $j$ and $T$ of the state $a$, including the sign of the central term. The index $x=c,t,s$ refers to the central, tensor and spin-isospin terms. The spin dependence of the correlation operators is thus contained in the numbers $O^x_{l'l}$. With the parametrization \eqref{eq:fits}, the $\chi$ are finite sums of Kummer functions (Section~\ref{ssec:closed}).
+with $\Pi_{nl}$ the HO function in momentum space (Appendix~\ref{app:ho}). The index $x=c,s,t$ refers to the three terms of $\hat l$ in Eq.~\eqref{eq:l}, central, spin-isospin and tensor, with the correlation functions $f_c=g_c$, $f_s=f_{\sigma\tau}$ and $f_t=f_{t\tau}$. The numbers $O^x_{l'l}$ are the matrix elements of the spin, isospin and angular operators that multiply these functions, namely $-1$, $\vec\sigma_1\cdot\vec\sigma_2\,\vec\tau_1\cdot\vec\tau_2$ and $\widehat S_{12}\,\vec\tau_1\cdot\vec\tau_2$, between the states $[(l'S)j]\,T$ and $[(lS)j]\,T$ with the $S$, $j$ and $T$ of the state $a$,
+\begin{align}\label{eq:Ox}
+O^c_{l'l}=-\delta_{l'l}\,,\qquad
+O^s_{l'l}=(4S-3)(4T-3)\,\delta_{l'l}\,,\qquad
+O^t_{l'l}=(4T-3)\,\delta_{S1}\braket{(l'1)j|\widehat S_{12}|(l1)j}\, .
+\end{align}
+These are the factors of Table~\ref{tab:operators}, with the minus sign of the central term included and with the matrix elements of $\widehat S_{12}$ from the table above it. Only $O^t$ has elements with $l'\ne l$. The spin dependence of the correlation operators is thus contained in the numbers $O^x_{l'l}$. With the parametrization \eqref{eq:fits}, the $\chi$ are finite sums of Kummer functions (Section~\ref{ssec:closed}).
 
 \subsection{Projected strengths}
 \label{ssec:strengths}
@@ -127,10 +133,10 @@ The $T_A\neq T_B$ terms have opposite signs for the proton and the neutron and c
 \begin{tabular}{c|cccc}
 \toprule
 & pp & nn & $\npp$ & $\npn$\\ \midrule
-$T_A=T_B$, $\widehat\Omega_1+\widehat\Omega_2$ & $s^{\pp}$ & $s^{\nn}$ & $\frac12s^{\np}$ & $\frac12s^{\np}$\\
-$T_A\neq T_B$, $\widehat\Omega_1-\widehat\Omega_2$ & 0 & 0 & $\frac12s^{\np}$ & $-\frac12s^{\np}$\\
+$T_A=T_B$, $\widehat\Omega_1+\widehat\Omega_2$ & $s_J^{ab,\pp}$ & $s_J^{ab,\nn}$ & $\frac12s_J^{ab,\np}$ & $\frac12s_J^{ab,\np}$\\[1mm]
+$T_A\neq T_B$, $\widehat\Omega_1-\widehat\Omega_2$ & 0 & 0 & $\frac12s_J^{ab,\np}$ & $-\frac12s_J^{ab,\np}$\\
 \bottomrule
 \end{tabular}
-\caption{Factors that multiply the spatial matrix elements of a one-body operator in the four isospin channels, in terms of the strengths $s_J^{ab}$ of Eq.~\eqref{eq:sJ} for the pp, nn and np pairs.}
+\caption{Factors that multiply the spatial matrix elements of a one-body operator in the four isospin channels. The $s_J^{ab,\pp}$, $s_J^{ab,\nn}$ and $s_J^{ab,\np}$ are the strengths of Eq.~\eqref{eq:sJ}, with the sum over $\alpha_1\alpha_2$ restricted to pp, nn or np pairs. The first column gives the operator in the matrix element $\braket{a;J|\cdot|b;J}$ and the isospins $T_A$, $T_B$ of the states $a$ and $b$.}
 \label{tab:isofactors}
 \end{table}

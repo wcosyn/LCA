@@ -24,7 +24,11 @@ Only states with $l+S+T$ odd are antisymmetric. As $\widehat\Omega_2=\mathcal P_
 
 \subsection{Operator outside the correlated pair}
 \label{app:neglected}
-We derive Eq.~\eqref{eq:neglected}. The operator $\widehat\Omega_k\widehat L_{ij}$ with $k\ne i,j$ is a three-body operator. For a Slater determinant its expectation value is a sum over three \emph{different} occupied orbitals $h,i,j$ and over the permutations $P$ of these orbitals in the ket, with the sign $(-)^P$,
+We derive Eq.~\eqref{eq:neglected}, with $C$ of Eq.~\eqref{eq:C} and the matrix elements between occupied orbitals defined in Eq.~\eqref{eq:neglected},
+\begin{align}\label{eq:app_Chh}
+C_{h'h}=\sum_j\braket{h'j|\widehat L_{12}|hj-jh}\, .
+\end{align}
+The operator $\widehat\Omega_k\widehat L_{ij}$ with $k\ne i,j$ is a three-body operator. For a Slater determinant its expectation value is a sum over three \emph{different} occupied orbitals $h,i,j$ and over the permutations $P$ of these orbitals in the ket, with the sign $(-)^P$,
 \begin{align}\label{eq:app_threebody}
 \braket{\Phi|\sum_{i<j}\sum_{k\ne i,j}\widehat\Omega_k\widehat L_{ij}|\Phi}=\frac12\sum_{\substack{hij\\\text{different}}}\sum_P(-)^P\braket{hij|\widehat\Omega_1\widehat L_{23}|P(hij)}\, .
 \end{align}
@@ -34,14 +38,14 @@ The factor $\frac12$ is needed because $(i,j)$ and $(j,i)$ denote the same pair.
 \begin{align}
 \sum_h\braket{h|\widehat\Omega|h}\;\frac12\sum_{i,j\ne h}\braket{ij|\widehat L_{12}|ij-ji}=\sum_h\braket{h|\widehat\Omega|h}\,(C-C_{hh})\, .
 \end{align}
-The sum over $i$ and $j$ runs over the pairs without the orbital $h$. This is $C$ minus the pairs that contain $h$, $C_{hh}=\sum_j\braket{hj|\widehat L_{12}|hj-jh}$.
+The sum over $i$ and $j$ runs over the pairs without the orbital $h$. This is $C$ minus the contribution of the pairs that contain $h$, which is the diagonal element $C_{hh}$ of Eq.~\eqref{eq:app_Chh}.
 \item \emph{$h$ moves to nucleon 2 or 3.} If nucleon 1 is in the orbital $i$ in the ket, the two permutations $\ket{ihj}$ and $\ket{ijh}$ have the signs $-$ and $+$, and yield
 \begin{align}
 -\frac12\sum_{\substack{hij\\\text{different}}}\braket{h|\widehat\Omega|i}\braket{ij|\widehat L_{12}|hj-jh}\, .
 \end{align}
-The two permutations with nucleon 1 in the orbital $j$ give the same result, because $\widehat L_{12}$ is symmetric in the two nucleons. The terms with $j=h$ or $j=i$ vanish by antisymmetry and can be included in the sum over $j$. With $i=h'$ the sum of the four permutations is the second term of Eq.~\eqref{eq:neglected}, with $h'\ne h$.
+The two permutations with nucleon 1 in the orbital $j$ give the same result, because $\widehat L_{12}$ is symmetric in the two nucleons. The terms with $j=h$ or $j=i$ vanish by antisymmetry and can be included in the sum over $j$. With $i=h'$ the sum over $j$ is $C_{h'h}$ of Eq.~\eqref{eq:app_Chh}, and the sum of the four permutations is the second term of Eq.~\eqref{eq:neglected}, with $h'\ne h$.
 \end{itemize}
-For filled shells the sum over $j$ in $C_{h'h}$ includes all projections, and $C_{h'h}$ is the matrix element of a scalar one-body operator. It vanishes unless $h$ and $h'$ have equal $l$, $j$, $m$ and charge. The same holds after the average over the projections in a partially filled shell.
+For filled shells the sum over $j$ in Eq.~\eqref{eq:app_Chh} includes all projections, and $C_{h'h}$ is the matrix element of a scalar one-body operator. It vanishes unless $h$ and $h'$ have equal $l$, $j$, $m$ and charge. The same holds after the average over the projections in a partially filled shell.
 
 As $\mathcal N=1+C$ to the same order, the complete expectation value is
 \begin{align}\label{eq:app_firstorder}
@@ -65,7 +69,7 @@ which is $\sqrt2$ times the overlap with the product state for $l+S+T$ odd, and 
 
 \paragraph{From $jj$ to $\Lambda S$ coupling.} In the product state the orbital angular momentum and the spin of each nucleon are coupled to $j_1$ and $j_2$. We first couple the two orbital angular momenta to $\vec\Lambda=\vec l_1+\vec l_2$ and the two spins to $S$,
 \begin{align}\label{eq:app_jjLS}
-\ket{(l_1\tfrac12)j_1(l_2\tfrac12)j_2;J}=\sum_{\Lambda S}\hat\jmath_1\hat\jmath_2\hat S\hat\Lambda\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\ket{(l_1l_2)\Lambda\,(\tfrac12\tfrac12)S;J}\, .
+\ket{(l_1\tfrac12)j_1(l_2\tfrac12)j_2;J}=\sum_{\Lambda S}\sqrt{(2j_1+1)(2j_2+1)(2S+1)(2\Lambda+1)}\begin{Bmatrix}l_1&\frac12&j_1\\l_2&\frac12&j_2\\\Lambda&S&J\end{Bmatrix}\ket{(l_1l_2)\Lambda\,(\tfrac12\tfrac12)S;J}\, .
 \end{align}
 This is usually called $LS$ coupling. We use the symbol $\Lambda$ for the total orbital angular momentum, as $L$ denotes the orbital angular momentum of the c.o.m.\ motion of the pair.
 
@@ -76,7 +80,7 @@ This is usually called $LS$ coupling. We use the symbol $\Lambda$ for the total 
 
 \paragraph{Coupling of $l$ and $S$ to $j$.} The spatial and spin part is now of the form $[(lL)\Lambda\,S]J$. In the states $\ket{a;JM}$ the relative orbital angular momentum is coupled with the spin to $j$, because the tensor operator conserves $j$. The overlap of the two orders of coupling is
 \begin{align}\label{eq:app_recoupling}
-X_{\Lambda J}=\braket{[(lS)j\,L]J|[(lL)\Lambda\,S]J}=(-)^{j+\Lambda+S+L}\,\hat\Lambda\,\hat\jmath\,\sixj{j,L,J,\Lambda,S,l}\, .
+X_{\Lambda J}=\braket{[(lS)j\,L]J|[(lL)\Lambda\,S]J}=(-)^{j+\Lambda+S+L}\,\sqrt{(2\Lambda+1)(2j+1)}\,\sixj{j,L,J,\Lambda,S,l}\, .
 \end{align}
 
 The product of $\sqrt2$, the isospin coefficient, the $9j$ coefficient of Eq.~\eqref{eq:app_jjLS}, the Moshinsky bracket of Eq.~\eqref{eq:app_moshinsky} and $X_{\Lambda J}$, summed over $\Lambda$, is Eq.~\eqref{eq:RJ}. The squares of the coefficients add up to the norm of the state \eqref{eq:coupledpair}: $\sum_a(R_J^a)^2=1$ for $\alpha_1\ne\alpha_2$. For two like nucleons in the same shell the sum is 2 for even $J$ and 0 for odd $J$, and the factor $\frac12$ in Eq.~\eqref{eq:weight} leads to the correct number of pairs.
@@ -196,7 +200,15 @@ The product $R_J^aR_J^b$ in the strength \eqref{eq:sJ} consequently has the same
 \begin{align}\label{eq:app_npdifference}
 (2J+1)\big[w(\beta_1p,\beta_2n)-w(\beta_1n,\beta_2p)\big]\,R_J^a(\beta_1p,\beta_2n)\,R_J^b(\beta_1p,\beta_2n)\qquad(T_A\ne T_B)
 \end{align}
-to $s_J^{ab}$, with the weights $w$ of Eq.~\eqref{eq:weight}. The square bracket is zero if each shell contains as many protons as neutrons. For $\beta_1=\beta_2$ the interchange of the charges leads to the same pair, and the product $R_J^aR_J^b$ vanishes by itself: in that case $T=1$ for even $J$ and $T=0$ for odd $J$. Hence all strengths with $T_A\neq T_B$ are zero for nuclei with $N=Z$, and the distributions of $\npp$ and $\npn$ are equal. For $N\neq Z$ only pairs with different weights remain. In \nuc{48}{Ca} these are the pairs of a neutron in the $0f_{7/2}$ shell and a proton in one of the filled shells, which have no counterpart with a proton in $0f_{7/2}$. With Woods-Saxon functions the orbitals of protons and neutrons differ as well, Eq.~\eqref{eq:app_charges} no longer holds, and the $T_A\neq T_B$ strengths are nonzero for $N=Z$ too.
+to $s_J^{ab}$, with the weights $w$ of Eq.~\eqref{eq:weight}. The square bracket is zero if each shell contains as many protons as neutrons. For $\beta_1=\beta_2$ the interchange of the charges leads to the same pair. There is only one contribution to the strength, and Eq.~\eqref{eq:app_npdifference} does not apply. Here the product $R_J^aR_J^b$ is zero for $T_A\ne T_B$, regardless of the weight. The spatial and spin part of two nucleons in the same shell $\beta$ is
+\begin{align}
+\ket{\beta\beta;JM}=\sum_{m_1m_2}\braket{jm_1\,jm_2|JM}\,\ket{\beta m_1}_1\ket{\beta m_2}_2\, .
+\end{align}
+The interchange of the spatial and spin coordinates puts nucleon 1 in $\beta m_2$ and nucleon 2 in $\beta m_1$. After relabeling $m_1\leftrightarrow m_2$ this is the same sum with the coefficient $\braket{jm_2\,jm_1|JM}$. The symmetry relation of the Clebsch-Gordan coefficients,
+\begin{align}\label{eq:app_sameshell}
+\braket{jm_2\,jm_1|JM}=(-)^{2j-J}\braket{jm_1\,jm_2|JM}=(-)^{J+1}\braket{jm_1\,jm_2|JM}\, ,
+\end{align}
+where $2j$ is odd, shows that the state is multiplied by $(-)^{J+1}$: it is symmetric for odd $J$ and antisymmetric for even $J$. The isospin state is multiplied by $(-)^{T+1}$. The complete state has to change sign, which requires $J+T$ to be odd, i.e.\ $T=0$ for odd $J$ and $T=1$ for even $J$. For each $J$ only states with one value of $T$ have $R_J\ne0$, and at least one of the two coefficients in the product vanishes. Hence all strengths with $T_A\neq T_B$ are zero for nuclei with $N=Z$, and the distributions of $\npp$ and $\npn$ are equal. For $N\neq Z$ only pairs with different weights remain. In \nuc{48}{Ca} these are the pairs of a neutron in the $0f_{7/2}$ shell and a proton in one of the filled shells, which have no counterpart with a proton in $0f_{7/2}$. With Woods-Saxon functions the orbitals of protons and neutrons differ as well, Eq.~\eqref{eq:app_charges} no longer holds, and the $T_A\neq T_B$ strengths are nonzero for $N=Z$ too.
 
 \subsection{Spin outside the orbital matrix elements}
 \label{app:angular}
@@ -214,5 +226,5 @@ Bra and ket have the same spin $S$, as neither $\widehat O$ nor the correlation 
 \end{align}
 This combination occurs in the momentum distributions of one nucleon (Appendix~\ref{app:onebody}) and of pairs (Appendix~\ref{app:twobody}) with $T^u=U^u=C_u$ and
 \begin{align}\label{eq:app_Cu}
-\braket{l||C_u||l'}=(-)^l\,\hat l\,\hat l'\,\threej{l,u,l',0,0,0}\, .
+\braket{l||C_u||l'}=(-)^l\,\sqrt{(2l+1)(2l'+1)}\,\threej{l,u,l',0,0,0}\, .
 \end{align}
