@@ -64,7 +64,13 @@ with the angular factor ($S_A=S_B$)
 \mathcal A^{uJ}={}&(2u+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_u||l'_B}\braket{L_A||C_u||L_B}\nonumber\\
 &\times\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,u,l'_B,L_B}\, .
 \end{align}
-Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion (Appendix~\ref{app:angular}), and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. For nucleon 2 the factor $(-)^u$ in Eq.~\eqref{eq:average} is absent. The matrix elements are derived in Appendix~\ref{app:obme}. Even $u$ belong to $T_A=T_B$, odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
+Here $X^a_{\Lambda J}=\braket{[(l'S)jL]J|[(l'L)\Lambda S]J}$ is the recoupling coefficient that separates the spin from the orbital motion (Appendix~\ref{app:angular}), and $\braket{l||C_u||l'}=(-)^l\hat l\,\hat l'\threej{l,u,l',0,0,0}$. The matrix elements are derived in Appendix~\ref{app:obme}.
+
+\paragraph{Relation to the general expression.} Equation~\eqref{eq:np} is Eq.~\eqref{eq:ob_structure} for the operator
+\begin{align}\label{eq:npoperator}
+\widehat\Omega_1=\int\dd\Omega_p\,\delta^{(3)}(\hat{\vec p}_1-\vec p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_0(px)\int\frac{\dd\Omega_x}{4\pi}\,e^{i\vec x\cdot\hat{\vec p}_1}\, .
+\end{align}
+The factor 2 in front is the one of Eq.~\eqref{eq:ob_structure}, the $s_J^{ab}$ are the strengths of the channel with the factors of Eq.~\eqref{eq:channelstrengths}, and the square brackets of Eq.~\eqref{eq:ob_structure} become $D^u$, as the correlation operators only act on the relative motion. The function $F(x)$ thus contains the sum over $a$, $b$ and $J$ for nucleon 1. The factor $(-)^u$ is part of the operator for nucleon 1, Eq.~\eqref{eq:average}. For nucleon 2 the sign of $\vec\kappa$ is reversed and this factor is absent, so that the two nucleons differ in the sign of the terms with odd $u$. This is Eq.~\eqref{eq:twonucleons} for the momentum distribution, since even $u$ belong to $T_A=T_B$, and odd $u$ to $T_A\neq T_B$: the difference between the proton and neutron distributions of np pairs is contained in the odd multipoles. These vanish at $x=0$, and do not contribute to the norm, which is $2F(0)$.
 
 \paragraph{Subtraction in $D^u$.} The subtraction in Eq.~\eqref{eq:DE} is a compact notation for the terms with at least one correlation function. With $\phi_{a,l'}=\delta_{l'l}\Pi_{nl}+\bar\chi_{a,l'}$, where $\bar\chi_{a,l'}=\sum_xO^x_{l'l}\,\chi^x_{nl,l'}$ is the correlated part of Eq.~\eqref{eq:phi},
 \begin{align}\label{eq:corrproducts}
