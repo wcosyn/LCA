@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #268 (#269 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #269 (#270 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -294,6 +294,7 @@ In the checklists further down: `[x]` done, `[ ]` a stretch goal of this list.
 | #267 | manual: definition of the tensor operator S12 (eq:S12) and derivation of its matrix elements (app:corrops), check in `appendix_checks.py` |
 | #268 | manual, sec. 2.3: derivation of the norms (eq:norms), what happens to the terms with the operator outside the correlated pair (disconnected part cancels against the norm of the correlated state, exchange part = depletion of the occupied orbitals is neglected, eq:neglected, app:neglected, diagram, table of the depletion per shell); check in `appendix_checks.py` |
 | #269 | manual, sec. 2.3 and app. B.2: spectator terms derived with three different orbitals as in the determinant; depletion C_hh = pairs that are missing in the spectator terms but are in the norm, genuine exchange only for h' != h (zero for 4He, 12C, 16O), example with three nucleons, effect on the observables |
+| #270 | manual, comments of the owner on the text up to the one-body momentum distribution (sec. 4.2, app. B and C.4): why the norms are exact, strengths and factors per isospin channel (eq:channelstrengths), matrix elements of the correlation operators (eq:Ox), n(p) as a case of the general one-body expression, shifted products step by step, interpolation in x (eq:app_lagrange), one meaning per symbol (hats, chi, roots written out); stretch goal: norm per shell. No change of the code |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
