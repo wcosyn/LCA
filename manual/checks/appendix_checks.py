@@ -15,6 +15,7 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 7. eq:S12, eq:app_S12me: matrix elements of the tensor operator, table in ssec:operators, integral over the angles.
 8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
+10. app:products: products of oscillator functions as finite sums (eq:app_product), examples, closed form of the coefficients, Hankel transform, factor r^2.
 """
 import itertools
 import math
@@ -102,6 +103,39 @@ def rank(lA, lB, K, m, thm, thp):
             out = out + (2 * K + 1) * (-1) ** (lA - mA) * threej(lA, K, lB, -mA, m, mB) \
                 * sph_harm_y(lA, mA, thm, 0).real * sph_harm_y(lB, mB, thp, 0).real
     return out
+
+
+def test_products():
+    nu = 0.4
+    r, w = leg(120, 0, 16)
+    val, ref, coefficient, closed = [], [], [], []
+
+    def powers(n, l, v):  # coefficients a_i of r^(l+2i) exp(-v r^2/2)
+        norm = math.sqrt(2 * v ** (l + 1.5) * math.factorial(n) / math.gamma(n + l + 1.5))
+        return [norm * (-v) ** i / math.factorial(i) * math.gamma(n + l + 1.5) / (math.factorial(n - i) * math.gamma(l + i + 1.5)) for i in range(n + 1)]
+
+    for (n, l, m, lp) in [(0, 0, 0, 0), (1, 0, 0, 2), (0, 1, 2, 3), (2, 2, 1, 1), (1, 3, 1, 3)]:
+        product = R(n, l, nu, r) * R(m, lp, nu, r)
+        for lam in range(abs(l - lp), l + lp + 1, 2):
+            c = [(w * r * r * R(t, lam, 2 * nu, r) * product).sum() for t in range(n + m + (l + lp - lam) // 2 + 1)]
+            val += list(sum(ct * R(t, lam, 2 * nu, r) for t, ct in enumerate(c)))
+            ref += list(product)
+            coefficient += c
+            s0 = (l + lp + lam + 3) / 2
+            closed += [sum(a * b * d * math.gamma(s0 + i + j + k) / (2 * (2 * nu) ** (s0 + i + j + k)) for i, a in enumerate(powers(n, l, nu))
+                           for j, b in enumerate(powers(m, lp, nu)) for k, d in enumerate(powers(t, lam, 2 * nu))) for t in range(len(c))]
+    check("products: finite sum of functions with 2 nu", val, ref, 1e-12)
+    check("products: closed form of the coefficients", closed, coefficient, 1e-11)
+    c = (2 * nu ** 3 / math.pi) ** 0.25
+    R2 = lambda n, l: R(n, l, 2 * nu, r)
+    check("products: examples", [R(0, 0, nu, r) ** 2, R(0, 1, nu, r) ** 2, R(0, 1, nu, r) ** 2],
+          [c * R2(0, 0), c / 2 * (R2(0, 0) - math.sqrt(2 / 3) * R2(1, 0)), c * math.sqrt(5 / 12) * R2(0, 2)], 1e-12)
+    k = np.array([0.3, 1.1, 2.4])
+    check("products: Hankel transform", [[(w * r * r * spherical_jn(lam, kk * r) * R2(t, lam)).sum() for kk in k] for t, lam in ((0, 0), (1, 2), (3, 1))],
+          [math.sqrt(math.pi / 2) * (-1) ** t * R(t, lam, 1 / (2 * nu), k) for t, lam in ((0, 0), (1, 2), (3, 1))], 1e-11)
+    check("products: factor r^2", [nu * r * r * R(n, l, nu, r) for n, l in ((0, 0), (1, 2), (3, 1))],
+          [(2 * n + l + 1.5) * R(n, l, nu, r) - (math.sqrt(n * (n + l + 0.5)) * R(n - 1, l, nu, r) if n else 0) - math.sqrt((n + 1) * (n + l + 1.5)) * R(n + 1, l, nu, r)
+           for n, l in ((0, 0), (1, 2), (3, 1))], 1e-12)
 
 
 def test_shift():
@@ -633,6 +667,7 @@ def test_spectral_cm():
 
 
 if __name__ == "__main__":
+    test_products()
     test_shift()
     test_angular()
     test_wigner()

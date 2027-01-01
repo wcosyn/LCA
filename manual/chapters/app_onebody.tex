@@ -55,7 +55,7 @@ Terms with $T_A\ne T_B$ are absent, since equal $S$ and $l'$ imply equal $T$. Th
 
 \subsection{IPM part}
 \label{app:obipm}
-For the IPM part the function $F^{\rm IPM}(x)$ is defined as $F(x)$ in Eq.~\eqref{eq:np}, with $\Pi_{n_Al_A}\Pi_{n_Bl_B}$ in place of the square brackets in $D^u$, Eq.~\eqref{eq:DE}. Then $D^u$ and $E^u$ are both polynomials in $x$ times $e^{-\nu x^2/8}$. Their product is a polynomial in $x^2$ (the factors $x^u$ of the two combine to $x^{2u}$) times $e^{-\nu x^2/4}$. Such a function is a finite sum of $l=0$ HO functions with parameter $\nu/2$, whose Fourier transforms are again HO functions,
+For the IPM part the function $F^{\rm IPM}(x)$ is defined as $F(x)$ in Eq.~\eqref{eq:np}, with $\Pi_{n_Al_A}\Pi_{n_Bl_B}$ in place of the square brackets in $D^u$, Eq.~\eqref{eq:DE}. Then $D^u$ and $E^u$ are both polynomials in $x$ times $e^{-\nu x^2/8}$. Their product is a polynomial in $x^2$ (the factors $x^u$ of the two combine to $x^{2u}$) times $e^{-\nu x^2/4}$. Such a function is a finite sum of $l=0$ HO functions with parameter $\nu/2$, Eq.~\eqref{eq:app_finite}, whose Fourier transforms are again HO functions,
 \begin{align}
 F^{\rm IPM}(x)=\sum_mc_mR_{m0}(x)\big|_{\nu/2}\quad\Rightarrow\quad n^{\rm IPM}(p)=\frac{2}{A-1}\sqrt{\frac2\pi}\sum_mc_m\,\Pi_{m0}(p)\big|_{\nu/2}\, .
 \end{align}
@@ -119,7 +119,7 @@ The IPM term has dropped out, as in Eq.~\eqref{eq:corrproducts}. This is the mea
 \begin{align}
 -\tfrac\nu2\big(\rho_-^2+\rho_+^2\big)=-\nu\rho^2-\tfrac14\nu\xi^2\, ,
 \end{align}
-and the term $\vec\rho\cdot\vec\xi$ has cancelled. The product is therefore a polynomial in $\vec\rho$ of degree $\mathcal N=2n_A+l'_A+2n_B+l'_B$ times $e^{-\nu\rho^2}$, and can be written as a finite sum of HO functions with parameter $2\nu$, Eq.~\eqref{eq:shifted}. The coefficients are the overlaps
+and the term $\vec\rho\cdot\vec\xi$ has cancelled. The product is therefore a polynomial in $\vec\rho$ of degree $\mathcal N=2n_A+l'_A+2n_B+l'_B$ times $e^{-\nu\rho^2}$, and can be written as a finite sum of HO functions with parameter $2\nu$, Eq.~\eqref{eq:shifted}. This generalizes Eq.~\eqref{eq:app_product} to different arguments. The coefficients are the overlaps
 \begin{align}
 e_{tq}(\xi)=\int\dd^3\rho\;\mathcal R_{tq}(\rho)\,Y^*_{qm}(\hat\rho)\,R_{n_Al'_A}(\rho_-)R_{n_Bl'_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{um}\, ,
 \end{align}
@@ -165,7 +165,7 @@ For the density the operator $e^{i\vec y\cdot\op{r}_1}$, with $\op{r}_1=(\op{R}_
 \tilde E^u(y)&=\int_0^\infty\!\dd R\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_AL_A}(R)R_{N_BL_B}(R)\,,\qquad
 \phi_{a,l'}(\rho)=\Big[\delta_{l'l}+\sum_xO^x_{l'l}f_x(\rho)\Big]R_{nl}(\rho)\, .
 \end{align}
-The operator is local and does not displace the functions. Bra and ket have the same argument $\vec\rho$, in contrast to $\vec\rho_\mp$ in Eq.~\eqref{eq:app_shift} for the momentum distribution, and the expansion of the product is a single sum over $t$ instead of the double sum over $t$ and $q$ in Eq.~\eqref{eq:shifted},
+The operator is local and does not displace the functions. Bra and ket have the same argument $\vec\rho$, in contrast to $\vec\rho_\mp$ in Eq.~\eqref{eq:app_shift} for the momentum distribution, and the expansion of the product is a single sum over $t$ instead of the double sum over $t$ and $q$ in Eq.~\eqref{eq:shifted}. It is Eq.~\eqref{eq:app_product} with $\lambda=u$,
 \begin{align}
 R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)&=\sum_tc_t\,\mathcal R_{tu}(\rho)\, ,\nonumber\\
 \tilde F(y)&=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int_0^\infty\!\dd\rho\,\rho^2\,[f_if_j]_{\rm corr}(\rho)\,\mathcal R_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, ,
