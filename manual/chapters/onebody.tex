@@ -165,7 +165,16 @@ which factorizes into a relative and a c.o.m.\ operator, both of the form $e^{i(
 \begin{align}\label{eq:wpr}
 w(p,r)=2\cdot\frac{4}{\pi^2}\int_0^\infty\!\!\dd x\,x^2j_0(px)\int_0^\infty\!\!\dd y\,y^2j_0(ry)\;\bar F(x,y)\, ,
 \end{align}
-where $\bar F$ is the expectation value of the product of the two operators, averaged independently over the directions of $\vec x$ and $\vec y$. The limits $y=0$ and $x=0$ correspond to integration over $r$ and $p$, and reproduce the momentum distribution and the density.
+where $\bar F$ contains the matrix elements of the product of the two operators, averaged independently over the directions of $\vec x$ and $\vec y$. For the correlated part it follows from Eq.~\eqref{eq:ob_structure},
+\begin{align}\label{eq:Fbar}
+\bar F(x,y)=\sum_{ab}\sum_Js_J^{ab}\int\frac{\dd\Omega_x}{4\pi}\int\frac{\dd\Omega_y}{4\pi}\,\Big[&\braket{a;J|(1+\hat l^\dagger)\,e^{i(\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho})}\,e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}\,(1+\hat l)|b;J}\nonumber\\
+&-\braket{a;J|e^{i(\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho})}\,e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|b;J}\Big]\, .
+\end{align}
+The IPM part is the matrix element in the second line with a positive sign and the additional factor $1/(A-1)$, Eq.~\eqref{eq:ob_ipm}. The operators $e^{i\vec\xi\cdot\op{\kappa}}$ and $e^{i\vec\eta\cdot\op{\rho}}$ act as the translation of the momentum distribution and as the phase of the density. With $\Psi_a(\vec\rho,\vec R)$ the wave function of the pair state $(1+\hat l)\ket{a;JM}$, the first matrix element is
+\begin{align}\label{eq:Fbarspace}
+\int\dd^3\rho\int\dd^3R\;e^{i\vec\eta\cdot(\vec\rho+\vec R)}\;\Psi_a^\dagger(\vec\rho_-,\vec R_-)\,\Psi_b(\vec\rho_+,\vec R_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\,,\quad\vec R_\mp=\vec R\mp\tfrac12\vec\xi\, ,
+\end{align}
+where $\Psi_a^\dagger\Psi_b$ includes the sum over the spin components. The relative and the c.o.m.\ coordinates are only connected by the coupling to $J$ and by the averages over the directions. For $y=0$ the phase is one, and $\bar F(x,0)=F(x)$ of Eq.~\eqref{eq:np}. For $x=0$ the arguments are not shifted, and $\bar F(0,y)=\tilde F(y)$ of Eq.~\eqref{eq:rho}. These limits correspond to integration of $w(p,r)$ over $r$ and $p$, and reproduce the momentum distribution and the density.
 
 With two independent directions the multipoles are no longer limited by triangle rules alone. The sum is nevertheless finite, as for HO functions the c.o.m.\ matrix element is a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N$, multiplied by $e^{-(\nu\xi^2+\eta^2/\nu)/4}$, a Gaussian that does not depend on the angle between the two vectors. The evaluation follows the method of Eq.~\eqref{eq:shifted}. The products of shifted relative functions and those of shifted c.o.m.\ functions are expanded in HO functions $\mathcal R_{tq}$ and $\mathcal R_{kb}$ with parameter $2\nu$, and the pair states are summed into a single table
 \begin{align}\label{eq:Q}
