@@ -14,9 +14,31 @@ R^\tau_\alpha(r)=\sum_nc_n^{\tau\alpha}R_{nl}(r)\,,\qquad 2n+l\le Q\, .
 \end{align}
 The default $Q$ is ten quanta above the last shell. The order and occupation of the shells are those of the HO calculation. For large $Q$ the results are independent of $\nu$.
 
+\subsection{Comparison with measured charge densities}
+\label{ssec:wscharge}
+Table~\ref{tab:chargedata} compares the charge densities calculated with this potential (Section~\ref{ssec:charge}), without the c.o.m.\ motion (Section~\ref{ssec:ws_cm}), with those from elastic electron scattering \cite{DeVries:1987}. In the IPM they are close to the data for $A\ge12$: at most 3.4\% of the charge is displaced, compared to a difference of up to 1\% between two fits to the same data. The parameters of the potential were fitted to single-nucleon spectra without SRCs, and the densities are not adjusted. With SRCs the radii decrease by 3 to 5\% and the charge density in the center increases by 14 to 29\% for the hard-core correlation function. The correlated part follows the density of close pairs and is concentrated in the interior, whereas the norm reduces the IPM part by the same factor at every $r$. A mean field for use with SRCs should therefore be fitted to the data with the SRCs included. Such a potential is described in the next section. It reproduces the densities as well as the IPM does here. Results: \nb{one\_body}{13}.
+
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{l|cccc|cccc|ccc}
+\toprule
+& \multicolumn{4}{c|}{$\braket{r^2}_{\rm ch}^{1/2}$ [fm]} & \multicolumn{4}{c|}{$\rho_{\rm ch}/4\pi$, $r<1$~fm [$e\,$fm$^{-3}$]} & \multicolumn{3}{c}{displaced charge [\%]}\\
+& data & IPM & HC & VMC & data & IPM & HC & VMC & IPM & HC & VMC\\ \midrule
+\nuc4{He} & 1.676 & 1.795 & 1.707 & 1.770 & 0.102 & 0.095 & 0.109 & 0.094 & 6.7 & 3.7 & 5.4\\
+\nuc{12}{C} & 2.469 & 2.499 & 2.370 & 2.434 & 0.083 & 0.084 & 0.106 & 0.094 & 1.2 & 5.3 & 2.1\\
+\nuc{16}{O} & 2.711 & 2.640 & 2.497 & 2.558 & 0.078 & 0.084 & 0.107 & 0.096 & 3.4 & 9.5 & 6.7\\
+\nuc{40}{Ca} & 3.480 & 3.409 & 3.225 & 3.277 & 0.085 & 0.094 & 0.121 & 0.118 & 2.5 & 9.2 & 7.2\\
+\nuc{48}{Ca} & 3.460 & 3.403 & 3.259 & 3.295 & 0.078 & 0.091 & 0.109 & 0.110 & 2.4 & 7.8 & 6.4\\
+\nuc{208}{Pb} & 5.503 & 5.472 & 5.301 & 5.316 & 0.062 & 0.069 & 0.079 & 0.079 & 1.3 & 5.4 & 4.9\\
+\bottomrule
+\end{tabular}
+\caption{Charge densities with Woods-Saxon functions, all without the c.o.m.\ motion, compared to the sum-of-Gaussians fits of \cite{DeVries:1987}: IPM, and LCA with the hard-core (HC) and VMC central correlation functions. The displaced charge is $\frac1{2Z}\int\dd r\,r^2|\rho-\rho_{\rm data}|$.}
+\label{tab:chargedata}
+\end{table}
+
 \subsection{Potential fitted with correlations}
 \label{ssec:wsfit}
-The parameters above were fitted to single-nucleon spectra. The IPM densities they generate agree with the data, and those with SRCs are too compact (Section~\ref{ssec:charge}). With the option \code{meanfield=wsfit} the potential is fitted to nuclei that are calculated with all correlation operators and without the c.o.m.\ motion (\code{cm=yes}). The radius and the depth are parametrized as
+The parameters above were fitted to single-nucleon spectra. The IPM densities they generate agree with the data, and those with SRCs are too compact (Table~\ref{tab:chargedata}). With the option \code{meanfield=wsfit} the potential is fitted to nuclei that are calculated with all correlation operators and without the c.o.m.\ motion (\code{cm=yes}). The radius and the depth are parametrized as
 \begin{align}\label{eq:wsfitR}
 R=r_0A^{1/3}+r_1\,,\qquad V(A)=V+V_1A^{-1/3}\, ,
 \end{align}
