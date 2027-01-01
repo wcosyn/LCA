@@ -170,10 +170,31 @@ The operator is local and does not displace the functions. Bra and ket have the 
 R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)&=\sum_tc_t\,\mathcal R_{tu}(\rho)\, ,\nonumber\\
 \tilde F(y)&=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int_0^\infty\!\dd\rho\,\rho^2\,[f_if_j]_{\rm corr}(\rho)\,\mathcal R_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, ,
 \end{align}
-where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$. From $j_0(ry)=1-r^2y^2/6+\dots$ the expansion of $\tilde F$ at small $y$ yields
+where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$.
+
+\paragraph{Moments of the density.} The norm and the mean square radius follow from $\tilde F$ without an integral over $r$. Equation~\eqref{eq:rho} is a Hankel transform, which is inverted with $\int_0^\infty\dd r\,r^2j_0(ry)j_0(ry')=\frac{\pi}{2y^2}\,\delta(y-y')$,
+\begin{align}\label{eq:app_inverse}
+2\tilde F(y)=\int_0^\infty\!\dd r\,r^2\,j_0(ry)\,\rho^{\rm corr}(r)\, .
+\end{align}
+Hence $2\tilde F$ is the form factor of the density at momentum transfer $y$. Insertion of $j_0(ry)=1-r^2y^2/6+\dots$ on the right-hand side and of $\tilde F(y)=\tilde F(0)+\frac12\tilde F''(0)\,y^2+\dots$ on the left-hand side ($\tilde F$ is even in $y$) gives
 \begin{align}
+2\tilde F(0)+\tilde F''(0)\,y^2+\dots=\int_0^\infty\!\dd r\,r^2\rho^{\rm corr}(r)-\frac{y^2}6\int_0^\infty\!\dd r\,r^4\rho^{\rm corr}(r)+\dots\, .
+\end{align}
+The coefficients of $y^0$ and $y^2$ have to be equal,
+\begin{align}\label{eq:app_moments}
 \int_0^\infty\!\dd r\,r^2\rho^{\rm corr}(r)=2\tilde F(0)\,,\qquad\int_0^\infty\!\dd r\,r^4\rho^{\rm corr}(r)=-6\,\tilde F''(0)\, .
 \end{align}
+The first is the contribution of the correlated pairs to the norm, as in Eq.~\eqref{eq:app_F0}, and the second their contribution to $\braket{\sum_ir_i^2}$. Both hold for each isospin channel, before the division by its norm in Eq.~\eqref{eq:channelnorm}. The IPM part is added there, and the mean square radius is the sum over the channels divided by the number of nucleons.
+
+The same expansion shows which multipoles contribute. As $j_u(z)\propto z^u$ at small $z$, the product of the relative and the c.o.m.\ Bessel function is of order $y^{2u}$. At $y=0$ only $u=0$ remains. At order $y^2$ there are two contributions. For $u=0$
+\begin{align}
+j_0\Big(\frac{\rho y}{\sqrt2}\Big)\,j_0\Big(\frac{Ry}{\sqrt2}\Big)=1-\frac{y^2}{12}\big(\rho^2+R^2\big)+\dots\, ,
+\end{align}
+and for $u=1$, with $j_1(z)=z/3+\dots$ and the factor $(-)^u(2u+1)$ of Eq.~\eqref{eq:average},
+\begin{align}
+-3\,j_1\Big(\frac{\rho y}{\sqrt2}\Big)\,j_1\Big(\frac{Ry}{\sqrt2}\Big)\,C_1(\hat\rho)\cdot C_1(\hat R)=-\frac{y^2}6\,\vec\rho\cdot\vec R+\dots\, .
+\end{align}
+As $-6\tilde F''(0)$ is $-12$ times the coefficient of $y^2$ in $\tilde F$, the operator in the pair states is $\rho^2+R^2+2\,\vec\rho\cdot\vec R=2r_1^2$, with $\vec r_1=(\vec R+\vec\rho)/\sqrt2$. This is the operator of Section~\ref{ssec:radii} with the factor 2 of Eq.~\eqref{eq:ob_structure}.
 
 \subsection{Wigner distribution}
 \label{app:wigner}
