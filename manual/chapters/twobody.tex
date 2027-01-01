@@ -19,19 +19,27 @@ According to Eq.~\eqref{eq:twobody_eff} the distribution is the sum of an IPM pa
 
 \subsection{IPM and two-body part}
 \label{ssec:tb_2b}
-In these parts the measured pair is the pair on which the correlation operators act, and $\kappa=\sqrt2\,k$ and $K=P/\sqrt2$ are the arguments of its wave functions. With the projected strengths, one obtains
+In these parts the measured pair is the pair on which the correlation operators act, and $\kappa=\sqrt2\,k$ and $K=P/\sqrt2$ are the arguments of its relative and c.o.m.\ wave functions. With the projected strengths of Eq.~\eqref{eq:sJ}, one obtains for pp, nn and np pairs
 \begin{align}\label{eq:n2}
-n_2^{(\mathcal K)}(k,P)=(2\mathcal K+1)\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\sum_{l'_Al'_B}&i^{\,l'_A+L_A-l'_B-L_B}\,\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
-&\times\Pi_{N_AL_A}(\tfrac P{\sqrt2})\,\Pi_{N_BL_B}(\tfrac P{\sqrt2})\sum_Js_J^{ab}\,A_J\, ,\\
-A_J=\sum_\Lambda X^a_{\Lambda J}X^b_{\Lambda J}\,(-)^{l'_B+L_A+\Lambda}&\sixj{\Lambda,L_A,l'_A,\mathcal K,l'_B,L_B}\braket{l'_A||C_{\mathcal K}||l'_B}\braket{L_A||C_{\mathcal K}||L_B}\, .\nonumber
+n_2^{(\mathcal K)}(k,P)=\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\sum_{l'_Al'_B}\Big[\sum_Js_J^{ab}\,\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\Big]\;&\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
+&\times\Pi_{N_AL_A}(\tfrac P{\sqrt2})\,\Pi_{N_BL_B}(\tfrac P{\sqrt2})\, .
 \end{align}
-For uncorrelated functions $\phi$ this is the IPM part, and the difference with it is the two-body part. The angular factor is the one of the one-body momentum distribution, Eq.~\eqref{eq:angular}, see Appendix~\ref{app:multipoles}. The multipoles are limited by the triangle rules: $\mathcal K=0$ for \nuc4{He}, $\mathcal K\le2$ for the $p$ shell, $\mathcal K\le6$ for \nuc{48}{Ca} and $\mathcal K\le12$ for \nuc{208}{Pb}. For a relative $S$ wave the distribution is isotropic. The high-momentum tail of the two-body part is dominated by such pairs, and its angular dependence is weak.
+The factors in this expression are:
+\begin{itemize}
+\item The strength $s_J^{ab}$ contains the occupation of the shells and the coefficients $R_J$ of the expansion in relative and c.o.m.\ states, as for the one-body observables. It is the strength of all pp, nn or np pairs, without the factors of Eq.~\eqref{eq:channelstrengths} that distinguish the proton and the neutron of an np pair.
+\item $\mathcal A^{\mathcal KJ}$ is the angular factor of the one-body momentum distribution, Eq.~\eqref{eq:angular}, with $u=\mathcal K$. It includes the factor $2\mathcal K+1$ and the phase of the wave functions.
+\item $\phi_{a,l'}$ is the radial function of the relative motion after the action of the correlation operators, Eq.~\eqref{eq:phi}, with $l'=l$ or, for the tensor operator, also $l'=l\pm2$.
+\item $\Pi_{NL}$ is the HO function of the c.o.m.\ motion of the pair, which the correlation operators do not change.
+\end{itemize}
+The structure is that of $F(x)$ in Eq.~\eqref{eq:np}. For the one-body distribution the second nucleon is not observed, and the products of wave functions are integrated over $\kappa$ and $K$ with Bessel functions, which gives $D^u(x)$ and $E^u(x)$. For the pair both momenta are measured, and the same products are taken at fixed $\kappa$ and $K$. The derivation is given in Appendix~\ref{app:multipoles}.
+
+With the uncorrelated functions, $\phi_{a,l'}\to\delta_{l'l_A}\Pi_{n_Al_A}$, Eq.~\eqref{eq:n2} is the IPM part, and the difference with it is the two-body part. Both have the same weight, and there is no factor $1/(A-1)$ as in Eq.~\eqref{eq:ob_ipm}, because pairs are counted in both. The multipoles are limited by the triangle rules: $\mathcal K=0$ for \nuc4{He}, $\mathcal K\le2$ for the $p$ shell, $\mathcal K\le6$ for \nuc{48}{Ca} and $\mathcal K\le12$ for \nuc{208}{Pb}. For a relative $S$ wave the distribution is isotropic. The high-momentum tail of the two-body part is dominated by such pairs, and its angular dependence is weak.
 
 \paragraph{Odd multipoles of np pairs.} Averaged over the order of the two nucleons, only even $\mathcal K$ contribute. For np pairs we can define $\vec k=(\vec p_n-\vec p_p)/2$. As
 \begin{align}\label{eq:faster}
 p_n^2-p_p^2=2kP\cos\theta\, ,
 \end{align}
-the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_2^{(1)}(k,P)/\big[3\,n_2(k,P)\big]$. They follow from Eq.~\eqref{eq:n2} with $T_A\neq T_B$ and the difference of the $\npn$ and $\npp$ strengths (Appendix~\ref{app:multipoles}). Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
+the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_2^{(1)}(k,P)/\big[3\,n_2(k,P)\big]$. They follow from the terms with $T_A\neq T_B$, which are absent in Eq.~\eqref{eq:n2}: $\delta_{T_AT_B}$ is replaced by $-1$ for $T_A\ne T_B$ (Appendix~\ref{app:multipoles}, Eq.~\eqref{eq:app_odd}). Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
 \begin{align}
 \frac13\int\!\!\int k^2\dd k\,P^2\dd P\;kP\;n_2^{(1)}(k,P)=\frac{NZ}2\big(\braket{p^2}_n-\braket{p^2}_p\big)
 \end{align}

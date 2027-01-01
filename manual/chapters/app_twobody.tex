@@ -4,15 +4,52 @@ This appendix contains the derivations of Section~\ref{sec:twobody}. The script 
 
 \subsection{Multipoles of the pair distribution}
 \label{app:multipoles}
-In the IPM and two-body parts the momenta $\vec\kappa=\sqrt2\,\vec k$ and $\vec K=\vec P/\sqrt2$ of the measured pair are the arguments of its wave functions, and the Jacobian of both together equals one. The multipoles of Eq.~\eqref{eq:multipoles} are the expectation values of
+We derive Eq.~\eqref{eq:n2}. In the IPM and two-body parts the measured pair is the pair of the state $\ket{a}$ itself, and no momentum has to be integrated over.
+
+\paragraph{Variables.} The momenta $\vec\kappa=(\vec p_1-\vec p_2)/\sqrt2=\sqrt2\,\vec k$ and $\vec K=(\vec p_1+\vec p_2)/\sqrt2=\vec P/\sqrt2$ of the measured pair are the arguments of its wave functions. The Jacobian of both together equals one,
 \begin{align}
-(2\mathcal K+1)\,P_{\mathcal K}(\cos\theta)=(2\mathcal K+1)\,C_{\mathcal K}(\hat\kappa)\cdot C_{\mathcal K}(\hat K)
+k^2\dd k\,P^2\dd P=\kappa^2\dd\kappa\,K^2\dd K\, ,
 \end{align}
-at fixed $\kappa$ and $K$. This is a scalar product of an operator on the relative and one on the c.o.m.\ motion that does not act on the spin. Equations~\eqref{eq:app_spinout} and \eqref{eq:app_scalarproduct} give the angular part of Eq.~\eqref{eq:n2}, with the same phase $i^{\,l'_A+L_A-l'_B-L_B}$ as in the one-body case.
+and $\theta$ is also the angle between $\vec\kappa$ and $\vec K$. A density in $\kappa$ and $K$ is thus equal to the one in $k$ and $P$.
 
-\paragraph{Odd multipoles.} For an np pair let nucleon 1 be the neutron, $\vec k=(\vec p_n-\vec p_p)/2$. The projector on this order of the charges has the matrix elements $\frac12$ for $T=T'$ and $-\frac12$ for $T\ne T'$ (Appendix~\ref{app:isospin}, with $t=+\frac12$ for the proton). For the opposite order the sign of the $T\ne T'$ elements is reversed, and so is that of $P_{\mathcal K}(\cos\theta)$ for odd $\mathcal K$. The two orders describe the same pair. Consequently $T=T'$ only contributes to even and $T\ne T'$ only to odd $\mathcal K$. This agrees with the selection rules: for $T\ne T'$ and equal $S$ the difference $l_A-l_B$ is odd, and by parity also $L_A-L_B$, so that both reduced matrix elements require odd $\mathcal K$.
+\paragraph{Operator.} The multipole $n_2^{(\mathcal K)}$ of Eq.~\eqref{eq:multipoles} is the integral of $n_2(k,P,\theta)$ with the weight $(2\mathcal K+1)P_{\mathcal K}(\cos\theta)$. It is therefore the expectation value, summed over the pairs, of
+\begin{align}\label{eq:app_multipoleop}
+\widehat\Omega^{\mathcal K}=\frac{\delta(|\op{\kappa}|-\kappa)}{\kappa^2}\,\frac{\delta(|\op{K}|-K)}{K^2}\,(2\mathcal K+1)\,P_{\mathcal K}(\cos\theta)\,,\qquad
+P_{\mathcal K}(\cos\theta)=C_{\mathcal K}(\hat\kappa)\cdot C_{\mathcal K}(\hat K)\, ,
+\end{align}
+where $\op{\kappa}$ and $\op{K}$ are the momentum operators, and $\kappa$ and $K$ the measured values. The second equation is the addition theorem of the spherical harmonics. It writes $P_{\mathcal K}$ as the scalar product of an operator on the relative and one on the c.o.m.\ motion, neither of which acts on the spin. The one-body operator \eqref{eq:average} has the same form, with $(-)^uj_u(\kappa x/\sqrt2)\,j_u(Kx/\sqrt2)$ in place of the two $\delta$ functions.
 
-The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean value of $2kP\cos\theta$ over all np pairs is that of $p_n^2-p_p^2$, and $\int\dd\cos\theta\cos\theta\,n_2(k,P,\theta)=\frac13n_1(k,P)$.
+\paragraph{Matrix element.} After the action of the correlation operators the pair state is a sum over $l'$ with the radial functions $\phi_{a,l'}(\kappa)$, multiplied by the c.o.m.\ function $\Pi_{N_AL_A}(K)$ and by the phase $(-i)^{l'+L_A}$ of the transformation to momentum space, Eq.~\eqref{eq:hop}. The matrix element between two pair states is the product of three factors.
+\begin{itemize}
+\item \emph{Radial part.} The $\delta$ functions remove the integrals over $\kappa$ and $K$. The products $\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)$ and $\Pi_{N_AL_A}(K)\,\Pi_{N_BL_B}(K)$ remain.
+\item \emph{Phase.} Bra and ket give $i^{\,l'_A+L_A}(-i)^{l'_B+L_B}=i^{\,l'_A+L_A-l'_B-L_B}$, as in Appendix~\ref{app:obme}.
+\item \emph{Angular part.} Equation~\eqref{eq:app_spinout} separates the spin, which gives $\delta_{S_AS_B}$ and the coefficients $X^a_{\Lambda J}X^b_{\Lambda J}$. Equation~\eqref{eq:app_scalarproduct} with $T^u=U^u=C_{\mathcal K}$ gives the matrix element of the scalar product for each $\Lambda$.
+\end{itemize}
+The phase, the angular part and the factor $2\mathcal K+1$ together are
+\begin{align}\label{eq:app_AK}
+\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}={}&(2\mathcal K+1)\,i^{\,l'_A+L_A-l'_B-L_B}\braket{l'_A||C_{\mathcal K}||l'_B}\braket{L_A||C_{\mathcal K}||L_B}\nonumber\\
+&\times\sum_\Lambda(-)^{l'_B+L_A+\Lambda}X^a_{\Lambda J}X^b_{\Lambda J}\sixj{\Lambda,L_A,l'_A,\mathcal K,l'_B,L_B}\, ,
+\end{align}
+which is Eq.~\eqref{eq:angular} for $u=\mathcal K$. The matrix element is
+\begin{align}\label{eq:app_n2me}
+\braket{a;J|(1+\hat l^\dagger)\,\widehat\Omega^{\mathcal K}(1+\hat l)|b;J}=\delta_{S_AS_B}\sum_{l'_Al'_B}\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)\,\Pi_{N_AL_A}(K)\Pi_{N_BL_B}(K)\, .
+\end{align}
+
+\paragraph{Sum over the pairs.} The operator is a scalar, and its matrix elements do not depend on $M$. The sum over all pairs of the nucleus then follows from Eq.~\eqref{eq:master}: multiplication with $s_J^{ab}$ and summation over $a$, $b$ and $J$. For pp, nn and np pairs without distinction of the two nucleons the operator does not act on the isospin, which gives $\delta_{T_AT_B}$. The result is Eq.~\eqref{eq:n2}. There is no factor 2 as in Eq.~\eqref{eq:ob_structure}, because $\widehat\Omega^{\mathcal K}$ measures the pair and not one of its two nucleons.
+
+\paragraph{Number of pairs.} For $\mathcal K=0$ the operators $C_0$ are equal to one, and $\mathcal A^{0J}$ is one for $l'_A=l'_B$, $j_A=j_B$ and $L_A=L_B$ and zero otherwise. The distribution integrated over the angle is
+\begin{align}\label{eq:app_monopole}
+n_2(k,P)=\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\delta_{j_Aj_B}\delta_{L_AL_B}\Big[\sum_Js_J^{ab}\Big]\sum_{l'}\phi_{a,l'}\phi_{b,l'}(\sqrt2k)\;\Pi_{N_AL_A}\Pi_{N_BL_A}(\tfrac P{\sqrt2})\, .
+\end{align}
+After integration over $k$ and $P$ the IPM part only retains $a=b$, and $\sum_a\sum_Js_J^{aa}$ is the number of pairs. In \nuc4{He} all pairs have $n=l=N=L=0$, and only $\mathcal K=0$ contributes, also for the component with $l'=2$: as $L_A=L_B=0$, the triangle rule of the c.o.m.\ motion requires $\mathcal K=0$.
+
+\paragraph{Odd multipoles.} For an np pair let nucleon 1 be the neutron, $\vec k=(\vec p_n-\vec p_p)/2$. The projector on this order of the charges has the matrix elements $\frac12$ for $T_A=T_B$ and $-\frac12$ for $T_A\ne T_B$ (Appendix~\ref{app:isospin}, with $t=+\frac12$ for the proton). For the opposite order the sign of the $T_A\ne T_B$ elements is reversed. In this order $\vec\kappa$ is the momentum of the proton relative to the neutron, so that $\cos\theta\to-\cos\theta$, and $P_{\mathcal K}(\cos\theta)$ changes sign for odd $\mathcal K$. The two orders describe the same pair and are added. Consequently $T_A=T_B$ only contributes to even $\mathcal K$, with $\frac12+\frac12=1$, and $T_A\ne T_B$ only to odd $\mathcal K$, with $-\frac12-\frac12=-1$:
+\begin{align}\label{eq:app_odd}
+\delta_{T_AT_B}\;\to\;\begin{cases}1&T_A=T_B\;(\mathcal K\text{ even})\,,\\-1&T_A\ne T_B\;(\mathcal K\text{ odd})\,,\end{cases}
+\end{align}
+in Eq.~\eqref{eq:n2} with the strengths $s_J^{ab,\np}$. In terms of Eq.~\eqref{eq:channelstrengths} these are the sum and the difference $s_J^{ab,\npn}-s_J^{ab,\npp}$ of the strengths of the two np channels. This agrees with the selection rules: for $T_A\ne T_B$ and equal $S$ the difference $l_A-l_B$ is odd, and by parity also $L_A-L_B$, so that both reduced matrix elements require odd $\mathcal K$.
+
+The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean value of $2kP\cos\theta$ over all np pairs is that of $p_n^2-p_p^2$, and $\int\dd\cos\theta\cos\theta\,n_2(k,P,\theta)=\frac13n_2^{(1)}(k,P)$.
 
 \subsection{Three-body part: reduction to pairs}
 \label{app:direx}
