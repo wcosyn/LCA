@@ -91,11 +91,16 @@ G^\lambda_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\dd x\,x^
 \end{align}
 The matrix elements contain the integrals $D^u(x)$ and $E^v(x)$ of Eq.~\eqref{eq:DE}. The part without correlation functions, summed over all pair states and magnetic quantum numbers, is a polynomial in $x$ times $e^{-\nu x^2/8}$ and is only calculated at a few values of $x$ (2 to 14), see Eq.~\eqref{eq:app_DV}.
 
-\paragraph{Products of spectator functions.} The products $R_\alpha R_\gamma$ of all pairs of shells are expanded in HO functions $\bar R_{n\lambda}$ with parameter $\nu/2$. The full three-body part then takes the compact form
+\paragraph{Products of spectator functions.} Both the direct and the exchange term are sums of products of a function of $p_2$ and a function of $p_3$. The functions of the spectator are the products $R_\alpha(p_3)R_\gamma(p_3)$ in Eq.~\eqref{eq:exchange}, and $R_\gamma^2(p_3)$ in the IPM distribution of the direct term. They are expanded in HO functions $\bar R_{n\lambda}$ with parameter $\nu/2$ and coefficients $c_n^{\alpha\gamma\lambda}$ (Appendix~\ref{app:spectator}). The sum of the direct and the exchange term, $n^{\rm 3b}=n^{\rm dir}+n^{\rm ex}$, then takes the compact form
 \begin{align}\label{eq:n3b}
 n^{\rm 3b}(\vec p_2,\vec p_3)=\sum_{\lambda n}P_\lambda(\cos\theta_{23})\,\bar R_{n\lambda}(p_3)\,F_{\lambda n}(p_2)\,,\qquad F_{\lambda n}(p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_\lambda(px)\,F_{\lambda n}(x)\, ,
 \end{align}
-with 25 terms for \nuc{108}{Ag}. The distribution in the variables of the pair is
+with 25 terms for \nuc{108}{Ag}. The direct term does not depend on $\theta_{23}$ and only contributes to $\lambda=0$, for which $P_0=1$. The exchange term contributes to all $\lambda$, including $\lambda=0$. For closed shells the functions are
+\begin{align}\label{eq:Fparts}
+F_{\lambda n}(p_2)={}&\delta_{\lambda0}\,\frac{\Delta n_{t_2}(p_2)}{(4\pi)^2}\sum_{\gamma}\delta_{t_\gamma t_3}(2j_\gamma+1)\,c_n^{\gamma\gamma0}\nonumber\\
+&-\frac{2(2\lambda+1)}{(4\pi)^2}\sum_{\alpha\gamma}\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}\,c_n^{\alpha\gamma\lambda}\sum_\beta G^\lambda_{\alpha\gamma,\beta}(p_2)\, .
+\end{align}
+The first line is the direct and the second the exchange term. Independence of $\theta_{23}$ does not imply independence of $\theta$, the angle between $\vec k$ and $\vec P$: at fixed $k$ and $P$ the magnitudes $p_2$ and $p_3$ change with $\theta$. The direct term therefore contributes to the angular dependence of $n_2(k,P,\theta)$ as well, with a maximum where the spectator is slow. The distribution in the variables of the pair is
 \begin{align}\label{eq:tokP}
 n_2^{\rm 3b}(k,P,\theta)=8\pi^2\cdot\tfrac12\big[n^{\rm 3b}(\vec p_2,\vec p_3)+(\theta\to\pi-\theta)\big]\,,\qquad\cos\theta_{23}=\frac{P^2/4-k^2}{p_2p_3}\, .
 \end{align}
