@@ -228,11 +228,15 @@ The kinetic energy contains all momenta. An integral of $k^4n(k)$ over the defau
 
 \subsection{Center-of-mass motion}
 \label{ssec:cm}
-The IPM potential has a fixed center, and one-body observables contain the spurious c.o.m.\ motion of the nucleus. For the HO this motion can be removed exactly. Because the shells are filled in the order of $2n+l$, no antisymmetric state with fewer quanta exists, and the c.o.m.\ of the nucleus is in its ground state:
+The IPM potential has a fixed center, and one-body observables contain the spurious c.o.m.\ motion of the nucleus. For the HO this motion can be removed exactly. The HO Hamiltonian of the $A$ nucleons is the sum of one for the c.o.m.\ and one for the internal motion, so that the number of quanta $\sum_i(2n_i+l_i)$ of a state is the sum of the quanta of the c.o.m.\ and of the internal motion. To find those of the c.o.m.\ we use its lowering operator. As $\vec R_A$ and $\vec P_A$ are sums over the nucleons, it is the sum of the lowering operators $\vec b_i$ of the single nucleons,
+\begin{align}\label{eq:cmlowering}
+\vec B=\frac1{\sqrt A}\sum_{i=1}^A\vec b_i\,,\qquad \vec b_i=\sqrt{\frac\nu2}\,\op{r}_i+\frac{i}{\sqrt{2\nu}}\,\op{p}_i\, .
+\end{align}
+Each $\vec b_i$ takes one nucleon from an orbital with $2n+l$ quanta to orbitals with $2n+l-1$ quanta, and does not change its spin and charge. In our Slater determinants the shells are filled in the order of $2n+l$, for protons and neutrons separately. All orbitals with fewer quanta than those of the last, possibly open, level are thus occupied. The nucleon would have to go to an orbital that contains another nucleon already, and the Pauli principle gives $\vec B\,\Phi=0$. The state $\Phi$ has the lowest number of quanta that is possible for $A$ nucleons, and a c.o.m.\ with one quantum or more could be lowered to a state with even fewer. The c.o.m.\ of the nucleus is therefore in its ground state, the $0s$ state:
 \begin{align}\label{eq:cmstate}
 \Phi=\phi_{0s}(\vec R_A)\,\Phi_{\rm int}\,,\qquad|\phi_{0s}(\vec R_A)|^2\propto e^{-A\nu R_A^2}\,,\qquad|\phi_{0s}(\vec P_A)|^2\propto e^{-P_A^2/(A\nu)}\, .
 \end{align}
-This also holds for open shells. The correlation operators only depend on relative coordinates and do not change $\phi_{0s}$, so that the factorization applies to each term of the LCA separately. Relative to the c.o.m., the nucleon has momentum $\vec p_1-\vec P_A/A$ and position $\vec r_1-\vec R_A$, which are independent of $\vec P_A$ and $\vec R_A$. The Fourier transforms of the distributions therefore factorize, and
+This also holds for open shells, since only the occupation of the levels below the last one matters. It would not hold for a determinant with a hole in a lower level, such as a $0s$ hole in \nuc{16}{O}. The correlation operators only depend on relative coordinates and do not change $\phi_{0s}$, so that the factorization applies to each term of the LCA separately. Relative to the c.o.m., the nucleon has momentum $\vec p_1-\vec P_A/A$ and position $\vec r_1-\vec R_A$, which are independent of $\vec P_A$ and $\vec R_A$. The Fourier transforms of the distributions therefore factorize, and
 \begin{align}\label{eq:cmF}
 F_{\rm int}(x)=F(x)\,e^{\nu x^2/(4A)}\,,\qquad\tilde F_{\rm int}(y)=\tilde F(y)\,e^{y^2/(4A\nu)}
 \end{align}
