@@ -174,7 +174,15 @@ The IPM part is the matrix element in the second line with a positive sign and t
 \begin{align}\label{eq:Fbarspace}
 \int\dd^3\rho\int\dd^3R\;e^{i\vec\eta\cdot(\vec\rho+\vec R)}\;\Psi_a^\dagger(\vec\rho_-,\vec R_-)\,\Psi_b(\vec\rho_+,\vec R_+)\,,\qquad\vec\rho_\mp=\vec\rho\mp\tfrac12\vec\xi\,,\quad\vec R_\mp=\vec R\mp\tfrac12\vec\xi\, ,
 \end{align}
-where $\Psi_a^\dagger\Psi_b$ includes the sum over the spin components. The relative and the c.o.m.\ coordinates are only connected by the coupling to $J$ and by the averages over the directions. For $y=0$ the phase is one, and $\bar F(x,0)=F(x)$ of Eq.~\eqref{eq:np}. For $x=0$ the arguments are not shifted, and $\bar F(0,y)=\tilde F(y)$ of Eq.~\eqref{eq:rho}. These limits correspond to integration of $w(p,r)$ over $r$ and $p$, and reproduce the momentum distribution and the density.
+The pair of nucleons has four spin states $\ket{\sigma_1\sigma_2}$ with $\sigma_i=\pm\frac12$, and the wave function has one component for each of them,
+\begin{align}\label{eq:Psispin}
+\Psi_a(\vec\rho,\vec R;\sigma_1\sigma_2)=\sum_{l'}\phi_{a,l'}(\rho)\,R_{N_AL_A}(R)\,\bra{\sigma_1\sigma_2}\,\Big[\big[Y_{l'}(\hat\rho)\otimes\ket{S_A}\big]_{j_A}\otimes Y_{L_A}(\hat R)\Big]_{JM}\, ,
+\end{align}
+with $\ket{S_A}$ the state of total spin $S_A$ and $\phi_{a,l'}(\rho)$ the radial functions of Eq.~\eqref{eq:phi} in coordinate space. The product in Eq.~\eqref{eq:Fbarspace} stands for
+\begin{align}
+\Psi_a^\dagger(\vec\rho_-,\vec R_-)\,\Psi_b(\vec\rho_+,\vec R_+)=\sum_{\sigma_1\sigma_2}\Psi_a^*(\vec\rho_-,\vec R_-;\sigma_1\sigma_2)\,\Psi_b(\vec\rho_+,\vec R_+;\sigma_1\sigma_2)\, .
+\end{align}
+The spins are equal in bra and ket, because the operators in Eq.~\eqref{eq:Fbar} do not act on the spin. This also implies $S_A=S_B$. The isospin does not appear, as its matrix elements are included in the strengths $s_J^{ab}$, Eq.~\eqref{eq:channelstrengths}. The relative and the c.o.m.\ coordinates are only connected by the coupling to $J$ and by the averages over the directions. For $y=0$ the phase is one, and $\bar F(x,0)=F(x)$ of Eq.~\eqref{eq:np}. For $x=0$ the arguments are not shifted, and $\bar F(0,y)=\tilde F(y)$ of Eq.~\eqref{eq:rho}. These limits correspond to integration of $w(p,r)$ over $r$ and $p$, and reproduce the momentum distribution and the density.
 
 With two independent directions the multipoles are no longer limited by triangle rules alone. The sum is nevertheless finite, as for HO functions the c.o.m.\ matrix element is a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N$, multiplied by $e^{-(\nu\xi^2+\eta^2/\nu)/4}$, a Gaussian that does not depend on the angle between the two vectors. The evaluation follows the method of Eq.~\eqref{eq:shifted}. The products of shifted relative functions and those of shifted c.o.m.\ functions are expanded in HO functions $\mathcal R_{tq}$ and $\mathcal R_{kb}$ with parameter $2\nu$, and the pair states are summed into a single table
 \begin{align}\label{eq:Q}
