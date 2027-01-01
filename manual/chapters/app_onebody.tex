@@ -187,14 +187,18 @@ The coefficients of $y^0$ and $y^2$ have to be equal,
 The first is the contribution of the correlated pairs to the norm, as in Eq.~\eqref{eq:app_F0}, and the second their contribution to $\braket{\sum_ir_i^2}$. Both hold for each isospin channel, before the division by its norm in Eq.~\eqref{eq:channelnorm}. The IPM part is added there, and the mean square radius is the sum over the channels divided by the number of nucleons.
 
 The same expansion shows which multipoles contribute. As $j_u(z)\propto z^u$ at small $z$, the product of the relative and the c.o.m.\ Bessel function is of order $y^{2u}$. At $y=0$ only $u=0$ remains. At order $y^2$ there are two contributions. For $u=0$
-\begin{align}
+\begin{align}\label{eq:app_uzero}
 j_0\Big(\frac{\rho y}{\sqrt2}\Big)\,j_0\Big(\frac{Ry}{\sqrt2}\Big)=1-\frac{y^2}{12}\big(\rho^2+R^2\big)+\dots\, ,
 \end{align}
 and for $u=1$, with $j_1(z)=z/3+\dots$ and the factor $(-)^u(2u+1)$ of Eq.~\eqref{eq:average},
-\begin{align}
+\begin{align}\label{eq:app_uone}
 -3\,j_1\Big(\frac{\rho y}{\sqrt2}\Big)\,j_1\Big(\frac{Ry}{\sqrt2}\Big)\,C_1(\hat\rho)\cdot C_1(\hat R)=-\frac{y^2}6\,\vec\rho\cdot\vec R+\dots\, .
 \end{align}
-As $-6\tilde F''(0)$ is $-12$ times the coefficient of $y^2$ in $\tilde F$, the operator in the pair states is $\rho^2+R^2+2\,\vec\rho\cdot\vec R=2r_1^2$, with $\vec r_1=(\vec R+\vec\rho)/\sqrt2$. This is the operator of Section~\ref{ssec:radii} with the factor 2 of Eq.~\eqref{eq:ob_structure}.
+We now verify that Eq.~\eqref{eq:app_moments} yields the matrix elements of $r_1^2$, as it should. $\tilde F(y)$ is the sum over the pair states of the strengths times the matrix elements of the operators in Eqs.~\eqref{eq:app_uzero} and \eqref{eq:app_uone}. The operator at order $y^2$ is the sum of the two terms, $-\frac1{12}(\rho^2+R^2)-\frac16\,\vec\rho\cdot\vec R$. The second derivative at $y=0$ is twice the coefficient of $y^2$, so that $-6\tilde F''(0)$ contains this operator multiplied by $-12$,
+\begin{align}
+-12\Big[-\frac1{12}\big(\rho^2+R^2\big)-\frac16\,\vec\rho\cdot\vec R\Big]=\rho^2+R^2+2\,\vec\rho\cdot\vec R=\big(\vec R+\vec\rho\big)^2=2\,r_1^2\, ,
+\end{align}
+where the last step uses $\vec r_1=(\vec R+\vec\rho)/\sqrt2$. The moment $\int\dd r\,r^4\rho^{\rm corr}$ is therefore the correlated part of Eq.~\eqref{eq:ob_structure} for $\widehat\Omega_1=r_1^2$. The factor 2 is the one in front of that equation, which accounts for the two nucleons of the pair. Section~\ref{ssec:radii} starts from the operator $r_1^2$ and calculates the same quantity directly: the terms $\rho^2+R^2$ are its part diagonal in $T$ and originate from $u=0$, and $\vec\rho\cdot\vec R$ is its part with $T_A\ne T_B$ and originates from $u=1$.
 
 \subsection{Wigner distribution}
 \label{app:wigner}
