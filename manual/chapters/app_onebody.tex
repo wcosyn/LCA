@@ -214,11 +214,24 @@ The integral over $\vec y$ gives $(2\pi)^3\delta^{(3)}(\vec r'-\vec r)$, and wit
 \end{align}
 gives Eq.~\eqref{eq:wpr}, with a factor 2 for the two nucleons.
 
-\paragraph{Why the sum over multipoles is finite.} The function $\bar F(x,y)$ is averaged over the directions of $\vec x$ and $\vec y$ separately. If each factor is expanded in bipolar harmonics $[C_{a}(\hat\xi)\otimes C_{b}(\hat\eta)]_u$, the averages retain equal $a$, $b$ and $u$ in the relative and the c.o.m.\ factor. The triangle rules limit $u$, but not $a$ and $b$, as two directions can couple any $a$ and $b\approx a$ to a small $u$. This is the origin of the infinite sum over $q$ in the previous method. The c.o.m.\ factor, however, is
+\paragraph{Why the sum over multipoles is finite.} According to Eq.~\eqref{eq:Fbar}, $\bar F$ is a sum of products of two factors, a matrix element for the relative and one for the c.o.m.\ motion,
 \begin{align}
-\braket{NLM|e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|N'L'M'}=\int\dd^3R\,\phi^*_{NLM}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N'L'M'}(\vec R_+)\, ,
+G_{\rm rel}(\vec\xi,\vec\eta)=\braket{\phi_{a,l'_A}m_A|e^{i(\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho})}|\phi_{b,l'_B}m_B}\,,\qquad
+G_{\rm cm}(\vec\xi,\vec\eta)=\braket{N_AL_AM_A|e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|N_BL_BM_B}\, .
 \end{align}
-where the product of the two functions is a polynomial times $e^{-\nu R^2-\nu\xi^2/4}$. Completing the square with $\vec\eta$ yields $e^{-(\nu\xi^2+\eta^2/\nu)/4}$ times a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N=2N+L+2N'+L'$ at most. The Gaussian does not depend on the angle between the two vectors, and a polynomial of this degree only contains $a+b\le\mathcal N$. The relative factor has all multipoles because of the correlation functions, but only those of the c.o.m.\ factor are needed.
+Both depend on the directions of $\vec\xi$ and $\vec\eta$, which are those of $\vec x$ and $\vec y$, and the product $G_{\rm rel}G_{\rm cm}$ is averaged over the two directions independently. A function of one direction can be expanded in spherical harmonics, and a function of two directions in products of two of them, $C_{\lambda_x}(\hat x)$ and $C_{\lambda_y}(\hat y)$, coupled to a total rank $u$ (bipolar harmonics). For the relative factor
+\begin{align}\label{eq:app_bipolar}
+G_{\rm rel}(\vec\xi,\vec\eta)=\sum_{\lambda_x\lambda_y}\sum_{um}g^{um}_{\lambda_x\lambda_y}(\xi,\eta)\,\big[C_{\lambda_x}(\hat x)\otimes C_{\lambda_y}(\hat y)\big]_{um}\, ,
+\end{align}
+and the same holds for $G_{\rm cm}$ with coefficients $h^{um}_{\lambda_x\lambda_y}$. The bipolar harmonics are orthogonal. The averages over $\hat x$ and $\hat y$ of the product therefore only retain terms in which the two factors have the same $\lambda_x$, $\lambda_y$ and $u$.
+
+The rank $u$ is the angular momentum that the operator transfers to the relative and to the c.o.m.\ motion. It is limited by the triangle rules, $|l'_A-l'_B|\le u\le l'_A+l'_B$ and $|L_A-L_B|\le u\le L_A+L_B$. The orders $\lambda_x$ and $\lambda_y$ only have to satisfy $|\lambda_x-\lambda_y|\le u\le\lambda_x+\lambda_y$, and can be arbitrarily large. For $u=0$, for example, all $\lambda_x=\lambda_y=\lambda$ are allowed, and the bipolar harmonics are proportional to the Legendre polynomials $P_\lambda(\hat x\cdot\hat y)$. These unlimited orders are the origin of the infinite sum over $q$ in the previous method for $w(p,r)$. In the operator of the momentum distribution they do not occur: $y=0$ implies $\lambda_y=0$, and hence $\lambda_x=u$.
+
+The sum ends nevertheless, because of the c.o.m.\ factor. As in Eq.~\eqref{eq:app_shift},
+\begin{align}
+G_{\rm cm}(\vec\xi,\vec\eta)=\int\dd^3R\,\phi^*_{N_AL_AM_A}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N_BL_BM_B}(\vec R_+)\, ,
+\end{align}
+where the product of the two functions is a polynomial times $e^{-\nu R^2-\nu\xi^2/4}$. Completing the square with $\vec\eta$ yields $e^{-(\nu\xi^2+\eta^2/\nu)/4}$ times a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N=2N_A+L_A+2N_B+L_B$ at most. The Gaussian does not depend on the angle between the two vectors, and a polynomial of this degree only contains $\lambda_x+\lambda_y\le\mathcal N$. The relative factor has all orders $\lambda_x$, $\lambda_y$ because of the correlation functions, but only those present in the c.o.m.\ factor contribute to the average.
 
 \paragraph{Reduction of the angular part.} We take $\vec\xi$ along $z$ and average over $\hat\eta$. From the definition \eqref{eq:app_rank} and the orthogonality of the $3j$ symbols, the product of spherical harmonics for given magnetic quantum numbers is
 \begin{align}
