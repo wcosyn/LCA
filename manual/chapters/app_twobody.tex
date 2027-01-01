@@ -35,22 +35,30 @@ which is Eq.~\eqref{eq:angular} for $u=\mathcal K$. The matrix element is
 \braket{a;J|(1+\hat l^\dagger)\,\widehat\Omega^{\mathcal K}(1+\hat l)|b;J}=\delta_{S_AS_B}\sum_{l'_Al'_B}\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\,\phi_{a,l'_A}(\kappa)\,\phi_{b,l'_B}(\kappa)\,\Pi_{N_AL_A}(K)\Pi_{N_BL_B}(K)\, .
 \end{align}
 
-\paragraph{Sum over the pairs.} The operator is a scalar, and its matrix elements do not depend on $M$. The sum over all pairs of the nucleus then follows from Eq.~\eqref{eq:master}: multiplication with $s_J^{ab}$ and summation over $a$, $b$ and $J$. For pp, nn and np pairs without distinction of the two nucleons the operator does not act on the isospin, which gives $\delta_{T_AT_B}$. The result is Eq.~\eqref{eq:n2}. There is no factor 2 as in Eq.~\eqref{eq:ob_structure}, because $\widehat\Omega^{\mathcal K}$ measures the pair and not one of its two nucleons.
+\paragraph{Isospin and the order of the nucleons.} For pp and nn pairs $T_A=T_B=1$, and the isospin gives a factor one. For an np pair $\vec k=(\vec p_n-\vec p_p)/2$, and two orders have to be added: nucleon 1 is the neutron, or nucleon 1 is the proton. In both cases the operator is $\widehat\Omega^{\mathcal K}$ times the projector on this order of the charges (Appendix~\ref{app:isospin}, with $t=+\frac12$ for the proton).
+\begin{itemize}
+\item \emph{Nucleon 1 is the neutron.} Here $\vec k=\vec\kappa/\sqrt2$. The projector has the matrix elements $+\frac12$ for $T_A=T_B$ and $-\frac12$ for $T_A\ne T_B$.
+\item \emph{Nucleon 1 is the proton.} Here $\vec k=-\vec\kappa/\sqrt2$, so that $P_{\mathcal K}(\cos\theta)$ is multiplied by $(-)^{\mathcal K}$. The matrix elements of the projector are $+\frac12$ for both.
+\end{itemize}
+The sum of the two is
+\begin{align}\label{eq:app_order}
+T_A=T_B:\quad\tfrac12\big[1+(-)^{\mathcal K}\big]\,,\qquad\qquad T_A\ne T_B:\quad-\tfrac12\big[1-(-)^{\mathcal K}\big]\, .
+\end{align}
+The first is 1 for even $\mathcal K$ and 0 for odd $\mathcal K$, the second is 0 for even $\mathcal K$ and $-1$ for odd $\mathcal K$. The zeros do not have to be imposed, since the angular factor already vanishes in these cases. With $S_A=S_B$ the Pauli principle ($l+S+T$ odd) makes $l_A-l_B$ even for $T_A=T_B$ and odd for $T_A\neq T_B$. The tensor operator changes $l$ by an even number, and the reduced matrix element $\braket{l'_A||C_{\mathcal K}||l'_B}$ is only different from zero for even $l'_A+\mathcal K+l'_B$. What remains is the factor $\varepsilon_{T_AT_B}$ of Eq.~\eqref{eq:epsT}, $+1$ for $T_A=T_B$ and $-1$ for $T_A\ne T_B$. In terms of the strengths \eqref{eq:channelstrengths} of the two np channels
+\begin{align}
+\varepsilon_{T_AT_B}\,s_J^{ab,\np}=\begin{cases}s_J^{ab,\npn}+s_J^{ab,\npp}&T_A=T_B\,,\\s_J^{ab,\npn}-s_J^{ab,\npp}&T_A\ne T_B\, .\end{cases}
+\end{align}
+The even multipoles are thus given by the sum of the two channels and the odd ones by their difference.
 
-\paragraph{Number of pairs.} For $\mathcal K=0$ the operators $C_0$ are equal to one, and $\mathcal A^{0J}$ is one for $l'_A=l'_B$, $j_A=j_B$ and $L_A=L_B$ and zero otherwise. The distribution integrated over the angle is
+\paragraph{Sum over the pairs.} The operator is a scalar, and its matrix elements do not depend on $M$. The sum over all pairs of the nucleus then follows from Eq.~\eqref{eq:master}: multiplication of Eq.~\eqref{eq:app_n2me} with $\varepsilon_{T_AT_B}s_J^{ab}$ and summation over $a$, $b$ and $J$. The result is Eq.~\eqref{eq:n2}. There is no factor 2 as in Eq.~\eqref{eq:ob_structure}, because $\widehat\Omega^{\mathcal K}$ measures the pair and not one of its two nucleons.
+
+\paragraph{Number of pairs.} For $\mathcal K=0$ the operators $C_0$ are equal to one, and $\mathcal A^{0J}$ is one for $l'_A=l'_B$, $j_A=j_B$ and $L_A=L_B$ and zero otherwise. Only terms with $T_A=T_B$ contribute, as $\mathcal K$ is even. The distribution integrated over the angle is
 \begin{align}\label{eq:app_monopole}
 n_2(k,P)=\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\delta_{j_Aj_B}\delta_{L_AL_B}\Big[\sum_Js_J^{ab}\Big]\sum_{l'}\phi_{a,l'}\phi_{b,l'}(\sqrt2k)\;\Pi_{N_AL_A}\Pi_{N_BL_A}(\tfrac P{\sqrt2})\, .
 \end{align}
 After integration over $k$ and $P$ the IPM part only retains $a=b$, and $\sum_a\sum_Js_J^{aa}$ is the number of pairs. In \nuc4{He} all pairs have $n=l=N=L=0$, and only $\mathcal K=0$ contributes, also for the component with $l'=2$: as $L_A=L_B=0$, the triangle rule of the c.o.m.\ motion requires $\mathcal K=0$.
 
-\paragraph{Odd multipoles.} For an np pair let nucleon 1 be the neutron, $\vec k=(\vec p_n-\vec p_p)/2$. The projector on this order of the charges has the matrix elements $\frac12$ for $T_A=T_B$ and $-\frac12$ for $T_A\ne T_B$ (Appendix~\ref{app:isospin}, with $t=+\frac12$ for the proton). For the opposite order the sign of the $T_A\ne T_B$ elements is reversed. In this order $\vec\kappa$ is the momentum of the proton relative to the neutron, so that $\cos\theta\to-\cos\theta$, and $P_{\mathcal K}(\cos\theta)$ changes sign for odd $\mathcal K$. The two orders describe the same pair and are added. For even $\mathcal K$ the terms with $T_A\ne T_B$ cancel in the sum of the two orders, and those with $T_A=T_B$ have the factor $\frac12+\frac12=1$. This is Eq.~\eqref{eq:n2}. For odd $\mathcal K$ the terms with $T_A=T_B$ cancel, and those with $T_A\ne T_B$ have the factor $-\frac12-\frac12=-1$. The odd multipoles are therefore given by a separate expression, which only applies to odd $\mathcal K$:
-\begin{align}\label{eq:app_odd}
-n_2^{(\mathcal K),\np}(k,P)=-\sum_{\substack{ab\\T_A\ne T_B}}\delta_{S_AS_B}\sum_{l'_Al'_B}\Big[\sum_Js_J^{ab,\np}\,\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\Big]\;&\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
-&\times\Pi_{N_AL_A}(\tfrac P{\sqrt2})\,\Pi_{N_BL_B}(\tfrac P{\sqrt2})\, .
-\end{align}
-It differs from Eq.~\eqref{eq:n2} in the sum, which runs over the pairs of states with different isospin, and in the sign. For $T_A\ne T_B$ Eq.~\eqref{eq:channelstrengths} gives $-s_J^{ab,\np}=s_J^{ab,\npn}-s_J^{ab,\npp}$, the difference between the strengths of the two np channels. The sign corresponds to the choice of $\vec k$ as the momentum of the neutron relative to the proton. This agrees with the selection rules: for $T_A\ne T_B$ and equal $S$ the difference $l_A-l_B$ is odd, and by parity also $L_A-L_B$, so that both reduced matrix elements require odd $\mathcal K$.
-
-The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean value of $2kP\cos\theta$ over all np pairs is that of $p_n^2-p_p^2$, and $\int\dd\cos\theta\cos\theta\,n_2(k,P,\theta)=\frac13n_2^{(1)}(k,P)$.
+\paragraph{Second moment.} The sum rule for the second moment follows from Eq.~\eqref{eq:faster}. The mean value of $2kP\cos\theta$ over all np pairs is that of $p_n^2-p_p^2$, and $\int\dd\cos\theta\cos\theta\,n_2(k,P,\theta)=\frac13n_2^{(1)}(k,P)$.
 
 \subsection{Three-body part: reduction to pairs}
 \label{app:direx}

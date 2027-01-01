@@ -21,11 +21,16 @@ According to Eq.~\eqref{eq:twobody_eff} the distribution is the sum of an IPM pa
 \label{ssec:tb_2b}
 In these parts the measured pair is the pair on which the correlation operators act, and $\kappa=\sqrt2\,k$ and $K=P/\sqrt2$ are the arguments of its relative and c.o.m.\ wave functions. With the projected strengths of Eq.~\eqref{eq:sJ}, one obtains for pp, nn and np pairs
 \begin{align}\label{eq:n2}
-n_2^{(\mathcal K)}(k,P)=\sum_{ab}\delta_{S_AS_B}\delta_{T_AT_B}\sum_{l'_Al'_B}\Big[\sum_Js_J^{ab}\,\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\Big]\;&\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
+n_2^{(\mathcal K)}(k,P)=\sum_{ab}\delta_{S_AS_B}\,\varepsilon_{T_AT_B}\sum_{l'_Al'_B}\Big[\sum_Js_J^{ab}\,\mathcal A^{\mathcal KJ}_{al'_A,bl'_B}\Big]\;&\phi_{a,l'_A}(\sqrt2k)\,\phi_{b,l'_B}(\sqrt2k)\nonumber\\
 &\times\Pi_{N_AL_A}(\tfrac P{\sqrt2})\,\Pi_{N_BL_B}(\tfrac P{\sqrt2})\, .
 \end{align}
 The factors in this expression are:
 \begin{itemize}
+\item $\varepsilon_{T_AT_B}$ is a sign that depends on the isospin of the two states,
+\begin{align}\label{eq:epsT}
+\varepsilon_{T_AT_B}=\begin{cases}+1&T_A=T_B\quad\text{(contributes to even $\mathcal K$ only)}\,,\\-1&T_A\ne T_B\quad\text{(np pairs, contributes to odd $\mathcal K$ only)}\, .\end{cases}
+\end{align}
+The restriction to even or odd $\mathcal K$ follows from the Pauli principle and parity, and is already contained in $\mathcal A^{\mathcal KJ}$.
 \item The strength $s_J^{ab}$ contains the occupation of the shells and the coefficients $R_J$ of the expansion in relative and c.o.m.\ states, as for the one-body observables. It is the strength of all pp, nn or np pairs, without the factors of Eq.~\eqref{eq:channelstrengths} that distinguish the proton and the neutron of an np pair.
 \item $\mathcal A^{\mathcal KJ}$ is the angular factor of the one-body momentum distribution, Eq.~\eqref{eq:angular}, with $u=\mathcal K$. It includes the factor $2\mathcal K+1$ and the phase of the wave functions.
 \item $\phi_{a,l'}$ is the radial function of the relative motion after the action of the correlation operators, Eq.~\eqref{eq:phi}, with $l'=l$ or, for the tensor operator, also $l'=l\pm2$.
@@ -35,11 +40,11 @@ The structure is that of $F(x)$ in Eq.~\eqref{eq:np}. For the one-body distribut
 
 With the uncorrelated functions, $\phi_{a,l'}\to\delta_{l'l_A}\Pi_{n_Al_A}$, Eq.~\eqref{eq:n2} is the IPM part, and the difference with it is the two-body part. Both have the same weight, and there is no factor $1/(A-1)$ as in Eq.~\eqref{eq:ob_ipm}, because pairs are counted in both. The multipoles are limited by the triangle rules: $\mathcal K=0$ for \nuc4{He}, $\mathcal K\le2$ for the $p$ shell, $\mathcal K\le6$ for \nuc{48}{Ca} and $\mathcal K\le12$ for \nuc{208}{Pb}. For a relative $S$ wave the distribution is isotropic. The high-momentum tail of the two-body part is dominated by such pairs, and its angular dependence is weak.
 
-\paragraph{Odd multipoles of np pairs.} Averaged over the order of the two nucleons, only even $\mathcal K$ contribute. For np pairs we can define $\vec k=(\vec p_n-\vec p_p)/2$. As
+\paragraph{Odd multipoles of np pairs.} For pp and nn pairs the two nucleons cannot be distinguished, and the distribution is the same for $\vec k$ and $-\vec k$. Only even $\mathcal K$ contribute, in agreement with Eq.~\eqref{eq:n2}, as $T_A=T_B=1$. For np pairs we define $\vec k=(\vec p_n-\vec p_p)/2$, and the distribution can depend on its sign. As
 \begin{align}\label{eq:faster}
 p_n^2-p_p^2=2kP\cos\theta\, ,
 \end{align}
-the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_2^{(1)}(k,P)/\big[3\,n_2(k,P)\big]$. Equation~\eqref{eq:n2} only contains even multipoles, because of $\delta_{T_AT_B}$. The odd multipoles are the corresponding sum over the pairs of states with $T_A\neq T_B$, given in Eq.~\eqref{eq:app_odd}. Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
+the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_2^{(1)}(k,P)/\big[3\,n_2(k,P)\big]$. They are the terms with $T_A\neq T_B$ in Eq.~\eqref{eq:n2}. If the order of the two nucleons is not registered, the average over $\vec k$ and $-\vec k$ removes them, and only the terms with $T_A=T_B$ remain. Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
 \begin{align}
 \frac13\int\!\!\int k^2\dd k\,P^2\dd P\;kP\;n_2^{(1)}(k,P)=\frac{NZ}2\big(\braket{p^2}_n-\braket{p^2}_p\big)
 \end{align}
