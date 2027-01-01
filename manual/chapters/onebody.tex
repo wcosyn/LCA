@@ -150,12 +150,17 @@ $\rho(r)/\rho^{\rm IPM}(r)$ & 1.34 & 1.13 & 0.81 & 0.67 & 0.66 & $3.1\times10^{-
 \end{table}
 
 \paragraph{Charge density.}\label{ssec:charge} The density that is measured in elastic electron scattering is that of the charge. It follows from the proton and neutron densities and the electric form factors of the nucleons \cite{Kelly:2004hm},
-\begin{align}
+\begin{align}\label{eq:rhoch}
 \rho_{\rm ch}(r)=\frac2\pi\int_0^\infty\!\dd q\,q^2j_0(qr)\sum_{t=p,n}\frac{G_E^t(q^2)}{\sqrt{1+\tau}}\int_0^\infty\!\dd r'\,r'^2j_0(qr')\,\rho_t(r')\,,\qquad\tau=\frac{q^2}{4M^2}\, ,
 \end{align}
-with $1/\sqrt{1+\tau}$ the Darwin-Foldy factor. The corresponding mean square charge radius is
+with $1/\sqrt{1+\tau}$ the Darwin-Foldy factor and $M$ the nucleon mass. This is the Hankel transform of the charge form factor of the nucleus, which is the sum over $t$ in Eq.~\eqref{eq:rhoch}. The charge radius follows from its expansion at small $q$, as for the density in Eq.~\eqref{eq:app_moments}. The factors are
 \begin{align}
-\braket{r^2}_{\rm ch}=\braket{r^2}_p+0.744\ \mathrm{fm}^2-0.113\,\frac NZ\ \mathrm{fm}^2+\frac3{4M^2}\, .
+\int_0^\infty\!\dd r'\,r'^2j_0(qr')\,\rho_p(r')&=Z\Big(1-\frac{q^2}6\braket{r^2}_p+\dots\Big)\,,& G_E^p&=1-\frac{q^2}6\,r_p^2+\dots\,,\nonumber\\
+\frac1{\sqrt{1+\tau}}&=1-\frac{q^2}6\,\frac3{4M^2}+\dots\,,& G_E^n&=-\frac{q^2}6\,r_n^2+\dots\, ,
+\end{align}
+with $\braket{r^2}_p$ the mean square radius of the distribution of the protons in the nucleus, and $r_p^2=0.744\ \mathrm{fm}^2$ and $r_n^2=-0.113\ \mathrm{fm}^2$ the mean square charge radii of a single proton and neutron in the parametrization of Ref.~\cite{Kelly:2004hm}. In the product for the protons the coefficients of $-q^2/6$ add up. The neutron has no charge, $G_E^n(0)=0$, and its term is already of order $q^2$. The other factors can be taken at $q=0$, where they give the number of neutrons $N$, and the distribution of the neutrons in the nucleus does not contribute to the charge radius. The sum divided by $Z$ is
+\begin{align}\label{eq:chargeradius}
+\braket{r^2}_{\rm ch}=\braket{r^2}_p+r_p^2+\frac NZ\,r_n^2+\frac3{4M^2}=\braket{r^2}_p+0.744\ \mathrm{fm}^2-0.113\,\frac NZ\ \mathrm{fm}^2+0.033\ \mathrm{fm}^2\, .
 \end{align}
 Spin-orbit and meson-exchange contributions are not included. For a comparison with data the c.o.m.\ motion has to be removed (Section~\ref{ssec:cm}). The results are compared with experiment in Section~\ref{ssec:wscharge}, for the Woods-Saxon mean field. Results for the density and the charge density: \nb{one\_body}{13}.
 
