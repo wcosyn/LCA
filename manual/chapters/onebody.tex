@@ -130,7 +130,26 @@ The derivation can be repeated with the position $\op{r}_1=(\op{R}_{12}+\op{r}_{
 \begin{align}\label{eq:rho}
 \rho^{\rm corr}(r)=2\cdot\frac2\pi\int_0^\infty\!\dd y\,y^2\,j_0(ry)\,\tilde F(y)\,,\qquad\int_0^\infty\dd r\,r^2\rho_p(r)=Z\, ,
 \end{align}
-where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. As for the momentum distribution, the terms with $T_A\ne T_B$ are those with odd $u$. They vanish at $y=0$, and in the mean square radius only $u=1$ remains, the term $\vec R_{12}\cdot\vec r_{12}$ of Section~\ref{ssec:radii}. The derivation is given in Appendix~\ref{app:density}. Results: \nb{one\_body}{13}.
+where $\tilde F$ follows from Eq.~\eqref{eq:np} by using the radial functions in coordinate space and by omitting the phase $i^{\,l'_A+L_A-l'_B-L_B}$, which originates from the Fourier transforms of the wave functions. The operator is local, and the functions of bra and ket have the same argument. The nucleon density in fm$^{-3}$ is $\rho(r)/4\pi$. Its moments yield the norm, $2\tilde F(0)$, and the mean square radius, $-6\tilde F''(0)$. As for the momentum distribution, the terms with $T_A\ne T_B$ are those with odd $u$. They vanish at $y=0$, and in the mean square radius only $u=1$ remains, the term $\vec R_{12}\cdot\vec r_{12}$ of Section~\ref{ssec:radii}. The derivation is given in Appendix~\ref{app:density}.
+
+\paragraph{Comparison with the momentum distribution.} Equations~\eqref{eq:np} and \eqref{eq:rho} have the same structure, and for HO orbitals the IPM does not distinguish between them. With $b=1/\sqrt\nu$ the orbitals have the same form in $pb$ and in $r/b$, and $n^{\rm IPM}(p)=b^6\rho^{\rm IPM}(r)$ for $pb=r/b$. The strengths, the angular factors (apart from the phase) and the c.o.m.\ integrals $E^u$ are common as well. The difference is caused by the correlation functions alone. They are functions of the distance, and multiply the relative wave function in coordinate space, whereas in momentum space they act as a convolution. In the relative integral of the density both correlation functions have the same argument, $f_i(\rho)f_j(\rho)$, while in that of the momentum distribution the arguments are shifted, $f_i(\rho_-)f_j(\rho_+)$. The two distributions are not each other's Fourier transform: $\tilde F$ is determined by the diagonal elements $\rho(\vec r,\vec r)$ of the one-body density matrix, and $F$ by the elements $\rho(\vec r-\frac{\vec x}2,\vec r+\frac{\vec x}2)$ integrated over $\vec r$.
+
+Table~\ref{tab:densmom} lists the effect for \nuc{16}{O}. The correlation functions vary over a distance of about 1~fm or less, which is shorter than $b=1.7$~fm. In the relative momentum this corresponds to components far above $1/b=0.58$~fm$^{-1}$, where the IPM has no strength. The convolution with the c.o.m.\ motion, which has a width of order $1/b$, does not change this, and $n(p)$ acquires a tail that exceeds the IPM by orders of magnitude. It contains 6\% of the nucleons for $pb>4$ (IPM: $5\times10^{-6}$) and doubles the kinetic energy. In the density the modification of the relative wave function is confined to small distances and is averaged over the c.o.m.\ motion with a width of order $b$, so that no short-range structure is visible. Nucleons are moved towards the center, and $\braket{r^2}$ decreases by 10\%. At large $r$ the other nucleon of a pair is mostly out of the range of the correlations. The density then has the shape of the IPM, reduced by the norm.
+
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccccc|cc}
+\toprule
+$pb$ or $r/b$ & 0 & 1 & 2 & 3 & 4 & fraction beyond 4 & second moment\\ \midrule
+$n(p)/n^{\rm IPM}(p)$ & 0.88 & 0.85 & 1.00 & 2.9 & 580 & $5.8\times10^{-2}$ & 2.05\\
+$\rho(r)/\rho^{\rm IPM}(r)$ & 1.34 & 1.13 & 0.81 & 0.67 & 0.66 & $3.1\times10^{-6}$ & 0.90\\
+\bottomrule
+\end{tabular}
+\caption{Momentum distribution and density of \nuc{16}{O} relative to the IPM, both normalized to 16 nucleons, at equal values of $pb$ and $r/b$ (HO orbitals, $b=1.73$~fm, hard-core $g_c$, no c.o.m.\ correction). The fraction of the nucleons beyond 4 is $4.6\times10^{-6}$ in the IPM for both. The last column is the ratio of $\braket{p^2}$ and of $\braket{r^2}$ to the IPM.}
+\label{tab:densmom}
+\end{table}
+
+\noindent Results: \nb{one\_body}{13}.
 
 \subsection{Wigner distribution}
 \label{ssec:wigner}
