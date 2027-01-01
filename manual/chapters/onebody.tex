@@ -269,9 +269,17 @@ in Eq.~\eqref{eq:wpr}. The Gaussian does not depend on the angle between $\vec x
 \begin{align}
 [r'_i,p'_j]=i\,\delta_{ij}\Big(1-\frac1A\Big)\, ,
 \end{align}
-because the c.o.m.\ contains the nucleon itself. The position relative to the c.o.m.\ of the other $A-1$ nucleons, $\vec r\,'A/(A-1)$, is conjugate to $\vec p\,'$. Its Wigner distribution is the same function with a rescaled argument, $(1-\frac1A)^3\,W_{\rm int}(\vec p,(1-\frac1A)\vec r)$. We use $\vec r\,'$, for which the radii are those of Eq.~\eqref{eq:cmF}.
+because the c.o.m.\ contains the nucleon itself. A Wigner distribution in the strict sense is defined for a position and a momentum that are conjugate, with the commutator $i\delta_{ij}$, and $\vec r\,'$ and $\vec p\,'$ do not satisfy this. The position that is conjugate to $\vec p\,'$ is the one relative to the c.o.m.\ of the other $A-1$ nucleons,
+\begin{align}\label{eq:rconjugate}
+\vec r\,''=\vec r_1-\frac1{A-1}\sum_{k=2}^A\vec r_k=\frac A{A-1}\,\vec r\,'\,,\qquad [r''_i,p'_j]=i\,\delta_{ij}\, .
+\end{align}
+The two positions only differ by a constant factor: both vectors have the same direction, and $\vec r\,''$ is longer. One can therefore convert the distribution for one of them into that for the other by a change of variable. With $W_{\rm int}(\vec p,\vec r)$ the distribution for $\vec r\,'=\vec r$, the one for $\vec r\,''=\vec r$ is
+\begin{align}
+W''(\vec p,\vec r)=\Big(1-\frac1A\Big)^3\,W_{\rm int}\Big(\vec p,\Big(1-\frac1A\Big)\vec r\Big)\, ,
+\end{align}
+where the factor in front is the Jacobian, which preserves the normalization. The two contain the same information. We use $W_{\rm int}$ with $\vec r\,'$, the distance from the c.o.m.\ of the nucleus, because its integral over $\vec p$ is the density relative to the c.o.m., with the radii that follow from Eq.~\eqref{eq:cmF} and are compared with experiment. As its variables are not conjugate, $W_{\rm int}$ can exceed the general limit $|W|\le1/\pi^3$ per nucleon for a Wigner distribution, which $W''$ satisfies.
 
-For \nuc4{He} the IPM distribution is $W_{\rm int}\propto(1-\frac1A)^{-3}\exp[-(p^2/\nu+\nu r^2)/(1-\frac1A)]$, and its value at the origin increases by a factor of 2.4. With SRCs the full distribution of \nuc4{He} becomes negative at $r=0$ and $p=2\fmi$, where it is positive when the c.o.m.\ motion is included. At the origin the full distribution increases by a factor of 1.84 for \nuc{12}{C}, 1.21 for \nuc{40}{Ca} and 1.09 for \nuc{208}{Pb}. The convolution with the c.o.m.\ motion smooths the oscillations of the Wigner distribution, and its effect is therefore larger than on $n(p)$ and $\rho(r)$, which are integrals over one of the variables. The option is available for $A\ge3$. The extension to Woods-Saxon functions is described in Section~\ref{ssec:ws_cm}. Results: \nb{wigner}{7}.
+For \nuc4{He} the IPM distribution is $W_{\rm int}\propto(1-\frac1A)^{-3}\exp[-(p^2/\nu+\nu r^2)/(1-\frac1A)]$, and its value at the origin increases by a factor of $(\frac43)^3=2.4$ to $2.4/\pi^3$ per nucleon. The corresponding $W''$ is equal to $1/\pi^3$ at the origin, as expected for a $0s$ state. With SRCs the full distribution of \nuc4{He} becomes negative at $r=0$ and $p=2\fmi$, where it is positive when the c.o.m.\ motion is included. At the origin the full distribution increases by a factor of 1.84 for \nuc{12}{C}, 1.21 for \nuc{40}{Ca} and 1.09 for \nuc{208}{Pb}. The convolution with the c.o.m.\ motion smooths the oscillations of the Wigner distribution, and its effect is therefore larger than on $n(p)$ and $\rho(r)$, which are integrals over one of the variables. The option is available for $A\ge3$. The extension to Woods-Saxon functions is described in Section~\ref{ssec:ws_cm}. Results: \nb{wigner}{7}.
 
 \subsection{Charge density}
 \label{ssec:charge}
