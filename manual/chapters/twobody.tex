@@ -48,7 +48,11 @@ In \nuc{12}{C} the $0p_{3/2}$ shell is filled and the $0p_{1/2}$ shell is empty.
 \begin{align}\label{eq:faster}
 p_n^2-p_p^2=2kP\cos\theta\, ,
 \end{align}
-the odd multipoles measure which of the two nucleons is faster, and $\braket{\cos\theta}=n_2^{(1)}(k,P)/\big[3\,n_2(k,P)\big]$. They are the terms with $T_A\neq T_B$ in Eq.~\eqref{eq:n2}. If the order of the two nucleons is not registered, the average over $\vec k$ and $-\vec k$ removes them, and only the terms with $T_A=T_B$ remain. Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
+the odd multipoles measure which of the two nucleons is faster: for $\cos\theta>0$ it is the neutron. The mean value of $\cos\theta$ for pairs with given $k$ and $P$ is
+\begin{align}\label{eq:meancos}
+\braket{\cos\theta}=\frac{\int_{-1}^1\dd\cos\theta\;\cos\theta\;n_2(k,P,\theta)}{\int_{-1}^1\dd\cos\theta\;n_2(k,P,\theta)}=\frac{n_2^{(1)}(k,P)}{3\,n_2(k,P)}\, .
+\end{align}
+The denominator is $n_2(k,P)$ by definition. As $\cos\theta=P_1(\cos\theta)$, the numerator is the integral in Eq.~\eqref{eq:multipoles} for $\mathcal K=1$, which equals $n_2^{(1)}$ divided by $2\mathcal K+1=3$. With Eq.~\eqref{eq:faster} the mean difference $\braket{p_n^2-p_p^2}$ of these pairs is $2kP\braket{\cos\theta}$. The odd multipoles are the terms with $T_A\neq T_B$ in Eq.~\eqref{eq:n2}. If the order of the two nucleons is not registered, the average over $\vec k$ and $-\vec k$ removes them, and only the terms with $T_A=T_B$ remain. Their second moment is fixed by the difference in kinetic energy of neutrons and protons,
 \begin{align}
 \frac13\int\!\!\int k^2\dd k\,P^2\dd P\;kP\;n_2^{(1)}(k,P)=\frac{NZ}2\big(\braket{p^2}_n-\braket{p^2}_p\big)
 \end{align}
