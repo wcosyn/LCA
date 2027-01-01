@@ -15,13 +15,15 @@ The parameters of a calculation (central correlation function, correlation opera
 \subsection{Where to find the equations}
 Table~\ref{tab:map} lists for each observable the class with the calculation, the driver, and the method of the Python class \code{lca.Nucleus}. The headers in \code{include/} are documented in Doxygen format (\code{make doc}).
 
+The mean field and the c.o.m.\ correction are options and not separate calculations. In the drivers they are switched on with \code{meanfield=ws} and \code{cm=yes}. In Python they belong to the nucleus: after \code{nucleus = lca.Nucleus(12, 6, meanfield="ws", cm=True)} the methods in the table, such as \code{nucleus.obmd()} or \code{nucleus.spectral()}, yield the results with Woods-Saxon functions and without the c.o.m.\ motion. The classes in the lower part of the table are then called automatically. The argument \code{potential} changes the parameters of the Woods-Saxon potential and is only available in Python. Both options exist for all observables in the table. The split by shells cannot be combined with a selection of pair states for Woods-Saxon functions, and the limits of the c.o.m.\ correction are given in Table~\ref{tab:cmoverview}.
+
 \begin{table}[p]
 \centering\small
 \begin{tabular}{>{\raggedright}p{0.21\textwidth}>{\raggedright}p{0.14\textwidth}>{\raggedright}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}}
 \toprule
 observable & equations & class (header) & driver / Python\\ \midrule
-correlation functions, $\chi$ & \eqref{eq:fits}, \eqref{eq:phi} & \code{correlation\_functions.h}, \code{MapWavefunctionP} (\code{wavefunctionp.h}) & \\
-strengths & \eqref{eq:RJ}, \eqref{eq:sJ} & \code{lca::ProjectedLinks} (\code{projected\_links.h}) & \\
+correlation functions, $\chi$ & \eqref{eq:fits}, \eqref{eq:phi} & \code{correlation\_functions.h}, \code{MapWavefunctionP} (\code{wavefunctionp.h}) & -- / \code{correlation\_functions} (function of the module)\\
+strengths & \eqref{eq:RJ}, \eqref{eq:sJ} & \code{lca::ProjectedLinks} (\code{projected\_links.h}) & -- / \code{pair\_states}, \code{shell\_pair\_numbers}\\
 norms & \eqref{eq:norms}, \eqref{eq:channelnorm} & \code{norm\_iso\_ob} & \code{normob\_iso}, \code{radius} / \code{norms}\\
 $n(p)$, $\rho(r)$ & \eqref{eq:np}, \eqref{eq:Fproducts} & \code{lca::OneBodyDensity} (\code{one\_body\_density.h}) & \code{obmd}, \code{obdens} / \code{obmd}, \code{obdens}\\
 $n(p)$ by pair of shells & Section~\ref{ssec:selections} & \code{lca::ShellPairDensity} (\code{one\_body\_density.h}) & \code{obmd shells=} / \code{obmd\_shells}\\
@@ -30,24 +32,24 @@ radii & Section~\ref{ssec:radii} & \code{rms\_iso\_ob} & \code{radius}, \code{rm
 kinetic energy & Section~\ref{ssec:kinetic} & \code{kinenergy\_iso\_ob} & \code{kinenergy} / \code{kinenergy}\\
 charge density & Section~\ref{ssec:charge} & \code{driver::compute\_charge}, \code{form\_factors.h} & \code{obdens charge=yes} / \code{charge}\\
 $n_2$, IPM and two-body part & \eqref{eq:n2} & \code{lca::PairDensity} (\code{pair\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
-$n_2(k,P;r<a)$ & \eqref{eq:close} & \code{lca::close\_products} (\code{pair\_separation.h}) & \code{tbmd\_td separation=}\\
+$n_2(k,P;r<a)$ & \eqref{eq:close} & \code{lca::close\_products} (\code{pair\_separation.h}) & \code{tbmd\_td separation=} / \code{tbmd\_td} with \code{separation=}\\
 $n_2$, three-body part & \eqref{eq:direct}--\eqref{eq:n3b} & \code{lca::SpectatorDensity} (\code{spectator\_density.h}) & \code{tbmd\_td} / \code{tbmd\_td}\\
 $n_2(k)$ & \eqref{eq:n3brel} & \code{lca::RelativeDensity} (\code{relative\_density.h}) & \code{tbmd\_rel} / \code{tbmd\_rel}\\
 norms of pairs and triplets & \eqref{eq:pairnorm}, \eqref{eq:tripletnorm} & \code{driver::pair\_norms} & header of the files / \code{normalise}\\
-two holes, $n_{hc}(p,q)$ & \eqref{eq:sf_wave}, \eqref{eq:sf_projection} & \code{lca::TwoHoleDensity} (\code{two\_hole\_density.h}) & \\
+two holes, $n_{hc}(p,q)$ & \eqref{eq:sf_wave}, \eqref{eq:sf_projection} & \code{lca::TwoHoleDensity} (\code{two\_hole\_density.h}) & used by \code{spectral} / \code{spectral}\\
 $P(p,E)$ & \eqref{eq:sf} & \code{lca::SpectralFunction}, \code{lca::HoleEnergies} & \code{spectral} / \code{spectral}\\
 \midrule
 \multicolumn{4}{l}{\emph{without the c.o.m.\ motion (Table~\ref{tab:cmoverview})}}\\
 HO & \eqref{eq:cmF}, \eqref{eq:cmwigner}, \eqref{eq:tb_cm} & in the classes above & \code{cm=yes} / \code{cm=True}\\
-pair states at rest & Appendix~\ref{app:sf_cm} & \code{lca::PairsAtRest}, \code{shell\_numbers\_at\_rest} (\code{pairs\_at\_rest.h}) & \\
-Woods-Saxon, $n(p)$, $\rho(r)$ & \eqref{eq:wsformfactor}, \eqref{eq:wsdensity}, \eqref{eq:wsparts} & \code{lca::DensityAtRest}, \code{lca::PartsAtRest} (\code{density\_at\_rest.h}, \code{parts\_at\_rest.h}) & \\
-Woods-Saxon, $w(p,r)$ & \eqref{eq:wswigner} & \code{lca::WignerAtRest} (\code{wigner\_at\_rest.h}) & \\
-Woods-Saxon, $n_2(k,P)$ & \eqref{eq:wscm} & \code{lca::OscillatorReference} & \\
-Woods-Saxon, $P(p,E)$ & Appendix~\ref{app:sf_wscm} & \code{lca::spectral\_parts\_at\_rest} (\code{spectral\_parts.h}) & \\ \midrule
-Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} (\code{mean\_field.h}) & \code{meanfield=ws}, \code{wsfit}\\
+pair states at rest & Appendix~\ref{app:sf_cm} & \code{lca::PairsAtRest}, \code{shell\_numbers\_at\_rest} (\code{pairs\_at\_rest.h}) & used by \code{obmd shells=}, \code{spectral} / \code{obmd\_shells}, \code{spectral}\\
+Woods-Saxon, $n(p)$, $\rho(r)$ & \eqref{eq:wsformfactor}, \eqref{eq:wsdensity}, \eqref{eq:wsparts} & \code{lca::DensityAtRest}, \code{lca::PartsAtRest} (\code{density\_at\_rest.h}, \code{parts\_at\_rest.h}) & used by \code{obmd}, \code{obdens} / \code{obmd}, \code{obdens}, \code{charge}, \code{obmd\_shells}\\
+Woods-Saxon, $w(p,r)$ & \eqref{eq:wswigner} & \code{lca::WignerAtRest} (\code{wigner\_at\_rest.h}) & used by \code{obwd} / \code{obwd}\\
+Woods-Saxon, $n_2(k,P)$ & \eqref{eq:wscm} & \code{lca::OscillatorReference} & used by \code{tbmd\_td} / \code{tbmd\_td}\\
+Woods-Saxon, $P(p,E)$ & Appendix~\ref{app:sf_wscm} & \code{lca::spectral\_parts\_at\_rest} (\code{spectral\_parts.h}) & used by \code{spectral} / \code{spectral}\\ \midrule
+Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} (\code{mean\_field.h}) & \code{meanfield=ws}, \code{wsfit} / \code{meanfield="ws"}, \code{"wsfit"}\\
 \bottomrule
 \end{tabular}
-\caption{Implementation of the observables.}
+\caption{Implementation of the observables. The last column lists the driver and, after the slash, the method of \code{lca.Nucleus}. ``Used by'' denotes classes without a driver or method of their own, which are called when the options require them.}
 \label{tab:map}
 \end{table}
 
@@ -57,7 +59,7 @@ Woods-Saxon functions & \eqref{eq:ws}, \eqref{eq:wsexp} & \code{lca::MeanField} 
 \begin{itemize}
 \item \code{density\_iso\_ob3::compute\_multipoles}, \code{wigner\_iso\_ob3::compute\_multipoles}: the multipole expansion of the original code, Eq.~\eqref{eq:oldmaster};
 \item \code{fill\_direct}, \code{sum\_me\_*\_direct}: sums over all magnetic quantum numbers;
-\item \code{density\_rel}, \code{density\_td}, \code{norm\_tb} (driver \code{tbmd\_rel\_triplets}): two-body operators with explicit three-nucleon states;
+\item \code{lca::TwoBodyNorm}, \code{lca::PairSumDensity}, \code{lca::TripletRelativeDensity}: two-body operators with explicit three-nucleon states (driver \code{tbmd\_rel\_triplets});
 \item \code{lca::HoleStrength}: one-hole part with an expansion of the pair states in products of shells;
 \item \code{WSNucleus}, \code{WSPair}, \code{WSWF}: the original Woods-Saxon classes.
 \end{itemize}

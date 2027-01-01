@@ -94,9 +94,9 @@ I_m&=\sum_u\underbrace{i^{\,l'_A}(-i)^{l'_B}}_{\text{bra and ket}}\;\underbrace{
 \end{align}
 Here $D^u$ is Eq.~\eqref{eq:DE} without the subtraction of the IPM product, which is included below in Eq.~\eqref{eq:app_Dsubtracted}, and $\kappa\xi=\kappa x/\sqrt2$. The phase is real, because the angular matrix element is only different from zero for even $u+l'_A-l'_B$.
 
-The integral $I_m$ contains all multipoles $u$ between $|l'_A-l'_B|$ and $l'_A+l'_B$, whereas Eq.~\eqref{eq:np} requires each $D^u$ separately. The multipoles differ in their dependence on $m$, and a suitable sum over $m$ selects one of them. We define the combination with rank $K$
+The integral $I_m$ contains all multipoles $u$ between $|l'_A-l'_B|$ and $l'_A+l'_B$, whereas Eq.~\eqref{eq:np} requires each $D^u$ separately. The multipoles differ in their dependence on $m$, and a suitable sum over $m$ selects one of them. We define the combination with rank $u$
 \begin{align}\label{eq:app_rank}
-\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{Km}=(2K+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\threej{l'_A,K,l'_B,-m_A,m,m_B}\,Y^*_{l'_Am_A}(\hat\rho_-)\,Y_{l'_Bm_B}(\hat\rho_+)\, .
+\big[Y^*_{l'_A}(\hat\rho_-)Y_{l'_B}(\hat\rho_+)\big]_{um}=(2u+1)\sum_{m_A-m_B=m}(-)^{l'_A-m_A}\threej{l'_A,u,l'_B,-m_A,m,m_B}\,Y^*_{l'_Am_A}(\hat\rho_-)\,Y_{l'_Bm_B}(\hat\rho_+)\, .
 \end{align}
 The Wigner-Eckart theorem, $\braket{l'_Am|C_{u0}|l'_Bm}=(-)^{l'_A-m}\threej{l'_A,u,l'_B,-m,0,m}\braket{l'_A||C_u||l'_B}$, and the orthogonality of the $3j$ symbols project Eq.~\eqref{eq:app_Dm} on one multipole:
 \begin{align}\label{eq:app_Dshift}
@@ -121,7 +121,7 @@ The IPM term has dropped out, as in Eq.~\eqref{eq:corrproducts}. This is the mea
 \end{align}
 and the term $\vec\rho\cdot\vec\xi$ has cancelled. The product is therefore a polynomial in $\vec\rho$ of degree $\mathcal N=2n_A+l'_A+2n_B+l'_B$ times $e^{-\nu\rho^2}$, and can be written as a finite sum of HO functions with parameter $2\nu$, Eq.~\eqref{eq:shifted}. The coefficients are the overlaps
 \begin{align}
-e_{tq}(\xi)=\int\dd^3\rho\;\mathcal R_{tq}(\rho)\,Y^*_{qm}(\hat\rho)\,R_{n_Al'_A}(\rho_-)R_{n_Bl'_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}\, ,
+e_{tq}(\xi)=\int\dd^3\rho\;\mathcal R_{tq}(\rho)\,Y^*_{qm}(\hat\rho)\,R_{n_Al'_A}(\rho_-)R_{n_Bl'_B}(\rho_+)\big[Y^*_{l'_A}Y_{l'_B}\big]_{um}\, ,
 \end{align}
 which a Gauss rule with $\mathcal N/2+2$ nodes in $\rho$ and $\mathcal N+2$ nodes in $\cos\theta$ calculates exactly. The total degree in $\vec\rho$ and $\vec\xi$ is $\mathcal N$ as well. The coefficient of a function with $q+2t$ quanta hence has at most the power $\mathcal N-q-2t$ of $\xi$, apart from the common factor $e^{-\nu\xi^2/4}$.
 
@@ -153,7 +153,7 @@ This is an identity and introduces no error apart from rounding. Rounding errors
 
 \paragraph{Interchange of bra and ket.} The inversion $\vec\rho\to-\vec\rho$ interchanges $\vec\rho_-$ and $-\vec\rho_+$. Together with the symmetry of the $3j$ symbol in Eq.~\eqref{eq:app_rank} this relates the coefficients of the pairs $(a,b)$ and $(b,a)$,
 \begin{align}\label{eq:app_mirror}
-e^{ba}_{tq}(\xi)=(-)^{K+l'_A+l'_B+q}\,e^{ab}_{tq}(\xi)\, ,
+e^{ba}_{tq}(\xi)=(-)^{u+l'_A+l'_B+q}\,e^{ab}_{tq}(\xi)\, ,
 \end{align}
 so that only pairs with $a\le b$ have to be considered.
 
@@ -165,15 +165,42 @@ For the density the operator $e^{i\vec y\cdot\op{r}_1}$, with $\op{r}_1=(\op{R}_
 \tilde E^u(y)&=\int_0^\infty\!\dd R\,R^2\,j_u\Big(\frac{Ry}{\sqrt2}\Big)R_{N_AL_A}(R)R_{N_BL_B}(R)\,,\qquad
 \phi_{a,l'}(\rho)=\Big[\delta_{l'l}+\sum_xO^x_{l'l}f_x(\rho)\Big]R_{nl}(\rho)\, .
 \end{align}
-The operator is local. Bra and ket have the same argument, and the expansion of the product is a single sum,
+The operator is local and does not displace the functions. Bra and ket have the same argument $\vec\rho$, in contrast to $\vec\rho_\mp$ in Eq.~\eqref{eq:app_shift} for the momentum distribution, and the expansion of the product is a single sum over $t$ instead of the double sum over $t$ and $q$ in Eq.~\eqref{eq:shifted},
 \begin{align}
 R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)&=\sum_tc_t\,\mathcal R_{tu}(\rho)\, ,\nonumber\\
 \tilde F(y)&=\sum_{ij}\sum_{tu}P^{ij}(tu;y)\int_0^\infty\!\dd\rho\,\rho^2\,[f_if_j]_{\rm corr}(\rho)\,\mathcal R_{tu}(\rho)\,j_u\Big(\frac{\rho y}{\sqrt2}\Big)\, ,
 \end{align}
-where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$. From $j_0(ry)=1-r^2y^2/6+\dots$ the expansion of $\tilde F$ at small $y$ yields
+where $P^{ij}$ collects the strengths, $\tilde E^u$ and the coefficients $c_t$.
+
+\paragraph{Moments of the density.} The norm and the mean square radius follow from $\tilde F$ without an integral over $r$. Equation~\eqref{eq:rho} is a Hankel transform, which is inverted with $\int_0^\infty\dd r\,r^2j_0(ry)j_0(ry')=\frac{\pi}{2y^2}\,\delta(y-y')$,
+\begin{align}\label{eq:app_inverse}
+2\tilde F(y)=\int_0^\infty\!\dd r\,r^2\,j_0(ry)\,\rho^{\rm corr}(r)\, .
+\end{align}
+Hence $2\tilde F$ is the form factor of the density at momentum transfer $y$. Insertion of $j_0(ry)=1-r^2y^2/6+\dots$ on the right-hand side and of $\tilde F(y)=\tilde F(0)+\frac12\tilde F''(0)\,y^2+\dots$ on the left-hand side ($\tilde F$ is even in $y$) gives
 \begin{align}
+2\tilde F(0)+\tilde F''(0)\,y^2+\dots=\int_0^\infty\!\dd r\,r^2\rho^{\rm corr}(r)-\frac{y^2}6\int_0^\infty\!\dd r\,r^4\rho^{\rm corr}(r)+\dots\, .
+\end{align}
+The coefficients of $y^0$ and $y^2$ have to be equal,
+\begin{align}\label{eq:app_moments}
 \int_0^\infty\!\dd r\,r^2\rho^{\rm corr}(r)=2\tilde F(0)\,,\qquad\int_0^\infty\!\dd r\,r^4\rho^{\rm corr}(r)=-6\,\tilde F''(0)\, .
 \end{align}
+The first is the contribution of the correlated pairs to the norm, as in Eq.~\eqref{eq:app_F0}, and the second their contribution to $\braket{\sum_ir_i^2}$. Both hold for each isospin channel, before the division by its norm in Eq.~\eqref{eq:channelnorm}. The IPM part is added there, and the mean square radius is the sum over the channels divided by the number of nucleons.
+
+The expansion at small $y$ also shows which multipoles $u$ contribute to these two moments. The density $\rho(r)$ itself contains all multipoles allowed by Eq.~\eqref{eq:urange}, since the integral in Eq.~\eqref{eq:rho} extends over all $y$. As $j_u(z)\propto z^u$ at small $z$, the product of the relative and the c.o.m.\ Bessel function is of order $y^{2u}$, and the multipole $u$ first appears in the moment with $r^{2u+2}$. At $y=0$ only $u=0$ remains. At order $y^2$ there are two contributions. For $u=0$
+\begin{align}\label{eq:app_uzero}
+j_0\Big(\frac{\rho y}{\sqrt2}\Big)\,j_0\Big(\frac{Ry}{\sqrt2}\Big)=1-\frac{y^2}{12}\big(\rho^2+R^2\big)+\dots\, ,
+\end{align}
+and for $u=1$, with $j_1(z)=z/3+\dots$ and the factor $(-)^u(2u+1)$ of Eq.~\eqref{eq:average},
+\begin{align}\label{eq:app_uone}
+-3\,j_1\Big(\frac{\rho y}{\sqrt2}\Big)\,j_1\Big(\frac{Ry}{\sqrt2}\Big)\,C_1(\hat\rho)\cdot C_1(\hat R)=-\frac{y^2}6\,\vec\rho\cdot\vec R+\dots\, .
+\end{align}
+The norm is thus determined by $u=0$, and the mean square radius by $u=0$ and $u=1$. The multipoles $u\ge2$ change the shape of the density, but neither its integral nor its mean square radius. The term with $u=1$ connects states with $T_A\ne T_B$. It is only present for np pairs, with opposite signs for $\npp$ and $\npn$, and describes the difference between the proton and neutron radii in these pairs.
+
+We now verify that Eq.~\eqref{eq:app_moments} yields the matrix elements of $r_1^2$, as it should. $\tilde F(y)$ is the sum over the pair states of the strengths times the matrix elements of the operators in Eqs.~\eqref{eq:app_uzero} and \eqref{eq:app_uone}. The operator at order $y^2$ is the sum of the two terms, $-\frac1{12}(\rho^2+R^2)-\frac16\,\vec\rho\cdot\vec R$. The second derivative at $y=0$ is twice the coefficient of $y^2$, so that $-6\tilde F''(0)$ contains this operator multiplied by $-12$,
+\begin{align}
+-12\Big[-\frac1{12}\big(\rho^2+R^2\big)-\frac16\,\vec\rho\cdot\vec R\Big]=\rho^2+R^2+2\,\vec\rho\cdot\vec R=\big(\vec R+\vec\rho\big)^2=2\,r_1^2\, ,
+\end{align}
+where the last step uses $\vec r_1=(\vec R+\vec\rho)/\sqrt2$. The moment $\int\dd r\,r^4\rho^{\rm corr}$ is therefore the correlated part of Eq.~\eqref{eq:ob_structure} for $\widehat\Omega_1=r_1^2$. The factor 2 is the one in front of that equation, which accounts for the two nucleons of the pair. Section~\ref{ssec:radii} starts from the operator $r_1^2$ and calculates the same quantity directly: the terms $\rho^2+R^2$ are its part diagonal in $T$ and originate from $u=0$, and $\vec\rho\cdot\vec R$ is its part with $T_A\ne T_B$ and originates from $u=1$.
 
 \subsection{Wigner distribution}
 \label{app:wigner}
@@ -187,28 +214,41 @@ The integral over $\vec y$ gives $(2\pi)^3\delta^{(3)}(\vec r'-\vec r)$, and wit
 \end{align}
 gives Eq.~\eqref{eq:wpr}, with a factor 2 for the two nucleons.
 
-\paragraph{Why the sum over multipoles is finite.} The function $\bar F(x,y)$ is averaged over the directions of $\vec x$ and $\vec y$ separately. If each factor is expanded in bipolar harmonics $[C_{a}(\hat\xi)\otimes C_{b}(\hat\eta)]_K$, the averages retain equal $a$, $b$ and $K$ in the relative and the c.o.m.\ factor. The triangle rules limit $K$, but not $a$ and $b$, as two directions can couple any $a$ and $b\approx a$ to a small $K$. This is the origin of the infinite sum over $q$ in the previous method. The c.o.m.\ factor, however, is
+\paragraph{Why the sum over multipoles is finite.} According to Eq.~\eqref{eq:Fbar}, $\bar F$ is a sum of products of two factors, a matrix element for the relative and one for the c.o.m.\ motion,
 \begin{align}
-\braket{NLM|e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|N'L'M'}=\int\dd^3R\,\phi^*_{NLM}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N'L'M'}(\vec R_+)\, ,
+G_{\rm rel}(\vec\xi,\vec\eta)=\braket{\phi_{a,l'_A}m_A|e^{i(\vec\xi\cdot\op{\kappa}+\vec\eta\cdot\op{\rho})}|\phi_{b,l'_B}m_B}\,,\qquad
+G_{\rm cm}(\vec\xi,\vec\eta)=\braket{N_AL_AM_A|e^{i(\vec\xi\cdot\op{K}+\vec\eta\cdot\op{R})}|N_BL_BM_B}\, .
 \end{align}
-where the product of the two functions is a polynomial times $e^{-\nu R^2-\nu\xi^2/4}$. Completing the square with $\vec\eta$ yields $e^{-(\nu\xi^2+\eta^2/\nu)/4}$ times a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N=2N+L+2N'+L'$ at most. The Gaussian does not depend on the angle between the two vectors, and a polynomial of this degree only contains $a+b\le\mathcal N$. The relative factor has all multipoles because of the correlation functions, but only those of the c.o.m.\ factor are needed.
+Both depend on the directions of $\vec\xi$ and $\vec\eta$, which are those of $\vec x$ and $\vec y$, and the product $G_{\rm rel}G_{\rm cm}$ is averaged over the two directions independently. A function of one direction can be expanded in spherical harmonics, and a function of two directions in products of two of them, $C_{\lambda_x}(\hat x)$ and $C_{\lambda_y}(\hat y)$, coupled to a total rank $u$ (bipolar harmonics). For the relative factor
+\begin{align}\label{eq:app_bipolar}
+G_{\rm rel}(\vec\xi,\vec\eta)=\sum_{\lambda_x\lambda_y}\sum_{um}g^{um}_{\lambda_x\lambda_y}(\xi,\eta)\,\big[C_{\lambda_x}(\hat x)\otimes C_{\lambda_y}(\hat y)\big]_{um}\, ,
+\end{align}
+and the same holds for $G_{\rm cm}$ with coefficients $h^{um}_{\lambda_x\lambda_y}$. The bipolar harmonics are orthogonal. The averages over $\hat x$ and $\hat y$ of the product therefore only retain terms in which the two factors have the same $\lambda_x$, $\lambda_y$ and $u$.
+
+The rank $u$ is the angular momentum that the operator transfers to the relative and to the c.o.m.\ motion. It is limited by the triangle rules, $|l'_A-l'_B|\le u\le l'_A+l'_B$ and $|L_A-L_B|\le u\le L_A+L_B$. The orders $\lambda_x$ and $\lambda_y$ only have to satisfy $|\lambda_x-\lambda_y|\le u\le\lambda_x+\lambda_y$, and can be arbitrarily large. For $u=0$, for example, all $\lambda_x=\lambda_y=\lambda$ are allowed, and the bipolar harmonics are proportional to the Legendre polynomials $P_\lambda(\hat x\cdot\hat y)$. These unlimited orders are the origin of the infinite sum over $q$ in the previous method for $w(p,r)$. In the operator of the momentum distribution they do not occur: $y=0$ implies $\lambda_y=0$, and hence $\lambda_x=u$.
+
+The sum ends nevertheless, because of the c.o.m.\ factor. As in Eq.~\eqref{eq:app_shift},
+\begin{align}
+G_{\rm cm}(\vec\xi,\vec\eta)=\int\dd^3R\,\phi^*_{N_AL_AM_A}(\vec R_-)\,e^{i\vec\eta\cdot\vec R}\,\phi_{N_BL_BM_B}(\vec R_+)\, ,
+\end{align}
+where the product of the two functions is a polynomial times $e^{-\nu R^2-\nu\xi^2/4}$. Completing the square with $\vec\eta$ yields $e^{-(\nu\xi^2+\eta^2/\nu)/4}$ times a polynomial in $\vec\xi$ and $\vec\eta$ of degree $\mathcal N=2N_A+L_A+2N_B+L_B$ at most. The Gaussian does not depend on the angle between the two vectors, and a polynomial of this degree only contains $\lambda_x+\lambda_y\le\mathcal N$. The relative factor has all orders $\lambda_x$, $\lambda_y$ because of the correlation functions, but only those present in the c.o.m.\ factor contribute to the average.
 
 \paragraph{Reduction of the angular part.} We take $\vec\xi$ along $z$ and average over $\hat\eta$. From the definition \eqref{eq:app_rank} and the orthogonality of the $3j$ symbols, the product of spherical harmonics for given magnetic quantum numbers is
 \begin{align}
-Y^*_{l'_Am_A}(\hat\rho_-)Y_{l'_Bm_B}(\hat\rho_+)&=\sum_{Km}(-)^{l'_A-m_A}\threej{l'_A,K,l'_B,-m_A,m,m_B}\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}\nonumber\\
-&=\sum_{Km}\braket{l'_Am_A|T^K_m|l'_Bm_B}\big[Y^*_{l'_A}Y_{l'_B}\big]_{Km}\, ,
+Y^*_{l'_Am_A}(\hat\rho_-)Y_{l'_Bm_B}(\hat\rho_+)&=\sum_{um}(-)^{l'_A-m_A}\threej{l'_A,u,l'_B,-m_A,m,m_B}\big[Y^*_{l'_A}Y_{l'_B}\big]_{um}\nonumber\\
+&=\sum_{um}\braket{l'_Am_A|T^u_m|l'_Bm_B}\big[Y^*_{l'_A}Y_{l'_B}\big]_{um}\, ,
 \end{align}
-with $T^K$ a tensor operator with unit reduced matrix element. The same expression, with the operator $U^{K'}_{m'}$, holds for the c.o.m.\ functions. The nucleus has no preferred direction, and the average over $M$ in the states $\ket{(jL)JM}$ only leaves the scalar part of the product of the two operators,
+with $T^u$ a tensor operator with unit reduced matrix element. The same expression, with the operator $U^{u'}_{m'}$, holds for the c.o.m.\ functions. The nucleus has no preferred direction, and the average over $M$ in the states $\ket{(jL)JM}$ only leaves the scalar part of the product of the two operators,
 \begin{align}
-T^K_m\,U^{K'}_{m'}\;\to\;\delta_{KK'}\delta_{m,-m'}\,\frac{(-)^m}{2K+1}\;T^K\cdot U^K\, .
+T^u_m\,U^{u'}_{m'}\;\to\;\delta_{uu'}\delta_{m,-m'}\,\frac{(-)^m}{2u+1}\;T^u\cdot U^u\, .
 \end{align}
-This explains the strengths $S_K^{ab}$ in Eq.~\eqref{eq:Q}. The remaining factors are $[Y^*_{l'_A}Y_{l'_B}]_{Km}$ and $[Y^*_{L_A}Y_{L_B}]_{K,-m}$. Reversing the signs of all magnetic quantum numbers in Eq.~\eqref{eq:app_rank} gives
+This explains the strengths $S_u^{ab}$ in Eq.~\eqref{eq:Q}. The remaining factors are $[Y^*_{l'_A}Y_{l'_B}]_{um}$ and $[Y^*_{L_A}Y_{L_B}]_{u,-m}$. Reversing the signs of all magnetic quantum numbers in Eq.~\eqref{eq:app_rank} gives
 \begin{align}\label{eq:app_minusm}
-\big[Y^*_{L_A}Y_{L_B}\big]_{K,-m}=(-)^{L_A+L_B+K+m}\Big(\big[Y^*_{L_A}Y_{L_B}\big]_{Km}\Big)^*\, .
+\big[Y^*_{L_A}Y_{L_B}\big]_{u,-m}=(-)^{L_A+L_B+u+m}\Big(\big[Y^*_{L_A}Y_{L_B}\big]_{um}\Big)^*\, .
 \end{align}
 The factors $(-)^m$ cancel. Both products are expanded with Eq.~\eqref{eq:shifted}, with real coefficients $e_{tq}$ for the relative and $e_{kb}$ for the c.o.m.\ motion, and the sum over all pair states becomes the table $Q$ of Eq.~\eqref{eq:Q}.
 
-In contrast to the momentum distribution, $K+l'_A+l'_B$ may be odd for $m\ne0$, provided that $K+L_A+L_B$ is odd too. Two vectors $\vec x$ and $\vec y$ define an axial vector, and terms of this type contribute.
+In contrast to the momentum distribution, $u+l'_A+l'_B$ may be odd for $m\ne0$, provided that $u+L_A+L_B$ is odd too. Two vectors $\vec x$ and $\vec y$ define an axial vector, and terms of this type contribute.
 
 \paragraph{Average over the direction of $\vec y$.} With the plane waves of the two factors,
 \begin{align}
@@ -231,8 +271,8 @@ with $\gamma$ the angle between $\vec\rho_-$ and $\vec\rho_+$. The test \code{te
 \paragraph{Numerical integration.} The integrals over $\vec\rho$ require some care, as the correlation functions are not smooth at the origin.
 \begin{itemize}
 \item For each $\rho$ the integral over $\cos\theta$ of $f_if_j\Theta_{qm}\Theta_{bm}$ depends on neither $t$, $k$ nor the nucleus. It is performed first, followed by the sum over $t$.
-\item The integration variable is the smaller of the two distances, $u=\rho_-$ for $\cos\theta>0$, with $2u\,\dd u=-\rho\xi\,\dd\cos\theta$. The factor $u$ compensates the behavior of $f_{t\tau}/\rho_-^2$ at small distances, and odd powers in the correlation functions are smooth in $u$. The half $\cos\theta<0$ is the mirror image.
-\item At $\rho=\xi/2$ the distance $u$ can vanish and the integrand has a kink. The integral over $\rho$ is split at this point.
+\item The integration variable is the smaller of the two distances, $v=\rho_-$ for $\cos\theta>0$, with $2v\,\dd v=-\rho\xi\,\dd\cos\theta$. The factor $v$ compensates the behavior of $f_{t\tau}/\rho_-^2$ at small distances, and odd powers in the correlation functions are smooth in $v$. The half $\cos\theta<0$ is the mirror image.
+\item At $\rho=\xi/2$ the distance $v$ can vanish and the integrand has a kink. The integral over $\rho$ is split at this point.
 \item The integral over $y$ in Eq.~\eqref{eq:wpr} only involves Bessel and HO functions. It is tabulated once in $\rho$ and $r$.
 \item For the IPM part $f_i=f_j=1$. The functions are orthogonal, and $w(p,r)$ is a finite sum of HO functions in $p$ and $r$ without any numerical integral.
 \end{itemize}
