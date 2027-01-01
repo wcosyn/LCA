@@ -236,15 +236,30 @@ Each $\vec b_i$ takes one nucleon from an orbital with $2n+l$ quanta to orbitals
 \begin{align}\label{eq:cmstate}
 \Phi=\phi_{0s}(\vec R_A)\,\Phi_{\rm int}\,,\qquad|\phi_{0s}(\vec R_A)|^2\propto e^{-A\nu R_A^2}\,,\qquad|\phi_{0s}(\vec P_A)|^2\propto e^{-P_A^2/(A\nu)}\, .
 \end{align}
-This also holds for open shells, since only the occupation of the levels below the last one matters. It would not hold for a determinant with a hole in a lower level, such as a $0s$ hole in \nuc{16}{O}. The correlation operators only depend on relative coordinates and do not change $\phi_{0s}$, so that the factorization applies to each term of the LCA separately. Relative to the c.o.m., the nucleon has momentum $\vec p_1-\vec P_A/A$ and position $\vec r_1-\vec R_A$, which are independent of $\vec P_A$ and $\vec R_A$. The Fourier transforms of the distributions therefore factorize, and
-\begin{align}\label{eq:cmF}
-F_{\rm int}(x)=F(x)\,e^{\nu x^2/(4A)}\,,\qquad\tilde F_{\rm int}(y)=\tilde F(y)\,e^{y^2/(4A\nu)}
+This also holds for open shells, since only the occupation of the levels below the last one matters. It would not hold for a determinant with a hole in a lower level, such as a $0s$ hole in \nuc{16}{O}. The correlation operators only depend on relative coordinates and do not change $\phi_{0s}$, so that the factorization applies to each term of the LCA separately.
+
+The momentum of a nucleon is the sum of its momentum $\vec p\,'$ relative to the c.o.m.\ and its share of the total momentum, and the same decomposition holds for the position,
+\begin{align}
+\vec p_1=\vec p\,'+\frac{\vec P_A}A\,,\qquad \vec r_1=\vec r\,'+\vec R_A\, .
 \end{align}
-for the momentum distribution and the density. The second moments become
+The operators $\vec p\,'$ and $\vec r\,'$ only act on $\Phi_{\rm int}$, and $\vec P_A$ and $\vec R_A$ only on $\phi_{0s}$. In the distributions the two motions are folded. In their Fourier transforms, which contain the exponential $e^{i\vec x\cdot\op{p}_1}$ of Eq.~\eqref{eq:delta}, they are multiplied,
+\begin{align}\label{eq:cmproduct}
+\braket{e^{i\vec x\cdot\op{p}_1}}=\braket{e^{i\vec x\cdot\op{p}'}}_{\rm int}\;\braket{\phi_{0s}|e^{i\vec x\cdot\op{P}_A/A}|\phi_{0s}}\, .
+\end{align}
+The second factor is the Fourier transform of a Gaussian. With the distributions of Eq.~\eqref{eq:cmstate}
+\begin{align}\label{eq:cmgauss}
+\braket{\phi_{0s}|e^{i\vec x\cdot\op{P}_A/A}|\phi_{0s}}=\frac{\int\dd^3P\,e^{i\vec x\cdot\vec P/A}\,e^{-P^2/(A\nu)}}{\int\dd^3P\,e^{-P^2/(A\nu)}}=e^{-\nu x^2/(4A)}\,,\qquad
+\braket{\phi_{0s}|e^{i\vec y\cdot\op{R}_A}|\phi_{0s}}=e^{-y^2/(4A\nu)}\, .
+\end{align}
+These factors do not depend on the directions of $\vec x$ and $\vec y$ and are not affected by the averages in $F$ and $\tilde F$. They are also the same for each matrix element, and hence for each term in $F$. We calculate $F$ with the c.o.m.\ motion, and obtain the internal function by division by the Gaussian,
+\begin{align}\label{eq:cmF}
+F_{\rm int}(x)=F(x)\,e^{\nu x^2/(4A)}\,,\qquad\tilde F_{\rm int}(y)=\tilde F(y)\,e^{y^2/(4A\nu)}\, .
+\end{align}
+The momentum distribution and the density relative to the c.o.m.\ follow from Eqs.~\eqref{eq:np} and \eqref{eq:rho} with $F_{\rm int}$ and $\tilde F_{\rm int}$. The growing Gaussian causes no problem, because $F$ falls off faster. In the IPM $F\propto e^{-\nu x^2/4}$ times a polynomial, and $F_{\rm int}\propto e^{-\nu x^2(1-1/A)/4}$. In the correlated part the c.o.m.\ integrals of the pairs provide at least $E^u\propto e^{-\nu x^2/8}$, which is sufficient for $A>2$. The distributions become narrower, since the width of the c.o.m.\ motion no longer contributes. At $x=0$ the factor is one, and the norms are unaffected. Its expansion to order $x^2$ or $y^2$, as in Eq.~\eqref{eq:app_moments}, gives the second moments
 \begin{align}
 \braket{r^2}_{\rm int}=\braket{r^2}-\frac3{2A\nu}\,,\qquad\braket{p^2}_{\rm int}=\braket{p^2}-\frac{3\nu}{2A}\, ,
 \end{align}
-which lowers the total kinetic energy by $\frac34\hbar\omega$. The norms are unaffected. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, Wigner distributions, radii and kinetic energies. For the spectral function it also changes the number of nucleons in the shells, see Section~\ref{ssec:sf_cm}. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion, and the corresponding correction of $n_2(k,P)$ is the subject of Section~\ref{ssec:tb_cm}. A selection of pair states (Section~\ref{ssec:selections}) acts on the relative motion of the pair only, so that Eq.~\eqref{eq:cmF} holds for every selected part. The split by pairs of shells requires the redistribution of strength of Appendix~\ref{app:sf_cm}, which is discussed in Section~\ref{ssec:selections}. For Woods-Saxon wave functions the correction is available for radii, kinetic energies, densities, $n(p)$ and $w(p,r)$, and approximately for selections of pair states, pairs of shells, $n_2(k,P)$ and the spectral function, see Sections~\ref{ssec:ws_cm} and \ref{ssec:sf_cm}. Table~\ref{tab:cmoverview} gives an overview. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
+which lowers the total kinetic energy by $\frac34\hbar\omega$. The correction is switched on with the option \code{cm=yes} for momentum distributions, densities, Wigner distributions, radii and kinetic energies. For the spectral function it also changes the number of nucleons in the shells, see Section~\ref{ssec:sf_cm}. The relative momentum distribution $n_2(k)$ of pairs is independent of the c.o.m.\ motion, and the corresponding correction of $n_2(k,P)$ is the subject of Section~\ref{ssec:tb_cm}. A selection of pair states (Section~\ref{ssec:selections}) acts on the relative motion of the pair only, so that Eq.~\eqref{eq:cmF} holds for every selected part. The split by pairs of shells requires the redistribution of strength of Appendix~\ref{app:sf_cm}, which is discussed in Section~\ref{ssec:selections}. For Woods-Saxon wave functions the correction is available for radii, kinetic energies, densities, $n(p)$ and $w(p,r)$, and approximately for selections of pair states, pairs of shells, $n_2(k,P)$ and the spectral function, see Sections~\ref{ssec:ws_cm} and \ref{ssec:sf_cm}. Table~\ref{tab:cmoverview} gives an overview. For the deuteron only the relative wave function remains, and $n(p)=2\sqrt2\,|\varphi(\sqrt2\,p)|^2$. Results: \nb{one\_body}{12}.
 
 \paragraph{Wigner distribution.} The operator $e^{i(\vec x\cdot\op{p}_1+\vec y\cdot\op{r}_1)}$ in Eq.~\eqref{eq:weyl} is the product of the same operator for $\vec p\,'=\vec p_1-\vec P_A/A$ and $\vec r\,'=\vec r_1-\vec R_A$ and of $e^{i(\vec x\cdot\op{P}_A/A+\vec y\cdot\op{R}_A)}$. The two commute, and the expectation value of the second one in the state \eqref{eq:cmstate} yields
 \begin{align}\label{eq:cmwigner}
