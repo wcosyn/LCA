@@ -102,8 +102,8 @@ class TestCore(unittest.TestCase):
             self.compare_pairs(odd, r.tbmd_td(7, 3, "Li7", Kmax=3, odd="yes", angles="30,150", **options))
             self.compare_pairs(n.tbmd_td(separation=2.5, **grid), r.tbmd_td(7, 3, "Li7", separation=2.5, **options))
             self.compare_pairs(n.tbmd_td(parts="3b", central="vmc", **grid), r.tbmd_td(7, 3, "Li7", "vmc", parts="3b", **options))
-            self.compare_pairs(n.tbmd_td(measured={"S": 1, "T": 0}, selection={"S": 1}, **grid), r.tbmd_td(7, 3, "Li7", mS=1, mT=0, S=1, **options))
-            self.compare_pairs(n.tbmd_rel(measured={"S": 0}, parts="2b"), r.tbmd_rel(7, 3, "Li7", mS=0, parts="2b"))
+            self.compare_pairs(n.tbmd_td(measured={"S": 1, "T": 0}, selection={"S": 1}, **grid), r.tbmd_td(7, 3, "Li7", measured_S=1, measured_T=0, S=1, **options))
+            self.compare_pairs(n.tbmd_rel(measured={"S": 0}, parts="2b"), r.tbmd_rel(7, 3, "Li7", measured_S=0, parts="2b"))
             self.compare_pairs({p: d for p, d in n.tbmd_td().items()}, r.tbmd_td(7, 3, "Li7"))
 
     def test_correlation_functions(self):

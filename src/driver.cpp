@@ -108,7 +108,19 @@ std::vector<lca::MeasuredPair> PairRun::measured_pairs() const {
 }
 
 PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::string>& keys, PairRun run) {
-    const std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, keys);
+    // former names of two options, still read for existing scripts
+    const std::vector<std::pair<std::string, std::string>> former = {{"mS", "measured_S"}, {"mT", "measured_T"}};
+    std::vector<std::string> known = keys;
+    for (const auto& name : former)
+        if (std::find(keys.begin(), keys.end(), name.second) != keys.end()) known.push_back(name.first);
+    std::map<std::string, std::string> given = cli::parse_keyvalues(argv, first, argc, known);
+    for (const auto& name : former) {
+        const auto old = given.find(name.first);
+        if (old == given.end()) continue;
+        if (given.count(name.second)) throw cli::Error("option '" + name.second + "' given twice ('" + name.first + "' is its former name)");
+        given[name.second] = old->second;
+        given.erase(name.first);
+    }
     cli::apply_run_options(given, run.settings, true); // cm is an option of tbmd_td only
     PairSelection& sel = run.sel;
     cli::apply_selection(given, sel);
@@ -120,10 +132,10 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
             if (run.each_allowed) cli::parse_choice(value, key, {"pp", "nn", "np", "each"});
             else cli::parse_choice(value, key, {"all", "pp", "nn", "np"});
             sel.pairs = value;
-        } else if (key == "mS") {
+        } else if (key == "measured_S") {
             run.each_S = value == "each";
             if (!run.each_S) run.measured.S = cli::parse_int(value, key, 0, 1);
-        } else if (key == "mT") {
+        } else if (key == "measured_T") {
             run.each_T = value == "each";
             if (!run.each_T) run.measured.T = cli::parse_int(value, key, 0, 1);
         } else if (key == "normalised") {
@@ -159,7 +171,7 @@ PairRun parse_pair_run(char** argv, int first, int argc, const std::vector<std::
     if (run.Kmax % 2 && !run.odd) throw cli::Error("Kmax must be even: the odd multipoles vanish, except for np pairs with odd=yes");
     if (run.odd && run.Kmax == 0 && run.angles.empty()) throw cli::Error("odd=yes needs Kmax= or angles=");
     if (run.odd && (sel.pairs == "pp" || sel.pairs == "nn")) throw cli::Error("odd=yes is for np pairs, the odd multipoles of pp and nn vanish");
-    if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin mT=: they are not a neutron and a proton that can be told apart");
+    if (run.odd && (run.measured.T >= 0 || run.each_T)) throw cli::Error("odd=yes has no meaning for pairs with a given isospin measured_T=: they are not a neutron and a proton that can be told apart");
     if (run.separation > 0. && !run.two_body) throw cli::Error("separation= divides the mean field and the two-body part, which parts=3b leaves out");
     if (given.count("terms")) run.terms = cli::parse_choice(given.at("terms"), "terms", {"yes", "no"}) == 0;
     if (given.count("triplets") && run.triplets && !run.three_body) throw cli::Error("triplets=yes splits the three-body part, which parts=2b leaves out");

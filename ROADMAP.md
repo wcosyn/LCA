@@ -3,7 +3,7 @@
 Derived from `claude_initial.txt`. Order matters: tests first, since later changes (speedups, spectral function) need a safety net.
 
 ## Status (update in every PR)
-Last updated after #270 (#271 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
+Last updated after #271 (#272 in progress). Read "To do" first; the table of merged PRs below it is an archive (numbers are merged GitHub PRs, the PR in progress is listed as the last row).
 
 ### To do (all outstanding items; keep this the single list)
 Only open items. When something is finished, its row goes into the table "Done" and what is worth remembering into the "Detail log" (subsection "Finished items of the to-do list"), in the same PR.
@@ -296,6 +296,7 @@ In the checklists further down: `[x]` done, `[ ]` a stretch goal of this list.
 | #269 | manual, sec. 2.3 and app. B.2: spectator terms derived with three different orbitals as in the determinant; depletion C_hh = pairs that are missing in the spectator terms but are in the norm, genuine exchange only for h' != h (zero for 4He, 12C, 16O), example with three nucleons, effect on the observables |
 | #270 | manual, comments of the owner on the text up to the one-body momentum distribution (sec. 4.2, app. B and C.4): why the norms are exact, strengths and factors per isospin channel (eq:channelstrengths), matrix elements of the correlation operators (eq:Ox), n(p) as a case of the general one-body expression, shifted products step by step, interpolation in x (eq:app_lagrange), one meaning per symbol (hats, chi, roots written out); stretch goal: norm per shell. No change of the code |
 | #271 | manual, comments of the owner on the rest of sec. 4 and app. C: density against n(p) (local / shifted arguments, table for 16O), moments of the density and their multipoles (eq:app_moments), F(x, y) of the Wigner distribution and its bipolar expansion written out, removal of the c.o.m. motion step by step, charge radius and nucleons above a momentum derived; charge densities against data moved to sec. 7.2; rank u instead of K; Python methods for every row of tab:map. No change of the code |
+| #272 | options `measured_S=`, `measured_T=` of `tbmd_td` and `tbmd_rel` in place of `mS=`, `mT=`, which look like magnetic quantum numbers (the former names are still read; file names and headers unchanged) |
 
 ### Detail log (findings from the tests and reviews)
 Notes from the time of the PRs: what they call open may be done since. The open items are in the "To do" list only.
