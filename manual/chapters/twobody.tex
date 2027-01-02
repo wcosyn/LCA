@@ -73,11 +73,21 @@ n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\Big[&{}_{\rm a}\!\braket{ab|\h
 \end{align}
 with $\ket{ab}_{\rm a}=(\ket{ab}-\ket{ba})/\sqrt2$. Only matrix elements between pair states occur, and no three-nucleon states have to be constructed. For open shells each term is multiplied by the probability $w(\alpha\beta\gamma)$ that the three orbits are occupied.
 
-\emph{Direct term.} This is the product of the correlated momentum distribution of nucleon 2 and the IPM distribution of nucleon 3,
-\begin{align}\label{eq:direct}
-n^{\rm dir}_{t_2t_3}(\vec p_2,\vec p_3)=\frac{\Delta n_{t_2}(p_2)}{4\pi}\,\frac{n^{\rm IPM}_{t_3}(p_3)}{4\pi}
+\emph{Direct term.} Nucleon 2 is measured in the correlated pair, and nucleon 3 in one of the occupied shells. We write $\Delta n^{\alpha\beta}_{t_2}(p)$ for the correlated momentum distribution of nucleon 2 for a pair in the shells $\alpha$ and $\beta$, summed over the magnetic quantum numbers of both,
+\begin{align}\label{eq:dnab}
+\frac{\Delta n^{\alpha\beta}_{t_2}(p_2)}{4\pi}=\sum_{m_\alpha m_\beta}{}_{\rm a}\!\braket{\alpha m_\alpha,\beta m_\beta|\hat X_{t_2}(\vec p_2)|\alpha m_\alpha,\beta m_\beta}_{\rm a}\, .
 \end{align}
-for closed shells, with $\Delta n$ the correlated part of Section~\ref{ssec:obmd} before the division by the norm. The left-hand side is a density per $\dd^3p_2\,\dd^3p_3$, whereas $n(p)$ is integrated over the direction of $\vec p$ and counts nucleons per $p^2\dd p$. In the sum over all magnetic quantum numbers of a shell the one-body densities are spherically symmetric. The density per $\dd^3p$ is then the same in all directions and equal to $n(p)/4\pi$, and only the magnitudes $p_2$ and $p_3$ occur on the right-hand side. The direct term does not depend on the angle between $\vec p_2$ and $\vec p_3$, and this dependence is contained in the exchange term. For open shells the two factors are still spherically symmetric for each combination of shells, but the weight $w(\alpha\beta\gamma)$ prevents the factorization of the sum.
+The direct term is
+\begin{align}\label{eq:direct}
+n^{\rm dir}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{\alpha\beta\gamma}\delta_{t_\gamma t_3}\,w(\alpha\beta\gamma)\;\frac{\Delta n^{\alpha\beta}_{t_2}(p_2)}{4\pi}\;\frac{(2j_\gamma+1)\,R_\gamma^2(p_3)}{4\pi}\, .
+\end{align}
+The left-hand side is a density per $\dd^3p_2\,\dd^3p_3$, whereas $\Delta n(p)$ and $R^2(p)$ are integrated over the direction of $\vec p$ and count nucleons per $p^2\dd p$. In the sum over all magnetic quantum numbers of a shell the one-body densities are spherically symmetric, also for partially filled shells, because the weight does not depend on these quantum numbers. The density per $\dd^3p$ is then the same in all directions, and only the magnitudes $p_2$ and $p_3$ occur on the right-hand side. The direct term does not depend on the angle between $\vec p_2$ and $\vec p_3$, and this dependence is contained in the exchange term.
+
+If all shells are filled, $w(\alpha\beta\gamma)=1$, the sum over $\alpha,\beta$ and the sum over $\gamma$ are independent. The direct term is then the product of the correlated distribution of nucleon 2 and the IPM distribution of nucleon 3,
+\begin{align}\label{eq:directclosed}
+n^{\rm dir}_{t_2t_3}(\vec p_2,\vec p_3)=\frac{\Delta n_{t_2}(p_2)}{4\pi}\,\frac{n^{\rm IPM}_{t_3}(p_3)}{4\pi}\qquad\text{(filled shells)}\, ,
+\end{align}
+with $\Delta n$ the correlated part of Section~\ref{ssec:obmd} before the division by the norm. For a partially filled shell with $N_\gamma$ nucleons the product is not correct if the spectator is in the same shell as one of the correlated nucleons. The IPM distribution contains $N_\gamma$ nucleons in this shell. If one of them belongs to the correlated pair, only $N_\gamma-1$ are left as spectators, in the $2j_\gamma$ states that remain. The weight of the spectator is then $(N_\gamma-1)/2j_\gamma$ instead of $N_\gamma/(2j_\gamma+1)$. If both correlated nucleons are in this shell, it is $(N_\gamma-2)/(2j_\gamma-1)$. In \nuc7{Li}, with one proton in the $0p_{3/2}$ shell, this proton cannot be correlated and spectator at the same time, and the corresponding terms have $w=0$. The code always uses Eq.~\eqref{eq:direct}, with the weight of each combination of three shells.
 
 \emph{Exchange term.} After summation over the magnetic quantum numbers (Appendix~\ref{app:exchange}) only the angle between $\vec p_2$ and $\vec p_3$ remains,
 \begin{align}\label{eq:exchange}
@@ -91,7 +101,7 @@ G^\lambda_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\dd x\,x^
 \end{align}
 The matrix elements contain the integrals $D^u(x)$ and $E^v(x)$ of Eq.~\eqref{eq:DE}. The part without correlation functions, summed over all pair states and magnetic quantum numbers, is a polynomial in $x$ times $e^{-\nu x^2/8}$ and is only calculated at a few values of $x$ (2 to 14), see Eq.~\eqref{eq:app_DV}.
 
-\paragraph{Products of spectator functions.} Both the direct and the exchange term are sums of products of a function of $p_2$ and a function of $p_3$. The functions of the spectator are the products $R_\alpha(p_3)R_\gamma(p_3)$ in Eq.~\eqref{eq:exchange}, and $R_\gamma^2(p_3)$ in the IPM distribution of the direct term. They are expanded in HO functions $\bar R_{n\lambda}$ with parameter $\nu/2$ and angular momentum $\lambda$,
+\paragraph{Products of spectator functions.} Both the direct and the exchange term are sums of products of a function of $p_2$ and a function of $p_3$. The functions of the spectator are the products $R_\alpha(p_3)R_\gamma(p_3)$ in Eq.~\eqref{eq:exchange}, and $R_\gamma^2(p_3)$ in the direct term, Eq.~\eqref{eq:direct}. They are expanded in HO functions $\bar R_{n\lambda}$ with parameter $\nu/2$ and angular momentum $\lambda$,
 \begin{align*}
 R_\alpha(p)R_\gamma(p)=\sum_nc_n^{\alpha\gamma\lambda}\,\bar R_{n\lambda}(p)\,,\qquad c_n^{\alpha\gamma\lambda}=\int_0^\infty\!\dd p\,p^2\,\bar R_{n\lambda}(p)\,R_\alpha(p)R_\gamma(p)\, ,
 \end{align*}
@@ -99,10 +109,10 @@ see Eq.~\eqref{eq:app_cn} and, for products of HO functions in general, Appendix
 \begin{align}\label{eq:n3b}
 n^{\rm 3b}(\vec p_2,\vec p_3)=\sum_{\lambda n}P_\lambda(\cos\theta_{23})\,\bar R_{n\lambda}(p_3)\,F_{\lambda n}(p_2)\,,\qquad F_{\lambda n}(p)=\frac2\pi\int_0^\infty\!\dd x\,x^2\,j_\lambda(px)\,F_{\lambda n}(x)\, ,
 \end{align}
-with 25 terms for \nuc{108}{Ag}. The direct term does not depend on $\theta_{23}$ and only contributes to $\lambda=0$, for which $P_0=1$. The exchange term contributes to all $\lambda$, including $\lambda=0$. For closed shells the functions are
+with 25 terms for \nuc{108}{Ag}. The direct term does not depend on $\theta_{23}$ and only contributes to $\lambda=0$, for which $P_0=1$. The exchange term contributes to all $\lambda$, including $\lambda=0$. The functions are
 \begin{align}\label{eq:Fparts}
-F_{\lambda n}(p_2)={}&\delta_{\lambda0}\,\frac{\Delta n_{t_2}(p_2)}{(4\pi)^2}\sum_{\gamma}\delta_{t_\gamma t_3}(2j_\gamma+1)\,c_n^{\gamma\gamma0}\nonumber\\
-&-\frac{2(2\lambda+1)}{(4\pi)^2}\sum_{\alpha\gamma}\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}\,c_n^{\alpha\gamma\lambda}\sum_\beta G^\lambda_{\alpha\gamma,\beta}(p_2)\, .
+F_{\lambda n}(p_2)={}&\frac{\delta_{\lambda0}}{(4\pi)^2}\sum_{\alpha\beta\gamma}\delta_{t_\gamma t_3}\,w(\alpha\beta\gamma)\,\Delta n^{\alpha\beta}_{t_2}(p_2)\,(2j_\gamma+1)\,c_n^{\gamma\gamma0}\nonumber\\
+&-\frac{2(2\lambda+1)}{(4\pi)^2}\sum_{\alpha\gamma}\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\,i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}\,c_n^{\alpha\gamma\lambda}\sum_\beta w(\alpha\beta\gamma)\,G^\lambda_{\alpha\gamma,\beta}(p_2)\, .
 \end{align}
 The first line is the direct and the second the exchange term. Independence of $\theta_{23}$ does not imply independence of $\theta$, the angle between $\vec k$ and $\vec P$: at fixed $k$ and $P$ the magnitudes $p_2$ and $p_3$ change with $\theta$ (Fig.~\ref{fig:angles}). The direct term therefore contributes to the angular dependence of $n_2(k,P,\theta)$ as well, with a maximum where the spectator is slow. 
 
