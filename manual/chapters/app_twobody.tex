@@ -140,7 +140,7 @@ The sum over $\mu$ is then the addition theorem,
 \end{align}
 
 \paragraph{Result.} What is left of Eq.~\eqref{eq:app_exstart} is
-\begin{align}
+\begin{align}\label{eq:app_exresult}
 n^{\rm ex}_{t_2t_3}=-2\sum_{\alpha\beta\gamma}w(\alpha\beta\gamma)\,\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\sum_\lambda\;&\underbrace{\frac{2\lambda+1}{(4\pi)^2}P_\lambda(\cos\theta_{23})}_{\text{directions}}\nonumber\\
 &\times\underbrace{i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}R_\alpha(p_3)R_\gamma(p_3)}_{\text{spectator}}\;\underbrace{\vphantom{i^{\,l_\gamma-l_\alpha}}G^\lambda_{\alpha\gamma,\beta}(p_2)}_{\text{correlated nucleon}}\, .
 \end{align}
@@ -220,11 +220,11 @@ with the coefficients $R_J$ of Eq.~\eqref{eq:RJ}. Here $a$ and $b$ include the c
 
 \subsection{Products of spectator functions and the integral over $P$}
 \label{app:spectator}
-The product of two HO functions in momentum space is expanded as in Eq.~\eqref{eq:app_product}. For $l_\alpha+l_\gamma-\lambda$ even and non-negative it is a finite sum of HO functions with angular momentum $\lambda$ and the Gaussian $e^{-p^2/\nu}$, i.e.\ with parameter $\nu/2$ (Appendix~\ref{app:products}),
+The spectator enters the exchange term, Eq.~\eqref{eq:app_exresult}, with the product $R_\alpha(p_3)R_\gamma(p_3)$, and the direct term, Eq.~\eqref{eq:direct}, with $R_\gamma^2(p_3)$, which is the case $\alpha=\gamma$, $\lambda=0$. These products of two HO functions of the same momentum are expanded as in Eq.~\eqref{eq:app_product}. For $l_\alpha+l_\gamma-\lambda$ even and non-negative it is a finite sum of HO functions with angular momentum $\lambda$ and the Gaussian $e^{-p^2/\nu}$, i.e.\ with parameter $\nu/2$ (Appendix~\ref{app:products}),
 \begin{align}\label{eq:app_cn}
 R_\alpha(p)R_\gamma(p)=\sum_nc_n^{\alpha\gamma\lambda}\,\bar R_{n\lambda}(p)\,,\qquad c_n^{\alpha\gamma\lambda}=\int_0^\infty\!\dd p\,p^2\,\bar R_{n\lambda}R_\alpha R_\gamma\, .
 \end{align}
-All pairs of shells contribute to the same few functions, which gives Eq.~\eqref{eq:n3b}. For $n_2(k)$ we need the integral over $\vec P$ at fixed $\vec k$. With $\vec p_2=\vec p_3+2\vec k$ and $\dd^3P=8\,\dd^3p_3$, the plane-wave expansion gives
+With $p=p_3$, all pairs of shells $\alpha\gamma$ contribute to the same few functions $\bar R_{n\lambda}(p_3)$. Their coefficients, multiplied by the other factors of Eqs.~\eqref{eq:app_exresult} and \eqref{eq:direct}, are collected in the functions $F_{\lambda n}(p_2)$ of Eq.~\eqref{eq:Fparts}, which gives Eq.~\eqref{eq:n3b}. For $n_2(k)$ we need the integral over $\vec P$ at fixed $\vec k$. With $\vec p_2=\vec p_3+2\vec k$ and $\dd^3P=8\,\dd^3p_3$, the plane-wave expansion gives
 \begin{align}
 j_\lambda(p_2x)\,P_\lambda(\hat p_2\cdot\hat p_3)&=\frac{i^\lambda}{4\pi}\int\dd\Omega_x\,e^{-i\vec p_2\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)\, ,\nonumber\\
 \int\dd^3p_3\,\bar R_{n\lambda}(p_3)\,e^{-i\vec p_3\cdot\vec x}\,P_\lambda(\hat x\cdot\hat p_3)&=4\pi(-i)^\lambda\int_0^\infty\!\dd p\,p^2\bar R_{n\lambda}(p)\,j_\lambda(px)=4\pi(-i)^\lambda O_{\lambda n}(x)\, .
