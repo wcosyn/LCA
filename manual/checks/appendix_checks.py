@@ -15,6 +15,10 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 7. eq:S12, eq:app_S12me: matrix elements of the tensor operator, table in ssec:operators, integral over the angles.
 8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
+10. app:products: products of oscillator functions as finite sums (eq:app_product), examples, closed form of the coefficients, Hankel transform, factor r^2.
+11. eq:app_Gamma, eq:app_cmme, eq:app_relme: matrix element of exp(i x p2_z) between pairs of nucleons, relative times c.o.m. part against the orbitals;
+    eq:app_GammaJ: the multipoles of the two parts coupled to lambda.
+12. eq:exchange, eq:app_3jsum: angular part of the exchange term (two nucleons between the same two orbitals) against the orbitals at two momenta.
 """
 import itertools
 import math
@@ -102,6 +106,39 @@ def rank(lA, lB, K, m, thm, thp):
             out = out + (2 * K + 1) * (-1) ** (lA - mA) * threej(lA, K, lB, -mA, m, mB) \
                 * sph_harm_y(lA, mA, thm, 0).real * sph_harm_y(lB, mB, thp, 0).real
     return out
+
+
+def test_products():
+    nu = 0.4
+    r, w = leg(120, 0, 16)
+    val, ref, coefficient, closed = [], [], [], []
+
+    def powers(n, l, v):  # coefficients a_i of r^(l+2i) exp(-v r^2/2)
+        norm = math.sqrt(2 * v ** (l + 1.5) * math.factorial(n) / math.gamma(n + l + 1.5))
+        return [norm * (-v) ** i / math.factorial(i) * math.gamma(n + l + 1.5) / (math.factorial(n - i) * math.gamma(l + i + 1.5)) for i in range(n + 1)]
+
+    for (n, l, m, lp) in [(0, 0, 0, 0), (1, 0, 0, 2), (0, 1, 2, 3), (2, 2, 1, 1), (1, 3, 1, 3)]:
+        product = R(n, l, nu, r) * R(m, lp, nu, r)
+        for lam in range(abs(l - lp), l + lp + 1, 2):
+            c = [(w * r * r * R(t, lam, 2 * nu, r) * product).sum() for t in range(n + m + (l + lp - lam) // 2 + 1)]
+            val += list(sum(ct * R(t, lam, 2 * nu, r) for t, ct in enumerate(c)))
+            ref += list(product)
+            coefficient += c
+            s0 = (l + lp + lam + 3) / 2
+            closed += [sum(a * b * d * math.gamma(s0 + i + j + k) / (2 * (2 * nu) ** (s0 + i + j + k)) for i, a in enumerate(powers(n, l, nu))
+                           for j, b in enumerate(powers(m, lp, nu)) for k, d in enumerate(powers(t, lam, 2 * nu))) for t in range(len(c))]
+    check("products: finite sum of functions with 2 nu", val, ref, 1e-12)
+    check("products: closed form of the coefficients", closed, coefficient, 1e-11)
+    c = (2 * nu ** 3 / math.pi) ** 0.25
+    R2 = lambda n, l: R(n, l, 2 * nu, r)
+    check("products: examples", [R(0, 0, nu, r) ** 2, R(0, 1, nu, r) ** 2, R(0, 1, nu, r) ** 2],
+          [c * R2(0, 0), c / 2 * (R2(0, 0) - math.sqrt(2 / 3) * R2(1, 0)), c * math.sqrt(5 / 12) * R2(0, 2)], 1e-12)
+    k = np.array([0.3, 1.1, 2.4])
+    check("products: Hankel transform", [[(w * r * r * spherical_jn(lam, kk * r) * R2(t, lam)).sum() for kk in k] for t, lam in ((0, 0), (1, 2), (3, 1))],
+          [math.sqrt(math.pi / 2) * (-1) ** t * R(t, lam, 1 / (2 * nu), k) for t, lam in ((0, 0), (1, 2), (3, 1))], 1e-11)
+    check("products: factor r^2", [nu * r * r * R(n, l, nu, r) for n, l in ((0, 0), (1, 2), (3, 1))],
+          [(2 * n + l + 1.5) * R(n, l, nu, r) - (math.sqrt(n * (n + l + 0.5)) * R(n - 1, l, nu, r) if n else 0) - math.sqrt((n + 1) * (n + l + 1.5)) * R(n + 1, l, nu, r)
+           for n, l in ((0, 0), (1, 2), (3, 1))], 1e-12)
 
 
 def test_shift():
@@ -309,6 +346,41 @@ def test_twobody():
                 val.append((-1) ** (S - m) * threej(S, 1, Sp, -m, 0, m) * red)
                 ref.append(direct)
     check("reduced element of sigma(2)", val, ref, 1e-12)
+
+
+def test_spin_element():
+    """C_u0 sigma_q(2) between coupled relative states: coupling to rank k and Wigner-Eckart (eq:app_Cusigma, eq:app_relmespin)"""
+    h = Sym(1) / 2
+
+    def spin(S, m, q, Sp, mp):          # <S m|sigma_q(2)|S' mp>, spherical components, from single spins
+        total = 0.
+        for m1 in (h, -h):
+            a, b = m - m1, mp - m1
+            if abs(a) != h or abs(b) != h or a - b != q:
+                continue
+            one = float(2 * a) if q == 0 else -q * math.sqrt(2)
+            total += cg(h, m1, h, a, S, m) * cg(h, m1, h, b, Sp, mp) * one
+        return total
+
+    val, ref = [], []
+    for l, S, lp, Sp, u in [(0, 1, 0, 0, 0), (1, 1, 1, 1, 0), (1, 1, 0, 0, 1), (2, 1, 1, 1, 1), (1, 1, 1, 0, 2), (2, 0, 2, 1, 2), (1, 1, 2, 1, 3)]:
+        sig = (-1) ** S * math.sqrt(6 * (2 * S + 1) * (2 * Sp + 1)) * float(wigner_6j(h, S, h, Sp, h, 1))
+        for j, jp in itertools.product(range(abs(l - S), l + S + 1), range(abs(lp - Sp), lp + Sp + 1)):
+            for q, mA in itertools.product((-1, 0, 1), range(-j, j + 1)):
+                mB = mA - q
+                if abs(mB) > jp:
+                    continue
+                direct = 0.
+                for ml in range(-min(l, lp), min(l, lp) + 1):
+                    if abs(mA - ml) <= S and abs(mB - ml) <= Sp:
+                        direct += (cg(l, ml, S, mA - ml, j, mA) * cg(lp, ml, Sp, mB - ml, jp, mB)
+                                   * (-1) ** (l - ml) * threej(l, u, lp, -ml, 0, ml) * redC(l, u, lp) * spin(S, mA - ml, q, Sp, mB - ml))
+                ref.append(direct)
+                val.append(sum(cg(u, 0, 1, q, k, q) * (-1) ** (j - mA) * threej(j, k, jp, -mA, q, mB)
+                               * math.sqrt((2 * j + 1) * (2 * jp + 1) * (2 * k + 1)) * float(ninej(l, lp, u, S, Sp, 1, j, jp, k))
+                               * redC(l, u, lp) * sig
+                               for k in range(max(abs(u - 1), abs(j - jp), abs(q)), min(u + 1, j + jp) + 1)))
+    check("C_u0 sigma_q(2) coupled to rank k", val, ref, 1e-12)
 
 
 def test_centre_of_mass():
@@ -531,6 +603,112 @@ def test_pair_states():
     check("pair states: 1 + products with different T, proton and neutron in one shell", 1 + np.array(mixed), np.ones(len(mixed)), 1e-12)
     check("pair states: strengths from the sums over all projections", summed, strength, 1e-12)
 
+    # eq:app_Gamma without correlation functions (D^u without the subtraction), against the matrix elements of the two orbitals
+    nu = 0.4
+    p, wp = leg(60, 0, 6)
+    c, wc = leg(40, -1, 1)
+    theta = np.arccos(c)
+
+    def one(s1, m1, s2, m2, x):
+        """<s1 m1|exp(i x p_z)|s2 m2>"""
+        if m1 != m2:
+            return 0.
+        (n1, l1, j1), (n2, l2, j2) = s1, s2
+        angular = sum(cg(l1, m1 - v, h, v, j1, m1) * cg(l2, m1 - v, h, v, j2, m1) * sph_harm_y(l1, int(m1 - v), theta, 0).real * sph_harm_y(l2, int(m1 - v), theta, 0).real
+                      for v in (h, -h) if abs(m1 - v) <= min(l1, l2))
+        return 1j ** (l1 - l2) * 2 * np.pi * ((wp * p * p * Pi(n1, l1, nu, p) * Pi(n2, l2, nu, p)) @ np.exp(1j * x * np.outer(p, c)) @ (wc * angular))
+
+    def radial(u, x, n1, l1, n2, l2):
+        return (wp * p * p * spherical_jn(u, p * x / math.sqrt(2)) * Pi(n1, l1, nu, p) * Pi(n2, l2, nu, p)).sum()
+
+    def centre(NA, LA, NB, LB, MA, x):
+        return sum(1j ** (LA - LB + v) * (2 * v + 1) * (-1) ** (LA - MA) * threej(LA, v, LB, -MA, 0, MA) * redC(LA, v, LB) * radial(v, x, NA, LA, NB, LB)
+                   for v in range(abs(LA - LB), LA + LB + 1, 2))
+
+    def relative_part(a, b, mA, x):
+        (nA, lA, S, jA), (nB, lB, _, jB) = a[:4], b[:4]
+        return sum((-1) ** (jA - mA) * threej(jA, u, jB, -mA, 0, mA) * 1j ** (lA - lB - u) * (2 * u + 1) * (-1) ** (lA + S + jB + u)
+                   * math.sqrt((2 * jA + 1) * (2 * jB + 1)) * safe6(lA, jA, S, jB, lB, u) * redC(lA, u, lB) * radial(u, x, nA, lA, nB, lB)
+                   for u in range(abs(lA - lB), lA + lB + 1, 2) if abs(jA - jB) <= u <= jA + jB)
+
+    val, ref = [], []
+    x = 1.3
+    for al, ga, be in [((0, 1, 1 + h), (0, 1, h), (0, 0, h)), ((0, 1, 1 + h), (0, 0, h), (0, 1, h)), ((0, 1, h), (0, 1, h), (0, 1, 1 + h))]:
+        quanta = [2 * s[0] + s[1] + 2 * be[0] + be[1] for s in (al, ga)]
+        for ta, tb, t2 in ((h, h, h), (h, -h, h), (h, -h, -h)):
+            coefficients = []
+            for s, E in zip((al, ga), quanta):
+                found = {}
+                for a in states(E):
+                    if a[6] or ta != tb:
+                        for J in range(max(abs(a[3] - a[5]), int(abs(s[2] - be[2]))), min(a[3] + a[5], int(s[2] + be[2])) + 1):
+                            found[a, J] = coefficient(a, s, ta, be, tb, J)
+                coefficients.append(found)
+            for m in (h,):
+                total = expected = 0
+                for mb in np.arange(-be[2], be[2] + 1):
+                    uncoupled = []
+                    for s, found in zip((al, ga), coefficients):
+                        C = {}
+                        for (a, J), RJ in found.items():
+                            for MA in range(-a[5], a[5] + 1):
+                                mA = int(m + mb) - MA
+                                if RJ and abs(mA) <= a[3] and abs(m + mb) <= J:
+                                    C[a, mA, MA] = C.get((a, mA, MA), 0) + cg(s[2], m, be[2], mb, J, m + mb) * cg(a[3], mA, a[5], MA, J, m + mb) * RJ
+                        uncoupled.append(C)
+                    for ((a, mA, MA), CA), ((b, mB, MB), CB) in itertools.product(uncoupled[0].items(), uncoupled[1].items()):
+                        if a[2] == b[2] and mA == mB and MA == MB and abs(CA * CB) > 1e-14:
+                            isospin = 1. if ta == tb else 0.5 if a[6] == b[6] else -t2
+                            total += CA * CB * isospin * relative_part(a, b, mA, x) * centre(a[4], a[5], b[4], b[5], MA, x)
+                    A, G, B = (al, m, ta), (ga, m, ta), (be, mb, tb)
+                    same = lambda u, v: float(u == v)
+                    act = lambda u, v: one(u[0], u[1], v[0], v[1], x) if u[2] == v[2] == t2 else 0.
+                    expected += 0.5 * (same(A, G) * act(B, B) - same(A, B) * act(B, G) - same(B, G) * act(A, B) + same(B, B) * act(A, G))
+                val += [total.real, total.imag] if total else [0., 0.]
+                ref += [complex(expected).real, complex(expected).imag]
+    check("three-body part: relative times c.o.m. matrix elements against the orbitals", val, ref, 1e-10)
+
+    # eq:app_GammaJ: the same with the multipoles u and v coupled to lambda, projected on every lambda
+    def rel_reduced(a, b, u):
+        (nA, lA, S, jA), (nB, lB, _, jB) = a[:4], b[:4]
+        if (lA + u + lB) % 2 or not abs(jA - jB) <= u <= jA + jB:
+            return 0.
+        return (1j ** (lA - lB - u) * (2 * u + 1) * (-1) ** (lA + S + jB + u) * math.sqrt((2 * jA + 1) * (2 * jB + 1)) * safe6(lA, jA, S, jB, lB, u)
+                * redC(lA, u, lB) * radial(u, x, nA, lA, nB, lB))
+
+    def cm_reduced(a, b, v):
+        return 1j ** (a[5] - b[5] + v) * (2 * v + 1) * redC(a[5], v, b[5]) * radial(v, x, a[4], a[5], b[4], b[5]) if (a[5] + v + b[5]) % 2 == 0 else 0.
+
+    val, ref = [], []
+    for al, ga, be in [((0, 1, 1 + h), (0, 1, h), (0, 0, h)), ((0, 1, 1 + h), (0, 1, 1 + h), (0, 1, h)), ((0, 1, 1 + h), (0, 0, h), (0, 1, h))]:
+        quanta = [2 * s[0] + s[1] + 2 * be[0] + be[1] for s in (al, ga)]
+        for ta, tb, t2 in ((h, h, h), (h, -h, h)):
+            found = []
+            for s, E in zip((al, ga), quanta):
+                found.append({(a, J): RJ for a in states(E) if a[6] or ta != tb
+                              for J in range(max(abs(a[3] - a[5]), int(abs(s[2] - be[2]))), min(a[3] + a[5], int(s[2] + be[2])) + 1)
+                              for RJ in [coefficient(a, s, ta, be, tb, J)] if abs(RJ) > 1e-14})
+            for lam in range(int(abs(al[2] - ga[2])), int(al[2] + ga[2]) + 1):
+                direct = 0
+                for m in np.arange(-min(al[2], ga[2]), min(al[2], ga[2]) + 1):
+                    for mb in np.arange(-be[2], be[2] + 1):
+                        A, G, B = (al, m, ta), (ga, m, ta), (be, mb, tb)
+                        direct += (-1) ** int(al[2] - m) * threej(al[2], lam, ga[2], -m, 0, m) * 0.5 * (
+                            same(A, G) * act(B, B) - same(A, B) * act(B, G) - same(B, G) * act(A, B) + same(B, B) * act(A, G))
+                total = 0
+                for ((a, J), RA), ((b, K), RB) in itertools.product(found[0].items(), found[1].items()):
+                    if a[2] != b[2] or not abs(J - K) <= lam <= J + K:
+                        continue
+                    isospin = 1. if ta == tb else 0.5 if a[6] == b[6] else -t2
+                    inner = sum(cg(u, 0, v, 0, lam, 0) * ninej(a[3], b[3], u, a[5], b[5], v, J, K, lam) * rel_reduced(a, b, u) * cm_reduced(a, b, v)
+                                for u in range(abs(a[3] - b[3]), a[3] + b[3] + 1) for v in range(abs(a[5] - b[5]), a[5] + b[5] + 1)
+                                if abs(u - v) <= lam <= u + v and (u + v + lam) % 2 == 0)
+                    total += ((-1) ** int(al[2] + be[2] + K + lam) * (2 * J + 1) * (2 * K + 1) / math.sqrt(2 * lam + 1)
+                              * safe6(al[2], J, be[2], K, ga[2], lam) * RA * RB * isospin * inner)
+                val += [complex(total).real, complex(total).imag]
+                ref += [complex(direct).real, complex(direct).imag]
+    check("three-body part: multipoles u and v coupled to lambda", val, ref, 1e-10)
+
 
 def test_tensor():
     pauli = [np.array([[0, 1], [1, 0]], complex), np.array([[0, -1j], [1j, 0]]), np.diag([1.0 + 0j, -1])]
@@ -632,12 +810,47 @@ def test_spectral_cm():
     check("c.o.m. motion: pair as products of functions of p and q", val, ref, 1e-10)
 
 
+def test_exchange():
+    """eq:exchange with the matrix element of a single nucleon in place of the pair, G = i^(l_alpha - l_gamma) R R <alpha||C||gamma>."""
+    h, nu = 0.5, 0.4
+    points = [(0.7, 0.4, 1.1), (1.2, 1.9, -0.6)]  # p, theta, phi of the two nucleons
+
+    def orbital(n, l, j, m, point):
+        p, theta, phi = point
+        return (-1j) ** l * Pi(n, l, nu, p) * np.array([cg(l, m - v, h, v, j, m) * sph_harm_y(l, int(m - v), theta, phi) if abs(m - v) <= l else 0. for v in (h, -h)])
+
+    def reduced(l, j, u, lp, jp):
+        return (-1) ** int(l + h + jp + u) * math.sqrt((2 * j + 1) * (2 * jp + 1)) * safe6(l, j, h, jp, lp, u) * redC(l, u, lp)
+
+    (p2, t2, f2), (p3, t3, f3) = points
+    cosine = math.cos(t2) * math.cos(t3) + math.sin(t2) * math.sin(t3) * math.cos(f2 - f3)
+    val, ref = [], []
+    for (n, l, j), (k, lp, jp) in itertools.product([(0, 0, h), (0, 1, h), (1, 1, 1 + h), (0, 2, 2 + h), (0, 3, 3 + h)], repeat=2):
+        ms = itertools.product(np.arange(-j, j + 1), np.arange(-jp, jp + 1))
+        terms = 0
+        for m, mp in ms:
+            a2, c2, a3, c3 = (orbital(*o, point) for point in points for o in ((n, l, j, m), (k, lp, jp, mp)))
+            terms += (a2.conj() @ c2) * (c3.conj() @ a3)
+        ref += [complex(terms).real, complex(terms).imag]
+        total = 0
+        for u in range(int(abs(j - jp)), int(j + jp) + 1):
+            if (l + lp + u) % 2 == 0:
+                G = 1j ** (l - lp) * Pi(n, l, nu, p2) * Pi(k, lp, nu, p2) * reduced(l, j, u, lp, jp)
+                total += (2 * u + 1) * np.polynomial.legendre.legval(cosine, [0] * u + [1]) * 1j ** (lp - l) * reduced(l, j, u, lp, jp) * Pi(n, l, nu, p3) * Pi(k, lp, nu, p3) * G
+        total /= (4 * np.pi) ** 2
+        val += [complex(total).real, complex(total).imag]
+    check("exchange term: sum over the magnetic quantum numbers", val, ref, 1e-12)
+
+
 if __name__ == "__main__":
+    test_exchange()
+    test_products()
     test_shift()
     test_angular()
     test_wigner()
     test_vector()
     test_twobody()
+    test_spin_element()
     test_centre_of_mass()
     test_koltun()
     test_norms()

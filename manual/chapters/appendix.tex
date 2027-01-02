@@ -23,6 +23,79 @@ Integrals of products of these functions are finite sums of
 \end{align}
 For integrals up to a finite limit (or above it) the $\Gamma$ function is replaced by the incomplete $\Gamma$ function.
 
+\subsection{Products of oscillator functions}
+\label{app:products}
+Densities and matrix elements contain products of two radial functions, one from the bra and one from the ket. Such a product is a finite sum of HO functions with a different oscillator parameter. This property is used in nearly all calculations, and we derive it here in general.
+
+\paragraph{Basic property.} Each function of the form
+\begin{align}\label{eq:app_polyform}
+f(r)=r^\lambda\,\big(b_0+b_1r^2+\dots+b_Tr^{2T}\big)\,e^{-\beta r^2}
+\end{align}
+is a sum of the $T+1$ HO functions $R_{t\lambda}$, $t=0,\dots,T$, with the parameter $2\beta$:
+\begin{align}\label{eq:app_finite}
+f(r)=\sum_{t=0}^{T}c_t\,R_{t\lambda}(r)\big|_{2\beta}\,,\qquad c_t=\int_0^\infty\!\dd r\,r^2\,R_{t\lambda}(r)\big|_{2\beta}\,f(r)\, .
+\end{align}
+According to Eq.~\eqref{eq:ho}, $R_{t\lambda}|_{2\beta}$ is $r^\lambda e^{-\beta r^2}$ times a polynomial of degree $t$ in $r^2$. The first $T+1$ of these polynomials are linearly independent and span all polynomials of degree $T$. The coefficients follow from the orthonormality. No completeness relation with an infinite sum is involved, and the expansion is exact.
+
+\paragraph{Product of two functions.} For two functions with the same parameter $\nu$
+\begin{align}
+R_{nl}(r)R_{n'l'}(r)=r^{l+l'}\times(\text{polynomial of degree $n+n'$ in $r^2$})\times e^{-\nu r^2}\, .
+\end{align}
+The exponents $\nu/2$ of the two functions add up to $\beta=\nu$, and the HO functions in the expansion have the parameter $2\nu$. For each $\lambda\le l+l'$ with $l+l'-\lambda$ even we can split off $r^\lambda$. The remaining factor $r^{l+l'-\lambda}$ is a power of $r^2$ and is included in the polynomial, hence
+\begin{align}\label{eq:app_product}
+\boxed{\;R_{nl}(r)\,R_{n'l'}(r)=\sum_{t=0}^{T}c_t^{\lambda}\,R_{t\lambda}(r)\big|_{2\nu}\,,\qquad T=n+n'+\tfrac12(l+l'-\lambda)\;}
+\end{align}
+with
+\begin{align}\label{eq:app_productc}
+c_t^{\lambda}=\int_0^\infty\!\dd r\,r^2\,R_{t\lambda}(r)\big|_{2\nu}\,R_{nl}(r)R_{n'l'}(r)\, .
+\end{align}
+The number of quanta of a function in the sum is at most that of the product, $2t+\lambda\le2n+l+2n'+l'$.
+
+The same product can be expanded for several values of $\lambda$. The value is fixed by the angular part: the product of $Y_{lm}$ and $Y_{l'm'}$ contains the spherical harmonics $Y_{\lambda\mu}$ with $|l-l'|\le\lambda\le l+l'$ and $l+l'-\lambda$ even, and for the component with $Y_{\lambda\mu}$ the expansion in $R_{t\lambda}$ gives HO functions in three dimensions. Their Fourier transforms are known analytically.
+
+\paragraph{Coefficients.} With $R_{nl}(r)=\sum_ia_i^{nl}\,r^{l+2i}e^{-\nu r^2/2}$, and $\tilde a_k^{t\lambda}$ the same coefficients for the parameter $2\nu$, the integral is
+\begin{align}
+c_t^\lambda=\sum_{ijk}a_i^{nl}\,a_j^{n'l'}\,\tilde a_k^{t\lambda}\;\frac{\Gamma(s_{ijk})}{2\,(2\nu)^{s_{ijk}}}\,,\qquad s_{ijk}=\tfrac12(l+l'+\lambda+3)+i+j+k\, .
+\end{align}
+The terms of this sum have alternating signs and cancel to a large extent for many quanta. The code therefore calculates the integral with a Gauss rule.
+
+\paragraph{Examples.} For two $0s$ functions there is one term, for two $0p$ functions two terms with $\lambda=0$ and one with $\lambda=2$:
+\begin{align}\label{eq:app_productex}
+R_{00}^2=c\,R_{00}\big|_{2\nu}\,,\qquad
+R_{01}^2=\frac c2\Big[R_{00}-\sqrt{\tfrac23}\,R_{10}\Big]_{2\nu}=c\,\sqrt{\tfrac5{12}}\,R_{02}\big|_{2\nu}\,,\qquad c=\Big(\frac{2\nu^3}\pi\Big)^{1/4}\, .
+\end{align}
+
+\paragraph{Momentum space.} The functions $\Pi_{nl}(p)$ of Eq.~\eqref{eq:hop} are $(-)^n$ times HO functions with $1/\nu$ in place of $\nu$. Equation~\eqref{eq:app_product} applies to their products as well, with the Gaussian $e^{-p^2/\nu}$ and the parameter $2/\nu$ in place of $2\nu$. In terms of the corresponding functions in coordinate space this is the parameter $\nu/2$, and we use this way of counting in the text: a product of functions in momentum space is expanded in ``HO functions with parameter $\nu/2$''. For the Fourier integrals we need the Hankel transform of the functions in the expansion, which follows from Eq.~\eqref{eq:hop},
+\begin{align}\label{eq:app_hankel}
+\int_0^\infty\!\dd r\,r^2\,j_\lambda(kr)\,R_{t\lambda}(r)\big|_{2\nu}=\sqrt{\frac\pi2}\,(-)^t\,R_{t\lambda}(k)\big|_{1/2\nu}\, .
+\end{align}
+
+\paragraph{Product with $r^2$.} A factor $r^2$ raises the degree of the polynomial and does not change the Gaussian. The expansion has the same parameter $\nu$. For unchanged $l$ there are three terms,
+\begin{align}\label{eq:app_r2}
+\nu r^2R_{nl}=\big(2n+l+\tfrac32\big)R_{nl}-\sqrt{n\big(n+l+\tfrac12\big)}\,R_{n-1,l}-\sqrt{(n+1)\big(n+l+\tfrac32\big)}\,R_{n+1,l}\, .
+\end{align}
+The product $r^2R_{nl}$ can also be expanded in functions with $l'=l\pm2$, since $r^{l+2}$ contains $r^{l'}$ for both. This is used for the tensor operator, Eq.~\eqref{eq:app_merge}.
+
+\paragraph{Shifted functions.} The operator $e^{i\vec\xi\cdot\vec\kappa}$ displaces the functions of bra and ket in opposite directions, and the product contains the arguments $\vec\rho\mp\vec\xi/2$. In the sum of the exponents the terms linear in $\vec\rho$ cancel, and the product is again a polynomial in the components of $\vec\rho$ times $e^{-\nu\rho^2}$. As the shift breaks the rotational symmetry, the polynomial contains several angular momenta $q$, and the expansion is a double sum over $t$ and $q$ with coefficients that depend on $\xi$, Eq.~\eqref{eq:shifted}. For $\xi=0$ it reduces to Eq.~\eqref{eq:app_product} (Appendix~\ref{app:shifted}).
+
+\paragraph{Applications.} Table~\ref{tab:products} lists the places where products are expanded. The purpose is the same in all cases. Many pairs of states $(a,b)$ share the few functions $R_{t\lambda}$, and the sum over the pair states only has to be performed for the coefficients. A nucleus with $\mathcal N$ quanta in the highest product requires about $\mathcal N^2/4$ functions, independent of the number of pair states. The transforms and the integrals with the correlation functions are then calculated once for each function $R_{t\lambda}$. The correlation functions are not expanded, because they are not of the form \eqref{eq:app_polyform} with a common Gaussian. For Woods-Saxon orbitals, which are finite sums of HO functions in the calculations, all statements hold with $n$ and $n'$ the largest radial quantum numbers.
+\begin{table}[htb]
+\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.48\textwidth}l>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+product & parameter & used in\\ \midrule
+relative functions at the same point, $R_{n_Al'_A}(\rho)R_{n_Bl'_B}(\rho)$ & $2\nu$ & $\rho(r)$, Appendix~\ref{app:density}\\
+shifted functions, relative and c.o.m.\ motion & $2\nu$ & $n(p)$, $w(p,r)$, Eqs.~\eqref{eq:shifted}, \eqref{eq:Q}\\
+two spectator orbitals, $R_\alpha(p)R_\gamma(p)$ & $\nu/2$ & three-body part of $n_2$, Eqs.~\eqref{eq:n3b}, \eqref{eq:app_cn}\\
+c.o.m.\ functions, $\Pi_{N_AL_A}(K)\Pi_{N_BL_B}(K)$ & $\nu/2$ & $n_2$ without c.o.m.\ motion, Appendix~\ref{app:tb_cm}\\
+$F^{\rm IPM}(x)$, polynomial in $x^2$ times $e^{-\nu x^2/4}$ & $\nu/2$ & IPM part of $n(p)$, Appendix~\ref{app:obipm}\\
+$\rho^2R_{nl}(\rho)$ & $\nu$ & tensor operator, Eq.~\eqref{eq:app_merge}\\
+\bottomrule
+\end{tabular}
+\caption{Expansions in HO functions, Eqs.~\eqref{eq:app_finite} and \eqref{eq:app_product}. The parameter of the pair functions is $\nu$.}
+\label{tab:products}
+\end{table}
+
 \subsection{Correlation functions}
 \label{app:cf}
 Table~\ref{tab:cf} contains the parameters of Eq.~\eqref{eq:fits}, rounded to nine decimals. The coordinate is $r=|\vec r_1-\vec r_2|/\sqrt2$ in fm. The function $g_c$ enters Eq.~\eqref{eq:l} with a minus sign. In Python, \code{lca.correlation\_functions(r)} returns the three functions $-g_c$, $f_{\sigma\tau}$ and $f_{t\tau}$ for a distance $r=|\vec r_1-\vec r_2|$. The three operators can be switched on separately (\code{correlations=}), with the restriction that the tensor operator requires the central one.
