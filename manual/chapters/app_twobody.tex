@@ -455,24 +455,32 @@ np, $t_\beta=t_\gamma$ & like & $\frac12$ & -- & $-\frac12$\\
 4\vec T_{\rm tot}^{\,2}=\sum_i\vec\tau_i^{\,2}+2\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=3A+2\sum_{i<j}\vec\tau_i\cdot\vec\tau_j\, .
 \end{align}
 For a nucleus with isospin 0 the left-hand side vanishes, and $\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=-\frac32A$. For a pair with isospin $T$, $\vec\tau_i\cdot\vec\tau_j=4T-3$, which is $1$ for $T=1$ and $-3$ for $T=0$. With $N_1$ pairs with $T=1$ among the $\frac12A(A-1)$ pairs, the sum is
-\begin{align}
+\begin{align}\label{eq:app_N1}
 4N_1-\tfrac32A(A-1)=-\tfrac32A\quad\Rightarrow\quad N_1=\tfrac38A(A-2)\, ,
 \end{align}
-for example 3 of the 6 pairs in \nuc4{He}. The correlation operators are scalars in isospin space and do not change this number. In the LCA the pairs without a correlated nucleon are absent, and with them the sum rule is exact only for the complete expansion in $\hat l_{12}$. Table~\ref{tab:he4T} shows this for \nuc4{He}, where the omitted pair 34 has the same isospin as the correlated pair 12.
+for example 3 of the 6 pairs in \nuc4{He}. The correlation operators are scalars in isospin space, and the correlated state has the same total isospin as the IPM state. Equation~\eqref{eq:app_N1} thus holds with and without correlations. It is a statement for a normalized state.
+
+Table~\ref{tab:he4T} shows how it is fulfilled for \nuc4{He}. Its upper part lists the integrals before the division by the norm. In the IPM the state is normalized, and the 3 pairs with $T=1$ can be read off directly. The correlated state is not normalized: the correlations add $C=C_{\pp}+C_{\nn}+C_{\np}=0.388+0.266=0.654$ to its norm, which becomes $1+C=1.654$ when only terms with one correlated pair are kept, as everywhere in the LCA. Before the division the sum rule therefore reads $N_1\,(1+C)=3\times1.654=4.961$, and the same for $T=0$. This is the row \emph{sum of all}.
+
+The LCA does not contain all contributions to this row. In the four-body term the pair 12 is correlated and the measured pair 34 consists of the two other nucleons. This term is not among the three parts of the effective operator, Eq.~\eqref{eq:twobody_eff}. In \nuc4{He} the pair 34 has the same isospin as the pair 12, because the total isospin is 0. The omitted term is therefore equal to the two-body part for each $T$, and adding it gives the sum rule exactly. Without it the two sums of the LCA, 4.573 and 4.695, are not equal. The distributions of the LCA are divided by their own norms, the integrals in Eq.~\eqref{eq:app_allnorms} divided by the number of pairs (1.565 for pp and nn, 1.534 for np), so that the total is again 6 pairs. This gives 3.020 pairs with $T=1$, 0.7\% more than the sum rule.
 \begin{table}[htb]
 \centering
 \begin{tabular}{l|cc}
 \toprule
 number of pairs & $T=0$ & $T=1$\\ \midrule
+\multicolumn{3}{l}{\emph{before the division by the norm}}\\
 IPM & 3 & 3\\
 two-body part (12) & 0.388 & 0.266\\
 three-body part (13, 23) & 1.185 & 1.429\\
-sum in the LCA & 4.573 & 4.695\\ \midrule
+sum in the LCA & 4.573 & 4.695\\
 omitted (34) & 0.388 & 0.266\\
-sum of all & 4.961 & 4.961\\
+sum of all & 4.961 & 4.961\\ \midrule
+\multicolumn{3}{l}{\emph{after the division by the norm}}\\
+LCA, norms of pp, nn and np & 2.980 & 3.020\\
+sum of all, divided by $1+C=1.654$ & 3 & 3\\
 \bottomrule
 \end{tabular}
-\caption{Isospin of the pairs in \nuc4{He} before the division by the norm (hard core).}
+\caption{Isospin of the pairs in \nuc4{He} (hard core, all correlations). The sum rule \eqref{eq:app_N1} requires 3 pairs with $T=1$ after the division by the norm. The numbers of pairs do not depend on the c.o.m.\ correction.}
 \label{tab:he4T}
 \end{table}
 
