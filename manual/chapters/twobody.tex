@@ -60,7 +60,12 @@ for an exact wave function. The odd multipoles vanish if protons and neutrons oc
 
 \subsection{Three-body part}
 \label{ssec:tb_3b}
-In the three-body part nucleons 1 and 2 are correlated, nucleon 3 is a spectator, and the pair 23 is measured. In terms of the momenta of the measured nucleons, $p_{2,3}^2=P^2/4+k^2\pm kP\cos\theta$.
+In the three-body part nucleons 1 and 2 are correlated, nucleon 3 is a spectator, and the pair 23 is measured. The numbers denote the role of a nucleon and not a particular particle: 1 is the correlated nucleon that is not measured, 2 the correlated nucleon that is measured, and 3 the measured spectator. For a measured pair $ij$ and a third nucleon $c$, the correlation operator can act on the pair $ic$ or on the pair $jc$,
+\begin{align}\label{eq:roles}
+\underbrace{\hat l_{ic}}_{i\text{ correlated, }j\text{ spectator}}:\;(1,2,3)=(c,i,j)\,,\qquad
+\underbrace{\hat l_{jc}}_{j\text{ correlated, }i\text{ spectator}}:\;(1,2,3)=(c,j,i)\, .
+\end{align}
+The sum over all ways to assign the three roles to the $A$ nucleons, $A(A-1)(A-2)$ terms, contains both. Because the wave function is antisymmetric, all these terms have the same expectation value, and it is sufficient to evaluate the operator for one assignment. A correlation between the two measured nucleons themselves, $\hat l_{ij}$, belongs to the two-body part. In terms of the momenta of the measured nucleons, $p_{2,3}^2=P^2/4+k^2\pm kP\cos\theta$.
 
 \paragraph{Reduction to pairs.} We define the operator that measures nucleon 2 in the correlated pair,
 \begin{align}\label{eq:X}
@@ -147,7 +152,7 @@ The distribution is
 \begin{align}\label{eq:tokP}
 n_2^{\rm 3b}(k,P,\theta)=8\pi^2\cdot\tfrac12\big[n^{\rm 3b}(\vec p_2,\vec p_3)+(\theta\to\pi-\theta)\big]\, .
 \end{align}
-The factor $8\pi^2$ follows from $\dd^3p_2\,\dd^3p_3=\dd^3k\,\dd^3P$ and the integral over the orientation of the two vectors at fixed $\theta$, $4\pi$ for the direction of $\vec P$ and $2\pi$ for the rotation of $\vec k$ around it. In the second term $\vec k$ is replaced by $-\vec k$. In $n^{\rm 3b}(\vec p_2,\vec p_3)$ nucleon 2 is the correlated one and nucleon 3 the spectator, while the measurement of a pair does not reveal which of its two nucleons is the spectator. For $\vec k$ the correlated nucleon has the momentum $\vec P/2+\vec k$, and for $-\vec k$ it has $\vec P/2-\vec k$. Both possibilities have the same weight in the average over the sign of $\vec k$. By this average $n_2(k,P,\theta)$ is symmetric around $\theta=90^\circ$. For np pairs with $\vec k=(\vec p_n-\vec p_p)/2$ (option \code{odd=yes}) the direction of $\vec k$ is measured. There is no average: the terms in which the neutron is the correlated nucleon are evaluated at $\theta$, and those in which it is the spectator at $\pi-\theta$, each with weight one.
+The factor $8\pi^2$ follows from $\dd^3p_2\,\dd^3p_3=\dd^3k\,\dd^3P$ and the integral over the orientation of the two vectors at fixed $\theta$, $4\pi$ for the direction of $\vec P$ and $2\pi$ for the rotation of $\vec k$ around it. In the second term $\vec k$ is replaced by $-\vec k$. In $n^{\rm 3b}(\vec p_2,\vec p_3)$ the first argument is always the momentum of the correlated nucleon and the second that of the spectator. In a measured pair with the momenta $\vec P/2\pm\vec k$ either of the two nucleons can be the spectator, which are the two cases of Eq.~\eqref{eq:roles}. For $\vec k$ the correlated nucleon has the momentum $\vec P/2+\vec k$, and for $-\vec k$ it has $\vec P/2-\vec k$. Both possibilities have the same weight in the average over the sign of $\vec k$. By this average $n_2(k,P,\theta)$ is symmetric around $\theta=90^\circ$. For np pairs with $\vec k=(\vec p_n-\vec p_p)/2$ (option \code{odd=yes}) the direction of $\vec k$ is measured. There is no average: the terms in which the neutron is the correlated nucleon are evaluated at $\theta$, and those in which it is the spectator at $\pi-\theta$, each with weight one.
 
 The integral over $\vec P$ can be performed analytically (Appendix~\ref{app:spectator}), and $n_2(k)$ requires a single Fourier integral,
 \begin{align}\label{eq:n3brel}
