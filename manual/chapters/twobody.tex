@@ -266,9 +266,30 @@ In the IPM and two-body parts the restriction only acts on the relative wave fun
 \begin{align}\label{eq:close}
 \frac2\pi\int_0^\infty\!\dd\xi\,\xi^2j_0(\kappa\xi)\int_0^{a/\sqrt2}\!\dd\rho\,\rho^2\;\frac12\int_{-1}^1\!\dd c\;f_{a,l}(\rho_+)\,f_{b,l}(\rho_-)\,P_l(\hat\rho_+\cdot\hat\rho_-)\, ,\qquad\vec\rho_\pm=\vec\rho\pm\tfrac12\vec\xi\, ,
 \end{align}
-where $f_{a,l}$ is the radial function after the correlation operator as a function of $\rho=r/\sqrt2$, and $c=\hat\rho\cdot\hat\xi$ (Appendix~\ref{app:tb_sep}). The c.o.m.\ part and the strengths do not change. In the three-body part $r$ is the distance between a correlated nucleon and the spectator, and this part is not divided.
+where $f_{a,l}$ is the radial function after the correlation operator as a function of $\rho=r/\sqrt2$, and $c=\hat\rho\cdot\hat\xi$ (Appendix~\ref{app:tb_sep}). The c.o.m.\ part and the strengths do not change. In the three-body part $r$ is the distance between a correlated nucleon and the spectator. This distance is not a relative coordinate of the correlated pair, the restriction does not factorize, and the division has not been implemented for this part. The LCA results for $r<a$ are therefore the sum of the IPM and two-body parts only, divided by the norm of all pairs, and without the close pairs of the three-body part.
 
-As an integral of a Wigner distribution, the result can take negative values and exceed the result for all pairs. The sharp limit causes oscillations with the period $\Delta k=\pi/a$. The integral over $k$ and $P$ is the number of pairs with $r<a$. For \nuc{12}{C} and $a=2.5$~fm the IPM contains 11.2 of 36 np pairs and 3.9 of 15 pp pairs, compared to 12.9 and 4.3 in the VMC calculation~\cite{Piarulli23}. The correlated two-body part consists almost entirely of such pairs with the hard-core correlation function (more than 99\% of its norm in \nuc{12}{C}), whereas with the VMC function, which has a longer range, it is 85\% for np and 73\% for pp pairs. Option \code{separation=} of \code{tbmd\_td}, columns \code{mf\_close} and \code{corr\_close}; results: \nb{two\_body}{8}.
+As an integral of a Wigner distribution, the result can take negative values and exceed the result for all pairs. The sharp limit causes oscillations with the period $\Delta k=\pi/a$.
+
+\emph{Number of close pairs.} The integral over $k$ and $P$ is the number of pairs with $r<a$. It is well defined for the IPM, and the numbers in the column IPM of Table~\ref{tab:close} do not contain any correlations. For the LCA only a part of the number is known. The IPM and two-body parts are divided by the norm, and the part of the three-body pairs with $r<a$ has to be added. The three-body part contains 42\% of all np pairs of \nuc{12}{C}, so that it cannot be neglected in the number of pairs. If the share of close pairs in it is the one of the IPM, 31\% for these pairs, the total is 11.9, compared to 12.9 in the VMC calculation~\cite{Piarulli23}. A share of 38\% would reproduce the VMC number. For \nuc4{He} a share of 73\% is required, compared to 38\% in the IPM.
+\begin{table}[htb]
+\centering
+\begin{tabular}{llcccccc}
+\toprule
+& & & \multicolumn{2}{c}{IPM + 2b, normalized} & 3b, all $r$ & estimate & \\
+nucleus, $a$ & pairs & IPM & $r<a$ & all $r$ & & $r<a$ & VMC\\ \midrule
+\nuc4{He}, 2.0 fm & np & 1.52 & 1.27 & 2.92 & 1.08 & 1.68 & 2.06\\
+& pp & 0.38 & 0.30 & 0.70 & 0.30 & 0.41 & 0.48\\
+\nuc{12}{C}, 2.5 fm & np & 11.2 & 7.1 & 20.7 & 15.3 & 11.9 & 12.9\\
+& pp & 3.9 & 2.4 & 8.4 & 6.6 & 4.1 & 4.3\\
+\bottomrule
+\end{tabular}
+\caption{Number of pairs with $r<a$, integrated over $k$ and $P$ (hard core, HO with $a=45$, $b=25$; the numbers do not depend on the c.o.m.\ motion). The estimate assumes that the share of close pairs in the three-body part is the one in the IPM. VMC results from Ref.~\cite{Piarulli23}.}
+\label{tab:close}
+\end{table}
+
+\emph{Dependence on $k$.} The comparison of the distributions at $P=0$ in the notebook is affected less. The three-body part is at most $10^{-3}$ of the VMC result for all pairs at $k>2\fmi$, where the spectator has no such momenta. At low $k$ it is about one quarter of the np and up to 0.46 of the pp pairs of \nuc{12}{C}, and the LCA result for the close pairs is a lower limit there.
+
+The correlated two-body part consists almost entirely of pairs with $r<2.5$~fm with the hard-core correlation function (more than 99\% of its norm in \nuc{12}{C}), whereas with the VMC function, which has a longer range, it is 85\% for np and 73\% for pp pairs. Option \code{separation=} of \code{tbmd\_td}, columns \code{mf\_close} and \code{corr\_close}; results: \nb{two\_body}{8}.
 
 \subsection{Connection to the one-body distribution}
 \label{ssec:marginal}
