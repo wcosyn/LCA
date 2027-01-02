@@ -17,6 +17,7 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
 10. app:products: products of oscillator functions as finite sums (eq:app_product), examples, closed form of the coefficients, Hankel transform, factor r^2.
 11. eq:app_Gamma, eq:app_cmme, eq:app_relme: matrix element of exp(i x p2_z) between pairs of nucleons, relative times c.o.m. part against the orbitals.
+12. eq:exchange, eq:app_3jsum: angular part of the exchange term (two nucleons between the same two orbitals) against the orbitals at two momenta.
 """
 import itertools
 import math
@@ -732,7 +733,40 @@ def test_spectral_cm():
     check("c.o.m. motion: pair as products of functions of p and q", val, ref, 1e-10)
 
 
+def test_exchange():
+    """eq:exchange with the matrix element of a single nucleon in place of the pair, G = i^(l_alpha - l_gamma) R R <alpha||C||gamma>."""
+    h, nu = 0.5, 0.4
+    points = [(0.7, 0.4, 1.1), (1.2, 1.9, -0.6)]  # p, theta, phi of the two nucleons
+
+    def orbital(n, l, j, m, point):
+        p, theta, phi = point
+        return (-1j) ** l * Pi(n, l, nu, p) * np.array([cg(l, m - v, h, v, j, m) * sph_harm_y(l, int(m - v), theta, phi) if abs(m - v) <= l else 0. for v in (h, -h)])
+
+    def reduced(l, j, u, lp, jp):
+        return (-1) ** int(l + h + jp + u) * math.sqrt((2 * j + 1) * (2 * jp + 1)) * safe6(l, j, h, jp, lp, u) * redC(l, u, lp)
+
+    (p2, t2, f2), (p3, t3, f3) = points
+    cosine = math.cos(t2) * math.cos(t3) + math.sin(t2) * math.sin(t3) * math.cos(f2 - f3)
+    val, ref = [], []
+    for (n, l, j), (k, lp, jp) in itertools.product([(0, 0, h), (0, 1, h), (1, 1, 1 + h), (0, 2, 2 + h), (0, 3, 3 + h)], repeat=2):
+        ms = itertools.product(np.arange(-j, j + 1), np.arange(-jp, jp + 1))
+        terms = 0
+        for m, mp in ms:
+            a2, c2, a3, c3 = (orbital(*o, point) for point in points for o in ((n, l, j, m), (k, lp, jp, mp)))
+            terms += (a2.conj() @ c2) * (c3.conj() @ a3)
+        ref += [complex(terms).real, complex(terms).imag]
+        total = 0
+        for u in range(int(abs(j - jp)), int(j + jp) + 1):
+            if (l + lp + u) % 2 == 0:
+                G = 1j ** (l - lp) * Pi(n, l, nu, p2) * Pi(k, lp, nu, p2) * reduced(l, j, u, lp, jp)
+                total += (2 * u + 1) * np.polynomial.legendre.legval(cosine, [0] * u + [1]) * 1j ** (lp - l) * reduced(l, j, u, lp, jp) * Pi(n, l, nu, p3) * Pi(k, lp, nu, p3) * G
+        total /= (4 * np.pi) ** 2
+        val += [complex(total).real, complex(total).imag]
+    check("exchange term: sum over the magnetic quantum numbers", val, ref, 1e-12)
+
+
 if __name__ == "__main__":
+    test_exchange()
     test_products()
     test_shift()
     test_angular()

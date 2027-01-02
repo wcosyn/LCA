@@ -106,21 +106,59 @@ For nucleon 2, $\vec q$ is the momentum operator $\op{p}_2$ and $\vec p$ the mea
 \end{align}
 The one-dimensional $\delta$ function sets the magnitude of the momentum of nucleon 2 equal to the measured value $p_2$. The direction of the operator is the argument of $C_{\lambda\mu}$, and $\hat p_2$ is the unit vector along the measured momentum. Applied to a wave function in momentum space, $\widehat{\mathcal T}^\lambda_\mu(p_2)$ multiplies $\phi(\vec q)$ by $\delta(q-p_2)\,C_{\lambda\mu}(\hat q)/p_2^2$. It is the component $\mu$ of a tensor operator of rank $\lambda$, to which the Wigner-Eckart theorem applies. The $\delta$ function of nucleon 3 is expanded in the same way, with the indices $\lambda'\mu'$.
 
-In the exchange term nucleon 3 contributes the matrix element between two orbitals
-\begin{align}\label{eq:app_T3}
-\braket{\gamma m_\gamma|\widehat{\mathcal T}^{\lambda'}_{\mu'}(p_3)|\alpha m_\alpha}=i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)\,(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}\braket{\gamma||C_{\lambda'}||\alpha}\, ,
+\paragraph{Exchange term with the two expansions.} The exchange term is the second term of Eq.~\eqref{eq:direx}. We write the orbitals as $a=\alpha m_\alpha$, $b=\beta m_\beta$ and $c=\gamma m_\gamma$, with the weight $w(\alpha\beta\gamma)$ that only depends on the shells. The product of the two orbitals of nucleon 3 is the matrix element of its $\delta$ function, $\phi_c^\dagger\phi_a(\vec p_3)=\braket{\gamma m_\gamma|\delta^{(3)}(\op{p}_3-\vec p_3)|\alpha m_\alpha}$. With Eq.~\eqref{eq:app_Tlm} for both nucleons
+\begin{align}\label{eq:app_exstart}
+n^{\rm ex}_{t_2t_3}=-2\sum_{\alpha\beta\gamma}w(\alpha\beta\gamma)\,\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\sum_{\lambda\mu}\sum_{\lambda'\mu'}&\frac{(2\lambda+1)(2\lambda'+1)}{(4\pi)^2}\,C^*_{\lambda\mu}(\hat p_2)\,C^*_{\lambda'\mu'}(\hat p_3)\nonumber\\
+&\times\sum_{m_\alpha m_\gamma}M^{(2)}\,M^{(3)}\, ,
 \end{align}
-in which the $\delta$ function has removed the integral over the magnitude of the momentum. The pair matrix element, traced over the second orbital $b$, is that of the tensor operator $\widehat{\mathcal T}^\lambda_\mu(p_2)$, with the correlation operators, between $\alpha m_\alpha$ and $\gamma m_\gamma$. It is a $3j$ symbol times a reduced matrix element that we call $G^\lambda_{\alpha\gamma,\beta}(p_2)$. The sum over $m_\alpha$ and $m_\gamma$ of the two $3j$ symbols is
+with one matrix element for each nucleon,
 \begin{align}
+M^{(2)}&=\sum_{m_\beta}{}_{\rm a}\!\bra{\alpha m_\alpha,\beta m_\beta}\Big[(1+\hat l_{12}^\dagger)\,\widehat{\mathcal T}^\lambda_\mu(p_2)\,(1+\hat l_{12})-\widehat{\mathcal T}^\lambda_\mu(p_2)\Big]\ket{\gamma m_\gamma,\beta m_\beta}_{\rm a}\, ,\nonumber\\
+M^{(3)}&=\braket{\gamma m_\gamma|\widehat{\mathcal T}^{\lambda'}_{\mu'}(p_3)|\alpha m_\alpha}\, .
+\end{align}
+The projector on the charge of nucleon 2 is not written. All dependence on the directions is in the two functions $C^*$, and all dependence on $m_\alpha$ and $m_\gamma$ in $M^{(2)}M^{(3)}$.
+
+\paragraph{Wigner-Eckart theorem.} Both matrix elements are those of a tensor operator between states with angular momenta $j_\alpha$ and $j_\gamma$. For $M^{(2)}$ this holds because the sum over all $m_\beta$ and the correlation operators are invariant under rotations. Therefore
+\begin{align}
+M^{(2)}&=(-)^{j_\alpha-m_\alpha}\threej{j_\alpha,\lambda,j_\gamma,-m_\alpha,\mu,m_\gamma}\,G^\lambda_{\alpha\gamma,\beta}(p_2)\, ,\label{eq:app_M2}\\
+M^{(3)}&=(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}\,i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)\braket{\gamma||C_{\lambda'}||\alpha}\, .\label{eq:app_T3}
+\end{align}
+The first equation is the definition of $G^\lambda_{\alpha\gamma,\beta}$: it is the reduced matrix element. In the second the reduced matrix element is known. The $\delta$ function has removed the integral over the magnitude of the momentum, which leaves the radial functions at $p_3$ and the phase of the orbitals in momentum space.
+
+\paragraph{Sum over $m_\alpha$ and $m_\gamma$.} The two $3j$ symbols are equal for $\mu'=-\mu$, and their orthogonality gives
+\begin{align}\label{eq:app_3jsum}
 \sum_{m_\alpha m_\gamma}(-)^{j_\alpha-m_\alpha}\threej{j_\alpha,\lambda,j_\gamma,-m_\alpha,\mu,m_\gamma}(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}=-(-)^{j_\alpha+j_\gamma+\mu}\,\frac{\delta_{\lambda\lambda'}\delta_{\mu,-\mu'}}{2\lambda+1}\, .
 \end{align}
-With $\braket{\gamma||C_\lambda||\alpha}=(-)^{j_\gamma-j_\alpha}\braket{\alpha||C_\lambda||\gamma}$ the phases combine to $(-)^\mu$, since $2j_\gamma$ is odd. The sum over $\mu$ is the addition theorem, $\sum_\mu C^*_{\lambda\mu}(\hat p_2)C_{\lambda\mu}(\hat p_3)=P_\lambda(\cos\theta_{23})$, and Eq.~\eqref{eq:exchange} follows. The matrix element $\braket{\alpha||C_\lambda||\gamma}$ requires $\lambda\le j_\alpha+j_\gamma$ and $l_\alpha+l_\gamma+\lambda$ even: $\lambda=0$ for \nuc4{He} and $\lambda\le2$ for the $p$ shell. The direct term corresponds to $\lambda=0$ and $\alpha=\gamma$.
-
-\paragraph{Fourier integral.} To calculate $G^\lambda$ we write the component $\mu=0$ of the operator \eqref{eq:app_Tlm} as a Fourier integral. In the plane wave expansion \eqref{eq:app_planewave} with $\vec x$ along the $z$ axis the magnitude of the momentum operator is the argument of $j_\lambda$, and $j_\lambda(|\op{p}_2|x)=\int\dd p\,j_\lambda(px)\,\delta(|\op{p}_2|-p)$. This gives
+Only one sum over $\lambda$ and one over $\mu$ remain, and one of the two factors $2\lambda+1$ in Eq.~\eqref{eq:app_exstart} cancels. The remaining phases are simplified with two relations:
+\begin{itemize}
+\item $\braket{\gamma||C_\lambda||\alpha}=(-)^{j_\gamma-j_\alpha}\braket{\alpha||C_\lambda||\gamma}$. Together with the phase of Eq.~\eqref{eq:app_3jsum} this yields a factor $-(-)^{2j_\gamma+\mu}$, which is $(-)^\mu$ because $2j_\gamma$ is odd.
+\item $C^*_{\lambda,-\mu}(\hat p_3)=(-)^\mu C_{\lambda\mu}(\hat p_3)$, which cancels this $(-)^\mu$.
+\end{itemize}
+The sum over $\mu$ is then the addition theorem,
 \begin{align}
+\sum_\mu C^*_{\lambda\mu}(\hat p_2)\,C_{\lambda\mu}(\hat p_3)=P_\lambda(\hat p_2\cdot\hat p_3)=P_\lambda(\cos\theta_{23})\, .
+\end{align}
+
+\paragraph{Result.} What is left of Eq.~\eqref{eq:app_exstart} is
+\begin{align}
+n^{\rm ex}_{t_2t_3}=-2\sum_{\alpha\beta\gamma}w(\alpha\beta\gamma)\,\delta_{t_\alpha t_3}\delta_{t_\gamma t_3}\sum_\lambda\;&\underbrace{\frac{2\lambda+1}{(4\pi)^2}P_\lambda(\cos\theta_{23})}_{\text{directions}}\nonumber\\
+&\times\underbrace{i^{\,l_\gamma-l_\alpha}\braket{\alpha||C_\lambda||\gamma}R_\alpha(p_3)R_\gamma(p_3)}_{\text{spectator}}\;\underbrace{\vphantom{i^{\,l_\gamma-l_\alpha}}G^\lambda_{\alpha\gamma,\beta}(p_2)}_{\text{correlated nucleon}}\, .
+\end{align}
+This is Eq.~\eqref{eq:exchange}, in which the sum over $\beta$ is performed first, as it only acts on $w$ and $G$. The matrix element $\braket{\alpha||C_\lambda||\gamma}$ requires $\lambda\le j_\alpha+j_\gamma$ and $l_\alpha+l_\gamma+\lambda$ even: $\lambda=0$ for \nuc4{He} and $\lambda\le2$ for the $p$ shell. The direct term corresponds to $\lambda=0$ and $\alpha=\gamma$.
+
+\paragraph{Fourier integral.} It remains to derive Eq.~\eqref{eq:G} for $G^\lambda$. The $\delta$ function in $\widehat{\mathcal T}^\lambda_\mu(p)$ is replaced by a Fourier integral. In the plane wave expansion \eqref{eq:app_planewave} with $\vec x$ along the $z$ axis only $\mu=0$ contributes, and the magnitude of the momentum operator is the argument of $j_\lambda$. With $j_\lambda(|\op{p}_2|x)=\int\dd p\,j_\lambda(px)\,\delta(|\op{p}_2|-p)$ this gives
+\begin{align}\label{eq:app_expT}
 e^{ixp_{2z}}=\sum_\lambda i^\lambda(2\lambda+1)\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,\widehat{\mathcal T}^\lambda_0(p)\, .
 \end{align}
-The projection on $\lambda$ is performed with the $3j$ symbol of the external states, and the radial dependence is inverted with $\int_0^\infty\dd x\,x^2j_\lambda(px)j_\lambda(p'x)=\frac{\pi}{2p^2}\delta(p-p')$. The result is Eq.~\eqref{eq:G}. For the direct term it reduces to $\Delta n(p)$, with the matrix elements of Appendix~\ref{app:onebody}.
+We take the matrix element of both sides between the pair states, with $m_\alpha=m_\gamma=m$, and subtract the one without correlation operators. The left-hand side becomes $\Gamma_{\alpha\gamma,\beta}(m;x)$ of Eq.~\eqref{eq:G}, and on the right-hand side each $\widehat{\mathcal T}^\lambda_0(p)$ gives Eq.~\eqref{eq:app_M2} for $\mu=0$:
+\begin{align}
+\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_\lambda i^\lambda(2\lambda+1)\,(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,G^\lambda_{\alpha\gamma,\beta}(p)\, .
+\end{align}
+To isolate one $\lambda$ we multiply by $(-)^{j_\alpha-m}$ and the $3j$ symbol and sum over $m$. The orthogonality of the $3j$ symbols gives $1/(2\lambda+1)$, and
+\begin{align}
+\sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\Gamma_{\alpha\gamma,\beta}(m;x)=i^\lambda\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,G^\lambda_{\alpha\gamma,\beta}(p)\, .
+\end{align}
+The right-hand side is a Bessel transform of $G^\lambda$. To invert it, we multiply by $\frac2\pi(-i)^\lambda x^2j_\lambda(p'x)$ and integrate over $x$, using $\int_0^\infty\dd x\,x^2j_\lambda(px)j_\lambda(p'x)=\frac{\pi}{2p^2}\delta(p-p')$. The result is $G^\lambda_{\alpha\gamma,\beta}(p')$ in the form of Eq.~\eqref{eq:G}. For the direct term it reduces to $\Delta n(p)$, with the matrix elements of Appendix~\ref{app:onebody}.
 
 \paragraph{Pair matrix elements.} We calculate $\Gamma_{\alpha\gamma,\beta}(m;x)$ of Eq.~\eqref{eq:G} in three steps.
 
