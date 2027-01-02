@@ -30,7 +30,7 @@ struct MeasuredPair {
     bool any() const { return S >= 0 || T >= 0; }
     /// @return the selected values as "_mS0_mT1", empty without selection (for file names)
     std::string tag() const { return ( S >= 0? "_mS"+std::to_string( S ) : "" )+( T >= 0? "_mT"+std::to_string( T ) : "" ); }
-    /// @return the selected values as " mS=0 mT=1", empty without selection
+    /// @return the selected values as " mS=0 mT=1" (m = measured; the former names of the options, kept for the headers and file names), empty without selection
     std::string describe() const { return ( S >= 0? " mS="+std::to_string( S ) : "" )+( T >= 0? " mT="+std::to_string( T ) : "" ); }
 };
 
