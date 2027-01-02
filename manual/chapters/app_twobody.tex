@@ -177,7 +177,11 @@ The first factor acts on the c.o.m.\ and the second on the relative motion, and 
 \Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}\sum_{AB}&C^A_{\alpha\beta}(m\,m_\beta)\,C^B_{\gamma\beta}(m\,m_\beta)\;\delta_{S_AS_B}\delta_{m_Am_B}\delta_{M_AM_B}\,\braket{T_A|\mathcal P^{[2]}_{t_2}|T_B}\nonumber\\
 &\times\mathcal M^{\rm rel}_{ab}(m_A;x)\;\mathcal M^{\rm cm}_{N_AL_A,N_BL_B}(M_A;x)\, .
 \end{align}
-The operators do not act on the spin, and as $\vec x$ is along the $z$ axis they conserve the projections $m_A$ and $M_A$. The isospin factor is that of Eq.~\eqref{eq:app_projector}, and equal to one for like nucleons.
+The operators do not act on the spin, and as $\vec x$ is along the $z$ axis they conserve the projections $m_A$ and $M_A$. The operator $\mathcal P^{[2]}_{t_2}$ is the projector on the charge of the measured nucleon: the superscript is the number of the nucleon on which it acts, and the subscript the charge that is selected, $t_2=+\frac12$ for a proton and $-\frac12$ for a neutron. It is the factor $\mathcal P_{t_2}$ of Eq.~\eqref{eq:X}, which was not written in Eq.~\eqref{eq:G}. Its matrix elements in the isospin states of the pair are, from Eq.~\eqref{eq:app_projector},
+\begin{align}
+\braket{T_A|\mathcal P^{[2]}_{t_2}|T_B}=\begin{cases}1&\text{pp or nn pair with charge }t_2\,,\\\frac12&\text{np pair},\ T_A=T_B\,,\\-t_2&\text{np pair},\ T_A\ne T_B\, .\end{cases}
+\end{align}
+For an np pair, nucleon 2 has the charge $t_2$ with probability $\frac12$ in a state with given $T$, and the interference of $T=0$ and $T=1$ distinguishes the proton from the neutron.
 
 \emph{The two factors.} Both exponentials are expanded in multipoles with Eq.~\eqref{eq:app_planewave}, in which only $\mu=0$ occurs for $\hat x$ along $z$. For the c.o.m.\ motion the radial integral is $E^v(x)$ of Eq.~\eqref{eq:DE},
 \begin{align}\label{eq:app_cmme}
