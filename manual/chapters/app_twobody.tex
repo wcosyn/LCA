@@ -450,7 +450,15 @@ np, $t_\beta=t_\gamma$ & like & $\frac12$ & -- & $-\frac12$\\
 
 \paragraph{Norms.} The number of spectators is only known for the sum over all $S$ and $T$. The integrals for given $S$ and $T$ of the measured pair are calculated, but the distributions are divided by the norms of all states, Eq.~\eqref{eq:app_allnorms}, such that they add up to the full distribution.
 
-\paragraph{Sum rule for $T$.} For a nucleus with isospin 0 the number of $T=1$ pairs is fixed by $\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=\frac12\big(4\vec T^2-3A\big)=-\frac32A$. With $\vec\tau_i\cdot\vec\tau_j=4T-3$ this gives $\frac38A(A-2)$ pairs with $T=1$. The correlation operators are scalars in isospin space and do not change this number. In the LCA the pairs without a correlated nucleon are absent, and with them the sum rule is exact only for the complete expansion in $\hat l_{12}$. Table~\ref{tab:he4T} shows this for \nuc4{He}, where the omitted pair 34 has the same isospin as the correlated pair 12.
+\paragraph{Sum rule for $T$.} The number of $T=1$ pairs is fixed by the total isospin of the nucleus, $\vec T_{\rm tot}=\frac12\sum_i\vec\tau_i$. Its square contains the terms $i=j$, with $\vec\tau_i^{\,2}=3$, and every pair twice,
+\begin{align}
+4\vec T_{\rm tot}^{\,2}=\sum_i\vec\tau_i^{\,2}+2\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=3A+2\sum_{i<j}\vec\tau_i\cdot\vec\tau_j\, .
+\end{align}
+For a nucleus with isospin 0 the left-hand side vanishes, and $\sum_{i<j}\vec\tau_i\cdot\vec\tau_j=-\frac32A$. For a pair with isospin $T$, $\vec\tau_i\cdot\vec\tau_j=4T-3$, which is $1$ for $T=1$ and $-3$ for $T=0$. With $N_1$ pairs with $T=1$ among the $\frac12A(A-1)$ pairs, the sum is
+\begin{align}
+4N_1-\tfrac32A(A-1)=-\tfrac32A\quad\Rightarrow\quad N_1=\tfrac38A(A-2)\, ,
+\end{align}
+for example 3 of the 6 pairs in \nuc4{He}. The correlation operators are scalars in isospin space and do not change this number. In the LCA the pairs without a correlated nucleon are absent, and with them the sum rule is exact only for the complete expansion in $\hat l_{12}$. Table~\ref{tab:he4T} shows this for \nuc4{He}, where the omitted pair 34 has the same isospin as the correlated pair 12.
 \begin{table}[htb]
 \centering
 \begin{tabular}{l|cc}
