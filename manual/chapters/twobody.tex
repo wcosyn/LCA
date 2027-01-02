@@ -244,7 +244,15 @@ In the IPM and two-body parts the c.o.m.\ functions of the pair have the momentu
 \begin{align}\label{eq:tb_cm3}
 \vec p_2\;\to\;\vec p_2+\frac{\vec p_3}{A-1}\,,\qquad\bar R_{n\lambda}(p_3;\tfrac\nu2)\;\to\;\bar R_{n\lambda}\big(p_3;\tfrac\nu2(1-\tfrac1A)\big)\, ,
 \end{align}
-and modified functions $F_{\lambda n}$. This has a simple interpretation: in a nucleus at rest the other $A-1$ nucleons recoil against the spectator with momentum $-\vec p_3$, and $\vec p_2+\vec p_3/(A-1)$ is the momentum of the correlated nucleon relative to their c.o.m. The spectator itself has the momentum distribution of a nucleon in a nucleus at rest. The correction requires no additional matrix elements, and the calculation for \nuc{208}{Pb} takes 10\% longer.
+and modified functions $F_{\lambda n}$.
+
+These replacements follow from momentum conservation. Consider a nucleus at rest and take out the spectator, with momentum $\vec p_3$. As the total momentum is zero, the other $A-1$ nucleons together have the momentum $-\vec p_3$. They form a system that moves as a whole, and this motion gives each of its nucleons the momentum $-\vec p_3/(A-1)$, in addition to its momentum within the system. The correlated nucleon 2 is one of them, so
+\begin{align}\label{eq:recoil}
+\vec p_2=\underbrace{-\frac{\vec p_3}{A-1}}_{\text{recoil of the }A-1\text{ nucleons}}+\;\vec p_{2,\rm rel}\qquad\Longrightarrow\qquad\vec p_{2,\rm rel}=\vec p_2+\frac{\vec p_3}{A-1}\, .
+\end{align}
+The function of nucleon 2 describes its motion within the system of $A-1$ nucleons and has to be evaluated at $\vec p_{2,\rm rel}$, whereas the measured momentum is $\vec p_2$. The modified $F_{\lambda n}$ contain the removal of the c.o.m.\ motion of this system: the additional factor $e^{\nu x^2/4(A-1)}$ in Eq.~\eqref{eq:app_square} is the one of Section~\ref{ssec:cm} for a nucleus with $A-1$ nucleons. The factor $1-1/A$ in the function of the spectator is that of any single nucleon in a nucleus at rest, as in $n(p)$.
+
+The recoil is largest for light nuclei. In \nuc4{He} a spectator with $p_3=1\fmi$ gives each of the three other nucleons $-\frac13\fmi$ in the opposite direction. For a pair at rest, $\vec p_2=-\vec p_3=\vec k$, the function of nucleon 2 is then evaluated at $\frac23k$ instead of $k$, and in \nuc{208}{Pb} at $0.995\,k$. The correction requires no additional matrix elements, and the calculation for \nuc{208}{Pb} takes 10\% longer.
 
 For $A=2$ the pair momentum of the nucleus at rest vanishes, and $n_2(k,P)$ is not defined. Results: \nb{two\_body}{8}.
 
