@@ -297,7 +297,11 @@ The integral of $n_2(k,P,\theta)$ over one of the nucleons yields the distributi
 \begin{align}\label{eq:marginal}
 M(p)=\int_0^\infty\!\dd q\,q^2\int_{-1}^1\!\dd\cos\theta_{12}\;n_2(k,P,\theta)=\frac2p\int\!\!\int_{2|k-p|\le P\le2(k+p)}\hspace{-14mm}\dd k\,\dd P\;kP\,n_2(k,P,\theta)\, ,
 \end{align}
-with $\cos\theta=(p^2-k^2-P^2/4)/kP$ in the second expression. All three variables are necessary for this. From $n_2(k,P)$ only the second moment, i.e.\ the kinetic energy, can be recovered.
+where $\vec p$ is the momentum of the nucleon that is kept, $\vec q$ that of the other nucleon, which is integrated over, and $\theta_{12}$ the angle between the two. The arguments of $n_2$ in the first expression follow from $\vec k=(\vec p-\vec q)/2$ and $\vec P=\vec p+\vec q$,
+\begin{align}
+k^2=\tfrac14\big(p^2+q^2-2pq\cos\theta_{12}\big)\,,\qquad P^2=p^2+q^2+2pq\cos\theta_{12}\,,\qquad\cos\theta=\frac{p^2-q^2}{2kP}\, .
+\end{align}
+The second expression is the same integral with $k$ and $P$ as variables, $q^2\,\dd q\,\dd\cos\theta_{12}=\frac2p\,kP\,\dd k\,\dd P$, and $q^2=P^2/2+2k^2-p^2$, so that $\cos\theta=(p^2-k^2-P^2/4)/kP$. No factors of $\pi$ occur, as $n_2(k,P,\theta)$ is normalized per $k^2\dd k\,P^2\dd P\,\dd\cos\theta$ and $M(p)$ per $p^2\dd p$. The dependence on all three variables $k$, $P$ and $\theta$ is necessary to obtain $M(p)$. From $n_2(k,P)$ only the second moment, i.e.\ the kinetic energy, can be recovered.
 
 For an exact wave function $\frac2{A-1}M(p)$ equals $n(p)$. In the LCA the one- and two-body operators are truncated separately, and before the division by the norms one finds
 \begin{align}\label{eq:marginalLCA}
