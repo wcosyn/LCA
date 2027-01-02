@@ -196,6 +196,28 @@ where the first $C_{\pp}$ in the numerator is the two-body part, in which the me
 \end{align}
 with $\mathcal N^{\rm IPM}$ the number of measured pairs, $C$ the norm of their two-body part and $\mathcal N_t^{\rm 3b}$ that of the three-body part with third nucleon $t$. Both choices give the correct number of pairs and differ at second order in the correlations. The files contain the unnormalized distributions and both sets of norms, which are applied by \code{normalise("pair")} and \code{normalise("triplet")} in Python. Results: \nb{two\_body}{3}.
 
+The results in this manual and in the notebooks use the norm per type of pair, with one exception: the share of the ppn triplets in the three-body part of the pp pairs, \nb{two\_body}{3}, uses the norm per triplet. The effect of the choice on the total distribution $n_2(k)$ is listed in Table~\ref{tab:pairtriplet}. For np pairs it is zero for $N=Z$, as the ppn and pnn triplets then have the same norm, and below $10^{-3}$ for \nuc{48}{Ca} and \nuc{208}{Pb}. For pp and nn pairs the norms of the two triplets differ by 27 to 47\%, because one of them contains correlated np pairs. In \nuc{12}{C} they are 1.58 (ppp) and 2.01 (ppn), compared to 1.84 for all pp pairs. The distribution changes by about 1\% for $k<1\fmi$ and is reduced by up to 5\% for the pp pairs of \nuc{12}{C} and 11\% for the nn pairs of \nuc{208}{Pb}, around $k=1.5\fmi$. The signs have a simple origin. The IPM and two-body parts are multiplied by $\sum_tf_t/\mathcal N_t$, which is larger than $1/\mathcal N_{\pp}$. The three-body part of the pp pairs consists mainly of ppn triplets, which are divided by the larger norm. The reduction is largest where both the share of the three-body part and that of the ppn triplets are high: for \nuc{12}{C} at $k=1.5\fmi$ the three-body part is 98\% of the distribution, and 87\% of it are ppn triplets. The fraction of the pp pairs of \nuc{12}{C} with $k>2\fmi$ is 2.43\% with the norm per type of pair and 2.38\% with the norm per triplet.
+\begin{table}[htb]
+\centering
+\begin{tabular}{llccccccc}
+\toprule
+& & \multicolumn{7}{c}{$k$ [$\fmi$]}\\
+nucleus & pairs & 0 & 0.5 & 1 & 1.5 & 2 & 3 & 4\\ \midrule
+\nuc4{He} & pp, nn, np & 1 & 1 & 1 & 1 & 1 & 1 & 1\\
+\nuc{12}{C} & pp, nn & 1.006 & 1.007 & 0.995 & 0.949 & 0.967 & 0.987 & 1.011\\
+& np & 1 & 1 & 1 & 1 & 1 & 1 & 1\\
+\nuc{48}{Ca} & pp & 1.007 & 1.009 & 0.993 & 0.943 & 0.965 & 0.984 & 1.008\\
+& nn & 1.013 & 1.014 & 0.993 & 0.900 & 0.934 & 0.965 & 1.011\\
+& np & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000\\
+\nuc{208}{Pb} & pp & 1.008 & 1.009 & 0.994 & 0.940 & 0.963 & 0.980 & 1.000\\
+& nn & 1.014 & 1.014 & 0.996 & 0.891 & 0.930 & 0.963 & 0.995\\
+& np & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000\\
+\bottomrule
+\end{tabular}
+\caption{Ratio of $n_2(k)$ (IPM, two- and three-body part) normalized per triplet to $n_2(k)$ normalized per type of pair. Hard-core central correlation function, HO functions with $a=45$, $b=25$. The distribution $n_2(k)$ does not depend on the c.o.m.\ motion of the nucleus. An entry 1 is exact.}
+\label{tab:pairtriplet}
+\end{table}
+
 \subsection{Spin and isospin}
 \label{ssec:tb_spin}
 Two different selections are available. The first (\code{S=}, \code{T=}, together with $n$ and $l$) refers to the \emph{correlated} pair before the action of the correlation operators, as in Section~\ref{ssec:selections}. The second (\code{mS=}, \code{mT=}) refers to the \emph{measured} pair, which can be compared to other calculations. In the IPM and two-body parts the two are identical. In the three-body part the measured pair 23 requires the projectors
