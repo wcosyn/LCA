@@ -260,14 +260,62 @@ Only terms with $2m+\mu\le\max(2n+\lambda)$ occur, now with $\mu$ of both pariti
 
 \subsection{Coupling of the nucleons in the $0p$ shell}
 \label{app:tb_ls}
-The LCA fills the $0p_{3/2}$ shell with occupation numbers. For pairs at rest the coupling of the $0p$ nucleons matters, and we derive how $n_2(k,P=0)$ changes for another coupling. We consider the pairs with $l=0$ before the correlation operator, in a nucleus at rest with only the $0s$ and $0p$ shells. At $P=0$ the c.o.m.\ functions enter with fixed factors. With $\lambda=1-2/A$ and $g=1-1/\lambda$, these are, relative to $0S$: $g$ for $0P$, $g^2$ for $0D$, $\frac32-3g+\frac52g^2$ for $1S$, and $\sqrt{\frac32}\,(1-g)$ for the interference of $0S$ and $1S$. For $A=6$ and 12, $g=-\frac12$ and $-\frac15$. The contribution of the $0s0p$ pairs is negative, since the removal of the c.o.m.\ motion shifts strength between the shells; only the sum is a density.
+\paragraph{Question.} The LCA contains two to three times fewer np pairs with $P=0$ and high $k$ in \nuc{12}{C}, relative to \nuc4{He}, than the VMC calculations, and six to eight times fewer in \nuc6{Li} (Section~\ref{ssec:vmc_rest}). One possible reason is the state of the nucleons in the $0p$ shell. The LCA puts them in the $0p_{3/2}$ shell with occupation numbers, whereas the ground states of these light nuclei are closer to $LS$ coupling. In this section we calculate how the number of np pairs at rest changes if the $0p_{3/2}$ shell is replaced by an $LS$-coupled state.
 
-A symmetric spatial state of two $0p$ nucleons with total orbital angular momentum $\Lambda=0$ is the combination of $(1s,0S)$ and $(0s,1S)$ with weights $\frac12$. For $\Lambda=2$ it is the one of $(0d,0S)$ and $(0s,0D)$. With $\phi_n(\vec k)$ the relative $ns$ state after the correlation operator, in the phase convention with $R_{ns}(r)>0$ at the origin, and $X$, $Y$ the numbers of $0p^2$ pairs with $\Lambda=0$ and 2 in a channel $(S,T)$,
+\paragraph{Result.} At high $k$ and $P=0$ nearly all np pairs stem from relative $S$ waves with $S=1$, $T=0$. Table~\ref{tab:lsparts} lists which nucleons they come from. The number of these pairs is determined by one property of the $0p$ shell: how many of its pairs have total orbital angular momentum $\Lambda=0$. With $LS$ coupling there are 2.4 times as many of them in \nuc{12}{C}, and the np pairs at rest in this channel increase by a factor of 1.9. In \nuc6{Li} the occupation numbers give nearly none, and the factor is 2.6.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|cc|cc}
+\toprule
+& \multicolumn{2}{c|}{\nuc{12}{C}} & \multicolumn{2}{c}{\nuc6{Li}}\\
+pairs & $0p_{3/2}$ & $LS$ & $0p_{3/2}$ & $LS$\\ \midrule
+$0s^2$ & 3 & 3 & 3 & 3\\
+$0s0p$ & $-1.20$ & $-1.20$ & $-0.75$ & $-0.75$\\
+$0p^2$, $\Lambda=0$ & 3.82 & 9.16 & 0.31 & 4.51\\
+$0p^2$, $\Lambda=2$ & 0.14 & 0.13 & 0.06 & 0\\ \midrule
+sum & 5.76 & 11.09 & 2.62 & 6.76\\
+\bottomrule
+\end{tabular}
+\caption{Contributions to the np pairs with $l=0$, $S=1$, $T=0$ at $P=0$ and $k=3\fmi$, Eq.~\eqref{eq:tb_ls}, in units of the contribution of one $0s^2$ pair in the same nucleus. IPM and two-body part, hard core, c.o.m.\ motion removed, before the division by the norm.}
+\label{tab:lsparts}
+\end{table}
+
+The derivation consists of three steps: which c.o.m.\ states contribute at $P=0$, which pair states two $0p$ nucleons form, and how many of these pairs each coupling contains. We take a nucleus with only $0s$ and $0p$ nucleons, and the pairs with $l=0$ before the action of the correlation operators.
+
+\paragraph{Step 1: c.o.m.\ states at $P=0$.} With the c.o.m.\ motion of the nucleus included, only pairs in an $S$ state of their own c.o.m.\ motion have a density at $P=0$, because all functions with $L>0$ vanish there. The removal of the motion of the nucleus changes this. For a $0P$ state the transform of the density is $e^{-\nu y^2/4}\,(1-\nu y^2/6)$, compared to $e^{-\nu y^2/4}$ for $0S$. After multiplication by $e^{\nu y^2/2A}$ (Appendix~\ref{app:tb_cm}) the Gaussian is $e^{-\nu\lambda y^2/4}$ with $\lambda=1-2/A$. The density at $P=0$ is the integral over $\vec y$, and with $\braket{y^2}=6/\nu\lambda$ for this Gaussian the $0P$ state contributes
+\begin{align}
+g=1-\frac1\lambda=-\frac{2}{A-2}
+\end{align}
+relative to the $0S$ state: $g=-\frac12$ for $A=6$ and $-\frac15$ for $A=12$. In the same way we find, relative to $0S$,
+\begin{center}
+\begin{tabular}{l|ccccc}
+\toprule
+c.o.m.\ state & $0S$ & $0P$ & $0D$ & $1S$ & interference $0S$--$1S$\\ \midrule
+factor at $P=0$ & 1 & $g$ & $g^2$ & $\frac32-3g+\frac52g^2$ & $\sqrt{\frac32}\,(1-g)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The factor $g$ is negative. It applies to the $0s0p$ pairs with $l=0$, which are in the state $0P$. This is not a negative density: the removal of the motion shifts strength between the shells, and only the sum over all pairs is a density.
+
+\paragraph{Step 2: pairs of two $0p$ nucleons.} Two $0p$ nucleons in a symmetric spatial state have total orbital angular momentum $\Lambda=0$ or 2.
+\begin{itemize}
+\item $\Lambda=0$: the spatial state is proportional to $\vec r_1\cdot\vec r_2=\frac12(R^2-\rho^2)$ times Gaussians. This is the combination of the relative and c.o.m.\ states
+\begin{align}
+\ket{0p^2;\Lambda=0}=\tfrac1{\sqrt2}\big(\ket{1s,0S}-\ket{0s,1S}\big)\, ,
+\end{align}
+with functions that are positive at the origin in coordinate space. Both parts have a c.o.m.\ $S$ state and contribute at $P=0$.
+\item $\Lambda=2$: the state contains $(0d,0S)$ and $(0s,0D)$ with equal weights. Only the second has $l=0$, and it is suppressed by $g^2$, which is 0.04 in \nuc{12}{C}.
+\end{itemize}
+The two parts of the $\Lambda=0$ state interfere. Let $\phi_n(\vec k)$ be the relative $ns$ state after the action of the correlation operators. At $K=0$ the momentum space function of $1S$ is $-\sqrt{3/2}$ times that of $0S$, which cancels the minus sign. Without the removal of the c.o.m.\ motion ($g=0$) the amplitude at $P=0$ is therefore $\frac1{\sqrt2}\big(\phi_1+\sqrt{\frac32}\,\phi_0\big)$. At high $k$ the tail is determined by the wave function at short distances, where $R_{1s}\approx\sqrt{\frac32}\,R_{0s}$ and hence $\phi_1\approx\sqrt{\frac32}\,\phi_0$. The two parts add up, and the pair contributes $3|\phi_0|^2$: one $0p^2$ pair with $\Lambda=0$ is worth about three $0s^2$ pairs. With the c.o.m.\ motion removed it is 3.4 in \nuc{12}{C} and 4.5 in \nuc6{Li} at $k=3\fmi$.
+
+\paragraph{Sum of all pairs.} Let $N_{0s^2}$ and $N_{0s0p}$ be the numbers of pairs with $l=0$ from two $0s$ nucleons and from one $0s$ and one $0p$ nucleon, and $X$ and $Y$ the numbers of $0p^2$ pairs with $\Lambda=0$ and 2, all for one channel $(S,T)$. With the factors of step 1 and the states of step 2
 \begin{align}\label{eq:tb_ls}
 \frac{n_2(k,0)}{|\Pi_{00}(0)|^2}={}&\Big(N_{0s^2}+N_{0s0p}\,g+\frac Y2g^2\Big)|\phi_0|^2\nonumber\\
 &+\frac X2\Big[|\phi_1|^2+\Big(\frac32-3g+\frac52g^2\Big)|\phi_0|^2+2\sqrt{\tfrac32}\,(1-g)\,\mathrm{Re}\,\phi_0^*\phi_1\Big]\, ,
 \end{align}
-with $\Pi_{00}(0)$ the $0S$ function for the nucleus at rest and $N_{0s0p}$ the number of $0s0p$ pairs with $l=0$. Only $X$ and $Y$ depend on the coupling. For np pairs with $S=1$, $T=0$, $N_{0s^2}=3$ and
+with $\Pi_{00}(0)$ the $0S$ function for the nucleus at rest. The four terms with $N_{0s^2}$, $N_{0s0p}$, $X$ and $Y$ are the rows of Table~\ref{tab:lsparts}.
+
+\paragraph{Step 3: numbers of pairs.} The $0s$ shell is closed, and $N_{0s^2}$ and $N_{0s0p}$ do not depend on the coupling of the $0p$ nucleons. Only $X$ and $Y$ do. For np pairs with $S=1$, $T=0$, $N_{0s^2}=3$ and
 \begin{center}\small
 \begin{tabular}{llccc}
 \toprule
@@ -278,7 +326,9 @@ with $\Pi_{00}(0)$ the $0S$ function for the nucleus at rest and $N_{0s0p}$ the 
 & $LS$ coupling, $L=S=T=0$ & 6 & $8/3$ & $19/3$\\ \bottomrule
 \end{tabular}
 \end{center}
-With the numbers for the occupation numbers, Eq.~\eqref{eq:tb_ls} reproduces the results of the code for both nuclei to $10^{-5}$. The estimates in \nb{two\_body}{8} exchange $X$ and $Y$, and scale the correlated part of the norm with the number of pairs.
+In \nuc6{Li} the occupation numbers average over all projections of the two nucleons, and therefore over all values of $J$, most of which contain no pair with $\Lambda=0$. With $LS$ coupling the proton and the neutron form such a pair with certainty.
+
+\paragraph{Check and use.} With the numbers of the $0p_{3/2}$ shell, Eq.~\eqref{eq:tb_ls} reproduces the results of the code for both nuclei to $10^{-5}$. The $LS$ results in Table~\ref{tab:vmc_rest} and in \nb{two\_body}{8} are obtained from those of the code by replacing $X$ and $Y$ with their values for $LS$ coupling, in the channels $(1,0)$ and $(0,1)$, and by scaling the correlated part of the norm with the number of pairs. The ratio to \nuc4{He} increases by a factor of 1.5 to 1.7 for all np pairs in \nuc{12}{C}. This is less than the factor 1.9 of the channel $(1,0)$ alone, as the other channels change less and the norm increases by 4\%. The coupling thus explains a part of the missing pairs, and not all of them.
 
 \subsection{Pairs at small separation}
 \label{app:tb_sep}
@@ -294,7 +344,21 @@ The restriction $\rho<a/\sqrt2$ is a scalar under rotations of the relative coor
 
 \paragraph{Numerical integration.} The functions depend on $\rho_\pm$. We replace $c$ by the smaller of the two distances $u$, with $\rho_+^2+\rho_-^2=2\rho^2+\xi^2/2$ and $|\dd c|=2u\,\dd u/\rho\xi$. The integrand is smooth in $u$ between $|\rho-\xi/2|$ and $\sqrt{\rho^2+\xi^2/4}$. The kink of the lower limit at $\rho=\xi/2$ is an end point of the integral over $\rho$, and the integral over $\xi$ is divided at $\xi=\sqrt2\,a$. All pairs of functions are integrated in one pass, which takes 0.3~s for \nuc{208}{Pb}.
 
-\paragraph{Definition in the VMC calculation.} Reference~\cite{Piarulli23} gives the symmetric form with $\vec r\pm\vec x/2$ for one nucleon, and states that the pair distribution is calculated in a similar form. An alternative would be to restrict $r$ in one of the two wave functions only, $\phi^{<}_a(\kappa)\,\phi_b(\kappa)$, which yields the same number of pairs and the same sum. The table for \nuc4{He} distinguishes the two. For np pairs at rest and $a=2.5$~fm, the shares of the close pairs at $k=1.4$, 2.6 and 3.6~$\fmi$ are 1.04, 1.07 and 0.99 in the table, 1.35, 1.04 and 0.97 with Eq.~\eqref{eq:close} for the IPM and two-body parts, and 2.89, 1.87 and $-0.08$ with the alternative, which oscillates with twice the period.
+\paragraph{Definition in the VMC calculation.} Reference~\cite{Piarulli23} gives the symmetric form with $\vec r\pm\vec x/2$ for one nucleon, and states that the pair distribution is calculated in a similar form. An alternative would be to restrict $r$ in one of the two wave functions only, $\phi^{<}_a(\kappa)\,\phi_b(\kappa)$, which yields the same number of pairs and the same sum. The VMC results for \nuc4{He} show which of the two was used. They are published as tables on the web page of the group~\cite{Wiringa:2013ala,Piarulli23}, one for all pairs and one for the pairs with $r<2.5$~fm, and copies are in \code{notebooks/vmc\_tables} (files \code{he4.tabtot.table} and \code{he4.tabin.table}). Table~\ref{tab:closeshare} compares the ratio of the two, the share of the close pairs, with both definitions.
+\begin{table}[htb]
+\centering
+\begin{tabular}{l|ccc}
+\toprule
+$k$ [$\fmi$] & 1.4 & 2.6 & 3.6\\ \midrule
+VMC, AV18 & 1.04 & 1.07 & 0.99\\
+LCA, limit as in Eq.~\eqref{eq:close} & 1.35 & 1.04 & 0.97\\
+LCA, limit in one of the two wave functions & 2.89 & 1.87 & $-0.08$\\
+\bottomrule
+\end{tabular}
+\caption{np pairs of \nuc4{He} with $P=0$: share of the pairs with $r<2.5$~fm. LCA: IPM and two-body part, HO, hard core. The c.o.m.\ motion is removed in the LCA; the VMC results are for a nucleus at rest.}
+\label{tab:closeshare}
+\end{table}
+The results with the limit in one wave function oscillate with twice the period and disagree with the VMC ones. Equation~\eqref{eq:close} has the observed period and is therefore the definition that we use.
 
 \subsection{Norms of the three-body part}
 \label{app:tbnorms}
