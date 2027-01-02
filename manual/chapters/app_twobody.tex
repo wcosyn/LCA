@@ -362,7 +362,19 @@ The results with the limit in one wave function oscillate with twice the period 
 
 \subsection{Norms of the three-body part}
 \label{app:tbnorms}
-The norms are the values of the Fourier integrands at $x=0$, where only $\lambda=0$ and $\alpha=\gamma$ contribute. The direct term counts all nucleons with charge $t_3$ as spectators, and the exchange term removes those that belong to the correlated pair. What remains is the number of possible spectators, $N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}$, times the norm of the correlated pairs. This leads to the table in Section~\ref{ssec:triplets}, and with the IPM and two-body parts to
+The norm of the three-body part is the integral of $n_2^{\rm 3b}(k)$ in Eq.~\eqref{eq:n3brel} over $k^2\dd k$, i.e.\ the number of measured pairs that it contains. The integral over $k$ of a Fourier-Bessel integral is the value of the integrand at $x=0$: with $\int_0^\infty\!\dd k\,k^2\int_0^\infty\!\dd x\,x^2j_0(2kx)f(x)=\frac{\pi}{16}f(0)$,
+\begin{align}\label{eq:app_norm3b}
+\int_0^\infty\!\dd k\,k^2\,n_2^{\rm 3b}(k)=16\pi^2\sum_{\lambda n}F_{\lambda n}(0)\,O_{\lambda n}(0)=16\pi^2\sum_nF_{0n}(0)\,O_{0n}(0)\, .
+\end{align}
+Only $\lambda=0$ contributes, because $O_{\lambda n}(x)$ contains $j_\lambda(px)$, and $j_\lambda(0)=0$ for $\lambda>0$. For $\lambda=0$, $F_{0n}(0)=\int\dd p\,p^2F_{0n}(p)$. In the product, the coefficients $c_n$ of Eq.~\eqref{eq:Fparts} combine with $O_{0n}(0)=\int\dd p\,p^2\bar R_{n0}(p)$ to the overlap of the two functions of the spectator, Eq.~\eqref{eq:app_cn}. For $l_\alpha=l_\gamma$
+\begin{align}
+\sum_nc_n^{\alpha\gamma0}\,O_{0n}(0)=\int_0^\infty\!\dd p\,p^2\,R_\alpha(p)R_\gamma(p)=\delta_{n_\alpha n_\gamma}\, .
+\end{align}
+As $\braket{\alpha||C_0||\gamma}$ requires equal $l$ and $j$, only $\alpha=\gamma$ remains in the exchange term. Let $C^{\alpha\beta}_{t_2}=\int\dd p\,p^2\,\Delta n^{\alpha\beta}_{t_2}(p)$ be the norm of the correlated pairs in the shells $\alpha\beta$ with nucleon 2 of charge $t_2$. With $\int\dd p\,p^2\,G^0_{\alpha\alpha,\beta}(p)=C^{\alpha\beta}_{t_2}/\sqrt{2j_\alpha+1}$ and $\braket{\alpha||C_0||\alpha}=\sqrt{2j_\alpha+1}$ the two terms of Eq.~\eqref{eq:Fparts} give
+\begin{align}\label{eq:app_norm3bparts}
+\int_0^\infty\!\dd k\,k^2\,n_2^{\rm 3b}(k)=\sum_{\alpha\beta\gamma}\delta_{t_\gamma t_3}(2j_\gamma+1)\,w(\alpha\beta\gamma)\,C^{\alpha\beta}_{t_2}-2\sum_{\alpha\beta}\delta_{t_\alpha t_3}\,w(\alpha\beta\alpha)\,C^{\alpha\beta}_{t_2}\, .
+\end{align}
+For filled shells ($w=1$) the sum over $\gamma$ in the first term is the number $N_{t_3}$ of all nucleons with charge $t_3$. The direct term thus counts all of them as spectators, including the two of the correlated pair. The second term, from the exchange, removes the latter. What remains is the number of possible spectators, $N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}$, times the norm of the correlated pairs, and the same holds for open shells with the weights $w$. For a correlated pp pair and a proton as spectator, for example, $\sum_{\alpha\beta}C^{\alpha\beta}_{t_2}=2C_{\pp}$, as either proton can be nucleon 2, and the result is $2C_{\pp}(Z-2)$. This leads to the table in Section~\ref{ssec:triplets}, and with the IPM and two-body parts to
 \begin{align}\label{eq:app_allnorms}
 \pp:&\quad\tfrac12Z(Z-1)+C_{\pp}+2(Z-2)C_{\pp}+(Z-1)C_{\np}\, ,\nonumber\\
 \nn:&\quad\tfrac12N(N-1)+C_{\nn}+2(N-2)C_{\nn}+(N-1)C_{\np}\, ,\\
