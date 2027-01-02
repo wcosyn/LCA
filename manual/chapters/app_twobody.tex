@@ -198,13 +198,25 @@ The phases $i^{\,l'_A-l'_B}$ and $i^{\,L_A-L_B}$ are those of the wave functions
 \begin{align}\label{eq:app_CuS}
 \braket{(l'_AS)j_A||C_u||(l'_BS)j_B}=(-)^{l'_A+S+j_B+u}\sqrt{(2j_A+1)(2j_B+1)}\,\sixj{l'_A,j_A,S,j_B,l'_B,u}\braket{l'_A||C_u||l'_B}\, .
 \end{align}
-In contrast to Eq.~\eqref{eq:np}, the multipoles $u$ and $v$ of the relative and the c.o.m.\ motion are independent. There the average over the direction of $\vec x$ leads to $u=v$. Here the states $\alpha m$ and $\gamma m$ are not coupled to a scalar, and $u$ and $v$ are combined to $\lambda$.
+In contrast to Eq.~\eqref{eq:np}, the multipoles $u$ of the relative and $v$ of the c.o.m.\ motion are independent. For the one-body distribution the average over the direction of $\vec x$ leads to $u=v$.
 
 \emph{Order of the sums.} The correlation functions only occur in $\mathcal D^u_{ab}(x)$, which depends on the relative quantum numbers of $A$ and $B$ and not on the shells or the magnetic quantum numbers. In each group $\alpha\gamma$, the sums over the shells $\beta$, the c.o.m.\ states and all magnetic quantum numbers are performed first,
 \begin{align}\label{eq:app_DV}
 \sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\,\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{abu}\mathcal D^u_{ab}(x)\,V^u_{ab}(x)\, .
 \end{align}
 Here $a$ and $b$ stand for the relative quantum numbers $n(lS)jT$ only. The factor $V^u_{ab}(x)$ collects everything else in Eq.~\eqref{eq:app_Gamma}: the $3j$ symbols with $\lambda$ and $u$, the coefficients $C^AC^B$, the isospin factor and $\mathcal M^{\rm cm}$, summed over $m$, $m_\beta$, $m_A$, $M_A$ and the c.o.m.\ quantum numbers. It does not contain correlation functions. It is a polynomial in $x$ of fixed parity times $e^{-\nu x^2/8}$. Its degree is at most the number of quanta of the two pair states minus that of $a$ and $b$. It is calculated at 2 to 14 values of $x$, and is then known for all $x$.
+
+\emph{How $u$ and $v$ combine to $\lambda$.} In Eq.~\eqref{eq:app_DV} this happens through the sums over the magnetic quantum numbers: the $3j$ symbol with $\lambda$ of the external states is multiplied by the one with $u$ in Eq.~\eqref{eq:app_relme}, the one with $v$ in Eq.~\eqref{eq:app_cmme} and the Clebsch-Gordan coefficients in $C^AC^B$. The code performs these sums numerically. They can also be carried out analytically, which shows the coupling explicitly. Each term of the operator is a product of a component $\mu=0$ of rank $u$ on the relative and one of rank $v$ on the c.o.m.\ motion, and
+\begin{align}\label{eq:app_uvl}
+C_{u0}(\hat\kappa)\,C_{v0}(\hat K)=\sum_\lambda\braket{u0\,v0|\lambda0}\,\big[C_u(\hat\kappa)\otimes C_v(\hat K)\big]_{\lambda0}\, .
+\end{align}
+The operator of rank $\lambda$ acts on pair states with total angular momenta $J$ and $J'$, and the trace over $m_\beta$ leaves an operator of the same rank between $\alpha$ and $\gamma$. We denote the reduced matrix element of the c.o.m.\ motion by $\mathcal D^{{\rm cm},v}_{ab}(x)=i^{\,L_A-L_B+v}(2v+1)\braket{L_A||C_v||L_B}E^v(x)$, in analogy with $\mathcal D^u_{ab}(x)$. The result is
+\begin{align}\label{eq:app_GammaJ}
+\sum_m(-)^{j_\alpha-m}&\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{JJ'}(-)^{j_\alpha+j_\beta+J'+\lambda}\,\frac{(2J+1)(2J'+1)}{\sqrt{2\lambda+1}}\,\sixj{j_\alpha,J,j_\beta,J',j_\gamma,\lambda}\nonumber\\
+&\times\sum_{ab}R_J^a(\alpha\beta)\,R_{J'}^b(\gamma\beta)\,\delta_{S_AS_B}\braket{T_A|\mathcal P^{[2]}_{t_2}|T_B}\nonumber\\
+&\times\sum_{uv}\braket{u0\,v0|\lambda0}\begin{Bmatrix}j_A&j_B&u\\L_A&L_B&v\\J&J'&\lambda\end{Bmatrix}\mathcal D^u_{ab}(x)\,\mathcal D^{{\rm cm},v}_{ab}(x)\, ,
+\end{align}
+with the coefficients $R_J$ of Eq.~\eqref{eq:RJ}. Here $a$ and $b$ include the c.o.m.\ quantum numbers again. The $9j$ symbol contains the coupling of $u$ and $v$ to $\lambda$ in its last column, and of the relative and c.o.m.\ angular momenta to $J$ and $J'$ in its first two columns. The $6j$ symbol is the result of the trace over $m_\beta$. The Clebsch-Gordan coefficient requires $|u-v|\le\lambda\le u+v$ and $u+v+\lambda$ even. For $\lambda=0$ only $u=v$ remains, as in the one-body distribution. In contrast to the expectation value of a scalar operator, pair states with different $J$ and $J'$ interfere for $\lambda>0$.
 
 \subsection{Products of spectator functions and the integral over $P$}
 \label{app:spectator}

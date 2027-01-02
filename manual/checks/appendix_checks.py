@@ -16,7 +16,8 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
 10. app:products: products of oscillator functions as finite sums (eq:app_product), examples, closed form of the coefficients, Hankel transform, factor r^2.
-11. eq:app_Gamma, eq:app_cmme, eq:app_relme: matrix element of exp(i x p2_z) between pairs of nucleons, relative times c.o.m. part against the orbitals.
+11. eq:app_Gamma, eq:app_cmme, eq:app_relme: matrix element of exp(i x p2_z) between pairs of nucleons, relative times c.o.m. part against the orbitals;
+    eq:app_GammaJ: the multipoles of the two parts coupled to lambda.
 12. eq:exchange, eq:app_3jsum: angular part of the exchange term (two nucleons between the same two orbitals) against the orbitals at two momenta.
 """
 import itertools
@@ -631,6 +632,47 @@ def test_pair_states():
                 val += [total.real, total.imag] if total else [0., 0.]
                 ref += [complex(expected).real, complex(expected).imag]
     check("three-body part: relative times c.o.m. matrix elements against the orbitals", val, ref, 1e-10)
+
+    # eq:app_GammaJ: the same with the multipoles u and v coupled to lambda, projected on every lambda
+    def rel_reduced(a, b, u):
+        (nA, lA, S, jA), (nB, lB, _, jB) = a[:4], b[:4]
+        if (lA + u + lB) % 2 or not abs(jA - jB) <= u <= jA + jB:
+            return 0.
+        return (1j ** (lA - lB - u) * (2 * u + 1) * (-1) ** (lA + S + jB + u) * math.sqrt((2 * jA + 1) * (2 * jB + 1)) * safe6(lA, jA, S, jB, lB, u)
+                * redC(lA, u, lB) * radial(u, x, nA, lA, nB, lB))
+
+    def cm_reduced(a, b, v):
+        return 1j ** (a[5] - b[5] + v) * (2 * v + 1) * redC(a[5], v, b[5]) * radial(v, x, a[4], a[5], b[4], b[5]) if (a[5] + v + b[5]) % 2 == 0 else 0.
+
+    val, ref = [], []
+    for al, ga, be in [((0, 1, 1 + h), (0, 1, h), (0, 0, h)), ((0, 1, 1 + h), (0, 1, 1 + h), (0, 1, h)), ((0, 1, 1 + h), (0, 0, h), (0, 1, h))]:
+        quanta = [2 * s[0] + s[1] + 2 * be[0] + be[1] for s in (al, ga)]
+        for ta, tb, t2 in ((h, h, h), (h, -h, h)):
+            found = []
+            for s, E in zip((al, ga), quanta):
+                found.append({(a, J): RJ for a in states(E) if a[6] or ta != tb
+                              for J in range(max(abs(a[3] - a[5]), int(abs(s[2] - be[2]))), min(a[3] + a[5], int(s[2] + be[2])) + 1)
+                              for RJ in [coefficient(a, s, ta, be, tb, J)] if abs(RJ) > 1e-14})
+            for lam in range(int(abs(al[2] - ga[2])), int(al[2] + ga[2]) + 1):
+                direct = 0
+                for m in np.arange(-min(al[2], ga[2]), min(al[2], ga[2]) + 1):
+                    for mb in np.arange(-be[2], be[2] + 1):
+                        A, G, B = (al, m, ta), (ga, m, ta), (be, mb, tb)
+                        direct += (-1) ** int(al[2] - m) * threej(al[2], lam, ga[2], -m, 0, m) * 0.5 * (
+                            same(A, G) * act(B, B) - same(A, B) * act(B, G) - same(B, G) * act(A, B) + same(B, B) * act(A, G))
+                total = 0
+                for ((a, J), RA), ((b, K), RB) in itertools.product(found[0].items(), found[1].items()):
+                    if a[2] != b[2] or not abs(J - K) <= lam <= J + K:
+                        continue
+                    isospin = 1. if ta == tb else 0.5 if a[6] == b[6] else -t2
+                    inner = sum(cg(u, 0, v, 0, lam, 0) * ninej(a[3], b[3], u, a[5], b[5], v, J, K, lam) * rel_reduced(a, b, u) * cm_reduced(a, b, v)
+                                for u in range(abs(a[3] - b[3]), a[3] + b[3] + 1) for v in range(abs(a[5] - b[5]), a[5] + b[5] + 1)
+                                if abs(u - v) <= lam <= u + v and (u + v + lam) % 2 == 0)
+                    total += ((-1) ** int(al[2] + be[2] + K + lam) * (2 * J + 1) * (2 * K + 1) / math.sqrt(2 * lam + 1)
+                              * safe6(al[2], J, be[2], K, ga[2], lam) * RA * RB * isospin * inner)
+                val += [complex(total).real, complex(total).imag]
+                ref += [complex(direct).real, complex(direct).imag]
+    check("three-body part: multipoles u and v coupled to lambda", val, ref, 1e-10)
 
 
 def test_tensor():
