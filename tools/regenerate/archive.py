@@ -52,7 +52,7 @@ files:    obmd      momentum distribution n(p)            obdens    density rho(
           dens_rel  pairs, n2(k)                          dens_td   pairs, n2(k, P), with angles: n2(k, P, theta)
           spectral  spectral function P(p, E)             spectral_pke  the same as a table for event generators
 names:    nA lA nB lB S T   selected pairs before the correlation operator (A: bra, B: ket)
-          mS mT             spin and isospin of the measured pair
+          mS mT             spin and isospin of the measured pair (options measured_S= measured_T=)
           pp nn np_p np_n all_p all_n all   isospin channel (two-body files: 11 = pp, -1-1 = nn, -11 = np)
 Every file starts with the command, the parameters and the version of the code. The README of the code
 describes the columns; python/lca/io.py reads the files.

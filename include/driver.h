@@ -122,9 +122,9 @@ struct PairSelection : lca::StateSelection {
 /** @brief What a two-body driver (`tbmd_rel`, `tbmd_td`, `normtb`) calculates, from its command line. */
 struct PairRun {
     PairSelection sel;           ///< selection of pairs
-    lca::MeasuredPair measured;  ///< total spin and isospin of the measured pair (`mS=`, `mT=`; `tbmd_rel`, `tbmd_td`)
-    bool each_S = false;         ///< `mS=each`: S = 0 and S = 1, in files of their own (measured.S is not used)
-    bool each_T = false;         ///< `mT=each`: the same for T
+    lca::MeasuredPair measured;  ///< total spin and isospin of the measured pair (`measured_S=`, `measured_T=`; `tbmd_rel`, `tbmd_td`)
+    bool each_S = false;         ///< `measured_S=each`: S = 0 and S = 1, in files of their own (measured.S is not used)
+    bool each_T = false;         ///< `measured_T=each`: the same for T
     options::Settings settings;  ///< central correlation, correlations, a, b, qmax, grid of `tbmd_rel`
     options::PairGrid grid;      ///< grids of `tbmd_td`
     bool normalised = false;     ///< divide by pair_norm()
@@ -147,7 +147,8 @@ struct PairRun {
  * @param argv argument vector
  * @param first index of the first option
  * @param argc argument count
- * @param keys the options that the driver has: some of `pairs nA lA nB lB S T mS mT central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles separation parts triplets terms relative`
+ * @param keys the options that the driver has: some of `pairs nA lA nB lB S T measured_S measured_T central a b correlations qmax normalised kmax kstep Pmax Pstep Kmax odd angles separation parts triplets terms relative`
+ *             (with `measured_S` and `measured_T` also their former names `mS` and `mT`, which the file names and headers still have)
  * @param run defaults (a driver may have its own qmax); the grids kmax, kstep are put into both `settings.grid` and `grid`
  * @return the run
  * @throws cli::Error for an unknown key or a bad value (check the grids separately)

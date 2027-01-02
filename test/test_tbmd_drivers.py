@@ -7,7 +7,7 @@ usage: test_tbmd_drivers.py <tbmd_rel_triplets> <tbmd_rel> <tbmd_td> <data/mosh>
 - the selections S, T of the measured pair add up to the full distribution, for every k and column;
 - the pair types pp, nn, np add up to all of them; the mean field integrates to the number of pairs;
 - tbmd_td and tbmd_rel_triplets have the same mean-field, two-body and (all pairs) three-body norms and integrals (0.2%);
-- mS=each, mT=each: the files of the single selections; relative=yes: those of tbmd_rel;
+- measured_S=each, measured_T=each: the files of the single selections; relative=yes: those of tbmd_rel;
 - the selections of the correlated pair in tbmd_td (values: test_state_selection);
 - tbmd_rel: the same columns as tbmd_rel_triplets and the sum over P of tbmd_td, options and file names;
 - options: other settings change the result and the file name, the grids have the points asked for with the same values as on the default grid,
@@ -214,23 +214,26 @@ with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
     for p in ("pp", "nn", "np"):
         single = data(b, "pairs=" + p)
     check(len(each) == 3 and same(each, single), "tbmd_td: pairs=each writes the files of the three pair types")
-# mS=each, mT=each: the same files as from four (two) runs, from one calculation
+# measured_S=each, measured_T=each: the same files as from four (two) runs, from one calculation
 for exe, options in ((td, (*grid, "Kmax=2", "angles=30")), (new, ("kmax=2", "kstep=0.5"))):
     with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b, tempfile.TemporaryDirectory() as c, tempfile.TemporaryDirectory() as d:
-        each = data(a, "mS=each", "mT=each", exe=exe, options=options)
+        each = data(a, "measured_S=each", "measured_T=each", exe=exe, options=options)
         for s in (0, 1):
             for t in (0, 1):
-                single = data(b, "mS=%d" % s, "mT=%d" % t, exe=exe, options=options)
-        check(len(each) == 12 and same(each, single), "%s: mS=each mT=each writes the files of the four combinations" % exe)
-        each, single = data(c, "mS=1", "mT=each", exe=exe, options=options), {name: lines for name, lines in single.items() if "_mS1_" in name}
-        check(len(each) == 6 and same(each, single), "%s: mS=1 mT=each writes the files of both isospins" % exe)
+                single = data(b, "measured_S=%d" % s, "measured_T=%d" % t, exe=exe, options=options)
+        check(len(each) == 12 and same(each, single), "%s: measured_S=each measured_T=each writes the files of the four combinations" % exe)
+        each, single = data(c, "measured_S=1", "measured_T=each", exe=exe, options=options), {name: lines for name, lines in single.items() if "_mS1_" in name}
+        check(len(each) == 6 and same(each, single), "%s: measured_S=1 measured_T=each writes the files of both isospins" % exe)
+        # the former names mS=, mT= give the same files
+        former = data(d, "mS=1", "mT=each", exe=exe, options=options)
+        check(former.keys() == each.keys() and same(former, each), "%s: mS=, mT= are still read" % exe)
 # relative=yes: also the files of tbmd_rel, on its own default grid or on the one that is given
-for options in (("mS=1", "mT=each"), ("meanfield=ws", "quanta=8", "Pmax=2", "Pstep=0.5"), ("kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "normalised=yes", "lA=0")):
+for options in (("measured_S=1", "measured_T=each"), ("meanfield=ws", "quanta=8", "Pmax=2", "Pstep=0.5"), ("kmax=2", "kstep=0.5", "Pmax=2", "Pstep=0.5", "normalised=yes", "lA=0")):
     with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
         both = data(a, *options, "relative=yes", options=())
         data(b, *options, options=())
         single = data(b, *[o for o in options if not o.startswith("P")], exe=new, options=())
-        check(len(both) == (12 if "mT=each" in options else 6) and same(both, single), "tbmd_td relative=yes writes the files of tbmd_td and tbmd_rel: %s" % (options,))
+        check(len(both) == (12 if "measured_T=each" in options else 6) and same(both, single), "tbmd_td relative=yes writes the files of tbmd_td and tbmd_rel: %s" % (options,))
 
 # selection of the correlated pair: names, sums, printed norms and integrals; without the three-body part S, T, n, l mean the same in tbmd_rel_triplets
 grid7 = (*grid, "triplets=no")

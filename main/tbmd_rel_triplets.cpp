@@ -2,7 +2,7 @@
  * @file tbmd_rel_triplets.cpp
  * @brief Relative two-nucleon momentum distribution n2(k) from three-nucleon states (lca::TripletRelativeDensity): the slow reference of tbmd_rel.
  *
- * It is kept for the checks. S= and T= select the measured pair here (mS= and mT= in tbmd_rel).
+ * It is kept for the checks. S= and T= select the measured pair here (measured_S= and measured_T= in tbmd_rel).
  *
  * The integral of every part is printed next to the corresponding norm of lca::TwoBodyNorm (number of pairs for the mean field), they should agree up to the
  * k grid. The distribution is divided by the LCA norm (driver::pair_norm) with normalised=yes only.
