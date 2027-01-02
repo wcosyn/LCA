@@ -384,7 +384,32 @@ The sum is $\frac12A(A-1)+(2A-3)(C_{\pp}+C_{\nn}+C_{\np})$, in agreement with Eq
 
 \subsection{Spin and isospin of the measured pair}
 \label{app:measured}
-\paragraph{Direct term.} Neither $\vec\sigma_2\cdot\vec\sigma_3$ nor the exchange of charges contributes. The sum $\sum_{m_c}\phi_c^\dagger\vec\sigma\phi_c(\vec p_3)$ would be an axial vector that depends on $\vec p_3$ only, and vanishes. Similarly, the operators that change the charge have no diagonal matrix elements in the state of the spectator. The pairs of the direct term are distributed statistically: $\frac34$ has $S=1$, and half of the np pairs $T=1$. All deviations from these fractions are due to the exchange term, and hence to the Pauli principle.
+We select the spin $S$ and the isospin $T$ of the measured pair 23 with the projectors of Section~\ref{ssec:tb_spin},
+\begin{align}\label{eq:app_STprojectors}
+\mathcal P_{S=1}=\tfrac14(3+\vec\sigma_2\cdot\vec\sigma_3)\,,\quad\mathcal P_{S=0}=\tfrac14(1-\vec\sigma_2\cdot\vec\sigma_3)\,,\quad\mathcal P_{T=1,0}=\tfrac12(1\pm\mathcal E_{23})\ \ (\text{np})\, .
+\end{align}
+The terms without operators, $\frac34$, $\frac14$ and $\frac12$, multiply the distribution of all pairs. What has to be calculated is the contribution of $\vec\sigma_2\cdot\vec\sigma_3$ and of the exchange of the charges $\mathcal E_{23}$, separately for the direct and the exchange term of Eq.~\eqref{eq:direx}.
+
+\paragraph{Direct term.} Here both operators give zero. In the direct term the spectator is in the same orbital $c$ in bra and ket, and the matrix element is a product of one factor for the correlated pair and one for the spectator.
+\begin{itemize}
+\item \emph{Spin.} With $\vec\sigma_2\cdot\vec\sigma_3=\sum_i\sigma_i(2)\,\sigma_i(3)$ the factor of the spectator is the spin density of a shell,
+\begin{align}
+\vec s(\vec p_3)=\sum_{m_c}\phi_c^\dagger(\vec p_3)\,\vec\sigma\,\phi_c(\vec p_3)\, .
+\end{align}
+The sum over all $m_c$ has no preferred direction. The only vector on which $\vec s(\vec p_3)$ can depend is $\vec p_3$ itself, so that $\vec s=f(p_3)\,\hat p_3$. Under a reflection $\hat p_3$ changes sign, whereas the spin does not. As the orbitals have definite parity, $\vec s(-\vec p_3)=\vec s(\vec p_3)$, and therefore $f=0$. In other words, the spins of the states with $m_c$ and $-m_c$ cancel at each momentum: the spectators are unpolarized, and $\vec\sigma_2\cdot\vec\sigma_3$ averages to zero whatever the spin of nucleon 2.
+\item \emph{Isospin.} $\mathcal E_{23}$ turns the proton into a neutron and the neutron into a proton. The spectator in the orbital $c$ then has the other charge. This state is orthogonal to the orbital $c$ in the bra, which has a definite charge, and the matrix element vanishes.
+\end{itemize}
+Only the terms without operators remain in Eq.~\eqref{eq:app_STprojectors}. In the direct term the measured pairs are thus distributed as for two nucleons with independent, random spins and charges, at all $k$, $P$ and $\theta$:
+\begin{center}
+\begin{tabular}{l|cc|cc}
+\toprule
+& $S=1$ & $S=0$ & $T=1$ & $T=0$\\ \midrule
+np & $\frac34$ & $\frac14$ & $\frac12$ & $\frac12$\\
+pp, nn & $\frac34$ & $\frac14$ & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+These are statistical weights: three of the four spin states of two nucleons have $S=1$. The correlation operators act on nucleon 2 and its partner 1 and do not align the spin of nucleon 2 with that of a spectator. All deviations of the three-body part from these fractions, for example the absence of $S=1$ like pairs in a relative $S$ wave, are due to the exchange term and hence to the Pauli principle. For partially filled shells the same holds, as the code averages over all $m_c$.
 
 \paragraph{Spin.} In the exchange term the operator is a product of $\sum_\mu C^*_{\lambda\mu}(2)C_{\lambda\mu}(3)$ and $\vec\sigma_2\cdot\vec\sigma_3$, which is recoupled into operators of rank $\kappa$ on each of the nucleons (Section~\ref{ssec:tb_spin}). With $\vec x$ along the $z$ axis, Eq.~\eqref{eq:G} is replaced by
 \begin{align}
