@@ -494,12 +494,22 @@ In the variables $p_{1,2}^2=k^2+P^2/4\pm kP\cos\theta$, fixing $p_1=p$ gives $\d
 \begin{align}\label{eq:app_M3b}
 M_{t_1t_2t_3}(p)=\tfrac12\big[N_{\rm sp}\,\Delta n_{t_1t_2}(p)+S_{t_1t_2t_3}(p)\big]\,,\qquad N_{\rm sp}=N_{t_3}-\delta_{t_1t_3}-\delta_{t_2t_3}\, .
 \end{align}
-In the first term the nucleon with momentum $p$ is the correlated one, and the integral over the spectator gives the number of possible spectators. In the second term it is the spectator.
+In the first term the nucleon with momentum $p$ is the correlated one, and the integral over the spectator gives the number of possible spectators. In the second term it is the spectator: $S_{t_1t_2t_3}(p)$ is the integral of the three-body part over the momentum $\vec p_2$ of the correlated nucleon, at fixed momentum $p_3=p$ of the spectator.
 \end{itemize}
-The spectator is in an occupied orbital in bra and ket. The integral over the directions of the other nucleon only leaves $\lambda=0$, and
-\begin{align}
-S(p)=\sum_{\alpha\gamma}c_{\alpha\gamma}R_\alpha(p)R_\gamma(p)\, ,
+The spectator is in an occupied orbital in bra and ket. The integral over the directions of the other nucleon only leaves $\lambda=0$, and for each combination of charges
+\begin{align}\label{eq:app_S}
+S_{t_1t_2t_3}(p)=\sum_{\alpha\gamma}c^{\,t_1t_2t_3}_{\alpha\gamma}\,R_\alpha(p)R_\gamma(p)\, ,
 \end{align}
-with equal $l$ and $j$ for $\alpha$ and $\gamma$. For $s$ and $p$ shells this is $c_sR_{0s}^2+c_pR_{0p}^2$, and the integral of Eq.~\eqref{eq:app_M3b} requires $c_s+c_p$ to equal the norm of the term. The test \code{test\_pair\_marginal} determines $c_s$ and $c_p$ from two values of $p$. The value at a third $p$ and the sum are then predictions, which are fulfilled to $2\times10^{-8}$. When the spectator has a different charge than both correlated nucleons there is no exchange, and $c_s:c_p$ is the ratio of the occupation numbers. Summed over the charges, with $\sum N_{\rm sp}=A-2$, the three parts give Eq.~\eqref{eq:marginalLCA}.
+with equal $l$, $j$ and charge $t_3$ for $\alpha$ and $\gamma$. The coefficients contain the direct and the exchange term. For $s$ and $p$ shells the sum is $c_sR_{0s}^2+c_pR_{0p}^2$. Both terms in the bracket of Eq.~\eqref{eq:app_M3b} have the same integral over $p^2\dd p$, as each three-body configuration has one correlated measured nucleon and one spectator, and $c_s+c_p$ therefore equals the norm of the three-body part with these charges. The test \code{test\_pair\_marginal} determines $c_s$ and $c_p$ from two values of $p$. The value at a third $p$ and the sum are then predictions, which are fulfilled to $2\times10^{-8}$. When the spectator has a different charge than both correlated nucleons there is no exchange, and $c_s:c_p$ is the ratio of the occupation numbers.
+
+The function $S(p)$ in Eq.~\eqref{eq:marginalLCA} is the sum over all charges,
+\begin{align}\label{eq:app_Ssum}
+S(p)=\sum_{t_1t_2t_3}S_{t_1t_2t_3}(p)\,,\qquad\int_0^\infty\!\dd p\,p^2\,S(p)=2(A-2)\,C\,,\qquad C=C_{\pp}+C_{\nn}+C_{\np}\, .
+\end{align}
+For given $t_1t_2$ the sum of $N_{\rm sp}$ over $t_3$ is $A-2$. With $\sum_{t_1t_2}\Delta n_{t_1t_2}=\Delta n$ the three parts of $M$ add up to
+\begin{align}
+M(p)=\tfrac{A-1}2\,n^{\rm IPM}(p)+\tfrac12\,\Delta n(p)+\tfrac12\big[(A-2)\,\Delta n(p)+S(p)\big]=\tfrac{A-1}2\big[n^{\rm IPM}(p)+\Delta n(p)\big]+\tfrac12\,S(p)\, ,
+\end{align}
+which is Eq.~\eqref{eq:marginalLCA}.
 
 For np pairs with the odd multipoles, the nucleon with momentum $p$ is known to be the neutron or the proton. The average over the two nucleons is absent, and $\Delta n$ and $S$ can be separated at each $p$.
