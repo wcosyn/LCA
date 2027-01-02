@@ -78,8 +78,8 @@ After integration over $k$ and $P$ the IPM part only retains $a=b$, and $\sum_a\
 \subsection{Three-body part: reduction to pairs}
 \label{app:direx}
 The three-body operator in Eq.~\eqref{eq:twobody_eff} consists of terms in which nucleons $i$ and $j$ are correlated and the pair $ic$ or $jc$ is measured. The two contribute equally, and both are contained in the sum over the $A(A-1)(A-2)$ ways to assign the roles 1, 2 and 3 of Eq.~\eqref{eq:roles} to the nucleons. For a Slater determinant this sum gives one matrix element with nucleons 1 and 2 correlated and 2 and 3 measured, summed over all orbitals. No further factor of 2 is needed for the two cases:
-\begin{align}
-n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\,\delta^{(3)}(\op{p}_3-\vec p_3)\mathcal P_{t_3}(3)|\pi(abc)}\, ,
+\begin{align}\label{eq:app_direx3}
+n^{\rm 3b}_{t_2t_3}(\vec p_2,\vec p_3)=\sum_{abc}\sum_\pi(-)^\pi\braket{abc|\hat X_{t_2}(\vec p_2)\,\delta^{(3)}(\op{p}_3-\vec p_3)\mathcal P^{[3]}_{t_3}|\pi(abc)}\, ,
 \end{align}
 where $\hat X$ of Eq.~\eqref{eq:X} acts on nucleons 1 and 2, and $\pi$ runs over the six permutations of the orbitals in the ket. Two permutations leave $c$ at nucleon 3 and give
 \begin{align}
@@ -95,19 +95,30 @@ with as many factors as the shell $s$ occurs in $\alpha\beta\gamma$, and $w=0$ i
 
 \subsection{Exchange term}
 \label{app:exchange}
-Both $\delta$ functions are expanded in multipoles,
+The operator in Eq.~\eqref{eq:app_direx3} contains a three-dimensional $\delta$ function for nucleon 2 and one for nucleon 3. We write each as a radial times an angular part and expand the latter in spherical harmonics. With the completeness relation of the spherical harmonics, $\delta^{(2)}(\hat q-\hat p)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p)\,C_{\lambda\mu}(\hat q)$, one has for two vectors $\vec q$ and $\vec p$
 \begin{align}
-\delta^{(3)}(\op{p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p_2)\;\hat\delta_\lambda\,,\qquad\hat\delta_{\lambda\mu}=\frac{\delta(\hat p_2-p_2)}{p_2^2}\,C_{\lambda\mu}(\hat\Omega_2)\, ,
+\delta^{(3)}(\vec q-\vec p)=\frac{\delta(q-p)}{p^2}\,\delta^{(2)}(\hat q-\hat p)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p)\;\frac{\delta(q-p)}{p^2}\,C_{\lambda\mu}(\hat q)\, .
 \end{align}
-where $\hat\delta_\lambda$ stands for the component $\hat\delta_{\lambda\mu}$, and similarly for nucleon 3. In the exchange term nucleon 3 contributes $\braket{\gamma m_\gamma|\hat\delta_{\lambda'\mu'}|\alpha m_\alpha}$, with the radial part $i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)$. The pair matrix element, traced over the second orbital $b$, is that of a tensor operator between $\alpha m_\alpha$ and $\gamma m_\gamma$, with a reduced matrix element that we call $G^\lambda_{\alpha\gamma,\beta}(p_2)$. The Wigner-Eckart theorem gives a product of two $3j$ symbols, and
+For nucleon 2, $\vec q$ is the momentum operator $\op{p}_2$ and $\vec p$ the measured value $\vec p_2$. We collect everything that contains the operator in
+\begin{align}\label{eq:app_Tlm}
+\widehat{\mathcal T}^\lambda_\mu(p_2)=\frac{\delta(|\op{p}_2|-p_2)}{p_2^2}\,C_{\lambda\mu}\Big(\frac{\op{p}_2}{|\op{p}_2|}\Big)\,,\qquad
+\delta^{(3)}(\op{p}_2-\vec p_2)=\sum_{\lambda\mu}\frac{2\lambda+1}{4\pi}\,C^*_{\lambda\mu}(\hat p_2)\;\widehat{\mathcal T}^\lambda_\mu(p_2)\, .
+\end{align}
+The one-dimensional $\delta$ function sets the magnitude of the momentum of nucleon 2 equal to the measured value $p_2$. The direction of the operator is the argument of $C_{\lambda\mu}$, and $\hat p_2$ is the unit vector along the measured momentum. Applied to a wave function in momentum space, $\widehat{\mathcal T}^\lambda_\mu(p_2)$ multiplies $\phi(\vec q)$ by $\delta(q-p_2)\,C_{\lambda\mu}(\hat q)/p_2^2$. It is the component $\mu$ of a tensor operator of rank $\lambda$, to which the Wigner-Eckart theorem applies. The $\delta$ function of nucleon 3 is expanded in the same way, with the indices $\lambda'\mu'$.
+
+In the exchange term nucleon 3 contributes the matrix element between two orbitals
+\begin{align}\label{eq:app_T3}
+\braket{\gamma m_\gamma|\widehat{\mathcal T}^{\lambda'}_{\mu'}(p_3)|\alpha m_\alpha}=i^{\,l_\gamma-l_\alpha}R_\alpha(p_3)R_\gamma(p_3)\,(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}\braket{\gamma||C_{\lambda'}||\alpha}\, ,
+\end{align}
+in which the $\delta$ function has removed the integral over the magnitude of the momentum. The pair matrix element, traced over the second orbital $b$, is that of the tensor operator $\widehat{\mathcal T}^\lambda_\mu(p_2)$, with the correlation operators, between $\alpha m_\alpha$ and $\gamma m_\gamma$. It is a $3j$ symbol times a reduced matrix element that we call $G^\lambda_{\alpha\gamma,\beta}(p_2)$. The sum over $m_\alpha$ and $m_\gamma$ of the two $3j$ symbols is
 \begin{align}
 \sum_{m_\alpha m_\gamma}(-)^{j_\alpha-m_\alpha}\threej{j_\alpha,\lambda,j_\gamma,-m_\alpha,\mu,m_\gamma}(-)^{j_\gamma-m_\gamma}\threej{j_\gamma,\lambda',j_\alpha,-m_\gamma,\mu',m_\alpha}=-(-)^{j_\alpha+j_\gamma+\mu}\,\frac{\delta_{\lambda\lambda'}\delta_{\mu,-\mu'}}{2\lambda+1}\, .
 \end{align}
 With $\braket{\gamma||C_\lambda||\alpha}=(-)^{j_\gamma-j_\alpha}\braket{\alpha||C_\lambda||\gamma}$ the phases combine to $(-)^\mu$, since $2j_\gamma$ is odd. The sum over $\mu$ is the addition theorem, $\sum_\mu C^*_{\lambda\mu}(\hat p_2)C_{\lambda\mu}(\hat p_3)=P_\lambda(\cos\theta_{23})$, and Eq.~\eqref{eq:exchange} follows. The matrix element $\braket{\alpha||C_\lambda||\gamma}$ requires $\lambda\le j_\alpha+j_\gamma$ and $l_\alpha+l_\gamma+\lambda$ even: $\lambda=0$ for \nuc4{He} and $\lambda\le2$ for the $p$ shell. The direct term corresponds to $\lambda=0$ and $\alpha=\gamma$.
 
-\paragraph{Fourier integral.} To calculate $G^\lambda$ we start from
+\paragraph{Fourier integral.} To calculate $G^\lambda$ we write the component $\mu=0$ of the operator \eqref{eq:app_Tlm} as a Fourier integral. In the plane wave expansion \eqref{eq:app_planewave} with $\vec x$ along the $z$ axis the magnitude of the momentum operator is the argument of $j_\lambda$, and $j_\lambda(|\op{p}_2|x)=\int\dd p\,j_\lambda(px)\,\delta(|\op{p}_2|-p)$. This gives
 \begin{align}
-e^{ixp_{2z}}=\sum_\lambda i^\lambda(2\lambda+1)\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,\hat\delta_{\lambda0}(p)\, .
+e^{ixp_{2z}}=\sum_\lambda i^\lambda(2\lambda+1)\int_0^\infty\!\dd p\,p^2\,j_\lambda(px)\,\widehat{\mathcal T}^\lambda_0(p)\, .
 \end{align}
 The projection on $\lambda$ is performed with the $3j$ symbol of the external states, and the radial dependence is inverted with $\int_0^\infty\dd x\,x^2j_\lambda(px)j_\lambda(p'x)=\frac{\pi}{2p^2}\delta(p-p')$. The result is Eq.~\eqref{eq:G}. For the direct term it reduces to $\Delta n(p)$, with the matrix elements of Appendix~\ref{app:onebody}.
 
@@ -125,7 +136,7 @@ e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}\, .
 \end{align}
 The first factor acts on the c.o.m.\ and the second on the relative motion, and the correlation operators on the relative motion only. Each matrix element between two states $A$ and $B$ is therefore a product of a relative and a c.o.m.\ matrix element,
 \begin{align}\label{eq:app_Gamma}
-\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}\sum_{AB}&C^A_{\alpha\beta}(m\,m_\beta)\,C^B_{\gamma\beta}(m\,m_\beta)\;\delta_{S_AS_B}\delta_{m_Am_B}\delta_{M_AM_B}\,\braket{T_A|\hat\delta^{[2]}_{t_2}|T_B}\nonumber\\
+\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}\sum_{AB}&C^A_{\alpha\beta}(m\,m_\beta)\,C^B_{\gamma\beta}(m\,m_\beta)\;\delta_{S_AS_B}\delta_{m_Am_B}\delta_{M_AM_B}\,\braket{T_A|\mathcal P^{[2]}_{t_2}|T_B}\nonumber\\
 &\times\mathcal M^{\rm rel}_{ab}(m_A;x)\;\mathcal M^{\rm cm}_{N_AL_A,N_BL_B}(M_A;x)\, .
 \end{align}
 The operators do not act on the spin, and as $\vec x$ is along the $z$ axis they conserve the projections $m_A$ and $M_A$. The isospin factor is that of Eq.~\eqref{eq:app_projector}, and equal to one for like nucleons.
