@@ -15,6 +15,7 @@ usage: python3 appendix_checks.py          (needs numpy, scipy and sympy, about 
 7. eq:S12, eq:app_S12me: matrix elements of the tensor operator, table in ssec:operators, integral over the angles.
 8. app:sf_cm: nucleons and pairs without the c.o.m. motion, for fermions in the lowest levels of a one-dimensional oscillator.
 9. eq:norms, eq:neglected, app:neglected: norms and the terms with the operator outside the correlated pair, for a Slater determinant written out.
+11. eq:app_Gamma, eq:app_cmme, eq:app_relme: matrix element of exp(i x p2_z) between pairs of nucleons, relative times c.o.m. part against the orbitals.
 10. app:products: products of oscillator functions as finite sums (eq:app_product), examples, closed form of the coefficients, Hankel transform, factor r^2.
 """
 import itertools
@@ -564,6 +565,71 @@ def test_pair_states():
     check("pair states: interchange of the charges gives (-)^(T+1)", plus, minus, 1e-12)
     check("pair states: 1 + products with different T, proton and neutron in one shell", 1 + np.array(mixed), np.ones(len(mixed)), 1e-12)
     check("pair states: strengths from the sums over all projections", summed, strength, 1e-12)
+
+    # eq:app_Gamma without correlation functions (D^u without the subtraction), against the matrix elements of the two orbitals
+    nu = 0.4
+    p, wp = leg(60, 0, 6)
+    c, wc = leg(40, -1, 1)
+    theta = np.arccos(c)
+
+    def one(s1, m1, s2, m2, x):
+        """<s1 m1|exp(i x p_z)|s2 m2>"""
+        if m1 != m2:
+            return 0.
+        (n1, l1, j1), (n2, l2, j2) = s1, s2
+        angular = sum(cg(l1, m1 - v, h, v, j1, m1) * cg(l2, m1 - v, h, v, j2, m1) * sph_harm_y(l1, int(m1 - v), theta, 0).real * sph_harm_y(l2, int(m1 - v), theta, 0).real
+                      for v in (h, -h) if abs(m1 - v) <= min(l1, l2))
+        return 1j ** (l1 - l2) * 2 * np.pi * ((wp * p * p * Pi(n1, l1, nu, p) * Pi(n2, l2, nu, p)) @ np.exp(1j * x * np.outer(p, c)) @ (wc * angular))
+
+    def radial(u, x, n1, l1, n2, l2):
+        return (wp * p * p * spherical_jn(u, p * x / math.sqrt(2)) * Pi(n1, l1, nu, p) * Pi(n2, l2, nu, p)).sum()
+
+    def centre(NA, LA, NB, LB, MA, x):
+        return sum(1j ** (LA - LB + v) * (2 * v + 1) * (-1) ** (LA - MA) * threej(LA, v, LB, -MA, 0, MA) * redC(LA, v, LB) * radial(v, x, NA, LA, NB, LB)
+                   for v in range(abs(LA - LB), LA + LB + 1, 2))
+
+    def relative_part(a, b, mA, x):
+        (nA, lA, S, jA), (nB, lB, _, jB) = a[:4], b[:4]
+        return sum((-1) ** (jA - mA) * threej(jA, u, jB, -mA, 0, mA) * 1j ** (lA - lB - u) * (2 * u + 1) * (-1) ** (lA + S + jB + u)
+                   * math.sqrt((2 * jA + 1) * (2 * jB + 1)) * safe6(lA, jA, S, jB, lB, u) * redC(lA, u, lB) * radial(u, x, nA, lA, nB, lB)
+                   for u in range(abs(lA - lB), lA + lB + 1, 2) if abs(jA - jB) <= u <= jA + jB)
+
+    val, ref = [], []
+    x = 1.3
+    for al, ga, be in [((0, 1, 1 + h), (0, 1, h), (0, 0, h)), ((0, 1, 1 + h), (0, 0, h), (0, 1, h)), ((0, 1, h), (0, 1, h), (0, 1, 1 + h))]:
+        quanta = [2 * s[0] + s[1] + 2 * be[0] + be[1] for s in (al, ga)]
+        for ta, tb, t2 in ((h, h, h), (h, -h, h), (h, -h, -h)):
+            coefficients = []
+            for s, E in zip((al, ga), quanta):
+                found = {}
+                for a in states(E):
+                    if a[6] or ta != tb:
+                        for J in range(max(abs(a[3] - a[5]), int(abs(s[2] - be[2]))), min(a[3] + a[5], int(s[2] + be[2])) + 1):
+                            found[a, J] = coefficient(a, s, ta, be, tb, J)
+                coefficients.append(found)
+            for m in (h,):
+                total = expected = 0
+                for mb in np.arange(-be[2], be[2] + 1):
+                    uncoupled = []
+                    for s, found in zip((al, ga), coefficients):
+                        C = {}
+                        for (a, J), RJ in found.items():
+                            for MA in range(-a[5], a[5] + 1):
+                                mA = int(m + mb) - MA
+                                if RJ and abs(mA) <= a[3] and abs(m + mb) <= J:
+                                    C[a, mA, MA] = C.get((a, mA, MA), 0) + cg(s[2], m, be[2], mb, J, m + mb) * cg(a[3], mA, a[5], MA, J, m + mb) * RJ
+                        uncoupled.append(C)
+                    for ((a, mA, MA), CA), ((b, mB, MB), CB) in itertools.product(uncoupled[0].items(), uncoupled[1].items()):
+                        if a[2] == b[2] and mA == mB and MA == MB and abs(CA * CB) > 1e-14:
+                            isospin = 1. if ta == tb else 0.5 if a[6] == b[6] else -t2
+                            total += CA * CB * isospin * relative_part(a, b, mA, x) * centre(a[4], a[5], b[4], b[5], MA, x)
+                    A, G, B = (al, m, ta), (ga, m, ta), (be, mb, tb)
+                    same = lambda u, v: float(u == v)
+                    act = lambda u, v: one(u[0], u[1], v[0], v[1], x) if u[2] == v[2] == t2 else 0.
+                    expected += 0.5 * (same(A, G) * act(B, B) - same(A, B) * act(B, G) - same(B, G) * act(A, B) + same(B, B) * act(A, G))
+                val += [total.real, total.imag] if total else [0., 0.]
+                ref += [complex(expected).real, complex(expected).imag]
+    check("three-body part: relative times c.o.m. matrix elements against the orbitals", val, ref, 1e-10)
 
 
 def test_tensor():

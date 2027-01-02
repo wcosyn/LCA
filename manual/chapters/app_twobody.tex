@@ -96,20 +96,47 @@ e^{ixp_{2z}}=\sum_\lambda i^\lambda(2\lambda+1)\int_0^\infty\!\dd p\,p^2\,j_\lam
 \end{align}
 The projection on $\lambda$ is performed with the $3j$ symbol of the external states, and the radial dependence is inverted with $\int_0^\infty\dd x\,x^2j_\lambda(px)j_\lambda(p'x)=\frac{\pi}{2p^2}\delta(p-p')$. The result is Eq.~\eqref{eq:G}. For the direct term it reduces to $\Delta n(p)$, with the matrix elements of Appendix~\ref{app:onebody}.
 
-\paragraph{Pair matrix elements.} The pair state is expanded in relative and c.o.m.\ states with magnetic quantum numbers,
+\paragraph{Pair matrix elements.} We calculate $\Gamma_{\alpha\gamma,\beta}(m;x)$ of Eq.~\eqref{eq:G} in three steps.
+
+\emph{Expansion of the pair states.} Bra and ket are expanded in the uncoupled relative and c.o.m.\ states of Eq.~\eqref{eq:app_uncoupledstate},
 \begin{align}
-\ket{\alpha m,\beta m_\beta}_{\rm a}=\sum_{aNLM_L}\Big[\sum_J\braket{j_\alpha m\,j_\beta m_\beta|JM}\braket{j_am_j\,LM_L|JM}\,R_J^a(\alpha\beta)\Big]\ket{a\,m_j;NLM_L}\, ,
+\ket{\alpha m,\beta m_\beta}_{\rm a}=\sum_AC^A_{\alpha\beta}(m\,m_\beta)\,\ket{n_A(l_AS_A)j_Am_A}\,\ket{N_AL_AM_A}\,\ket{T_AM_T}\, ,
 \end{align}
-where $a$ denotes $n(lS)jT$. The operator $e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}$ conserves $S$, $m_j$ and $M_L$. Its relative part is
+with the coefficients $C^A$ of Eq.~\eqref{eq:app_uncoupled}, and the ket in the same way with $C^B_{\gamma\beta}(m\,m_\beta)$.
+
+\emph{Factorization of the operator.} From $\op{p}_2=(\op{K}-\op{\kappa})/\sqrt2$,
+\begin{align}
+e^{ixp_{2z}}=e^{ixK_z/\sqrt2}\,e^{-ix\kappa_z/\sqrt2}\, .
+\end{align}
+The first factor acts on the c.o.m.\ and the second on the relative motion, and the correlation operators on the relative motion only. Each matrix element between two states $A$ and $B$ is therefore a product of a relative and a c.o.m.\ matrix element,
+\begin{align}\label{eq:app_Gamma}
+\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{m_\beta}\sum_{AB}&C^A_{\alpha\beta}(m\,m_\beta)\,C^B_{\gamma\beta}(m\,m_\beta)\;\delta_{S_AS_B}\delta_{m_Am_B}\delta_{M_AM_B}\,\braket{T_A|\hat\delta^{[2]}_{t_2}|T_B}\nonumber\\
+&\times\mathcal M^{\rm rel}_{ab}(m_A;x)\;\mathcal M^{\rm cm}_{N_AL_A,N_BL_B}(M_A;x)\, .
+\end{align}
+The operators do not act on the spin, and as $\vec x$ is along the $z$ axis they conserve the projections $m_A$ and $M_A$. The isospin factor is that of Eq.~\eqref{eq:app_projector}, and equal to one for like nucleons.
+
+\emph{The two factors.} Both exponentials are expanded in multipoles with Eq.~\eqref{eq:app_planewave}, in which only $\mu=0$ occurs for $\hat x$ along $z$. For the c.o.m.\ motion the radial integral is $E^v(x)$ of Eq.~\eqref{eq:DE},
+\begin{align}\label{eq:app_cmme}
+\mathcal M^{\rm cm}&=\braket{N_AL_AM_A|e^{ixK_z/\sqrt2}|N_BL_BM_A}\nonumber\\
+&=\sum_vi^{\,L_A-L_B+v}(2v+1)\,(-)^{L_A-M_A}\threej{L_A,v,L_B,-M_A,0,M_A}\braket{L_A||C_v||L_B}\,E^v(x)\, .
+\end{align}
+For the relative motion the matrix element with correlation operators minus the one without contains the products $\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}$ for each $l'_A$ and $l'_B$. Their integral with $j_u(\kappa x/\sqrt2)$ is $D^u(x)$ of Eq.~\eqref{eq:DE}, and
 \begin{align}\label{eq:app_relme}
-\braket{a\,m_j|e^{-ix\kappa_z/\sqrt2}|b\,m_j}&=\sum_u(-)^{j_A-m_j}\threej{j_A,u,j_B,-m_j,0,m_j}\,\mathcal D^u_{ab}(x)\, ,\nonumber\\
-\mathcal D^u_{ab}(x)&=\sum_{l'_Al'_B}i^{\,l'_A-l'_B-u}(2u+1)\braket{(l'_AS)j_A||C_u||(l'_BS)j_B}\,D^u_{al'_A,bl'_B}(x)\, ,
+\mathcal M^{\rm rel}&=\bra{n_A(l_AS)j_Am_A}\Big[(1+\hat l^\dagger)\,e^{-ix\kappa_z/\sqrt2}\,(1+\hat l)-e^{-ix\kappa_z/\sqrt2}\Big]\ket{n_B(l_BS)j_Bm_A}\nonumber\\
+&=\sum_u(-)^{j_A-m_A}\threej{j_A,u,j_B,-m_A,0,m_A}\,\mathcal D^u_{ab}(x)\, ,\nonumber\\
+\mathcal D^u_{ab}(x)&=\sum_{l'_Al'_B}i^{\,l'_A-l'_B-u}(2u+1)\braket{(l'_AS)j_A||C_u||(l'_BS)j_B}\,D^u_{al'_A,bl'_B}(x)\, .
 \end{align}
-with $D^u$ of Eq.~\eqref{eq:DE}, and the c.o.m.\ part is the analogous expression with $E^v$. In each group $\alpha\gamma$, the sums over the shells $\beta$, the c.o.m.\ states and all magnetic quantum numbers are performed first,
+The phases $i^{\,l'_A-l'_B}$ and $i^{\,L_A-L_B}$ are those of the wave functions in momentum space, and $i^v$ and $i^{-u}=(-i)^u$ belong to the expansions of the two exponentials with opposite signs. The reduced matrix element for states with spin is
+\begin{align}\label{eq:app_CuS}
+\braket{(l'_AS)j_A||C_u||(l'_BS)j_B}=(-)^{l'_A+S+j_B+u}\sqrt{(2j_A+1)(2j_B+1)}\,\sixj{l'_A,j_A,S,j_B,l'_B,u}\braket{l'_A||C_u||l'_B}\, .
+\end{align}
+In contrast to Eq.~\eqref{eq:np}, the multipoles $u$ and $v$ of the relative and the c.o.m.\ motion are independent. There the average over the direction of $\vec x$ leads to $u=v$. Here the states $\alpha m$ and $\gamma m$ are not coupled to a scalar, and $u$ and $v$ are combined to $\lambda$.
+
+\emph{Order of the sums.} The correlation functions only occur in $\mathcal D^u_{ab}(x)$, which depends on the relative quantum numbers of $A$ and $B$ and not on the shells or the magnetic quantum numbers. In each group $\alpha\gamma$, the sums over the shells $\beta$, the c.o.m.\ states and all magnetic quantum numbers are performed first,
 \begin{align}\label{eq:app_DV}
 \sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\lambda,j_\gamma,-m,0,m}\,\Gamma_{\alpha\gamma,\beta}(m;x)=\sum_{abu}\mathcal D^u_{ab}(x)\,V^u_{ab}(x)\, .
 \end{align}
-The factor $V^u_{ab}(x)$ does not contain correlation functions. It is a polynomial in $x$ of fixed parity times $e^{-\nu x^2/8}$. Its degree is at most the number of quanta of the two pair states minus that of $a$ and $b$. It is calculated at 2 to 14 values of $x$, and is then known for all $x$. The charges enter through the factors of Eq.~\eqref{eq:app_projector} for nucleon 2.
+Here $a$ and $b$ stand for the relative quantum numbers $n(lS)jT$ only. The factor $V^u_{ab}(x)$ collects everything else in Eq.~\eqref{eq:app_Gamma}: the $3j$ symbols with $\lambda$ and $u$, the coefficients $C^AC^B$, the isospin factor and $\mathcal M^{\rm cm}$, summed over $m$, $m_\beta$, $m_A$, $M_A$ and the c.o.m.\ quantum numbers. It does not contain correlation functions. It is a polynomial in $x$ of fixed parity times $e^{-\nu x^2/8}$. Its degree is at most the number of quanta of the two pair states minus that of $a$ and $b$. It is calculated at 2 to 14 values of $x$, and is then known for all $x$.
 
 \subsection{Products of spectator functions and the integral over $P$}
 \label{app:spectator}
