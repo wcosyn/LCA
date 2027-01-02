@@ -348,6 +348,41 @@ def test_twobody():
     check("reduced element of sigma(2)", val, ref, 1e-12)
 
 
+def test_spin_element():
+    """C_u0 sigma_q(2) between coupled relative states: coupling to rank k and Wigner-Eckart (eq:app_Cusigma, eq:app_relmespin)"""
+    h = Sym(1) / 2
+
+    def spin(S, m, q, Sp, mp):          # <S m|sigma_q(2)|S' mp>, spherical components, from single spins
+        total = 0.
+        for m1 in (h, -h):
+            a, b = m - m1, mp - m1
+            if abs(a) != h or abs(b) != h or a - b != q:
+                continue
+            one = float(2 * a) if q == 0 else -q * math.sqrt(2)
+            total += cg(h, m1, h, a, S, m) * cg(h, m1, h, b, Sp, mp) * one
+        return total
+
+    val, ref = [], []
+    for l, S, lp, Sp, u in [(0, 1, 0, 0, 0), (1, 1, 1, 1, 0), (1, 1, 0, 0, 1), (2, 1, 1, 1, 1), (1, 1, 1, 0, 2), (2, 0, 2, 1, 2), (1, 1, 2, 1, 3)]:
+        sig = (-1) ** S * math.sqrt(6 * (2 * S + 1) * (2 * Sp + 1)) * float(wigner_6j(h, S, h, Sp, h, 1))
+        for j, jp in itertools.product(range(abs(l - S), l + S + 1), range(abs(lp - Sp), lp + Sp + 1)):
+            for q, mA in itertools.product((-1, 0, 1), range(-j, j + 1)):
+                mB = mA - q
+                if abs(mB) > jp:
+                    continue
+                direct = 0.
+                for ml in range(-min(l, lp), min(l, lp) + 1):
+                    if abs(mA - ml) <= S and abs(mB - ml) <= Sp:
+                        direct += (cg(l, ml, S, mA - ml, j, mA) * cg(lp, ml, Sp, mB - ml, jp, mB)
+                                   * (-1) ** (l - ml) * threej(l, u, lp, -ml, 0, ml) * redC(l, u, lp) * spin(S, mA - ml, q, Sp, mB - ml))
+                ref.append(direct)
+                val.append(sum(cg(u, 0, 1, q, k, q) * (-1) ** (j - mA) * threej(j, k, jp, -mA, q, mB)
+                               * math.sqrt((2 * j + 1) * (2 * jp + 1) * (2 * k + 1)) * float(ninej(l, lp, u, S, Sp, 1, j, jp, k))
+                               * redC(l, u, lp) * sig
+                               for k in range(max(abs(u - 1), abs(j - jp), abs(q)), min(u + 1, j + jp) + 1)))
+    check("C_u0 sigma_q(2) coupled to rank k", val, ref, 1e-12)
+
+
 def test_centre_of_mass():
     """Removal of the c.o.m. motion from n2 (eq:app_square, eq:app_Fint)."""
     rng = np.random.default_rng(3)
@@ -815,6 +850,7 @@ if __name__ == "__main__":
     test_wigner()
     test_vector()
     test_twobody()
+    test_spin_element()
     test_centre_of_mass()
     test_koltun()
     test_norms()

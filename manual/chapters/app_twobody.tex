@@ -188,7 +188,11 @@ For an np pair, nucleon 2 has the charge $t_2$ with probability $\frac12$ in a s
 \mathcal M^{\rm cm}&=\braket{N_AL_AM_A|e^{ixK_z/\sqrt2}|N_BL_BM_A}\nonumber\\
 &=\sum_vi^{\,L_A-L_B+v}(2v+1)\,(-)^{L_A-M_A}\threej{L_A,v,L_B,-M_A,0,M_A}\braket{L_A||C_v||L_B}\,E^v(x)\, .
 \end{align}
-For the relative motion the matrix element with correlation operators minus the one without contains the products $\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}$ for each $l'_A$ and $l'_B$. Their integral with $j_u(\kappa x/\sqrt2)$ is $D^u(x)$ of Eq.~\eqref{eq:DE}, and
+For the relative motion the matrix element with correlation operators minus the one without contains the products $\phi_{a,l'_A}\phi_{b,l'_B}-\delta_{l'_Al_A}\delta_{l'_Bl_B}\Pi_{n_Al_A}\Pi_{n_Bl_B}$ for each $l'_A$ and $l'_B$. Their integral with $j_u(\kappa x/\sqrt2)$ is $D^u(x)$ of Eq.~\eqref{eq:DE}. The angular part of the operator is contained in
+\begin{align}\label{eq:app_relplane}
+e^{-ix\kappa_z/\sqrt2}=\sum_u(-i)^u(2u+1)\,j_u(\kappa x/\sqrt2)\,C_{u0}(\hat\kappa)\, .
+\end{align}
+The matrix elements of $C_{u0}$ between the states with $j_Am_A$ and $j_Bm_A$ follow from the Wigner-Eckart theorem, which gives the phase, the $3j$ symbol and the reduced matrix element in
 \begin{align}\label{eq:app_relme}
 \mathcal M^{\rm rel}&=\bra{n_A(l_AS)j_Am_A}\Big[(1+\hat l^\dagger)\,e^{-ix\kappa_z/\sqrt2}\,(1+\hat l)-e^{-ix\kappa_z/\sqrt2}\Big]\ket{n_B(l_BS)j_Bm_A}\nonumber\\
 &=\sum_u(-)^{j_A-m_A}\threej{j_A,u,j_B,-m_A,0,m_A}\,\mathcal D^u_{ab}(x)\, ,\nonumber\\
@@ -416,7 +420,16 @@ These are statistical weights: three of the four spin states of two nucleons hav
 G^{\lambda\kappa}_{\alpha\gamma,\beta}(p)&=\frac2\pi(-i)^\lambda\int_0^\infty\!\dd x\,x^2j_\lambda(px)\sum_{q=-1}^1\braket{\lambda0\,1q|\kappa q}\sum_m(-)^{j_\alpha-m}\threej{j_\alpha,\kappa,j_\gamma,-m,q,m-q}\Gamma^q_{\alpha\gamma,\beta}(m;x)\, ,\nonumber\\
 \Gamma^q_{\alpha\gamma,\beta}(m;x)&=\sum_{m_\beta}{}_{\rm a}\!\bra{\alpha m,\beta m_\beta}\,\Big[(1+\hat l_{12}^\dagger)\,e^{ixp_{2z}}\,\sigma_q(2)\,(1+\hat l_{12})-e^{ixp_{2z}}\,\sigma_q(2)\Big]\,\ket{\gamma\,m-q,\beta m_\beta}_{\rm a}\, .
 \end{align}
-The spin operator acts on the relative part only. In Eq.~\eqref{eq:app_relme} $C_{u0}$ is replaced by $\sum_k\braket{u0\,1q|kq}\,[C_u\otimes\sigma(2)]_{kq}$, with the reduced matrix elements
+The spin operator acts on the relative part of the pair states only, and the c.o.m.\ matrix element \eqref{eq:app_cmme} does not change. In the relative part $e^{-ix\kappa_z/\sqrt2}$ is multiplied by $\sigma_q(2)$. In the expansion \eqref{eq:app_relplane} of the exponential each $C_{u0}(\hat\kappa)$ is then accompanied by $\sigma_q(2)$, and the product is coupled to operators of rank $k$,
+\begin{align}\label{eq:app_Cusigma}
+C_{u0}(\hat\kappa)\,\sigma_q(2)=\sum_k\braket{u0\,1q|kq}\,\big[C_u(\hat\kappa)\otimes\sigma(2)\big]_{kq}\, .
+\end{align}
+The Wigner-Eckart theorem for each $k$ gives, in place of Eq.~\eqref{eq:app_relme},
+\begin{align}\label{eq:app_relmespin}
+\mathcal M^{{\rm rel},q}&=\sum_{uk}\braket{u0\,1q|kq}\,(-)^{j_A-m_A}\threej{j_A,k,j_B,-m_A,q,m_A-q}\,\mathcal D^{uk}_{ab}(x)\, ,\nonumber\\
+\mathcal D^{uk}_{ab}(x)&=\sum_{l'_Al'_B}i^{\,l'_A-l'_B-u}(2u+1)\braket{(l'_AS)j_A||[C_u\sigma(2)]_k||(l'_BS')j_B}\,D^u_{al'_A,bl'_B}(x)\, .
+\end{align}
+The ket has the projection $m_B=m_A-q$, and the spins $S$ and $S'$ of bra and ket can differ. The reduced matrix elements are
 \begin{align}
 \braket{(l'_AS)j_A||[C_u\sigma(2)]_k||(l'_BS')j_B}&=\sqrt{(2j_A+1)(2j_B+1)(2k+1)}\begin{Bmatrix}l'_A&l'_B&u\\S&S'&1\\j_A&j_B&k\end{Bmatrix}\nonumber\\
 &\quad\times\braket{l'_A||C_u||l'_B}\braket{S||\sigma(2)||S'}\, ,\nonumber\\
