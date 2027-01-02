@@ -222,9 +222,13 @@ nucleus & pairs & 0 & 0.5 & 1 & 1.5 & 2 & 3 & 4\\ \midrule
 \label{ssec:tb_spin}
 Two different selections are available. The first (\code{S=}, \code{T=}, together with $n$ and $l$) refers to the \emph{correlated} pair before the action of the correlation operators, as in Section~\ref{ssec:selections}. The second (\code{measured\_S=}, \code{measured\_T=}) refers to the \emph{measured} pair, which can be compared to other calculations. These are the total spin $S$ and isospin $T$ of the pair, not magnetic quantum numbers. File names and headers contain the abbreviations \code{mS} and \code{mT} (m for measured), which are also the former names of the options. All results are summed over $M_S$, and $M_T$ is fixed by the type of pair (pp, nn or np). In the IPM and two-body parts the two are identical. In the three-body part the measured pair 23 requires the projectors
 \begin{align}\label{eq:projectors}
-\mathcal P_{S=1}=\tfrac14(3+\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad\mathcal P_{S=0}=\tfrac14(1-\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad \mathcal P_{T=1,0}=\tfrac12(1\pm\mathcal E_{23})\ \ (\text{np})\, ,
+\mathcal P_{S=1}=\tfrac14(3+\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad\mathcal P_{S=0}=\tfrac14(1-\vec\sigma_2\cdot\vec\sigma_3)\,,\qquad \mathcal P_{T=1,0}=\tfrac12(1\pm\mathcal E_{23})\ \ (\text{np})\, .
 \end{align}
-with $\mathcal E_{23}$ the exchange of the charges. Neither $\vec\sigma_2\cdot\vec\sigma_3$ nor $\mathcal E_{23}$ contributes to the direct term, for which the pairs are distributed statistically over $S$ and $T$. In the exchange term the operator $\vec\sigma_2\cdot\vec\sigma_3$ is recoupled with the multipole operators,
+The operator $\mathcal E_{23}$ exchanges the charges of nucleons 2 and 3 and leaves their positions and spins unchanged. In terms of the isospin operators it is
+\begin{align}\label{eq:E23}
+\mathcal E_{23}=\tfrac12\big(1+\vec\tau_2\cdot\vec\tau_3\big)\,,\qquad\mathcal E_{23}\ket{t_2t_3}=\ket{t_3t_2}\, ,
+\end{align}
+with the eigenvalues $+1$ for $T=1$, which is symmetric in the charges, and $-1$ for $T=0$, which is antisymmetric, since $\vec\tau_2\cdot\vec\tau_3=4T-3$. This gives the projectors on $T$. For an np pair $\mathcal E_{23}\ket{\rm pn}=\ket{\rm np}$. A pp or nn pair does not change, and has $T=1$. Neither $\vec\sigma_2\cdot\vec\sigma_3$ nor $\mathcal E_{23}$ contributes to the direct term, for which the pairs are distributed statistically over $S$ and $T$. In the exchange term the operator $\vec\sigma_2\cdot\vec\sigma_3$ is recoupled with the multipole operators,
 \begin{align}
 \big(C_\lambda(2)\cdot C_\lambda(3)\big)\big(\vec\sigma_2\cdot\vec\sigma_3\big)=\sum_\kappa(-)^{\lambda+1-\kappa}\,[C_\lambda\otimes\sigma]_\kappa(2)\cdot[C_\lambda\otimes\sigma]_\kappa(3)\, .
 \end{align}
